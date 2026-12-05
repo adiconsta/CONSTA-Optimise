@@ -40,7 +40,7 @@ CloseApplications=yes
 ShowLanguageDialog=yes
 LanguageDetectionMethod=uilanguage
 VersionInfoVersion={#MyAppVersion}
-VersionInfoProduct={#MyAppName}
+VersionInfoProductName={#MyAppName}
 
 [Languages]
 Name: "ro"; MessagesFile: "Romanian.isl"; LicenseFile: "terms-ro.txt"
