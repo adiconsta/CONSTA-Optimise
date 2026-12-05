@@ -1,0 +1,9 @@
+bin/
+obj/
+publish/
+dist/
+.vs/
+*.user
+server/consta-dev.db
+server/uploads/
+node_modules/
