@@ -122,7 +122,7 @@ public static class ToolsService
     public static Task<List<FileEntry>> LargeFilesAsync(string root, long minBytes, IProgress<string> progress, CancellationToken ct) => Task.Run(() =>
     {
         var found = new List<FileEntry>();
-        var opts = new EnumerationOptions { IgnoreInaccessible = true, RecurseSubdirectories = false, AttributesToSkip = FileAttributes.ReparsePoint | FileAttributes.System };
+        var opts = new System.IO.EnumerationOptions { IgnoreInaccessible = true, RecurseSubdirectories = false, AttributesToSkip = FileAttributes.ReparsePoint | FileAttributes.System };
         var stack = new Stack<string>(); stack.Push(root);
         int dirs = 0;
         while (stack.Count > 0 && !ct.IsCancellationRequested)
