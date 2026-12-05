@@ -10,6 +10,8 @@ public sealed class SensorReading
     public string HardwareKind { get; init; }
     public string Name { get; init; }
     public string Type { get; init; }
+    /// <summary>Tipul brut (Temperature, Load, Power…), nelocalizat.</summary>
+    public string RawType { get; init; }
     public float? Value { get; init; }
     public float? Min { get; init; }
     public float? Max { get; init; }
@@ -164,6 +166,7 @@ public sealed class HardwareMonitorService : IDisposable
                     HardwareKind = Loc.T(KindName(h.HardwareType)),
                     Name = s.Name,
                     Type = Loc.T(TypeName(s.SensorType)),
+                    RawType = s.SensorType.ToString(),
                     Value = s.Value,
                     Min = s.Min,
                     Max = s.Max,

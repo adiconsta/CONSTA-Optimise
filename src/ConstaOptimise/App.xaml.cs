@@ -16,7 +16,13 @@ public partial class App : Application
     {
         base.OnStartup(e);
         _single = new Mutex(true, @"Global\CONSTA-Optimise-SingleInstance", out bool first);
-        if (!first) { Shutdown(); return; }
+        if (!first)
+        {
+            // aplicația rulează deja (poate ascunsă lângă ceas): o aducem în față și ieșim
+            try { using var ev = EventWaitHandle.OpenExisting(ShowSignalName); ev.Set(); } catch { }
+            Shutdown(); return;
+        }
+        StartShowSignalListener();
         DispatcherUnhandledException += OnUnhandled;
 
         Loc.I.SetLanguage(Loc.DetectInitial(), save: false);
@@ -34,6 +40,44 @@ public partial class App : Application
         ShowMain();
     }
 
+    private const string ShowSignalName = @"Local\CONSTA-Optimise-Show";
+    private TrayIcon _tray;
+    public static bool IsExiting { get; private set; }
+
+    private void StartShowSignalListener()
+    {
+        var ev = new EventWaitHandle(false, EventResetMode.AutoReset, ShowSignalName);
+        new Thread(() => { while (true) { ev.WaitOne(); Dispatcher.InvokeAsync(ShowFromTray); } }) { IsBackground = true }.Start();
+    }
+
+    /// <summary>Readuce fereastra principală din bara de sistem.</summary>
+    public void ShowFromTray()
+    {
+        if (MainWindow is not MainWindow w || !w.IsLoaded) return;
+        w.Show();
+        if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
+        w.Activate();
+        w.Topmost = true; w.Topmost = false;
+        w.Focus();
+    }
+
+    /// <summary>Ascunde aplicația lângă ceas (la apăsarea pe X).</summary>
+    public void HideToTray()
+    {
+        MainWindow?.Hide();
+        if (!Settings.Current.TrayHintShown)
+        {
+            Settings.Current.TrayHintShown = true; Settings.Save();
+            _tray?.ShowBalloon("CONSTA Optimise", Loc.T("tray.hint"));
+        }
+    }
+
+    public void ExitApp()
+    {
+        IsExiting = true;
+        Shutdown();
+    }
+
     private static bool ShowLogin(string message) => new LoginWindow(message).ShowDialog() == true;
 
     private void ShowMain()
@@ -47,6 +91,13 @@ public partial class App : Application
             _timer.Tick += async (_, _) => { await BackgroundRefreshAsync(); await UpdateService.CheckAsync(); };
             _timer.Start();
             _ = Task.Delay(4000).ContinueWith(_ => UpdateService.CheckAsync());
+            _tray = new TrayIcon("CONSTA Optimise");
+            _tray.Open += ShowFromTray;
+            _tray.Exit += ExitApp;
+            UpdateService.Found += u => Dispatcher.InvokeAsync(() =>
+            {
+                if (MainWindow?.IsVisible != true) _tray?.ShowBalloon("CONSTA Optimise", Loc.F("upd.available", u.Version));
+            });
         }
         var main = new MainWindow();
         MainWindow = main;
@@ -85,15 +136,30 @@ public partial class App : Application
         });
     }
 
+    private string _lastError; private DateTime _lastErrorAt;
+
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        try { File.AppendAllText(Path.Combine(AppConfig.DataDir, "errors.log"), $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {e.Exception}\n\n"); } catch { }
-        Toast.Show(Loc.T("err.generic") + e.Exception.Message, ToastKind.Error);
         e.Handled = true;
+        string msg = e.Exception.Message;
+        // aceeași eroare repetată rapid (ex. la fiecare mișcare de mouse) se scrie și se afișează o singură dată
+        bool repeat = msg == _lastError && (DateTime.Now - _lastErrorAt).TotalSeconds < 30;
+        _lastError = msg; _lastErrorAt = DateTime.Now;
+        if (repeat) return;
+        try
+        {
+            string log = Path.Combine(AppConfig.DataDir, "errors.log");
+            if (File.Exists(log) && new FileInfo(log).Length > 2 * 1024 * 1024) File.Delete(log);
+            File.AppendAllText(log, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] v{AppConfig.VersionText} {e.Exception}\n\n");
+        }
+        catch { }
+        Toast.Show(Loc.T("err.generic") + msg, ToastKind.Error);
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        IsExiting = true;
+        _tray?.Dispose();
         HardwareMonitorService.Instance.Dispose();
         try { _single?.ReleaseMutex(); } catch { }
         base.OnExit(e);

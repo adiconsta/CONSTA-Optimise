@@ -104,7 +104,19 @@ public partial class MainWindow : Window
 
     private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     private void Maximize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+    private void Close_Click(object sender, RoutedEventArgs e) => ((App)Application.Current).HideToTray();
+
+    /// <summary>X / Alt+F4 nu închid aplicația: rămâne lângă ceas. Se închide din meniul iconiței (click dreapta → Închide).</summary>
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (!App.IsExiting && Application.Current.ShutdownMode == ShutdownMode.OnMainWindowClose)
+        {
+            e.Cancel = true;
+            ((App)Application.Current).HideToTray();
+            return;
+        }
+        base.OnClosing(e);
+    }
 
     protected override void OnClosed(EventArgs e)
     {

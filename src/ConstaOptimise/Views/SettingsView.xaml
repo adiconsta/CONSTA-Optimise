@@ -10,6 +10,33 @@
                 <TextBlock Text="{l:T set.sub}" Style="{StaticResource Subtitle}"/>
             </StackPanel>
 
+            <!-- actualizări -->
+            <c:GlassCard Margin="0,0,0,14" Tint="{DynamicResource AccentSoftBrush}">
+                <StackPanel>
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource LinkButton}" Content="{l:T upd.notes}" Command="{Binding ShowUpdateNotesCommand}" Margin="0,0,14,0" VerticalAlignment="Center"
+                                    Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVis}}"/>
+                            <Button Style="{StaticResource PrimaryButton}" Content="{l:T upd.install}" Command="{Binding InstallUpdateCommand}"
+                                    Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVis}}"/>
+                            <Button Style="{StaticResource GlassButton}" Content="{l:T upd.check}" Command="{Binding CheckUpdateCommand}"
+                                    Visibility="{Binding HasUpdate, Converter={StaticResource InvBoolToVis}}"/>
+                        </StackPanel>
+                        <Border Style="{StaticResource IconTile}" DockPanel.Dock="Left" Margin="0,0,14,0" VerticalAlignment="Center">
+                            <TextBlock Text="&#xE895;" Style="{StaticResource Icon}" HorizontalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource H2}"><Run Text="{l:T upd.title}"/><Run Text="  "/><Run Text="{Binding CurrentVersion, Mode=OneWay}" FontSize="13" FontWeight="Normal" Foreground="{StaticResource Text3Brush}"/></TextBlock>
+                            <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Body}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <StackPanel Margin="0,14,0,0" Visibility="{Binding IsUpdating, Converter={StaticResource BoolToVis}}">
+                        <ProgressBar Style="{StaticResource Meter}" Value="{Binding UpdateProgress}" Maximum="100"/>
+                        <TextBlock Text="{l:T upd.installing}" Style="{StaticResource Caption}" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+            </c:GlassCard>
+
             <c:GlassCard Margin="0,0,0,14">
                 <StackPanel>
                     <TextBlock Text="{l:T set.accent}" Style="{StaticResource H2}"/>

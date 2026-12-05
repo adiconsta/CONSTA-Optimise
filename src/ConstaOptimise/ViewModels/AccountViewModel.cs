@@ -78,6 +78,52 @@ public sealed class SettingsViewModel : ObservableObject
         RestoreNowCommand = new AsyncRelayCommand(async () => await SafetyService.CreateAsync());
         ResetDashboardCommand = new RelayCommand(() => { Settings.Current.DashboardWidgets = null; Settings.Current.DashboardCustom = false; Settings.Save(); Toast.Show(Loc.T("set.dashreset"), ToastKind.Success); });
         OpenDataCommand = new RelayCommand(() => AppConfig.OpenUrl(AppConfig.DataDir));
+        CheckUpdateCommand = new AsyncRelayCommand(CheckUpdateAsync, () => !IsChecking && !IsUpdating);
+        InstallUpdateCommand = new AsyncRelayCommand(InstallUpdateAsync, () => !IsUpdating);
+        ShowUpdateNotesCommand = new RelayCommand(() => Views.ConfirmDialog.Show(Loc.F("upd.whatsnew", Update?.Version), string.IsNullOrWhiteSpace(Update?.Notes) ? Loc.T("upd.nonotes") : Update.Notes, Loc.T("common.ok"), showCancel: false));
+        UpdateService.Found += u => System.Windows.Application.Current?.Dispatcher.InvokeAsync(() => SetUpdate(u));
+        if (UpdateService.Available != null) SetUpdate(UpdateService.Available);
+        else _ = CheckUpdateAsync();
+    }
+
+    // ---------------- actualizări ----------------
+    public AsyncRelayCommand CheckUpdateCommand { get; }
+    public AsyncRelayCommand InstallUpdateCommand { get; }
+    public RelayCommand ShowUpdateNotesCommand { get; }
+    public string CurrentVersion => "v" + AppConfig.VersionText;
+
+    private UpdateInfo _update; public UpdateInfo Update { get => _update; private set { Set(ref _update, value); OnPropertyChanged(nameof(HasUpdate)); OnPropertyChanged(nameof(UpdateStatus)); } }
+    public bool HasUpdate => Update != null;
+    private bool _isChecking; public bool IsChecking { get => _isChecking; set { Set(ref _isChecking, value); OnPropertyChanged(nameof(UpdateStatus)); } }
+    private bool _isUpdating; public bool IsUpdating { get => _isUpdating; set => Set(ref _isUpdating, value); }
+    private double _updateProgress; public double UpdateProgress { get => _updateProgress; set => Set(ref _updateProgress, value); }
+    private bool _checkFailed;
+    public string UpdateStatus =>
+        IsChecking ? Loc.T("upd.checking")
+        : HasUpdate ? Loc.F("upd.available", Update.Version) + (Update.Size > 0 ? " · " + Update.SizeText : "")
+        : _checkFailed ? Loc.T("upd.offline")
+        : Loc.F("upd.uptodate", AppConfig.VersionText);
+
+    private void SetUpdate(UpdateInfo u) { _checkFailed = false; Update = u; }
+
+    private async Task CheckUpdateAsync()
+    {
+        IsChecking = true;
+        try
+        {
+            var u = await UpdateService.CheckAsync();
+            _checkFailed = u == null && UpdateService.LastCheckFailed;
+            Update = u ?? UpdateService.Available;
+        }
+        finally { IsChecking = false; }
+    }
+
+    private async Task InstallUpdateAsync()
+    {
+        IsUpdating = true;
+        var progress = new Progress<double>(p => UpdateProgress = p);
+        string err = await UpdateService.DownloadAndInstallAsync(progress);
+        if (err != null) { Toast.Show(err, ToastKind.Error); IsUpdating = false; }
     }
 
     public RelayCommand PickAccentCommand { get; }

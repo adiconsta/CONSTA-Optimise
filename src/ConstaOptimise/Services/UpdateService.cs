@@ -17,10 +17,12 @@ public static class UpdateService
 {
     public static UpdateInfo Available { get; private set; }
     public static event Action<UpdateInfo> Found;
+    public static bool LastCheckFailed { get; private set; }
 
     public static async Task<UpdateInfo> CheckAsync()
     {
         var r = await ApiClient.GetAsync("/api/app/latest");
+        LastCheckFailed = r.Offline;
         string v = r.Ok ? r.Str("version") : null;
         if (v != null && System.Version.TryParse(v, out var remote) && remote > AppConfig.Version)
         {
@@ -60,7 +62,7 @@ public static class UpdateService
         }
 
         Process.Start(new ProcessStartInfo(path, "/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS") { UseShellExecute = true });
-        System.Windows.Application.Current.Shutdown();
+        ((App)System.Windows.Application.Current).ExitApp();
         return null;
     }
 }

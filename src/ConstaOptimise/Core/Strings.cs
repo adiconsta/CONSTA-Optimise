@@ -76,6 +76,17 @@ public static class Strings
         ["upd.check"] = ("Verifică actualizări", "Check for updates"),
         ["upd.checking"] = ("Se verifică…", "Checking…"),
         ["upd.uptodate"] = ("Ai cea mai nouă versiune ({0}).", "You're up to date ({0})."),
+        ["sens.all"] = ("Toți senzorii ({0})", "All sensors ({0})"),
+        ["sens.less"] = ("Restrânge", "Collapse"),
+        ["sens.expandall"] = ("Extinde tot", "Expand all"),
+        ["sens.collapseall"] = ("Restrânge tot", "Collapse all"),
+        ["tray.open"] = ("Deschide CONSTA Optimise", "Open CONSTA Optimise"),
+        ["tray.exit"] = ("Închide", "Close"),
+        ["tray.hint"] = ("Aplicația rulează în continuare aici, lângă ceas. Click dreapta pe iconiță → Închide, ca s-o oprești.", "The app keeps running here, next to the clock. Right-click the icon → Close to quit."),
+        ["upd.offline"] = ("Nu am putut verifica. Ești conectat la internet?", "Couldn't check. Are you online?"),
+        ["upd.title"] = ("Actualizări", "Updates"),
+        ["upd.current"] = ("Versiunea instalată", "Installed version"),
+        ["upd.installing"] = ("Se descarcă și se instalează. Aplicația se va redeschide singură.", "Downloading and installing. The app will reopen on its own."),
         ["upd.available"] = ("Versiunea {0} este disponibilă.", "Version {0} is available."),
 
         // ---------------- dashboard ----------------

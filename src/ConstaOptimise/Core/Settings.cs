@@ -15,6 +15,7 @@ public sealed class Settings
     public bool DashboardCustom { get; set; }
     public List<string> DashboardWidgets { get; set; }
     public Dictionary<string, DateTime> MaintenanceDone { get; set; } = new();
+    public bool TrayHintShown { get; set; }
     public bool OnboardingDone { get; set; }
 
     private static Settings _current;

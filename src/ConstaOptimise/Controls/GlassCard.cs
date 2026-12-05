@@ -25,6 +25,7 @@ public class GlassCard : ContentControl
     public Brush Tint { get => (Brush)GetValue(TintProperty); set => SetValue(TintProperty, value); }
 
     private readonly RadialGradientBrush _sheen;
+    public Brush Sheen => _sheen;
     private readonly TranslateTransform _shift = new();
     private bool _shown;
 
@@ -65,7 +66,8 @@ public class GlassCard : ContentControl
         tint.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding(nameof(Tint)) { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
         tint.SetBinding(Border.CornerRadiusProperty, new System.Windows.Data.Binding(nameof(CornerRadius)) { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
         var sheen = new FrameworkElementFactory(typeof(Border));
-        sheen.SetValue(Border.BackgroundProperty, _sheen);
+        // Legat prin binding: o valoare pusă direct în template ar fi înghețată (frozen) și n-ar mai putea fi animată.
+        sheen.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding(nameof(Sheen)) { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
         sheen.SetValue(UIElement.IsHitTestVisibleProperty, false);
         sheen.SetBinding(Border.CornerRadiusProperty, new System.Windows.Data.Binding(nameof(CornerRadius)) { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
         var cp = new FrameworkElementFactory(typeof(ContentPresenter));

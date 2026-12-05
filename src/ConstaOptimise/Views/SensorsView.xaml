@@ -5,22 +5,56 @@
              xmlns:l="clr-namespace:ConstaOptimise.Core">
     <ScrollViewer Style="{StaticResource Page}">
         <StackPanel>
-            <StackPanel Style="{StaticResource PageHeader}">
-                <TextBlock Text="{l:T nav.sensors}" Style="{StaticResource Title}"/>
-                <TextBlock Style="{StaticResource Subtitle}"><Run Text="{Binding Count, Mode=OneWay}"/> <Run Text="{l:T sens.sub}"/></TextBlock>
-            </StackPanel>
+            <DockPanel Margin="0,0,0,22">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+                    <Button Style="{StaticResource GlassButton}" Content="{l:T sens.expandall}" Command="{Binding ExpandAllCommand}" Margin="0,0,8,0"/>
+                    <Button Style="{StaticResource GlassButton}" Content="{l:T sens.collapseall}" Command="{Binding CollapseAllCommand}"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="{l:T nav.sensors}" Style="{StaticResource Title}"/>
+                    <TextBlock Style="{StaticResource Subtitle}" TextWrapping="Wrap"><Run Text="{Binding Count, Mode=OneWay}"/> <Run Text="{l:T sens.sub}"/></TextBlock>
+                </StackPanel>
+            </DockPanel>
             <ItemsControl ItemsSource="{Binding Groups}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <c:GlassCard Margin="0,0,0,14">
                             <StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                                    <Border Style="{StaticResource IconTile}"><TextBlock Text="{Binding Icon}" Style="{StaticResource Icon}" HorizontalAlignment="Center"/></Border>
-                                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Title}" Style="{StaticResource H3}"/>
-                                        <TextBlock Text="{Binding Kind}" Style="{StaticResource Caption}"/>
-                                    </StackPanel>
-                                </StackPanel>
+                                <!-- antet: click pentru a extinde / restrânge -->
+                                <Button Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Cursor="Hand" Focusable="False">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button"><Border Background="Transparent"><ContentPresenter/></Border></ControlTemplate>
+                                    </Button.Template>
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                                            <TextBlock Text="{Binding ToggleText}" Style="{StaticResource Caption}" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock x:Name="chev" Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="11" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                                <TextBlock.RenderTransform><RotateTransform/></TextBlock.RenderTransform>
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" MinWidth="250">
+                                            <Border Style="{StaticResource IconTile}"><TextBlock Text="{Binding Icon}" Style="{StaticResource Icon}" HorizontalAlignment="Center"/></Border>
+                                            <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}" Style="{StaticResource H3}" TextTrimming="CharacterEllipsis" MaxWidth="260"/>
+                                                <TextBlock Text="{Binding Kind}" Style="{StaticResource Caption}"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <ItemsControl ItemsSource="{Binding Highlights}" VerticalAlignment="Center" Margin="12,0,0,0">
+                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="#0FFFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1" CornerRadius="12" Padding="12,6" Margin="0,3,8,3" MinWidth="104">
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Value}" FontSize="15" FontWeight="SemiBold"/>
+                                                            <TextBlock Text="{Binding Type}" Style="{StaticResource Caption}" ToolTip="{Binding Name}"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </DockPanel>
+                                </Button>
+                                <StackPanel x:Name="body" Visibility="Collapsed" Margin="0,16,0,0">
                                 <Grid Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="130"/><ColumnDefinition Width="120"/><ColumnDefinition Width="110"/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{l:T sens.sensor}" Style="{StaticResource Caption}"/>
@@ -48,8 +82,15 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                                </StackPanel>
                             </StackPanel>
                         </c:GlassCard>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                                <Setter TargetName="body" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="chev" Property="RenderTransform"><Setter.Value><RotateTransform Angle="180"/></Setter.Value></Setter>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

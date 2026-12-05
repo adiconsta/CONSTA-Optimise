@@ -3,6 +3,12 @@
                     xmlns:c="clr-namespace:ConstaOptimise.Controls"
                     xmlns:l="clr-namespace:ConstaOptimise.Core">
 
+    <!-- convertoarele folosite de șabloanele de aici (un dicționar inclus nu vede resursele din App.xaml) -->
+    <l:BoolToVisibility x:Key="BoolToVis"/>
+    <l:EmptyToCollapsed x:Key="EmptyToCollapsed"/>
+    <l:LevelToBrush x:Key="LevelBrush"/>
+    <l:LevelToBrush x:Key="LevelSoftBrush" Soft="True"/>
+
     <!-- rândul unei optimizări: icon, nume, etichete (risc / recomandat / restart), comutator și „?” cu explicația completă -->
     <DataTemplate x:Key="TweakRow">
         <c:GlassCard Padding="16,14" Margin="0,0,0,10">
