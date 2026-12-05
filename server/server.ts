@@ -1,5 +1,6 @@
 // CONSTA-Optimise — site + API licențe + update-uri. Bun, un singur fișier (Railway Function).
 import { SQL, S3Client } from "bun";
+import { AsyncLocalStorage } from "node:async_hooks";
 
 const E = Bun.env;
 const DB_URL = E.DATABASE_URL || "sqlite://consta-dev.db";
@@ -8,6 +9,20 @@ const db = new SQL(DB_URL);
 const DISCORD = E.DISCORD_CONTACT || "";
 const DISCORD_URL = E.DISCORD_INVITE || "";
 const TOKEN_DAYS = 14;
+
+// ---------------- Limbă (RO / EN) ----------------
+const EN: Record<string, string> = {"/ 32 GB": "/ 32 GB","6 optimizări aplicate": "6 tweaks applied","Acasă": "Home","Acces restricționat.": "Restricted access.","Activ": "Active","Activează": "Activate","Activează licența": "Activate your license","Activează-ți accesul": "Activate your access","Actualizat.": "Updated.","Actualizează": "Update","Acțiune": "Action","Admin · nelimitat": "Admin · unlimited","Administrare": "Admin","Ai atins limita de {0} PC-uri. Scoate un PC vechi din contul tău de pe site.": "You've reached the limit of {0} PCs. Remove an old PC from your account on the website.","Ai nevoie de o licență activă.": "You need an active license.","Alege fișierul installerului.": "Choose the installer file.","Am citit și accept": "I have read and accept the","Ascunde": "Hide","Ascunsă": "Hidden","Autentificare": "Sign in","Autentifică-te": "Sign in","Bine ai revenit": "Welcome back","CONSTA Optimise: monitorizare hardware, optimizare Windows și FPS Boost pentru PC-uri de gaming.": "CONSTA Optimise: hardware monitoring, Windows tuning and FPS Boost for gaming PCs.","Calculatoare": "PCs","Calculatoare conectate": "Connected PCs","Caută": "Search","Caută după email sau nume": "Search by email or name","Cine": "Who","Confirmă parola": "Confirm password","Consolă de administrare": "Admin console","Cont creat! Bine ai venit.": "Account created. Welcome!","Contul meu": "My account","Contul nu are încă o licență activă. Intră pe site pentru detalii.": "This account doesn't have an active license yet. Visit the website for details.","Conturi": "Accounts","Copiază": "Copy","Creat": "Created","Creează cont": "Create account","Creează unul": "Create one","Creează-ți contul": "Create your account","Cu acest cont te autentifici și în aplicație.": "You'll use this account to sign in to the app too.","Cum funcționează": "How it works","Cum să-ți spunem": "What should we call you","Curățare": "Cleanup","Când": "When","Dashboard": "Dashboard","Date de autentificare incorecte.": "Incorrect sign-in details.","Datele de contact vor fi disponibile în curând.": "Contact details will be available soon.","Descarci aplicația din cont și te autentifici cu aceleași date.": "Download the app from your account and sign in with the same details.","Descarcă și optimizează": "Download and optimize","Detalii": "Details","Email": "Email","Email invalid.": "Invalid email.","Email sau parolă greșită.": "Wrong email or password.","Email și parolă. Durează câteva secunde.": "Email and password. It takes a few seconds.","Emailul contului": "Account email","Eroare de server.": "Server error.","Excelent": "Excellent","Există deja un cont cu acest email.": "An account with this email already exists.","Expirată": "Expired","Fiecare setare vine cu o explicație: ce face, de ce contează și cât de sigură este.": "Every setting comes with an explanation: what it does, why it matters and how safe it is.","Funcții": "Features","Fără licență": "No license","Game Boost": "Game Boost","Generez o parolă nouă pentru {0}?": "Generate a new password for {0}?","Gestionează": "Manage","ID": "ID","ID PC lipsă.": "Missing PC ID.","Ieșire": "Sign out","Installer (.exe)": "Installer (.exe)","Intră în contul tău CONSTA Optimise.": "Sign in to your CONSTA Optimise account.","Licența a fost suspendată. Contactează-ne pe Discord.": "Your license has been suspended. Contact us on Discord.","Licența ta": "Your license","Licența ta a expirat. Contactează-ne pentru prelungire.": "Your license has expired. Contact us to renew it.","Licențe active": "Active licenses","Licență": "License","Licență reactivată.": "License restored.","Licență salvată.": "License saved.","Licență suspendată.": "License suspended.","Mbps": "Mbps","Memorie": "Memory","Monitorizare hardware, optimizare Windows și FPS Boost într-o singură aplicație. Clară, rapidă și sigură.": "Hardware monitoring, Windows tuning and FPS Boost in one app. Clear, fast and safe.","Nicio versiune publicată încă.": "No version published yet.","Nicio versiune încă.": "No versions yet.","Niciun calculator conectat încă.": "No PCs connected yet.","Notă": "Note","Noutăți": "What's new","Noutăți (câte una pe rând)": "Release notes (one per line)","Nume": "Name","Optimizare": "Tuning","PC scos.": "PC removed.","PC-ul tău,": "Your PC,","PC-uri": "PCs","Pagina nu există.": "This page doesn't exist.","Pagina nu există": "Page not found","Parola a fost schimbată.": "Password changed.","Parola actuală": "Current password","Parola actuală e greșită.": "Your current password is wrong.","Parola de administrator": "Administrator password","Parola nouă": "New password","Parola nouă: minim {0} caractere.": "New password: at least {0} characters.","Parola nouă: {0}  (trimite-o utilizatorului; o poate schimba din cont)": "New password: {0}  (send it to the user; they can change it from their account)","Parola trebuie să aibă minim 8 caractere.": "Password must be at least 8 characters.","Parolele nu coincid.": "Passwords don't match.","Parolă": "Password","Pe viață": "Lifetime","Pentru Windows 10 și 11": "For Windows 10 and 11","Placă video": "Graphics card","Prea multe încercări. Așteaptă câteva minute.": "Too many attempts. Wait a few minutes.","Prea multe încercări. Încearcă mai târziu.": "Too many attempts. Try again later.","Prima versiune va fi disponibilă în curând.": "The first version will be available soon.","Procesor": "Processor","Profiluri": "Profiles","Publicată": "Published","Publică": "Publish","Publică imediat": "Publish now","Publică o versiune": "Publish a version","Până la {0}": "Until {0}","Reactivează": "Restore","Resetează parola": "Reset password","Rețea": "Network","Salut, {0}.": "Hi, {0}.","Salvează": "Save","Schimbă parola": "Change password","Scoate": "Remove","Scor sistem": "System score","Scoți acest calculator? Va trebui să te autentifici din nou pe el.": "Remove this PC? You'll need to sign in on it again.","Scrie-mi pe Discord și trimite emailul contului. După confirmarea plății, descărcarea apare automat aici.": "Message me on Discord with your account email. Once payment is confirmed, the download appears here automatically.","Senzori": "Sensors","Sesiune expirată, încearcă din nou.": "Session expired, please try again.","Sesiune expirată. Autentifică-te din nou.": "Session expired. Please sign in again.","Sesiune invalidă pe acest PC.": "Invalid session on this PC.","Suspendată": "Suspended","Suspendă": "Suspend","Termeni și condiții": "Terms and conditions","Termenii și condițiile": "Terms and Conditions","Tip": "Type","Tot ce ai nevoie. Nimic în plus.": "Everything you need. Nothing you don't.","Trebuie să accepți termenii și condițiile.": "You need to accept the terms and conditions.","Trei pași până la primul boost.": "Three steps to your first boost.","Utilizator": "Username","Versiune": "Version","Versiune invalidă (ex: 1.1.0).": "Invalid version (e.g. 1.1.0).","Versiune publică": "Public version","Versiune ștearsă.": "Version deleted.","Versiunea {0}": "Version {0}","Versiunea {0} a fost încărcată.": "Version {0} uploaded.","Versiuni": "Versions","Windows 10 și 11": "Windows 10 and 11","Zile": "Days","ex: plătit Revolut": "e.g. paid via Revolut","la potențial maxim.": "at full potential.","Îmi scrii pe Discord cu emailul contului și stabilim detaliile.": "Message me on Discord with your account email and we'll sort out the details.","În curând.": "Coming soon.","Încarcă": "Upload","Întrebări": "FAQ","Întrebări frecvente": "Frequently asked questions","Întreținere": "Maintenance","Șterge": "Delete","Ștergi versiunea {0}?": "Delete version {0}?","Continuă": "Continue","Ai deja cont?": "Already have an account?","Nu ai cont?": "No account?","Ai uitat parola? Scrie-mi pe Discord.": "Forgot your password? Message me on Discord.","Descarcă versiunea {0}": "Download version {0}","După instalare te autentifici cu emailul și parola contului.": "After installing, sign in with your account email and password.","Scrie-mi pe Discord": "Message me on Discord","Descoperă funcțiile": "Explore features","Optimizare PC pentru gaming": "PC optimization for gaming","Senzori live": "Live sensors","Tot hardware-ul tău, în timp real": "All your hardware, in real time","Temperaturi, frecvențe, consum și turații pentru procesor, placa video, memorie și SSD. Peste o sută de senzori, citiți o dată pe secundă, cu istoric și praguri de avertizare.": "Temperatures, clocks, power and fan speeds for your CPU, GPU, memory and SSD. Over a hundred sensors read every second, with history and warning thresholds.","FPS Boost": "FPS Boost","Plan de energie Ultimate, Game Mode, prioritate pentru jocuri și eliberarea memoriei. Activezi tot cu un click.": "Ultimate power plan, Game Mode, game priority and memory cleanup. Turn it all on with one click.","Debloat fără riscuri": "Risk-free debloat","Copilot, OneDrive, aplicațiile preinstalate și telemetria se pot scoate, iar fiecare opțiune spune clar ce face.": "Remove Copilot, OneDrive, preinstalled apps and telemetry, with every option clearly explained.","Un update de Windows ți-a resetat setările? Reaplici profilul și revii exact unde erai.": "A Windows update reset your settings? Reapply your profile and you're right back where you were.","Curățare inteligentă": "Smart cleanup","Fișiere temporare, cache-uri de browser, Discord, Steam și shadere. Documentele și jocurile nu sunt atinse.": "Temporary files, browser caches, Discord, Steam and shaders. Your documents and games are never touched.","Întreținere ghidată": "Guided maintenance","O listă clară cu ce trebuie făcut săptămânal, lunar și după fiecare update de Windows, cu explicații și remindere.": "A clear list of what to do weekly, monthly and after every Windows update, with explanations and reminders.","Construit pentru siguranță": "Built for safety","Punct de restaurare înainte de modificări, fiecare setare se poate anula și nu folosim „registry cleaner”. Sistemul tău rămâne stabil.": "A restore point before any change, every setting can be undone, and no \"registry cleaner\". Your system stays stable.","Cum cumpăr o licență?": "How do I buy a license?","Îți creezi un cont, apoi îmi scrii pe Discord cu emailul contului. După plată activez licența, iar descărcarea apare imediat în contul tău.": "Create an account, then message me on Discord with your account email. After payment I activate your license and the download appears in your account right away.","Pe câte calculatoare o pot folosi?": "How many PCs can I use it on?","Fiecare licență include un număr de calculatoare, de obicei două. Poți elibera oricând un loc din pagina contului.": "Each license includes a number of PCs, usually two. You can free up a seat any time from your account page.","Îmi poate afecta sistemul?": "Can it harm my system?","Aplicația creează un punct de restaurare înainte de modificări, iar fiecare optimizare poate fi anulată. Curățarea nu atinge fișierele personale.": "The app creates a restore point before making changes, and every tweak can be undone. Cleanup never touches your personal files.","Cum primesc actualizările?": "How do I get updates?","Aplicația verifică singură dacă există o versiune nouă, îți arată ce s-a schimbat și se actualizează cu un click.": "The app checks for new versions on its own, shows you what changed and updates in one click.","Funcționează fără internet?": "Does it work offline?","Da. După autentificare, aplicația funcționează offline până la 14 zile.": "Yes. After you sign in, the app works offline for up to 14 days.","Securitate": "Security","Utilizatori": "Users","Jurnal": "Log"};
+
+const ALS = new AsyncLocalStorage<string>();
+const lang = () => ALS.getStore() || "ro";
+const t = (ro: string) => (lang() === "en" ? EN[ro] ?? ro : ro);
+const tf = (ro: string, ...a: any[]) => t(ro).replace(/\{(\d)\}/g, (_, i) => String(a[+i]));
+function pickLang(r: Request, url: URL) {
+  const q = url.searchParams.get("lang"); if (q === "ro" || q === "en") return q;
+  const c = (r.headers.get("cookie") || "").match(/(?:^|;\s*)lang=(ro|en)/)?.[1]; if (c) return c;
+  const al = (r.headers.get("accept-language") || "").toLowerCase();
+  return al.startsWith("ro") || !al ? "ro" : al.includes("ro") && !al.startsWith("en") ? "ro" : "en";
+}
 const DAY = 86400000;
 
 // ---------------- DB ----------------
@@ -82,13 +97,14 @@ function licState(u: User, l: Lic | null): "active" | "none" | "expired" | "revo
   if (l.expires !== 0 && l.expires < now()) return "expired";
   return "active";
 }
-const fmtDate = (ms: number) => new Date(ms).toLocaleDateString("ro-RO", { day: "2-digit", month: "2-digit", year: "numeric" });
-const licLabel = (u: User, l: Lic | null) => u.role === "admin" && !l ? "Admin · nelimitat" : !l ? "Fără licență" : l.expires === 0 ? "Pe viață" : `Până la ${fmtDate(l.expires)}`;
-const STATE_MSG: Record<string, string> = {
+const fmtDate = (ms: number) => new Date(ms).toLocaleDateString(lang() === "en" ? "en-GB" : "ro-RO", { day: "2-digit", month: "2-digit", year: "numeric" });
+const licLabel = (u: User, l: Lic | null) => u.role === "admin" && !l ? t("Admin · nelimitat") : !l ? t("Fără licență") : l.expires === 0 ? t("Pe viață") : tf("Până la {0}", fmtDate(l.expires));
+const STATE_RO: Record<string, string> = {
   none: "Contul nu are încă o licență activă. Intră pe site pentru detalii.",
   expired: "Licența ta a expirat. Contactează-ne pentru prelungire.",
   revoked: "Licența a fost suspendată. Contactează-ne pe Discord.",
 };
+const STATE_MSG = new Proxy(STATE_RO, { get: (o, k: string) => t(o[k]) });
 async function grant(actor: string, uid: string, f: { lifetime: boolean; days: number; devices: number; note: string }) {
   const cur = await getLic(uid);
   const base = cur && cur.expires > now() ? cur.expires : now();
@@ -217,21 +233,21 @@ document.querySelectorAll('form[data-confirm]').forEach(f=>f.onsubmit=()=>confir
 function page(title: string, body: string, ctx?: { u: User; token: string } | null) {
   const u = ctx?.u;
   const nav = u
-    ? `${u.role === "admin" ? `<a class="nl" href="/admin">Administrare</a>` : `<a class="nl" href="/account">Contul meu</a>`}<form method="post" action="/logout"><input type="hidden" name="csrf" value="${csrfOf(ctx!.token)}"><button class="btn g s">Ieșire</button></form>`
-    : `<a class="nl" href="/#functii">Funcții</a><a class="nl" href="/#cum">Cum funcționează</a><a class="nl" href="/#faq">Întrebări</a><a class="nl" href="/login">Autentificare</a><a class="btn p s" href="/register">Creează cont</a>`;
-  return new Response(`<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} — CONSTA Optimise</title>
-<meta name="description" content="CONSTA Optimise: monitorizare hardware, optimizare Windows și FPS Boost pentru PC-uri de gaming."><meta name="theme-color" content="#05060a"><link rel="icon" href="data:image/svg+xml,${encodeURIComponent(LOGO)}">
+    ? `${u.role === "admin" ? `<a class="nl" href="/admin">${t("Administrare")}</a>` : `<a class="nl" href="/account">${t("Contul meu")}</a>`}<form method="post" action="/logout"><input type="hidden" name="csrf" value="${csrfOf(ctx!.token)}"><button class="btn g s">${t("Ieșire")}</button></form>`
+    : `<a class="nl" href="/#functii">${t("Funcții")}</a><a class="nl" href="/#cum">${t("Cum funcționează")}</a><a class="nl" href="/#faq">${t("Întrebări")}</a><a class="nl" href="/login">${t("Autentificare")}</a><a class="btn p s" href="/register">${t("Creează cont")}</a>`;
+  return new Response(`<!doctype html><html lang="${lang()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t(title))} — CONSTA Optimise</title>
+<meta name="description" content=t("CONSTA Optimise: monitorizare hardware, optimizare Windows și FPS Boost pentru PC-uri de gaming.")><meta name="theme-color" content="#05060a"><link rel="icon" href="data:image/svg+xml,${encodeURIComponent(LOGO)}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${CSS}</style></head><body><div class="bg"><i></i><i></i><i></i></div>
-<nav><div class="glass"><a class="brand" href="/">${LOGO}CONSTA <span>Optimise</span></a>${nav}</div></nav>${body}
-<footer><div class="wrap row"><span>© ${new Date().getFullYear()} CONSTA Optimise</span><span class="row"><a href="/changelog">Noutăți</a><span>·</span><span>Windows 10 și 11</span></span></div></footer><script>${JS}</script></body></html>`,
+<nav><div class="glass"><a class="brand" href="/">${LOGO}CONSTA <span>Optimise</span></a>${nav}<a class="nl" href="?lang=${lang() === "en" ? "ro" : "en"}" title="Limba / Language">${lang() === "en" ? "RO" : "EN"}</a></div></nav>${body}
+<footer><div class="wrap row"><span>© ${new Date().getFullYear()} CONSTA Optimise</span><span class="row"><a href="/changelog">${t("Noutăți")}</a><span>·</span><a href="/terms">${t("Termeni și condiții")}</a><span>·</span><span>${t("Windows 10 și 11")}</span></span></div></footer><script>${JS}</script></body></html>`,
     { headers: { "Content-Type": "text/html; charset=utf-8", "X-Frame-Options": "DENY", "Referrer-Policy": "same-origin" } });
 }
 const msgBox = (url: URL) => (url.searchParams.get("err") ? `<div class="msg err">${esc(url.searchParams.get("err"))}</div>` : "") + (url.searchParams.get("ok") ? `<div class="msg ok">${esc(url.searchParams.get("ok"))}</div>` : "");
 const csrfField = (t: string) => `<input type="hidden" name="csrf" value="${csrfOf(t)}">`;
 const discordBlock = () => DISCORD_URL
-  ? `<a class="btn a" href="${esc(DISCORD_URL)}" target="_blank" rel="noopener">${ic("chat", 18)}Scrie-mi pe Discord${DISCORD ? ` · ${esc(DISCORD)}` : ""}</a>`
-  : DISCORD ? `<div class="row"><span class="btn g">${ic("chat", 18)}Discord: <b>${esc(DISCORD)}</b></span><button class="btn g s" data-copy="${esc(DISCORD)}">Copiază</button></div>` : `<span class="t3">Datele de contact vor fi disponibile în curând.</span>`;
-const pillFor = (u: User, l: Lic | null) => { const st = licState(u, l); return st === "active" ? `<span class="pill ${u.role === "admin" ? "p-adm" : "p-ok"}">${esc(licLabel(u, l))}</span>` : st === "none" ? `<span class="pill p-no">Fără licență</span>` : `<span class="pill p-bad">${st === "expired" ? "Expirată" : "Suspendată"}</span>`; };
+  ? `<a class="btn a" href="${esc(DISCORD_URL)}" target="_blank" rel="noopener">${ic("chat", 18)}${t("Scrie-mi pe Discord")}${DISCORD ? ` · ${esc(DISCORD)}` : ""}</a>`
+  : DISCORD ? `<div class="row"><span class="btn g">${ic("chat", 18)}Discord: <b>${esc(DISCORD)}</b></span><button class="btn g s" data-copy="${esc(DISCORD)}">${t("Copiază")}</button></div>` : `<span class="t3">${t("Datele de contact vor fi disponibile în curând.")}</span>`;
+const pillFor = (u: User, l: Lic | null) => { const st = licState(u, l); return st === "active" ? `<span class="pill ${u.role === "admin" ? "p-adm" : "p-ok"}">${esc(licLabel(u, l))}</span>` : st === "none" ? `<span class="pill p-no">${t("Fără licență")}</span>` : `<span class="pill p-bad">${st === "expired" ? t("Expirată") : t("Suspendată")}</span>`; };
 
 function landing(ctx: any) {
   const B: [string, string, string, string][] = [
@@ -250,29 +266,29 @@ function landing(ctx: any) {
     ["Cum primesc actualizările?", "Aplicația verifică singură dacă există o versiune nouă, îți arată ce s-a schimbat și se actualizează cu un click."],
     ["Funcționează fără internet?", "Da. După autentificare, aplicația funcționează offline până la 14 zile."],
   ];
-  return page("Optimizare PC pentru gaming", `<div class="wrap"><div class="hero"><span class="eyebrow rv">Pentru Windows 10 și 11</span>
-<h1 class="rv"><span class="sh">PC-ul tău,</span><br><span class="sh">la potențial maxim.</span></h1><p class="lead rv">Monitorizare hardware, optimizare Windows și FPS Boost într-o singură aplicație. Clară, rapidă și sigură.</p>
-<div class="cta rv"><a class="btn p" href="${ctx ? "/account" : "/register"}">${ctx ? "Contul meu" : "Creează cont"}</a><a class="btn g" href="#functii">Descoperă funcțiile ${ic("arrow", 16)}</a></div>
-<div class="glass win rv"><div class="bar"><b></b><b></b><b></b></div><div class="wgrid"><div class="side"><div class="on">Dashboard</div><div>Senzori</div><div>Optimizare</div><div>Curățare</div><div>Întreținere</div><div>Profiluri</div></div>
-<div class="main"><div class="tile"><small>Procesor</small><div class="rw"><div class="ring" data-live="61" style="--v:61;--c:#0a84ff"></div><span>61°</span></div></div><div class="tile"><small>Placă video</small><div class="rw"><div class="ring" data-live="68" style="--v:68;--c:#5e5ce6"></div><span>68°</span></div></div>
-<div class="tile"><small>Scor sistem</small><b>94</b><div class="t3" style="font-size:13px">Excelent</div><div class="meter"><i style="width:94%;background:#30d158"></i></div></div>
-<div class="tile"><small>Memorie</small><b>9.4 <span class="t3" style="font-size:16px">/ 32 GB</span></b><div class="meter"><i style="width:29%"></i></div></div><div class="tile"><small>Rețea</small><b>212 <span class="t3" style="font-size:16px">Mbps</span></b><div class="meter"><i style="width:62%;background:#64d2ff"></i></div></div>
-<div class="tile"><small>Game Boost</small><b style="color:#30d158">Activ</b><div class="t3" style="font-size:13px">6 optimizări aplicate</div></div></div></div></div></div>
-<section id="functii"><div class="wrap"><div class="center rv"><span class="eyebrow">Funcții</span><h2 class="sh">Tot ce ai nevoie. Nimic în plus.</h2><p>Fiecare setare vine cu o explicație: ce face, de ce contează și cât de sigură este.</p></div>
-<div class="bento">${B.map(([w, i, t, d]) => `<div class="glass pad lift rv ${w}"><div class="bi">${ic(i, 22)}</div><h3>${t}</h3><p>${d}</p></div>`).join("")}</div></div></section>
-<section id="cum"><div class="wrap"><div class="center rv"><span class="eyebrow">Cum funcționează</span><h2 class="sh">Trei pași până la primul boost.</h2></div><div class="steps">
-<div class="glass pad rv"><span class="num">01</span><h3>Creează-ți contul</h3><p class="t2" style="margin-top:8px">Email și parolă. Durează câteva secunde.</p></div><div class="glass pad rv"><span class="num">02</span><h3>Activează licența</h3><p class="t2" style="margin-top:8px">Îmi scrii pe Discord cu emailul contului și stabilim detaliile.</p></div>
-<div class="glass pad rv"><span class="num">03</span><h3>Descarcă și optimizează</h3><p class="t2" style="margin-top:8px">Descarci aplicația din cont și te autentifici cu aceleași date.</p></div></div><div class="center rv" style="margin:44px auto 0">${discordBlock()}</div></div></section>
-<section id="faq" style="padding-top:40px"><div class="wrap" style="max-width:800px"><div class="center rv"><h2 class="sh">Întrebări frecvente</h2></div>${faq.map(([q, a]) => `<details class="rv"><summary>${q}</summary><p>${a}</p></details>`).join("")}</div></section>`, ctx);
+  return page("Optimizare PC pentru gaming", `<div class="wrap"><div class="hero"><span class="eyebrow rv">${t("Pentru Windows 10 și 11")}</span>
+<h1 class="rv"><span class="sh">${t("PC-ul tău,")}</span><br><span class="sh">${t("la potențial maxim.")}</span></h1><p class="lead rv">${t("Monitorizare hardware, optimizare Windows și FPS Boost într-o singură aplicație. Clară, rapidă și sigură.")}</p>
+<div class="cta rv"><a class="btn p" href="${ctx ? "/account" : "/register"}">${ctx ? t("Contul meu") : t("Creează cont")}</a><a class="btn g" href="#functii">${t("Descoperă funcțiile")} ${ic("arrow", 16)}</a></div>
+<div class="glass win rv"><div class="bar"><b></b><b></b><b></b></div><div class="wgrid"><div class="side"><div class="on">${t("Dashboard")}</div><div>${t("Senzori")}</div><div>${t("Optimizare")}</div><div>${t("Curățare")}</div><div>${t("Întreținere")}</div><div>${t("Profiluri")}</div></div>
+<div class="main"><div class="tile"><small>${t("Procesor")}</small><div class="rw"><div class="ring" data-live="61" style="--v:61;--c:#0a84ff"></div><span>61°</span></div></div><div class="tile"><small>${t("Placă video")}</small><div class="rw"><div class="ring" data-live="68" style="--v:68;--c:#5e5ce6"></div><span>68°</span></div></div>
+<div class="tile"><small>${t("Scor sistem")}</small><b>94</b><div class="t3" style="font-size:13px">${t("Excelent")}</div><div class="meter"><i style="width:94%;background:#30d158"></i></div></div>
+<div class="tile"><small>${t("Memorie")}</small><b>9.4 <span class="t3" style="font-size:16px">${t("/ 32 GB")}</span></b><div class="meter"><i style="width:29%"></i></div></div><div class="tile"><small>${t("Rețea")}</small><b>212 <span class="t3" style="font-size:16px">${t("Mbps")}</span></b><div class="meter"><i style="width:62%;background:#64d2ff"></i></div></div>
+<div class="tile"><small>${t("Game Boost")}</small><b style="color:#30d158">${t("Activ")}</b><div class="t3" style="font-size:13px">${t("6 optimizări aplicate")}</div></div></div></div></div></div>
+<section id="functii"><div class="wrap"><div class="center rv"><span class="eyebrow">${t("Funcții")}</span><h2 class="sh">${t("Tot ce ai nevoie. Nimic în plus.")}</h2><p>${t("Fiecare setare vine cu o explicație: ce face, de ce contează și cât de sigură este.")}</p></div>
+<div class="bento">${B.map(([w, i, tt, d]) => `<div class="glass pad lift rv ${w}"><div class="bi">${ic(i, 22)}</div><h3>${t(tt)}</h3><p>${t(d)}</p></div>`).join("")}</div></div></section>
+<section id="cum"><div class="wrap"><div class="center rv"><span class="eyebrow">${t("Cum funcționează")}</span><h2 class="sh">${t("Trei pași până la primul boost.")}</h2></div><div class="steps">
+<div class="glass pad rv"><span class="num">01</span><h3>${t("Creează-ți contul")}</h3><p class="t2" style="margin-top:8px">${t("Email și parolă. Durează câteva secunde.")}</p></div><div class="glass pad rv"><span class="num">02</span><h3>${t("Activează licența")}</h3><p class="t2" style="margin-top:8px">${t("Îmi scrii pe Discord cu emailul contului și stabilim detaliile.")}</p></div>
+<div class="glass pad rv"><span class="num">03</span><h3>${t("Descarcă și optimizează")}</h3><p class="t2" style="margin-top:8px">${t("Descarci aplicația din cont și te autentifici cu aceleași date.")}</p></div></div><div class="center rv" style="margin:44px auto 0">${discordBlock()}</div></div></section>
+<section id="faq" style="padding-top:40px"><div class="wrap" style="max-width:800px"><div class="center rv"><h2 class="sh">${t("Întrebări frecvente")}</h2></div>${faq.map(([q, a]) => `<details class="rv"><summary>${t(q)}</summary><p>${t(a)}</p></details>`).join("")}</div></section>`, ctx);
 }
 
 function authPage(kind: "login" | "register" | "admin", url: URL) {
   const reg = kind === "register", adm = kind === "admin";
-  const title = adm ? "Consolă de administrare" : reg ? "Creează cont" : "Autentificare";
-  return page(title, `<div class="wrap"><div class="auth glass pad rv in" style="padding:36px">${adm ? `<div class="bi" style="margin-bottom:22px">${ic("shield", 22)}</div>` : ""}<h2>${adm ? "Administrare" : reg ? "Creează cont" : "Bine ai revenit"}</h2><p class="t2" style="margin-top:6px">${adm ? "Acces restricționat." : reg ? "Cu acest cont te autentifici și în aplicație." : "Intră în contul tău CONSTA Optimise."}</p>${msgBox(url)}
-<form method="post">${reg ? `<label>Nume</label><input name="name" maxlength="40" placeholder="Cum să-ți spunem">` : ""}<label>${adm ? "Utilizator" : "Email"}</label><input name="email" ${adm ? 'autocomplete="username"' : 'type="email" autocomplete="email"'} required>
-<label>Parolă</label><input name="password" type="password" required minlength="${reg ? 8 : 1}" autocomplete="${reg ? "new-password" : "current-password"}">${reg ? `<label>Confirmă parola</label><input name="password2" type="password" required minlength="8" autocomplete="new-password">` : ""}
-<button class="btn p w" style="margin-top:26px">${reg ? "Creează cont" : "Continuă"}</button></form>${adm ? "" : `<p class="t3" style="margin-top:22px;text-align:center;font-size:14px">${reg ? `Ai deja cont? <a class="blue" href="/login">Autentifică-te</a>` : `Nu ai cont? <a class="blue" href="/register">Creează unul</a><br>Ai uitat parola? Scrie-mi pe Discord.`}</p>`}</div></div>`);
+  const title = adm ? t("Consolă de administrare") : reg ? t("Creează cont") : t("Autentificare");
+  return page(title, `<div class="wrap"><div class="auth glass pad rv in" style="padding:36px">${adm ? `<div class="bi" style="margin-bottom:22px">${ic("shield", 22)}</div>` : ""}<h2>${adm ? t("Administrare") : reg ? t("Creează cont") : t("Bine ai revenit")}</h2><p class="t2" style="margin-top:6px">${adm ? t("Acces restricționat.") : reg ? t("Cu acest cont te autentifici și în aplicație.") : t("Intră în contul tău CONSTA Optimise.")}</p>${msgBox(url)}
+<form method="post">${reg ? `<label>${t("Nume")}</label><input name="name" maxlength="40" placeholder="${t("Cum să-ți spunem")}">` : ""}<label>${adm ? t("Utilizator") : t("Email")}</label><input name="email" ${adm ? 'autocomplete="username"' : 'type="email" autocomplete="email"'} required>
+<label>${t("Parolă")}</label><input name="password" type="password" required minlength="${reg ? 8 : 1}" autocomplete="${reg ? "new-password" : "current-password"}">${reg ? `<label>${t("Confirmă parola")}</label><input name="password2" type="password" required minlength="8" autocomplete="new-password"><label style="display:flex;gap:10px;align-items:flex-start;margin-top:20px;font-size:13.5px"><input type="checkbox" name="terms" required style="width:18px;height:18px;margin-top:2px;flex:none"><span>${t("Am citit și accept")} <a class="blue" href="/terms" target="_blank">${t("Termenii și condițiile")}</a></span></label>` : ""}
+<button class="btn p w" style="margin-top:26px">${reg ? t("Creează cont") : t("Continuă")}</button></form>${adm ? "" : `<p class="t3" style="margin-top:22px;text-align:center;font-size:14px">${reg ? `${t("Ai deja cont?")} <a class="blue" href="/login">${t("Autentifică-te")}</a>` : `${t("Nu ai cont?")} <a class="blue" href="/register">${t("Creează unul")}</a><br>${t("Ai uitat parola? Scrie-mi pe Discord.")}`}</p>`}</div></div>`);
 }
 
 async function accountPage(ctx: { u: User; token: string }, url: URL) {
@@ -281,15 +297,15 @@ async function accountPage(ctx: { u: User; token: string }, url: URL) {
   const devs = await db`SELECT * FROM devices WHERE user_id = ${u.id} ORDER BY last_seen DESC`;
   const rel = await latest();
   const main = st === "active"
-    ? `<div class="glass pad rv in"><div class="row" style="justify-content:space-between"><span class="t2">Licența ta</span>${pillFor(u, l)}</div><div class="big sh">${esc(licLabel(u, l))}</div>
-<p class="t3">ID <code>${esc(l?.lid || "ADMIN")}</code> · ${devs.length} din ${u.role === "admin" && !l ? "∞" : l!.max_devices} calculatoare</p><hr>
-${rel ? `<a class="btn p" href="/download">${ic("down", 18)}Descarcă versiunea ${esc(rel.version)}</a><p class="t3" style="margin-top:12px;font-size:13px">${(num(rel.size) / 1048576).toFixed(1)} MB · După instalare te autentifici cu emailul și parola contului.</p>` : `<p class="t2">Prima versiune va fi disponibilă în curând.</p>`}</div>`
-    : `<div class="glass pad rv in"><div class="row" style="justify-content:space-between"><span class="t2">Licența ta</span>${pillFor(u, l)}</div>${st !== "none" ? `<div class="msg err">${STATE_MSG[st]}</div>` : `<div class="big sh" style="font-size:30px">Activează-ți accesul</div>`}
-<p class="t2" style="margin:6px 0 20px">Scrie-mi pe Discord și trimite emailul contului. După confirmarea plății, descărcarea apare automat aici.</p>${discordBlock()}<hr><span class="t3" style="font-size:13px">Emailul contului</span><div class="row" style="margin-top:8px"><code>${esc(u.email)}</code><button class="btn g s" data-copy="${esc(u.email)}">Copiază</button></div></div>`;
-  const devRows = devs.map((d: any) => `<tr><td><div class="row">${ic("pc", 18)}<b>${esc(d.name || "PC")}</b></div><span class="t3" style="font-size:12px">v${esc(d.version || "?")} · ${fmtDate(num(d.last_seen))}</span></td><td style="text-align:right"><form method="post" action="/account/device/remove" data-confirm="Scoți acest calculator? Va trebui să te autentifici din nou pe el.">${csrfField(token)}<input type="hidden" name="id" value="${esc(d.id)}"><button class="btn d s">Scoate</button></form></td></tr>`).join("");
-  return page("Contul meu", `<div class="wrap"><h2 class="sh" style="margin-top:60px">Salut, ${esc(u.name || u.email.split("@")[0])}.</h2>${msgBox(url)}<div class="dash">${main}
-<div class="glass pad rv in"><span class="t2">Calculatoare conectate</span>${devs.length ? `<table style="margin-top:10px">${devRows}</table>` : `<p class="t3" style="margin-top:14px">Niciun calculator conectat încă.</p>`}</div></div>
-<div class="glass pad rv" style="max-width:520px"><h3>Schimbă parola</h3><form method="post" action="/account/password">${csrfField(token)}<label>Parola actuală</label><input name="old" type="password" required><label>Parola nouă</label><input name="new" type="password" minlength="8" required><button class="btn g" style="margin-top:20px">Salvează</button></form></div></div>`, ctx);
+    ? `<div class="glass pad rv in"><div class="row" style="justify-content:space-between"><span class="t2">${t("Licența ta")}</span>${pillFor(u, l)}</div><div class="big sh">${esc(licLabel(u, l))}</div>
+<p class="t3">${t("ID")} <code>${esc(l?.lid || "ADMIN")}</code> · ${devs.length} din ${u.role === "admin" && !l ? "∞" : l!.max_devices} calculatoare</p><hr>
+${rel ? `<a class="btn p" href="/download">${ic("down", 18)}${tf("Descarcă versiunea {0}", esc(rel.version))}</a><p class="t3" style="margin-top:12px;font-size:13px">${(num(rel.size) / 1048576).toFixed(1)} MB · ${t("După instalare te autentifici cu emailul și parola contului.")}</p>` : `<p class="t2">${t("Prima versiune va fi disponibilă în curând.")}</p>`}</div>`
+    : `<div class="glass pad rv in"><div class="row" style="justify-content:space-between"><span class="t2">${t("Licența ta")}</span>${pillFor(u, l)}</div>${st !== "none" ? `<div class="msg err">${STATE_MSG[st]}</div>` : `<div class="big sh" style="font-size:30px">${t("Activează-ți accesul")}</div>`}
+<p class="t2" style="margin:6px 0 20px">${t("Scrie-mi pe Discord și trimite emailul contului. După confirmarea plății, descărcarea apare automat aici.")}</p>${discordBlock()}<hr><span class="t3" style="font-size:13px">${t("Emailul contului")}</span><div class="row" style="margin-top:8px"><code>${esc(u.email)}</code><button class="btn g s" data-copy="${esc(u.email)}">${t("Copiază")}</button></div></div>`;
+  const devRows = devs.map((d: any) => `<tr><td><div class="row">${ic("pc", 18)}<b>${esc(d.name || "PC")}</b></div><span class="t3" style="font-size:12px">v${esc(d.version || "?")} · ${fmtDate(num(d.last_seen))}</span></td><td style="text-align:right"><form method="post" action="/account/device/remove" data-confirm="${t("Scoți acest calculator? Va trebui să te autentifici din nou pe el.")}">${csrfField(token)}<input type="hidden" name="id" value="${esc(d.id)}"><button class="btn d s">${t("Scoate")}</button></form></td></tr>`).join("");
+  return page("Contul meu", `<div class="wrap"><h2 class="sh" style="margin-top:60px">${tf("Salut, {0}.", esc(u.name || u.email.split("@")[0]))}</h2>${msgBox(url)}<div class="dash">${main}
+<div class="glass pad rv in"><span class="t2">${t("Calculatoare conectate")}</span>${devs.length ? `<table style="margin-top:10px">${devRows}</table>` : `<p class="t3" style="margin-top:14px">${t("Niciun calculator conectat încă.")}</p>`}</div></div>
+<div class="glass pad rv" style="max-width:520px"><h3>${t("Schimbă parola")}</h3><form method="post" action="/account/password">${csrfField(token)}<label>${t("Parola actuală")}</label><input name="old" type="password" required><label>${t("Parola nouă")}</label><input name="new" type="password" minlength="8" required><button class="btn g" style="margin-top:20px">${t("Salvează")}</button></form></div></div>`, ctx);
 }
 
 async function adminPage(ctx: { u: User; token: string }, url: URL) {
@@ -304,34 +320,43 @@ async function adminPage(ctx: { u: User; token: string }, url: URL) {
     const list = q ? await db`SELECT * FROM users WHERE role <> 'admin' AND (lower(email) LIKE ${"%" + q + "%"} OR lower(coalesce(name,'')) LIKE ${"%" + q + "%"}) ORDER BY created DESC LIMIT 100` : await db`SELECT * FROM users WHERE role <> 'admin' ORDER BY created DESC LIMIT 100`;
     const lmap = new Map(lics.map((l: any) => [l.user_id, l]));
     const devAll = await db`SELECT * FROM devices`;
-    body = `<form class="row" style="margin-bottom:16px"><input type="hidden" name="tab" value="users"><input name="q" value="${esc(q)}" placeholder="Caută după email sau nume" style="max-width:360px"><button class="btn g">Caută</button></form><div class="glass" style="padding:6px 18px"><table><tr><th>Utilizator</th><th>Licență</th><th>Creat</th><th></th></tr>` +
+    body = `<form class="row" style="margin-bottom:16px"><input type="hidden" name="tab" value="users"><input name="q" value="${esc(q)}" placeholder="${t("Caută după email sau nume")}" style="max-width:360px"><button class="btn g">${t("Caută")}</button></form><div class="glass" style="padding:6px 18px"><table><tr><th>${t("Utilizator")}</th><th>${t("Licență")}</th><th>${t("Creat")}</th><th></th></tr>` +
       list.map((u: any) => {
         const l: any = lmap.get(u.id) || null, ud = devAll.filter((d: any) => d.user_id === u.id);
         return `<tr><td><b>${esc(u.email)}</b><br><span class="t3" style="font-size:13px">${esc(u.name || "")}</span></td><td>${pillFor(u, l)}${l ? `<br><span class="t3" style="font-size:12px">ID ${esc(l.lid)} · ${ud.length}/${l.max_devices} PC${l.note ? " · " + esc(l.note) : ""}</span>` : ""}</td><td class="t3">${fmtDate(num(u.created))}</td>
-<td>${u.role === "admin" ? "" : `<details><summary>Gestionează</summary>
-<form method="post" action="/admin/grant">${csrfField(T)}<input type="hidden" name="uid" value="${esc(u.id)}"><div class="mini"><div><label>Tip</label><select name="mode"><option value="lifetime">Pe viață</option><option value="days">Zile</option></select></div><div><label>Zile</label><input name="days" type="number" value="30" min="1"></div><div><label>PC-uri</label><input name="devices" type="number" value="${l?.max_devices || 2}" min="1"></div><div><label>Notă</label><input name="note" value="${esc(l?.note || "")}" placeholder="ex: plătit Revolut"></div><button class="btn a s">${l ? "Actualizează" : "Activează"}</button></div></form>
-<div class="row" style="margin-top:12px">${l ? `<form method="post" action="/admin/revoke">${csrfField(T)}<input type="hidden" name="uid" value="${esc(u.id)}"><input type="hidden" name="revoked" value="${l.revoked ? 0 : 1}"><button class="btn ${l.revoked ? "g" : "d"} s">${l.revoked ? "Reactivează" : "Suspendă"}</button></form>` : ""}
-<form method="post" action="/admin/resetpass" data-confirm="Generez o parolă nouă pentru ${esc(u.email)}?">${csrfField(T)}<input type="hidden" name="uid" value="${esc(u.id)}"><button class="btn g s">Resetează parola</button></form></div>
-${ud.map((d: any) => `<div class="row" style="margin-top:10px"><span class="t3" style="font-size:13px">${esc(d.name)} · ${esc(d.machine)} · ${fmtDate(num(d.last_seen))}</span><form method="post" action="/admin/device/remove">${csrfField(T)}<input type="hidden" name="id" value="${esc(d.id)}"><button class="btn d s">Scoate</button></form></div>`).join("")}</details>`}</td></tr>`;
+<td>${u.role === "admin" ? "" : `<details><summary>${t("Gestionează")}</summary>
+<form method="post" action="/admin/grant">${csrfField(T)}<input type="hidden" name="uid" value="${esc(u.id)}"><div class="mini"><div><label>${t("Tip")}</label><select name="mode"><option value="lifetime">${t("Pe viață")}</option><option value="days">${t("Zile")}</option></select></div><div><label>${t("Zile")}</label><input name="days" type="number" value="30" min="1"></div><div><label>${t("PC-uri")}</label><input name="devices" type="number" value="${l?.max_devices || 2}" min="1"></div><div><label>${t("Notă")}</label><input name="note" value="${esc(l?.note || "")}" placeholder="${t("ex: plătit Revolut")}"></div><button class="btn a s">${l ? t("Actualizează") : t("Activează")}</button></div></form>
+<div class="row" style="margin-top:12px">${l ? `<form method="post" action="/admin/revoke">${csrfField(T)}<input type="hidden" name="uid" value="${esc(u.id)}"><input type="hidden" name="revoked" value="${l.revoked ? 0 : 1}"><button class="btn ${l.revoked ? "g" : "d"} s">${l.revoked ? t("Reactivează") : t("Suspendă")}</button></form>` : ""}
+<form method="post" action="/admin/resetpass" data-confirm="${tf("Generez o parolă nouă pentru {0}?", esc(u.email))}">${csrfField(T)}<input type="hidden" name="uid" value="${esc(u.id)}"><button class="btn g s">${t("Resetează parola")}</button></form></div>
+${ud.map((d: any) => `<div class="row" style="margin-top:10px"><span class="t3" style="font-size:13px">${esc(d.name)} · ${esc(d.machine)} · ${fmtDate(num(d.last_seen))}</span><form method="post" action="/admin/device/remove">${csrfField(T)}<input type="hidden" name="id" value="${esc(d.id)}"><button class="btn d s">${t("Scoate")}</button></form></div>`).join("")}</details>`}</td></tr>`;
       }).join("") + `</table></div>`;
   } else if (tab === "releases") {
     const rels = (await db`SELECT * FROM releases`).sort((a: any, b: any) => verCmp(b.version, a.version));
-    body = `<div class="dash" style="margin-top:0"><div class="glass pad"><h3>Publică o versiune</h3><form method="post" action="/admin/release" enctype="multipart/form-data">${csrfField(T)}<label>Versiune</label><input name="version" required pattern="\\d+\\.\\d+\\.\\d+" placeholder="2.1.0"><label>Noutăți (câte una pe rând)</label><textarea name="notes" rows="6"></textarea><label>Installer (.exe)</label><input name="file" type="file" accept=".exe" required style="padding-top:11px"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="publish" checked style="width:18px;height:18px"> Publică imediat</label><button class="btn p" style="margin-top:18px">Încarcă</button></form></div>
-<div class="glass pad"><h3>Versiuni</h3><table style="margin-top:8px">${rels.map((r: any) => `<tr><td><b>${esc(r.version)}</b><br><span class="t3" style="font-size:12px">${fmtDate(num(r.created))} · ${(num(r.size) / 1048576).toFixed(1)} MB</span></td><td>${num(r.published) ? '<span class="pill p-ok">Publicată</span>' : '<span class="pill p-no">Ascunsă</span>'}</td><td><div class="row"><form method="post" action="/admin/release/toggle">${csrfField(T)}<input type="hidden" name="id" value="${r.id}"><button class="btn g s">${num(r.published) ? "Ascunde" : "Publică"}</button></form><form method="post" action="/admin/release/delete" data-confirm="Ștergi versiunea ${esc(r.version)}?">${csrfField(T)}<input type="hidden" name="id" value="${r.id}"><button class="btn d s">Șterge</button></form></div></td></tr>`).join("") || `<tr><td class="t3">Nicio versiune încă.</td></tr>`}</table></div></div>`;
+    body = `<div class="dash" style="margin-top:0"><div class="glass pad"><h3>${t("Publică o versiune")}</h3><form method="post" action="/admin/release" enctype="multipart/form-data">${csrfField(T)}<label>${t("Versiune")}</label><input name="version" required pattern="\\d+\\.\\d+\\.\\d+" placeholder="2.1.0"><label>${t("Noutăți (câte una pe rând)")}</label><textarea name="notes" rows="6"></textarea><label>${t("Installer (.exe)")}</label><input name="file" type="file" accept=".exe" required style="padding-top:11px"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="publish" checked style="width:18px;height:18px"> ${t("Publică imediat")}</label><button class="btn p" style="margin-top:18px">${t("Încarcă")}</button></form></div>
+<div class="glass pad"><h3>${t("Versiuni")}</h3><table style="margin-top:8px">${rels.map((r: any) => `<tr><td><b>${esc(r.version)}</b><br><span class="t3" style="font-size:12px">${fmtDate(num(r.created))} · ${(num(r.size) / 1048576).toFixed(1)} MB</span></td><td>${num(r.published) ? '<span class="pill p-ok">${t("Publicată")}</span>' : '<span class="pill p-no">${t("Ascunsă")}</span>'}</td><td><div class="row"><form method="post" action="/admin/release/toggle">${csrfField(T)}<input type="hidden" name="id" value="${r.id}"><button class="btn g s">${num(r.published) ? t("Ascunde") : t("Publică")}</button></form><form method="post" action="/admin/release/delete" data-confirm="${tf("Ștergi versiunea {0}?", esc(r.version))}">${csrfField(T)}<input type="hidden" name="id" value="${r.id}"><button class="btn d s">${t("Șterge")}</button></form></div></td></tr>`).join("") || `<tr><td class="t3">${t("Nicio versiune încă.")}</td></tr>`}</table></div></div>`;
   } else if (tab === "account") {
-    body = `<div class="glass pad" style="max-width:520px"><h3>Parola de administrator</h3><form method="post" action="/account/password">${csrfField(T)}<label>Parola actuală</label><input name="old" type="password" required><label>Parola nouă</label><input name="new" type="password" minlength="10" required><button class="btn g" style="margin-top:20px">Salvează</button></form></div>`;
+    body = `<div class="glass pad" style="max-width:520px"><h3>${t("Parola de administrator")}</h3><form method="post" action="/account/password">${csrfField(T)}<label>${t("Parola actuală")}</label><input name="old" type="password" required><label>${t("Parola nouă")}</label><input name="new" type="password" minlength="10" required><button class="btn g" style="margin-top:20px">${t("Salvează")}</button></form></div>`;
   } else {
     const logs = await db`SELECT * FROM audit ORDER BY at DESC LIMIT 150`;
-    body = `<div class="glass" style="padding:6px 18px"><table><tr><th>Când</th><th>Cine</th><th>Acțiune</th><th>Detalii</th></tr>${logs.map((a: any) => `<tr><td class="t3">${new Date(num(a.at)).toLocaleString("ro-RO")}</td><td>${esc(a.actor)}</td><td><code>${esc(a.action)}</code></td><td class="t3">${esc(a.detail)}</td></tr>`).join("")}</table></div>`;
+    body = `<div class="glass" style="padding:6px 18px"><table><tr><th>${t("Când")}</th><th>${t("Cine")}</th><th>${t("Acțiune")}</th><th>${t("Detalii")}</th></tr>${logs.map((a: any) => `<tr><td class="t3">${new Date(num(a.at)).toLocaleString("ro-RO")}</td><td>${esc(a.actor)}</td><td><code>${esc(a.action)}</code></td><td class="t3">${esc(a.detail)}</td></tr>`).join("")}</table></div>`;
   }
-  return page("Administrare", `<div class="wrap"><h2 class="sh" style="margin-top:60px">Administrare</h2>${msgBox(url)}
-<div class="kpi"><div class="glass pad"><span class="t2">Conturi</span><b>${num(users)}</b></div><div class="glass pad"><span class="t2">Licențe active</span><b style="color:#30d158">${active}</b></div><div class="glass pad"><span class="t2">Calculatoare</span><b>${num(devc)}</b></div><div class="glass pad"><span class="t2">Versiune publică</span><b>${esc(rel?.version || "—")}</b></div></div>
-<div class="seg">${[["users", "Utilizatori"], ["releases", "Versiuni"], ["audit", "Jurnal"], ["account", "Securitate"]].map(([k, n]) => `<a href="/admin?tab=${k}" class="${tab === k ? "on" : ""}">${n}</a>`).join("")}</div>${body}</div>`, ctx);
+  return page("Administrare", `<div class="wrap"><h2 class="sh" style="margin-top:60px">${t("Administrare")}</h2>${msgBox(url)}
+<div class="kpi"><div class="glass pad"><span class="t2">${t("Conturi")}</span><b>${num(users)}</b></div><div class="glass pad"><span class="t2">${t("Licențe active")}</span><b style="color:#30d158">${active}</b></div><div class="glass pad"><span class="t2">${t("Calculatoare")}</span><b>${num(devc)}</b></div><div class="glass pad"><span class="t2">${t("Versiune publică")}</span><b>${esc(rel?.version || "—")}</b></div></div>
+<div class="seg">${[["users", "Utilizatori"], ["releases", "Versiuni"], ["audit", "Jurnal"], ["account", "Securitate"]].map(([k, n]) => `<a href="/admin?tab=${k}" class="${tab === k ? "on" : ""}">${t(n)}</a>`).join("")}</div>${body}</div>`, ctx);
 }
 
 async function changelogPage(ctx: any) {
   const rels = (await db`SELECT * FROM releases WHERE published = 1`).sort((a: any, b: any) => verCmp(b.version, a.version));
-  return page("Noutăți", `<div class="wrap" style="max-width:800px"><h2 class="sh" style="margin:60px 0 26px">Noutăți</h2>${rels.length ? rels.map((r: any) => `<div class="glass pad rv" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h3>Versiunea ${esc(r.version)}</h3><span class="t3">${fmtDate(num(r.created))}</span></div><ul style="margin:12px 0 0 18px;color:var(--t2)">${String(r.notes || "").split("\n").filter(s => s.trim()).map(s => `<li>${esc(s.replace(/^[-•*]\s*/, ""))}</li>`).join("")}</ul></div>`).join("") : `<p class="t2">În curând.</p>`}</div>`, ctx);
+  return page("Noutăți", `<div class="wrap" style="max-width:800px"><h2 class="sh" style="margin:60px 0 26px">${t("Noutăți")}</h2>${rels.length ? rels.map((r: any) => `<div class="glass pad rv" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h3>${tf("Versiunea {0}", esc(r.version))}</h3><span class="t3">${fmtDate(num(r.created))}</span></div><ul style="margin:12px 0 0 18px;color:var(--t2)">${String(r.notes || "").split("\n").filter(s => s.trim()).map(s => `<li>${esc(s.replace(/^[-•*]\s*/, ""))}</li>`).join("")}</ul></div>`).join("") : `<p class="t2">${t("În curând.")}</p>`}</div>`, ctx);
+}
+
+
+const TERMS: Record<string, string> = { ro: "TERMENI ȘI CONDIȚII DE UTILIZARE – CONSTA OPTIMISE\nUltima actualizare: decembrie 2026\n\nVă rugăm să citiți cu atenție acești termeni înainte de instalare. Instalând sau folosind CONSTA Optimise („Aplicația”), confirmați că i-ați citit, i-ați înțeles și sunteți de acord cu ei.\n\n1. LICENȚA\n1.1. Aplicația este licențiată, nu vândută. Licența este personală, neexclusivă și netransferabilă și vă dă dreptul să folosiți Aplicația pe numărul de calculatoare asociat contului dumneavoastră.\n1.2. Licența poate fi pe o perioadă determinată sau pe viață, conform celor stabilite la achiziție și afișate în contul de pe site.\n1.3. Pentru a folosi Aplicația aveți nevoie de un cont creat pe site-ul oficial și de o conexiune la internet cel puțin o dată la 14 zile.\n\n2. RESTRICȚII\nNu aveți voie: (a) să distribuiți, să vindeți, să închiriați sau să partajați contul ori licența; (b) să decompilați, să modificați sau să încercați să ocoliți sistemul de licențiere; (c) să folosiți Aplicația în scopuri ilegale.\n\n3. MODIFICĂRI ALE SISTEMULUI\n3.1. Aplicația modifică setări ale sistemului de operare Windows (registry, servicii, planuri de energie, aplicații preinstalate) și șterge fișiere temporare, doar la cererea dumneavoastră explicită.\n3.2. Fiecare optimizare este explicată în Aplicație și poate fi anulată. Înainte de prima modificare dintr-o sesiune, Aplicația încearcă să creeze un punct de restaurare al sistemului.\n3.3. Folosiți aceste funcții pe propria răspundere. Vă recomandăm să aveți copii de siguranță ale datelor importante.\n\n4. DATE COLECTATE\n4.1. Pentru funcționarea contului și a licenței, serverul stochează: adresa de email, numele afișat, parola (doar sub formă criptată, ireversibil), un identificator anonim al calculatorului (derivat criptografic, fără date personale), numele calculatorului, versiunea Aplicației și data ultimei conectări.\n4.2. Datele despre hardware, temperaturi, procese și fișiere sunt procesate exclusiv local, pe calculatorul dumneavoastră, și nu sunt trimise niciunui server.\n4.3. Nu vindem și nu partajăm datele cu terți. Puteți cere ștergerea contului oricând, contactându-ne.\n\n5. ACTUALIZĂRI\nAplicația verifică periodic dacă există versiuni noi și vă poate oferi actualizarea. Actualizările pot adăuga, modifica sau elimina funcții.\n\n6. SUSPENDARE\nLicența poate fi suspendată în caz de încălcare a acestor termeni (de exemplu partajarea contului), fără drept de rambursare.\n\n7. LIMITAREA RĂSPUNDERII\nAplicația este oferită „ca atare”. În limita permisă de lege, nu răspundem pentru pierderi de date, defecțiuni sau alte daune rezultate din folosirea Aplicației. Răspunderea noastră totală nu poate depăși suma plătită pentru licență.\n\n8. SOFTWARE TERȚ\nAplicația include biblioteca open-source LibreHardwareMonitor, distribuită sub licența Mozilla Public License 2.0.\n\n9. LEGEA APLICABILĂ\nAcești termeni sunt guvernați de legea română. Eventualele dispute vor fi soluționate pe cale amiabilă sau de instanțele competente din România.\n\n10. CONTACT\nPentru întrebări sau cereri legate de date, ne puteți contacta prin canalul de Discord afișat pe site-ul oficial.\n", en: "TERMS AND CONDITIONS OF USE – CONSTA OPTIMISE\nLast updated: December 2026\n\nPlease read these terms carefully before installing. By installing or using CONSTA Optimise (the \"App\"), you confirm that you have read, understood and agree to them.\n\n1. LICENSE\n1.1. The App is licensed, not sold. The license is personal, non-exclusive and non-transferable, and entitles you to use the App on the number of computers associated with your account.\n1.2. A license may be time-limited or lifetime, as agreed at purchase and shown in your account on the website.\n1.3. To use the App you need an account created on the official website and an internet connection at least once every 14 days.\n\n2. RESTRICTIONS\nYou may not: (a) distribute, sell, rent or share your account or license; (b) decompile, modify or attempt to bypass the licensing system; (c) use the App for any unlawful purpose.\n\n3. SYSTEM CHANGES\n3.1. The App changes Windows settings (registry, services, power plans, preinstalled apps) and deletes temporary files, only when you explicitly ask it to.\n3.2. Every tweak is explained in the App and can be undone. Before the first change in a session, the App attempts to create a system restore point.\n3.3. You use these features at your own risk. We recommend keeping backups of important data.\n\n4. DATA WE COLLECT\n4.1. To run your account and license, the server stores: your email address, display name, password (only as an irreversible hash), an anonymous computer identifier (cryptographically derived, containing no personal data), the computer name, the App version and your last sign-in date.\n4.2. Hardware, temperature, process and file information is processed only locally on your computer and is never sent to any server.\n4.3. We do not sell or share your data with third parties. You can ask us to delete your account at any time.\n\n5. UPDATES\nThe App periodically checks for new versions and may offer to update. Updates may add, change or remove features.\n\n6. SUSPENSION\nYour license may be suspended if you breach these terms (for example by sharing your account), without a right to a refund.\n\n7. LIMITATION OF LIABILITY\nThe App is provided \"as is\". To the extent permitted by law, we are not liable for data loss, malfunctions or other damages resulting from use of the App. Our total liability cannot exceed the amount you paid for the license.\n\n8. THIRD-PARTY SOFTWARE\nThe App includes the open-source LibreHardwareMonitor library, distributed under the Mozilla Public License 2.0.\n\n9. GOVERNING LAW\nThese terms are governed by Romanian law. Any disputes will be settled amicably or by the competent courts of Romania.\n\n10. CONTACT\nFor questions or data requests, contact us through the Discord channel listed on the official website.\n" };
+async function termsPage(ctx: any) {
+  const lines = TERMS[lang()].split("\n").filter(l => l.trim());
+  const [title, updated, ...rest] = lines;
+  const html = rest.map(l => /^\d+\.\s+[A-ZĂÎȘȚ]/.test(l) && l === l.toUpperCase() ? `<h3 style="margin:26px 0 8px">${esc(l)}</h3>` : `<p class="t2" style="margin-bottom:10px">${esc(l)}</p>`).join("");
+  return page("Termeni și condiții", `<div class="wrap" style="max-width:820px"><div class="glass pad rv in" style="margin-top:50px;padding:40px"><h2 class="sh" style="font-size:30px">${esc(title)}</h2><p class="t3" style="margin:8px 0 18px">${esc(updated)}</p>${html}</div></div>`, ctx);
 }
 
 // ---------------- API aplicație ----------------
@@ -360,11 +385,11 @@ async function api(r: Request, url: URL, srv: any): Promise<Response> {
 
   if (p === "/api/app/login") {
     const ip = ipOf(r, srv);
-    if (limited("app:" + ip, 15)) return json({ error: "rate", message: "Prea multe încercări. Așteaptă câteva minute." }, 429);
+    if (limited("app:" + ip, 15)) return json({ error: "rate", message: t("Prea multe încercări. Așteaptă câteva minute.") }, 429);
     const email = String(b.email || "").toLowerCase().trim();
     const [u] = await db`SELECT * FROM users WHERE email = ${email}`;
-    if (!u || !(await Bun.password.verify(String(b.password || ""), u.pass))) return json({ error: "credentials", message: "Email sau parolă greșită." }, 401);
-    if (!machine) return json({ error: "machine", message: "ID PC lipsă." }, 400);
+    if (!u || !(await Bun.password.verify(String(b.password || ""), u.pass))) return json({ error: "credentials", message: t("Email sau parolă greșită.") }, 401);
+    if (!machine) return json({ error: "machine", message: t("ID PC lipsă.") }, 400);
     const l = await getLic(u.id), st = licState(u, l);
     if (st !== "active") return json({ error: st, message: STATE_MSG[st] }, 403);
     const refresh = rid(32);
@@ -372,7 +397,7 @@ async function api(r: Request, url: URL, srv: any): Promise<Response> {
     if (ex) await db`UPDATE devices SET refresh = ${sha(refresh)}, name = ${mname}, version = ${ver}, last_seen = ${now()} WHERE id = ${ex.id}`;
     else {
       const [{ c }] = await db`SELECT COUNT(*) AS c FROM devices WHERE user_id = ${u.id}`;
-      if (u.role !== "admin" && num(c) >= (l?.max_devices || 1)) return json({ error: "devices", message: `Ai atins limita de ${l!.max_devices} PC-uri. Scoate un PC vechi din contul tău de pe site.` }, 403);
+      if (u.role !== "admin" && num(c) >= (l?.max_devices || 1)) return json({ error: "devices", message: tf("Ai atins limita de {0} PC-uri. Scoate un PC vechi din contul tău de pe site.", l!.max_devices) }, 403);
       await db`INSERT INTO devices ${db({ id: rid(8), user_id: u.id, machine, name: mname, refresh: sha(refresh), version: ver, first_seen: now(), last_seen: now() })}`;
       await audit(u.email, "device-add", `${mname} ${machine}`);
     }
@@ -380,11 +405,11 @@ async function api(r: Request, url: URL, srv: any): Promise<Response> {
     return json({ refreshToken: refresh, token: await appToken(u, l, machine), user: { email: u.email, name: u.name, role: u.role }, license: { label: licLabel(u, l), expires: l?.expires ?? 0 } });
   }
   const dv = await bearerDevice(r, b);
-  if (!dv) return json({ error: "auth", message: "Sesiune expirată. Autentifică-te din nou." }, 401);
+  if (!dv) return json({ error: "auth", message: t("Sesiune expirată. Autentifică-te din nou.") }, 401);
   const { d, u } = dv;
 
   if (p === "/api/app/refresh") {
-    if (machine && machine !== d.machine) return json({ error: "auth", message: "Sesiune invalidă pe acest PC." }, 401);
+    if (machine && machine !== d.machine) return json({ error: "auth", message: t("Sesiune invalidă pe acest PC.") }, 401);
     const l = await getLic(u.id), st = licState(u, l);
     if (st !== "active") return json({ error: st, message: STATE_MSG[st] }, 403);
     await db`UPDATE devices SET last_seen = ${now()}, version = ${ver || d.version} WHERE id = ${d.id}`;
@@ -430,36 +455,38 @@ async function web(r: Request, url: URL, srv: any): Promise<Response> {
   const p = url.pathname, ctx = await webUser(r);
   const form = r.method === "POST" ? await r.formData() : null;
   const f = (k: string) => String(form?.get(k) ?? "").trim();
-  if (form && ctx && p !== "/login" && p !== "/register" && p !== "/admin/login" && f("csrf") !== csrfOf(ctx.token)) return redirect("/account?err=" + encodeURIComponent("Sesiune expirată, încearcă din nou."));
+  if (form && ctx && p !== "/login" && p !== "/register" && p !== "/admin/login" && f("csrf") !== csrfOf(ctx.token)) return redirect("/account?err=" + encodeURIComponent(t("Sesiune expirată, încearcă din nou.")));
 
   if (p === "/") return landing(ctx);
   if (p === "/changelog") return changelogPage(ctx);
+  if (p === "/terms") return termsPage(ctx);
   if (p === "/login" || p === "/register") {
     if (r.method === "GET") return ctx ? redirect("/account") : authPage(p.slice(1) as any, url);
     const ip = ipOf(r, srv), back = (m: string) => redirect(`${p}?err=${encodeURIComponent(m)}`);
-    if (limited(p + ip, p === "/login" ? 10 : 5)) return back("Prea multe încercări. Așteaptă câteva minute.");
+    if (limited(p + ip, p === "/login" ? 10 : 5)) return back(t("Prea multe încercări. Așteaptă câteva minute."));
     const email = f("email").toLowerCase(), pass = String(form!.get("password") || "");
     if (p === "/register") {
-      if (!validEmail(email)) return back("Email invalid.");
-      if (pass.length < 8) return back("Parola trebuie să aibă minim 8 caractere.");
-      if (pass !== String(form!.get("password2") || "")) return back("Parolele nu coincid.");
+      if (!validEmail(email)) return back(t("Email invalid."));
+      if (pass.length < 8) return back(t("Parola trebuie să aibă minim 8 caractere."));
+      if (pass !== String(form!.get("password2") || "")) return back(t("Parolele nu coincid."));
+      if (!form!.get("terms")) return back(t("Trebuie să accepți termenii și condițiile."));
       const [ex] = await db`SELECT id FROM users WHERE email = ${email}`;
-      if (ex) return back("Există deja un cont cu acest email.");
+      if (ex) return back(t("Există deja un cont cu acest email."));
       const id = rid(8);
       await db`INSERT INTO users ${db({ id, email, pass: await Bun.password.hash(pass), name: f("name").slice(0, 40), role: "user", created: now(), last_login: now() })}`;
       await audit(email, "register");
-      return redirect("/account?ok=" + encodeURIComponent("Cont creat! Bine ai venit."), { "Set-Cookie": await login(id) });
+      return redirect("/account?ok=" + encodeURIComponent(t("Cont creat! Bine ai venit.")), { "Set-Cookie": await login(id) });
     }
     const [u] = await db`SELECT * FROM users WHERE email = ${email}`;
-    if (!u || u.role === "admin" || !(await Bun.password.verify(pass, u.pass))) return back("Email sau parolă greșită.");
+    if (!u || u.role === "admin" || !(await Bun.password.verify(pass, u.pass))) return back(t("Email sau parolă greșită."));
     return redirect("/account", { "Set-Cookie": await login(u.id) });
   }
   if (p === "/admin/login") {
     if (r.method === "GET") return ctx?.u.role === "admin" ? redirect("/admin") : authPage("admin", url);
     const ip = ipOf(r, srv);
-    if (limited("adm" + ip, 5, 900000)) return redirect("/admin/login?err=" + encodeURIComponent("Prea multe încercări. Încearcă mai târziu."));
+    if (limited("adm" + ip, 5, 900000)) return redirect("/admin/login?err=" + encodeURIComponent(t("Prea multe încercări. Încearcă mai târziu.")));
     const [u] = await db`SELECT * FROM users WHERE email = ${f("email").toLowerCase()} AND role = 'admin'`;
-    if (!u || !(await Bun.password.verify(String(form!.get("password") || ""), u.pass))) { await audit(f("email").slice(0, 40), "admin-login-fail", ip); return redirect("/admin/login?err=" + encodeURIComponent("Date de autentificare incorecte.")); }
+    if (!u || !(await Bun.password.verify(String(form!.get("password") || ""), u.pass))) { await audit(f("email").slice(0, 40), "admin-login-fail", ip); return redirect("/admin/login?err=" + encodeURIComponent(t("Date de autentificare incorecte."))); }
     await audit(u.email, "admin-login", ip);
     return redirect("/admin", { "Set-Cookie": await login(u.id) });
   }
@@ -467,18 +494,18 @@ async function web(r: Request, url: URL, srv: any): Promise<Response> {
   const { u } = ctx;
   if (p === "/logout" && form) { await db`DELETE FROM sessions WHERE token = ${sha(ctx.token)}`; return redirect("/", { "Set-Cookie": "cs=; Path=/; Max-Age=0" }); }
   if (p === "/account") return u.role === "admin" ? redirect("/admin") : accountPage(ctx, url);
-  if (p === "/account/device/remove" && form) { await db`DELETE FROM devices WHERE id = ${f("id")} AND user_id = ${u.id}`; return redirect("/account?ok=" + encodeURIComponent("PC scos.")); }
+  if (p === "/account/device/remove" && form) { await db`DELETE FROM devices WHERE id = ${f("id")} AND user_id = ${u.id}`; return redirect("/account?ok=" + encodeURIComponent(t("PC scos."))); }
   if (p === "/account/password" && form) {
     const bk = u.role === "admin" ? "/admin?tab=account&" : "/account?", min = u.role === "admin" ? 10 : 8;
-    if (!(await Bun.password.verify(f("old"), u.pass))) return redirect(bk + "err=" + encodeURIComponent("Parola actuală e greșită."));
-    if (f("new").length < min) return redirect(bk + "err=" + encodeURIComponent(`Parola nouă: minim ${min} caractere.`));
+    if (!(await Bun.password.verify(f("old"), u.pass))) return redirect(bk + "err=" + encodeURIComponent(t("Parola actuală e greșită.")));
+    if (f("new").length < min) return redirect(bk + "err=" + encodeURIComponent(tf("Parola nouă: minim {0} caractere.", min)));
     await db`UPDATE users SET pass = ${await Bun.password.hash(f("new"))} WHERE id = ${u.id}`;
     await db`DELETE FROM sessions WHERE user_id = ${u.id} AND token <> ${sha(ctx.token)}`;
-    return redirect(bk + "ok=" + encodeURIComponent("Parola a fost schimbată."));
+    return redirect(bk + "ok=" + encodeURIComponent(t("Parola a fost schimbată.")));
   }
   if (p === "/download") {
-    if (licState(u, await getLic(u.id)) !== "active") return redirect("/account?err=" + encodeURIComponent("Ai nevoie de o licență activă."));
-    const rel = await latest(); if (!rel) return redirect("/account?err=" + encodeURIComponent("Nicio versiune publicată încă."));
+    if (licState(u, await getLic(u.id)) !== "active") return redirect("/account?err=" + encodeURIComponent(t("Ai nevoie de o licență activă.")));
+    const rel = await latest(); if (!rel) return redirect("/account?err=" + encodeURIComponent(t("Nicio versiune publicată încă.")));
     await audit(u.email, "download", rel.version);
     return redirect(store.url(rel.file_key));
   }
@@ -487,36 +514,36 @@ async function web(r: Request, url: URL, srv: any): Promise<Response> {
     const back = (tab: string, k: "ok" | "err", m: string) => redirect(`/admin?tab=${tab}&${k}=${encodeURIComponent(m)}`);
     if (p === "/admin") return adminPage(ctx, url);
     if (!form) return redirect("/admin");
-    if (p === "/admin/grant") { await grant(u.email, f("uid"), { lifetime: f("mode") === "lifetime", days: num(f("days")), devices: num(f("devices")), note: f("note") }); return back("users", "ok", "Licență salvată."); }
-    if (p === "/admin/revoke") { await setRevoked(u.email, f("uid"), f("revoked") === "1"); return back("users", "ok", f("revoked") === "1" ? "Licență suspendată." : "Licență reactivată."); }
-    if (p === "/admin/device/remove") { await db`DELETE FROM devices WHERE id = ${f("id")}`; await audit(u.email, "device-remove", f("id")); return back("users", "ok", "PC scos."); }
+    if (p === "/admin/grant") { await grant(u.email, f("uid"), { lifetime: f("mode") === "lifetime", days: num(f("days")), devices: num(f("devices")), note: f("note") }); return back("users", "ok", t("Licență salvată.")); }
+    if (p === "/admin/revoke") { await setRevoked(u.email, f("uid"), f("revoked") === "1"); return back("users", "ok", t(f("revoked") === "1" ? "Licență suspendată." : "Licență reactivată.")); }
+    if (p === "/admin/device/remove") { await db`DELETE FROM devices WHERE id = ${f("id")}`; await audit(u.email, "device-remove", f("id")); return back("users", "ok", t("PC scos.")); }
     if (p === "/admin/resetpass") {
       const pw = rid(5);
       await db`UPDATE users SET pass = ${await Bun.password.hash(pw)} WHERE id = ${f("uid")}`;
       await db`DELETE FROM sessions WHERE user_id = ${f("uid")}`;
       await audit(u.email, "resetpass", f("uid"));
-      return back("users", "ok", `Parola nouă: ${pw}  (trimite-o utilizatorului; o poate schimba din cont)`);
+      return back("users", "ok", tf("Parola nouă: {0}  (trimite-o utilizatorului; o poate schimba din cont)", pw));
     }
     if (p === "/admin/release") {
       const ver = f("version"), file = form.get("file") as File | null;
-      if (!/^\d+\.\d+\.\d+$/.test(ver)) return back("releases", "err", "Versiune invalidă (ex: 1.1.0).");
-      if (!file || !file.size) return back("releases", "err", "Alege fișierul installerului.");
+      if (!/^\d+\.\d+\.\d+$/.test(ver)) return back("releases", "err", t("Versiune invalidă (ex: 1.1.0)."));
+      if (!file || !file.size) return back("releases", "err", t("Alege fișierul installerului."));
       const buf = await file.arrayBuffer(), key = `CONSTA-Optimise-Setup-${ver}.exe`;
       await store.put(key, buf);
       const [ex] = await db`SELECT id FROM releases WHERE version = ${ver}`;
       const row = { version: ver, notes: f("notes"), file_key: key, size: buf.byteLength, sha256: new Bun.CryptoHasher("sha256").update(buf).digest("hex"), published: form.get("publish") ? 1 : 0, created: now() };
       if (ex) await db`UPDATE releases SET ${db(row)} WHERE id = ${ex.id}`; else await db`INSERT INTO releases ${db({ id: rid(6), ...row })}`;
       await audit(u.email, "release", ver);
-      return back("releases", "ok", `Versiunea ${ver} a fost încărcată.`);
+      return back("releases", "ok", tf("Versiunea {0} a fost încărcată.", ver));
     }
-    if (p === "/admin/release/toggle") { await db`UPDATE releases SET published = 1 - published WHERE id = ${f("id")}`; return back("releases", "ok", "Actualizat."); }
+    if (p === "/admin/release/toggle") { await db`UPDATE releases SET published = 1 - published WHERE id = ${f("id")}`; return back("releases", "ok", t("Actualizat.")); }
     if (p === "/admin/release/delete") {
       const [rel] = await db`SELECT * FROM releases WHERE id = ${f("id")}`;
       if (rel) { await store.del(rel.file_key); await db`DELETE FROM releases WHERE id = ${rel.id}`; await audit(u.email, "release-delete", rel.version); }
-      return back("releases", "ok", "Versiune ștearsă.");
+      return back("releases", "ok", t("Versiune ștearsă."));
     }
   }
-  return page("Pagina nu există", `<div class="wrap"><div class="auth glass pad"><h2>404</h2><p class="t2" style="margin:8px 0 22px">Pagina nu există.</p><a class="btn p" href="/">Acasă</a></div></div>`, ctx);
+  return page("Pagina nu există", `<div class="wrap"><div class="auth glass pad"><h2>404</h2><p class="t2" style="margin:8px 0 22px">${t("Pagina nu există.")}</p><a class="btn p" href="/">${t("Acasă")}</a></div></div>`, ctx);
 }
 
 Bun.serve({
@@ -524,6 +551,16 @@ Bun.serve({
   maxRequestBodySize: 1024 * 1024 * 1024,
   async fetch(r, srv) {
     const url = new URL(r.url);
+    const L = pickLang(r, url);
+    if (url.searchParams.has("lang") && r.method === "GET" && !url.pathname.startsWith("/api/")) {
+      url.searchParams.delete("lang");
+      return redirect(url.pathname + (url.search || ""), { "Set-Cookie": `lang=${L}; Path=/; Max-Age=31536000; SameSite=Lax` });
+    }
+    return ALS.run(L, () => handle(r, url, srv));
+  },
+});
+
+async function handle(r: Request, url: URL, srv: any): Promise<Response> {
     try {
       if (url.pathname === "/health") return new Response("ok");
       if (url.pathname.startsWith("/_files/") && !s3) return new Response(Bun.file(`./uploads/${decodeURIComponent(url.pathname.slice(8))}`));
@@ -531,8 +568,7 @@ Bun.serve({
       return await web(r, url, srv);
     } catch (e: any) {
       console.error(e);
-      return url.pathname.startsWith("/api/") ? json({ error: "server", message: "Eroare de server." }, 500) : new Response("Eroare de server", { status: 500 });
+      return url.pathname.startsWith("/api/") ? json({ error: "server", message: t("Eroare de server.") }, 500) : new Response(t("Eroare de server."), { status: 500 });
     }
-  },
-});
+}
 console.log("CONSTA-Optimise server pornit", PG ? "(Postgres)" : "(SQLite dev)", s3 ? "+ bucket" : "");

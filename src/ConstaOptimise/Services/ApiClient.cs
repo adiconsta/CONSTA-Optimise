@@ -33,6 +33,7 @@ public static class ApiClient
 
     private static async Task<ApiResult> Send(HttpRequestMessage req)
     {
+        req.Headers.AcceptLanguage.ParseAdd(Loc.I.Lang);
         try
         {
             using var res = await Http.SendAsync(req);
