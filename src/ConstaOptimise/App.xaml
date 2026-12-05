@@ -28,6 +28,7 @@
             <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><v:DashboardView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:SensorsViewModel}"><v:SensorsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:SpecsViewModel}"><v:SpecsView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:NetworkViewModel}"><v:NetworkView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:BoostViewModel}"><v:BoostView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:OptimizeViewModel}"><v:OptimizeView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:CleanerViewModel}"><v:CleanerView/></DataTemplate>

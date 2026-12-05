@@ -17,6 +17,7 @@ public sealed class MainViewModel : ObservableObject
             ["dashboard"] = () => new DashboardViewModel(Navigate),
             ["sensors"] = () => new SensorsViewModel(),
             ["specs"] = () => new SpecsViewModel(),
+            ["network"] = () => new NetworkViewModel(),
             ["boost"] = () => new BoostViewModel(),
             ["optimize"] = () => new OptimizeViewModel(),
             ["cleaner"] = () => new CleanerViewModel(),
