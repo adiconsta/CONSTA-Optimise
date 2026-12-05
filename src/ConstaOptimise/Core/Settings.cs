@@ -1,0 +1,35 @@
+using System.Text.Json;
+
+namespace ConstaOptimise.Core;
+
+/// <summary>Setările aplicației (%LocalAppData%\CONSTA-Optimise\settings.json).</summary>
+public sealed class Settings
+{
+    public string Language { get; set; }
+    public string Accent { get; set; } = "#0A84FF";
+    public string UltimatePlanGuid { get; set; }
+    public string LastWindowsBuild { get; set; }
+    public DateTime LastBuildChange { get; set; }
+    public string AutoProfile { get; set; }
+    public bool AutoRestorePoint { get; set; } = true;
+    public bool DashboardCustom { get; set; }
+    public List<string> DashboardWidgets { get; set; }
+    public Dictionary<string, DateTime> MaintenanceDone { get; set; } = new();
+    public bool OnboardingDone { get; set; }
+
+    private static Settings _current;
+    private static string FilePath => Path.Combine(AppConfig.DataDir, "settings.json");
+
+    public static Settings Current => _current ??= Load();
+
+    private static Settings Load()
+    {
+        try { return JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new Settings(); }
+        catch { return new Settings(); }
+    }
+
+    public static void Save()
+    {
+        try { File.WriteAllText(FilePath, JsonSerializer.Serialize(Current, new JsonSerializerOptions { WriteIndented = true })); } catch { }
+    }
+}

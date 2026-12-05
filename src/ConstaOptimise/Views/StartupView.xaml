@@ -1,0 +1,38 @@
+<UserControl x:Class="ConstaOptimise.Views.StartupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:ConstaOptimise.Controls"
+             xmlns:l="clr-namespace:ConstaOptimise.Core">
+    <ScrollViewer Style="{StaticResource Page}">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,22">
+                <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Command="{Binding RefreshCommand}" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="{l:T common.refresh}"/></StackPanel>
+                </Button>
+                <StackPanel Margin="0,0,20,0">
+                    <TextBlock Text="{l:T nav.startup}" Style="{StaticResource Title}"/>
+                    <TextBlock Text="{Binding Summary}" Style="{StaticResource Subtitle}"/>
+                </StackPanel>
+            </DockPanel>
+            <ItemsControl ItemsSource="{Binding Items}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <c:GlassCard Padding="16,12" Margin="0,0,0,8">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Left" Width="38" Height="38" CornerRadius="11" Background="{DynamicResource AccentGradient}" Margin="0,0,14,0">
+                                    <TextBlock Text="{Binding Initial}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="15" Foreground="White"/>
+                                </Border>
+                                <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding IsEnabled}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                                <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Background="#12FFFFFF"><TextBlock Text="{Binding Location}" FontSize="11" Foreground="{StaticResource Text2Brush}"/></Border>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource H3}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Command}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Command}"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </c:GlassCard>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

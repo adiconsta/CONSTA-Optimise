@@ -1,0 +1,91 @@
+using ConstaOptimise.Core;
+using ConstaOptimise.Services;
+using ConstaOptimise.Views;
+
+namespace ConstaOptimise.ViewModels;
+
+public sealed class AccountViewModel : ObservableObject, IPageActivated
+{
+    public AccountViewModel()
+    {
+        LogoutCommand = new AsyncRelayCommand(async () =>
+        {
+            if (!ConfirmDialog.Show(Loc.T("acc.logout"), Loc.T("acc.logout.msg"), Loc.T("acc.logout"))) return;
+            await AccountService.LogoutAsync();
+            ((App)System.Windows.Application.Current).ShowLoginAfterLogout();
+        });
+        SiteCommand = new RelayCommand(() => AppConfig.OpenUrl(AppConfig.ApiBase + "/account"));
+        CheckUpdateCommand = new AsyncRelayCommand(async () =>
+        {
+            UpdateStatus = Loc.T("upd.checking");
+            var u = await UpdateService.CheckAsync();
+            UpdateStatus = u == null ? Loc.F("upd.uptodate", AppConfig.VersionText) : Loc.F("upd.available", u.Version);
+        });
+        CopyIdCommand = new RelayCommand(() => { try { System.Windows.Clipboard.SetText(MachineId.Current); Toast.Show(Loc.T("common.copied"), ToastKind.Success); } catch { } });
+        RefreshCommand = new AsyncRelayCommand(async () =>
+        {
+            var (o, m) = await AccountService.RefreshAsync();
+            Toast.Show(o == AuthOutcome.Ok ? Loc.T("acc.synced") : m ?? Loc.T("api.offline"), o == AuthOutcome.Ok ? ToastKind.Success : ToastKind.Warning);
+            if (o == AuthOutcome.Rejected) ((App)System.Windows.Application.Current).ShowLoginAfterLogout(m);
+            Notify();
+        });
+        AccountService.Changed += () => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Notify);
+    }
+
+    public AsyncRelayCommand LogoutCommand { get; }
+    public RelayCommand SiteCommand { get; }
+    public AsyncRelayCommand CheckUpdateCommand { get; }
+    public RelayCommand CopyIdCommand { get; }
+    public AsyncRelayCommand RefreshCommand { get; }
+
+    public string Email => AccountService.Current?.Email;
+    public string Name => AccountService.Current?.DisplayName;
+    public string Initial => string.IsNullOrEmpty(Name) ? "?" : Name.Substring(0, 1).ToUpperInvariant();
+    public string License => AccountService.Current?.LicenseLabel;
+    public string LicenseId => AccountService.Current?.LicenseId;
+    public string OfflineUntil => AccountService.Current == null ? "" :
+        DateTimeOffset.FromUnixTimeMilliseconds(AccountService.Current.Expires).LocalDateTime.ToString("dd.MM.yyyy HH:mm");
+    public string Machine => MachineId.Current;
+    public string Version => AppConfig.VersionText;
+    private string _updateStatus; public string UpdateStatus { get => _updateStatus; set => Set(ref _updateStatus, value); }
+
+    public void OnActivated() => Notify();
+    private void Notify() => OnPropertyChanged(null);
+}
+
+public sealed class SettingsViewModel : ObservableObject
+{
+    public sealed class AccentOption : ObservableObject
+    {
+        public string Key { get; init; }
+        public string Hex { get; init; }
+        public string Name => Loc.T(Key);
+        public System.Windows.Media.Brush Brush => new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(Hex));
+        private bool _sel; public bool Selected { get => _sel; set => Set(ref _sel, value); }
+    }
+
+    public List<AccentOption> Accents { get; } = ThemeService.Accents.Select(a => new AccentOption { Key = a.Key, Hex = a.Hex }).ToList();
+
+    public SettingsViewModel()
+    {
+        PickAccentCommand = new RelayCommand(p =>
+        {
+            if (p is not AccentOption a) return;
+            ThemeService.Apply(a.Hex);
+            foreach (var x in Accents) x.Selected = x == a;
+        });
+        foreach (var a in Accents) a.Selected = string.Equals(a.Hex, Settings.Current.Accent, StringComparison.OrdinalIgnoreCase);
+        RestoreNowCommand = new AsyncRelayCommand(async () => await SafetyService.CreateAsync());
+        ResetDashboardCommand = new RelayCommand(() => { Settings.Current.DashboardWidgets = null; Settings.Current.DashboardCustom = false; Settings.Save(); Toast.Show(Loc.T("set.dashreset"), ToastKind.Success); });
+        OpenDataCommand = new RelayCommand(() => AppConfig.OpenUrl(AppConfig.DataDir));
+    }
+
+    public RelayCommand PickAccentCommand { get; }
+    public AsyncRelayCommand RestoreNowCommand { get; }
+    public RelayCommand ResetDashboardCommand { get; }
+    public RelayCommand OpenDataCommand { get; }
+
+    public bool IsRomanian { get => !Loc.I.IsEnglish; set { if (value) Loc.I.SetLanguage("ro"); OnPropertyChanged(); OnPropertyChanged(nameof(IsEnglish)); } }
+    public bool IsEnglish { get => Loc.I.IsEnglish; set { if (value) Loc.I.SetLanguage("en"); OnPropertyChanged(); OnPropertyChanged(nameof(IsRomanian)); } }
+    public bool AutoRestore { get => Settings.Current.AutoRestorePoint; set { Settings.Current.AutoRestorePoint = value; Settings.Save(); OnPropertyChanged(); } }
+}

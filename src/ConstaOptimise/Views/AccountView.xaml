@@ -1,0 +1,54 @@
+<UserControl x:Class="ConstaOptimise.Views.AccountView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:ConstaOptimise.Controls"
+             xmlns:l="clr-namespace:ConstaOptimise.Core">
+    <ScrollViewer Style="{StaticResource Page}">
+        <StackPanel MaxWidth="860" HorizontalAlignment="Left">
+            <StackPanel Style="{StaticResource PageHeader}">
+                <TextBlock Text="{l:T nav.account}" Style="{StaticResource Title}"/>
+            </StackPanel>
+            <c:GlassCard Padding="26" Tint="{DynamicResource AccentSoftBrush}" CornerRadius="24">
+                <DockPanel>
+                    <Border Width="64" Height="64" CornerRadius="32" Background="{DynamicResource AccentGradient}" DockPanel.Dock="Left" Margin="0,0,20,0">
+                        <TextBlock Text="{Binding Initial}" FontSize="26" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource GlassButton}" Content="{l:T acc.site}" Command="{Binding SiteCommand}" Margin="0,0,10,0"/>
+                        <Button Style="{StaticResource GlassButton}" Content="{l:T acc.logout}" Command="{Binding LogoutCommand}"/>
+                    </StackPanel>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="Bold"/>
+                        <TextBlock Text="{Binding Email}" Style="{StaticResource Body}"/>
+                    </StackPanel>
+                </DockPanel>
+            </c:GlassCard>
+            <c:GlassCard Margin="0,16,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                    <TextBlock Text="{l:T acc.license}" Style="{StaticResource Caption}" Margin="0,8"/>
+                    <TextBlock Grid.Column="1" Text="{Binding License}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" Margin="0,8"/>
+                    <TextBlock Grid.Row="1" Text="{l:T acc.lid}" Style="{StaticResource Caption}" Margin="0,8"/>
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding LicenseId}" FontFamily="{StaticResource MonoFont}" Margin="0,8"/>
+                    <TextBlock Grid.Row="2" Text="{l:T acc.offline}" Style="{StaticResource Caption}" Margin="0,8"/>
+                    <DockPanel Grid.Row="2" Grid.Column="1" Margin="0,8">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{l:T acc.sync}" Command="{Binding RefreshCommand}"/>
+                        <TextBlock Text="{Binding OfflineUntil}"/>
+                    </DockPanel>
+                    <TextBlock Grid.Row="3" Text="{l:T acc.machine}" Style="{StaticResource Caption}" Margin="0,8"/>
+                    <DockPanel Grid.Row="3" Grid.Column="1" Margin="0,8">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{l:T common.copy}" Command="{Binding CopyIdCommand}"/>
+                        <TextBlock Text="{Binding Machine}" FontFamily="{StaticResource MonoFont}"/>
+                    </DockPanel>
+                    <TextBlock Grid.Row="4" Text="{l:T acc.version}" Style="{StaticResource Caption}" Margin="0,8"/>
+                    <DockPanel Grid.Row="4" Grid.Column="1" Margin="0,8">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{l:T upd.check}" Command="{Binding CheckUpdateCommand}"/>
+                        <TextBlock><Run Text="{Binding Version, Mode=OneWay}"/>   <Run Text="{Binding UpdateStatus, Mode=OneWay}" Foreground="{StaticResource Text3Brush}"/></TextBlock>
+                    </DockPanel>
+                </Grid>
+            </c:GlassCard>
+            <TextBlock Text="{l:T acc.footer}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="4,16,0,0"/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

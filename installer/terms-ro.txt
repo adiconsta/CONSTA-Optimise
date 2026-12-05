@@ -1,0 +1,40 @@
+﻿TERMENI ȘI CONDIȚII DE UTILIZARE – CONSTA OPTIMISE
+Ultima actualizare: decembrie 2026
+
+Vă rugăm să citiți cu atenție acești termeni înainte de instalare. Instalând sau folosind CONSTA Optimise („Aplicația”), confirmați că i-ați citit, i-ați înțeles și sunteți de acord cu ei.
+
+1. LICENȚA
+1.1. Aplicația este licențiată, nu vândută. Licența este personală, neexclusivă și netransferabilă și vă dă dreptul să folosiți Aplicația pe numărul de calculatoare asociat contului dumneavoastră.
+1.2. Licența poate fi pe o perioadă determinată sau pe viață, conform celor stabilite la achiziție și afișate în contul de pe site.
+1.3. Pentru a folosi Aplicația aveți nevoie de un cont creat pe site-ul oficial și de o conexiune la internet cel puțin o dată la 14 zile.
+
+2. RESTRICȚII
+Nu aveți voie: (a) să distribuiți, să vindeți, să închiriați sau să partajați contul ori licența; (b) să decompilați, să modificați sau să încercați să ocoliți sistemul de licențiere; (c) să folosiți Aplicația în scopuri ilegale.
+
+3. MODIFICĂRI ALE SISTEMULUI
+3.1. Aplicația modifică setări ale sistemului de operare Windows (registry, servicii, planuri de energie, aplicații preinstalate) și șterge fișiere temporare, doar la cererea dumneavoastră explicită.
+3.2. Fiecare optimizare este explicată în Aplicație și poate fi anulată. Înainte de prima modificare dintr-o sesiune, Aplicația încearcă să creeze un punct de restaurare al sistemului.
+3.3. Folosiți aceste funcții pe propria răspundere. Vă recomandăm să aveți copii de siguranță ale datelor importante.
+
+4. DATE COLECTATE
+4.1. Pentru funcționarea contului și a licenței, serverul stochează: adresa de email, numele afișat, parola (doar sub formă criptată, ireversibil), un identificator anonim al calculatorului (derivat criptografic, fără date personale), numele calculatorului, versiunea Aplicației și data ultimei conectări.
+4.2. Datele despre hardware, temperaturi, procese și fișiere sunt procesate exclusiv local, pe calculatorul dumneavoastră, și nu sunt trimise niciunui server.
+4.3. Nu vindem și nu partajăm datele cu terți. Puteți cere ștergerea contului oricând, contactându-ne.
+
+5. ACTUALIZĂRI
+Aplicația verifică periodic dacă există versiuni noi și vă poate oferi actualizarea. Actualizările pot adăuga, modifica sau elimina funcții.
+
+6. SUSPENDARE
+Licența poate fi suspendată în caz de încălcare a acestor termeni (de exemplu partajarea contului), fără drept de rambursare.
+
+7. LIMITAREA RĂSPUNDERII
+Aplicația este oferită „ca atare”. În limita permisă de lege, nu răspundem pentru pierderi de date, defecțiuni sau alte daune rezultate din folosirea Aplicației. Răspunderea noastră totală nu poate depăși suma plătită pentru licență.
+
+8. SOFTWARE TERȚ
+Aplicația include biblioteca open-source LibreHardwareMonitor, distribuită sub licența Mozilla Public License 2.0.
+
+9. LEGEA APLICABILĂ
+Acești termeni sunt guvernați de legea română. Eventualele dispute vor fi soluționate pe cale amiabilă sau de instanțele competente din România.
+
+10. CONTACT
+Pentru întrebări sau cereri legate de date, ne puteți contacta prin canalul de Discord afișat pe site-ul oficial.

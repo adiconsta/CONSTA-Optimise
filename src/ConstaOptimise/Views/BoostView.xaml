@@ -1,0 +1,89 @@
+<UserControl x:Class="ConstaOptimise.Views.BoostView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:ConstaOptimise.Controls"
+             xmlns:l="clr-namespace:ConstaOptimise.Core">
+    <ScrollViewer Style="{StaticResource Page}">
+        <StackPanel>
+            <StackPanel Style="{StaticResource PageHeader}">
+                <TextBlock Text="{l:T boost.title}" Style="{StaticResource Title}"/>
+                <TextBlock Text="{l:T boost.sub}" Style="{StaticResource Subtitle}"/>
+            </StackPanel>
+
+            <!-- erou -->
+            <c:GlassCard Padding="28" Tint="{DynamicResource AccentSoftBrush}" CornerRadius="24">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                        <Button Style="{StaticResource PrimaryButton}" Height="48" Padding="28,0" Command="{Binding BoostAllCommand}">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="15" Margin="0,0,10,0" VerticalAlignment="Center"/><TextBlock Text="{l:T boost.oneclick}" FontSize="15"/></StackPanel>
+                        </Button>
+                        <TextBlock Text="{Binding ActiveText}" Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,30,0">
+                        <TextBlock Text="{l:T boost.hero}" FontSize="22" FontWeight="Bold"/>
+                        <TextBlock Text="{l:T boost.hero.sub}" Style="{StaticResource Body}" FontSize="13.5" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+            </c:GlassCard>
+
+            <Grid Margin="0,18,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="{l:T boost.tweaks}" Style="{StaticResource H2}" Margin="2,0,0,12"/>
+                    <ItemsControl ItemsSource="{Binding Tweaks}" ItemTemplate="{StaticResource TweakRow}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="{l:T boost.quick}" Style="{StaticResource H2}" Margin="2,0,0,12"/>
+                    <c:GlassCard Padding="18" Margin="0,0,0,10">
+                        <StackPanel>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Content="{l:T boost.free}" Command="{Binding FreeRamCommand}"/>
+                                <TextBlock Text="{l:T boost.freeram}" Style="{StaticResource H3}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <TextBlock Text="{Binding RamResult}" Style="{StaticResource Body}" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </c:GlassCard>
+                    <c:GlassCard Padding="18" Margin="0,0,0,10">
+                        <StackPanel>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Content="{l:T boost.flush}" Command="{Binding FlushDnsCommand}"/>
+                                <TextBlock Text="{l:T boost.dns}" Style="{StaticResource H3}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <TextBlock Text="{l:T boost.dns.desc}" Style="{StaticResource Body}" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </c:GlassCard>
+
+                    <DockPanel Margin="2,16,0,12">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE72C;" Command="{Binding RefreshCommand}"/>
+                        <TextBlock Text="{l:T boost.procs}" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <c:GlassCard Padding="8">
+                        <ItemsControl ItemsSource="{Binding Processes}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border x:Name="row" CornerRadius="12" Padding="10,7" Background="Transparent">
+                                        <DockPanel>
+                                            <Border Width="28" Height="28" CornerRadius="9" Background="#16FFFFFF" DockPanel.Dock="Left" Margin="0,0,10,0">
+                                                <TextBlock Text="{Binding Initial}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <Button x:Name="kill" DockPanel.Dock="Right" Style="{StaticResource DangerButton}" Content="{l:T boost.kill.ok}" Opacity="0" Height="26"
+                                                    Command="{Binding DataContext.KillCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding MemoryText}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                            <TextBlock Text="{Binding Name}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        </DockPanel>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <Trigger SourceName="row" Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="row" Property="Background" Value="#0FFFFFFF"/>
+                                            <Setter TargetName="kill" Property="Opacity" Value="1"/>
+                                        </Trigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </c:GlassCard>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

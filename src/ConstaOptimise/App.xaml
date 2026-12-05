@@ -1,0 +1,43 @@
+<Application x:Class="ConstaOptimise.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="clr-namespace:ConstaOptimise.Core"
+             xmlns:c="clr-namespace:ConstaOptimise.Controls"
+             xmlns:vm="clr-namespace:ConstaOptimise.ViewModels"
+             xmlns:v="clr-namespace:ConstaOptimise.Views"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Theme.xaml"/>
+                <ResourceDictionary Source="Themes/Templates.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <core:BoolToVisibility x:Key="BoolToVis"/>
+            <core:BoolToVisibility x:Key="InvBoolToVis" Invert="True"/>
+            <core:EmptyToCollapsed x:Key="EmptyToCollapsed"/>
+            <core:LevelToBrush x:Key="LevelBrush"/>
+            <core:LevelToBrush x:Key="LevelSoftBrush" Soft="True"/>
+            <core:BoolToBrush x:Key="LowDiskBrush" TrueBrush="{StaticResource DangerBrush}" FalseBrush="{StaticResource AccentBrush}"/>
+            <core:BoolToBrush x:Key="HealthBrush" TrueBrush="{StaticResource SuccessSoftBrush}" FalseBrush="{StaticResource WarningSoftBrush}"/>
+            <core:BoolToBrush x:Key="DueBrush" TrueBrush="{StaticResource WarningBrush}" FalseBrush="{StaticResource Text3Brush}"/>
+            <core:BoolToBrush x:Key="StateBrush" TrueBrush="{StaticResource DangerSoftBrush}" FalseBrush="{StaticResource SuccessSoftBrush}"/>
+            <core:InvertBool x:Key="InvBoolToCheck"/>
+            <c:WidgetSelector x:Key="WidgetSelector"/>
+
+            <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><v:DashboardView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:SensorsViewModel}"><v:SensorsView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:SpecsViewModel}"><v:SpecsView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:BoostViewModel}"><v:BoostView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:OptimizeViewModel}"><v:OptimizeView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:CleanerViewModel}"><v:CleanerView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:StartupViewModel}"><v:StartupView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:MaintenanceViewModel}"><v:MaintenanceView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ProfilesViewModel}"><v:ProfilesView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ToolsViewModel}"><v:ToolsView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:AccountViewModel}"><v:AccountView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><v:SettingsView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:AdminViewModel}"><v:AdminView/></DataTemplate>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

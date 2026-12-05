@@ -1,0 +1,86 @@
+<UserControl x:Class="ConstaOptimise.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:ConstaOptimise.Controls"
+             xmlns:l="clr-namespace:ConstaOptimise.Core">
+    <ScrollViewer Style="{StaticResource Page}">
+        <StackPanel MaxWidth="860" HorizontalAlignment="Left">
+            <StackPanel Style="{StaticResource PageHeader}">
+                <TextBlock Text="{l:T nav.settings}" Style="{StaticResource Title}"/>
+                <TextBlock Text="{l:T set.sub}" Style="{StaticResource Subtitle}"/>
+            </StackPanel>
+
+            <c:GlassCard Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="{l:T set.accent}" Style="{StaticResource H2}"/>
+                    <TextBlock Text="{l:T set.accent.sub}" Style="{StaticResource Body}" Margin="0,4,0,16"/>
+                    <ItemsControl ItemsSource="{Binding Accents}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Command="{Binding DataContext.PickAccentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Cursor="Hand" Margin="0,0,14,10" ToolTip="{Binding Name}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <StackPanel>
+                                                <Grid Width="46" Height="46">
+                                                    <Ellipse x:Name="ring" Stroke="White" StrokeThickness="2.5" Opacity="0"/>
+                                                    <Ellipse Margin="5" Fill="{Binding Brush}"/>
+                                                    <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="13" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                               Visibility="{Binding Selected, Converter={StaticResource BoolToVis}}"/>
+                                                </Grid>
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                                            </StackPanel>
+                                            <ControlTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding Selected}" Value="True"><Setter TargetName="ring" Property="Opacity" Value="1"/></DataTrigger>
+                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ring" Property="Opacity" Value="0.5"/></Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </c:GlassCard>
+
+            <c:GlassCard Margin="0,0,0,14">
+                <DockPanel>
+                    <Border DockPanel.Dock="Right" Style="{StaticResource SegHost}" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Style="{StaticResource SegButton}" Content="Română" GroupName="sl" IsChecked="{Binding IsRomanian}"/>
+                            <RadioButton Style="{StaticResource SegButton}" Content="English" GroupName="sl" IsChecked="{Binding IsEnglish}"/>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel>
+                        <TextBlock Text="{l:T set.lang}" Style="{StaticResource H2}"/>
+                        <TextBlock Text="{l:T set.lang.sub}" Style="{StaticResource Body}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+            </c:GlassCard>
+
+            <c:GlassCard Margin="0,0,0,14">
+                <StackPanel>
+                    <DockPanel>
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding AutoRestore}" VerticalAlignment="Center"/>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="{l:T set.restore}" Style="{StaticResource H2}"/>
+                            <TextBlock Text="{l:T set.restore.sub}" Style="{StaticResource Body}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <Button Style="{StaticResource GlassButton}" Content="{l:T set.restore.now}" Command="{Binding RestoreNowCommand}" HorizontalAlignment="Left" Margin="0,14,0,0"/>
+                </StackPanel>
+            </c:GlassCard>
+
+            <c:GlassCard>
+                <StackPanel>
+                    <TextBlock Text="{l:T set.data}" Style="{StaticResource H2}"/>
+                    <TextBlock Text="{l:T set.data.sub}" Style="{StaticResource Body}" Margin="0,4,0,14"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource GlassButton}" Content="{l:T set.dashreset.btn}" Command="{Binding ResetDashboardCommand}" Margin="0,0,10,0"/>
+                        <Button Style="{StaticResource GlassButton}" Content="{l:T set.opendata}" Command="{Binding OpenDataCommand}"/>
+                    </StackPanel>
+                </StackPanel>
+            </c:GlassCard>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

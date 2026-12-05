@@ -1,0 +1,68 @@
+<UserControl x:Class="ConstaOptimise.Views.OptimizeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:ConstaOptimise.Controls"
+             xmlns:l="clr-namespace:ConstaOptimise.Core">
+    <ScrollViewer Style="{StaticResource Page}">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,18">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource GlassButton}" Command="{Binding ExplorerCommand}" Margin="0,0,10,0">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="{l:T opt.explorer}"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource PrimaryButton}" Content="{l:T opt.recommended}" Command="{Binding RecommendedCommand}"
+                            Visibility="{Binding IsApps, Converter={StaticResource InvBoolToVis}}"/>
+                    <Button Style="{StaticResource PrimaryButton}" Content="{l:T apps.remove}" Command="{Binding RemoveAppsCommand}"
+                            Visibility="{Binding IsApps, Converter={StaticResource BoolToVis}}"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="{l:T opt.title}" Style="{StaticResource Title}"/>
+                    <TextBlock Text="{l:T opt.sub}" Style="{StaticResource Subtitle}"/>
+                </StackPanel>
+            </DockPanel>
+
+            <Border Style="{StaticResource SegHost}" Margin="0,0,0,18">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource SegButton}" Content="{l:T opt.debloat}" GroupName="ot" IsChecked="{Binding IsDebloat}"/>
+                    <RadioButton Style="{StaticResource SegButton}" Content="{l:T opt.apps}" GroupName="ot" IsChecked="{Binding IsApps}"/>
+                    <RadioButton Style="{StaticResource SegButton}" Content="{l:T opt.privacy}" GroupName="ot" IsChecked="{Binding IsPrivacy}"/>
+                    <RadioButton Style="{StaticResource SegButton}" Content="{l:T opt.interface}" GroupName="ot" IsChecked="{Binding IsInterface}"/>
+                </StackPanel>
+            </Border>
+
+            <Border CornerRadius="14" Padding="14,11" Margin="0,0,0,16" Background="#0CFFFFFF" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1">
+                <DockPanel>
+                    <TextBlock Text="&#xE83D;" Style="{StaticResource Icon}" Foreground="{StaticResource SuccessBrush}" Margin="0,0,12,0"/>
+                    <TextBlock Text="{l:T opt.safety}" Style="{StaticResource Body}" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+
+            <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource TweakRow}"/>
+
+            <!-- aplicații preinstalate -->
+            <StackPanel Visibility="{Binding IsApps, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{l:T common.loading}" Style="{StaticResource Body}" Visibility="{Binding AppsLoading, Converter={StaticResource BoolToVis}}" Margin="0,0,0,10"/>
+                <ItemsControl ItemsSource="{Binding Apps}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><c:FlowPanel Columns="2" Gap="12"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <c:GlassCard Padding="16,14">
+                                <DockPanel>
+                                    <CheckBox Style="{StaticResource Check}" IsChecked="{Binding IsChecked}" IsEnabled="{Binding Installed}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Background="#12FFFFFF">
+                                        <TextBlock Text="{Binding StateText}" FontSize="11" Foreground="{StaticResource Text2Brush}"/>
+                                    </Border>
+                                    <StackPanel Margin="0,0,10,0">
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource H3}"/>
+                                        <TextBlock Text="{Binding Description}" Style="{StaticResource Body}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </c:GlassCard>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{l:T apps.note}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="2,14,0,0"/>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

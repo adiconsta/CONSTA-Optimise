@@ -1,0 +1,92 @@
+<UserControl x:Class="ConstaOptimise.Views.SpecsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:ConstaOptimise.Controls"
+             xmlns:l="clr-namespace:ConstaOptimise.Core">
+    <ScrollViewer Style="{StaticResource Page}">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,22">
+                <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Command="{Binding CopyCommand}" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="{l:T specs.copy}"/></StackPanel>
+                </Button>
+                <StackPanel>
+                    <TextBlock Text="{l:T specs.title}" Style="{StaticResource Title}"/>
+                    <TextBlock Text="{l:T specs.sub}" Style="{StaticResource Subtitle}"/>
+                </StackPanel>
+            </DockPanel>
+            <TextBlock Text="{l:T common.loading}" Style="{StaticResource Body}" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}"/>
+
+            <c:GlassCard Padding="26" Visibility="{Binding IsLoading, Converter={StaticResource InvBoolToVis}}">
+                <UniformGrid Columns="4">
+                    <StackPanel Margin="0,0,18,0">
+                        <Border Style="{StaticResource IconTile}" HorizontalAlignment="Left"><TextBlock Text="&#xE950;" Style="{StaticResource Icon}" HorizontalAlignment="Center" Foreground="{DynamicResource AccentBrush}"/></Border>
+                        <TextBlock Text="{l:T Procesor}" Style="{StaticResource Caption}" Margin="0,12,0,4"/>
+                        <TextBlock Text="{Binding Cpu}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,18,0">
+                        <Border Style="{StaticResource IconTile}" HorizontalAlignment="Left"><TextBlock Text="&#xE7F4;" Style="{StaticResource Icon}" HorizontalAlignment="Center" Foreground="{DynamicResource Accent2Brush}"/></Border>
+                        <TextBlock Text="{l:T 'Placă video'}" Style="{StaticResource Caption}" Margin="0,12,0,4"/>
+                        <TextBlock Text="{Binding Gpu}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,18,0">
+                        <Border Style="{StaticResource IconTile}" HorizontalAlignment="Left"><TextBlock Text="&#xE964;" Style="{StaticResource Icon}" HorizontalAlignment="Center" Foreground="{StaticResource SuccessBrush}"/></Border>
+                        <TextBlock Text="{l:T Memorie}" Style="{StaticResource Caption}" Margin="0,12,0,4"/>
+                        <TextBlock Text="{Binding Ram}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <Border Style="{StaticResource IconTile}" HorizontalAlignment="Left"><TextBlock Text="&#xE7F8;" Style="{StaticResource Icon}" HorizontalAlignment="Center" Foreground="{StaticResource OrangeBrush}"/></Border>
+                        <TextBlock Text="Windows" Style="{StaticResource Caption}" Margin="0,12,0,4"/>
+                        <TextBlock Text="{Binding Os}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </UniformGrid>
+            </c:GlassCard>
+
+            <ItemsControl ItemsSource="{Binding Disks}" Margin="0,16,0,0">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><c:FlowPanel Columns="3" Gap="16"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <c:GlassCard Padding="16">
+                            <DockPanel>
+                                <Border Style="{StaticResource IconTile}" DockPanel.Dock="Left" Margin="0,0,12,0"><TextBlock Text="&#xEDA2;" Style="{StaticResource Icon}" HorizontalAlignment="Center"/></Border>
+                                <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Background="{Binding IsHealthy, Converter={StaticResource HealthBrush}}">
+                                    <TextBlock Text="{Binding Health}" FontSize="11.5" FontWeight="SemiBold"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Type}" Style="{StaticResource Caption}"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </c:GlassCard>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <ItemsControl ItemsSource="{Binding Sections}" Margin="0,16,0,0">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><c:FlowPanel Columns="2" Gap="16"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <c:GlassCard>
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                    <Border Style="{StaticResource IconTile}" Width="32" Height="32"><TextBlock Text="{Binding Icon}" Style="{StaticResource Icon}" FontSize="14" HorizontalAlignment="Center"/></Border>
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource H2}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <ItemsControl ItemsSource="{Binding Items}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,5">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Key}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" TextWrapping="Wrap"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </c:GlassCard>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

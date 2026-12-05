@@ -1,0 +1,54 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Data;
+
+namespace ConstaOptimise.Core;
+
+public sealed class BoolToVisibility : IValueConverter
+{
+    public bool Invert { get; set; }
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        bool b = value is bool v && v;
+        if (Invert) b = !b;
+        return b ? Visibility.Visible : Visibility.Collapsed;
+    }
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+public sealed class EmptyToCollapsed : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        => value == null || (value is string s && string.IsNullOrWhiteSpace(s)) ? Visibility.Collapsed : Visibility.Visible;
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Bool -> brush (ex: disc aproape plin = rosu).</summary>
+public sealed class BoolToBrush : IValueConverter
+{
+    public object TrueBrush { get; set; }
+    public object FalseBrush { get; set; }
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        => value is bool b && b ? TrueBrush : FalseBrush;
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>"ok" / "warn" / "bad" → culoare (Soft = fundal translucid).</summary>
+public sealed class LevelToBrush : IValueConverter
+{
+    public bool Soft { get; set; }
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        string l = value as string;
+        string key = l == "bad" || l == "high" ? "Danger" : l == "warn" || l == "medium" ? "Warning" : "Success";
+        return Application.Current.FindResource(key + (Soft ? "SoftBrush" : "Brush"));
+    }
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Inversează un bool (pentru IsChecked).</summary>
+public sealed class InvertBool : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => !(value is bool b && b);
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => !(value is bool b && b);
+}

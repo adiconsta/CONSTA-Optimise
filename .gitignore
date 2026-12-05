@@ -7,3 +7,7 @@ dist/
 server/consta-dev.db
 server/uploads/
 node_modules/
+
+# generat la build
+installer/Romanian.isl
+build.log

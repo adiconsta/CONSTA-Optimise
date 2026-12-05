@@ -1,0 +1,66 @@
+<UserControl x:Class="ConstaOptimise.Views.AdminView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:ConstaOptimise.Controls"
+             xmlns:l="clr-namespace:ConstaOptimise.Core">
+    <ScrollViewer Style="{StaticResource Page}">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,22">
+                <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Content="{l:T adm.web}" Command="{Binding WebCommand}" VerticalAlignment="Center"/>
+                <StackPanel>
+                    <TextBlock Text="{l:T nav.admin}" Style="{StaticResource Title}"/>
+                    <TextBlock Text="{l:T adm.sub}" Style="{StaticResource Subtitle}"/>
+                </StackPanel>
+            </DockPanel>
+            <UniformGrid Columns="4" Margin="-8,0">
+                <c:GlassCard Margin="8"><StackPanel><TextBlock Text="{l:T adm.users}" Style="{StaticResource Caption}"/><TextBlock Text="{Binding StatUsers}" Style="{StaticResource Big}"/></StackPanel></c:GlassCard>
+                <c:GlassCard Margin="8"><StackPanel><TextBlock Text="{l:T adm.active}" Style="{StaticResource Caption}"/><TextBlock Text="{Binding StatActive}" Style="{StaticResource Big}" Foreground="{StaticResource SuccessBrush}"/></StackPanel></c:GlassCard>
+                <c:GlassCard Margin="8"><StackPanel><TextBlock Text="{l:T adm.pcs}" Style="{StaticResource Caption}"/><TextBlock Text="{Binding StatDevices}" Style="{StaticResource Big}"/></StackPanel></c:GlassCard>
+                <c:GlassCard Margin="8"><StackPanel><TextBlock Text="{l:T adm.latest}" Style="{StaticResource Caption}"/><TextBlock Text="{Binding StatLatest}" Style="{StaticResource Big}"/></StackPanel></c:GlassCard>
+            </UniformGrid>
+
+            <c:GlassCard Margin="0,16,0,16" Tint="{DynamicResource AccentSoftBrush}">
+                <StackPanel>
+                    <TextBlock Text="{l:T adm.grant}" Style="{StaticResource H2}"/>
+                    <TextBlock Text="{l:T adm.grant.sub}" Style="{StaticResource Body}" Margin="0,4,0,14"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+                        <StackPanel><TextBlock Text="{l:T adm.search}" Style="{StaticResource Caption}" Margin="2,0,0,6"/><TextBox Style="{StaticResource Field}" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                        <StackPanel Grid.Column="2"><TextBlock Text="{l:T adm.days}" Style="{StaticResource Caption}" Margin="2,0,0,6"/><TextBox Style="{StaticResource Field}" Text="{Binding Days}"/></StackPanel>
+                        <StackPanel Grid.Column="4"><TextBlock Text="{l:T adm.maxpc}" Style="{StaticResource Caption}" Margin="2,0,0,6"/><TextBox Style="{StaticResource Field}" Text="{Binding MaxDevices}"/></StackPanel>
+                        <StackPanel Grid.Column="6"><TextBlock Text="{l:T adm.note}" Style="{StaticResource Caption}" Margin="2,0,0,6"/><TextBox Style="{StaticResource Field}" Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                    </Grid>
+                    <Button Style="{StaticResource PrimaryButton}" Content="{l:T adm.search.btn}" Command="{Binding SearchCommand}" HorizontalAlignment="Left" Margin="0,14,0,0"/>
+                </StackPanel>
+            </c:GlassCard>
+
+            <TextBlock Text="{l:T common.loading}" Style="{StaticResource Body}" Visibility="{Binding Loading, Converter={StaticResource BoolToVis}}" Margin="2,0,0,10"/>
+            <ItemsControl ItemsSource="{Binding Users}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <c:GlassCard Padding="16,12" Margin="0,0,0,8">
+                            <DockPanel>
+                                <Border Width="36" Height="36" CornerRadius="18" Background="#18FFFFFF" DockPanel.Dock="Left" Margin="0,0,14,0">
+                                    <TextBlock Text="{Binding Initial}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Style="{StaticResource SmallButton}" Content="{l:T adm.lifetime}" Margin="0,0,6,0" Command="{Binding DataContext.LifetimeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                    <Button Style="{StaticResource SmallButton}" Content="{l:T adm.adddays}" Margin="0,0,6,0" Command="{Binding DataContext.DaysCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                    <Button Style="{StaticResource DangerButton}" Content="{l:T adm.suspend}" Visibility="{Binding HasLicense, Converter={StaticResource BoolToVis}}"
+                                            Command="{Binding DataContext.RevokeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                </StackPanel>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <WrapPanel>
+                                        <TextBlock Text="{Binding Email}" Style="{StaticResource H3}" Margin="0,0,8,0"/>
+                                        <Border Style="{StaticResource Pill}" Padding="8,1" Background="{Binding IsRevoked, Converter={StaticResource StateBrush}}"><TextBlock Text="{Binding StateText}" FontSize="11" FontWeight="SemiBold"/></Border>
+                                    </WrapPanel>
+                                    <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0"><Run Text="{Binding Label, Mode=OneWay}"/>  <Run Text="{Binding DevicesText, Mode=OneWay}"/>  <Run Text="{Binding Note, Mode=OneWay}"/></TextBlock>
+                                </StackPanel>
+                            </DockPanel>
+                        </c:GlassCard>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
