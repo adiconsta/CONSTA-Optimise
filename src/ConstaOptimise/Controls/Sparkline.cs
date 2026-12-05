@@ -7,8 +7,8 @@ namespace ConstaOptimise.Controls;
 public class Sparkline : FrameworkElement
 {
     public static readonly DependencyProperty ValuesProperty = DependencyProperty.Register(
-        nameof(Values), typeof(double[]), typeof(Sparkline), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
-    public double[] Values { get => (double[])GetValue(ValuesProperty); set => SetValue(ValuesProperty, value); }
+        nameof(Values), typeof(System.Collections.Generic.IReadOnlyList<double>), typeof(Sparkline), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+    public System.Collections.Generic.IReadOnlyList<double> Values { get => (System.Collections.Generic.IReadOnlyList<double>)GetValue(ValuesProperty); set => SetValue(ValuesProperty, value); }
 
     public static readonly DependencyProperty MaximumProperty = DependencyProperty.Register(
         nameof(Maximum), typeof(double), typeof(Sparkline), new FrameworkPropertyMetadata(100.0, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -53,11 +53,11 @@ public class Sparkline : FrameworkElement
         for (int i = 1; i < 4; i++) dc.DrawLine(GridPen, new Point(0, h * i / 4), new Point(w, h * i / 4));
 
         var v = Values;
-        if (v == null || v.Length < 2) return;
+        if (v == null || v.Count < 2) return;
         double max = Maximum > 0 ? Maximum : Math.Max(1, v.Max());
-        int cap = Math.Max(Capacity, v.Length);
+        int cap = Math.Max(Capacity, v.Count);
         double step = w / (cap - 1);
-        double x0 = w - step * (v.Length - 1);
+        double x0 = w - step * (v.Count - 1);
 
         Point Pt(int i) => new(x0 + i * step, h - Math.Clamp(v[i] / max, 0, 1) * (h - 2) - 1);
 
@@ -65,7 +65,7 @@ public class Sparkline : FrameworkElement
         using (var ctx = line.Open())
         {
             ctx.BeginFigure(Pt(0), false, false);
-            for (int i = 1; i < v.Length; i++) ctx.LineTo(Pt(i), true, true);
+            for (int i = 1; i < v.Count; i++) ctx.LineTo(Pt(i), true, true);
         }
         line.Freeze();
 
@@ -73,7 +73,7 @@ public class Sparkline : FrameworkElement
         using (var ctx = fill.Open())
         {
             ctx.BeginFigure(new Point(x0, h), true, true);
-            for (int i = 0; i < v.Length; i++) ctx.LineTo(Pt(i), true, true);
+            for (int i = 0; i < v.Count; i++) ctx.LineTo(Pt(i), true, true);
             ctx.LineTo(new Point(w, h), true, true);
         }
         fill.Freeze();
@@ -86,7 +86,7 @@ public class Sparkline : FrameworkElement
 
         dc.DrawGeometry(fillBrush, null, fill);
         dc.DrawGeometry(null, pen, line);
-        var last = Pt(v.Length - 1);
+        var last = Pt(v.Count - 1);
         dc.DrawEllipse(new SolidColorBrush(c), null, last, 3.5, 3.5);
     }
 }
