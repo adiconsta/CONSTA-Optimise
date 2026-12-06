@@ -1300,11 +1300,11 @@ const SEED_POSTS = [
     slug: "teme-si-scene-live", category: "obs", featured: 0, cover_key: "guides/cover-teme.jpg",
     title: "Temele și scenele pentru live: cum arată",
     excerpt: "Vezi exact ce construiește CONSTA Optimise în OBS: cele 6 teme, fiecare scenă, scurtăturile de taste și sunetul, înainte să apeși un buton.",
-    body: `Înainte să apeși **Construiește live-ul în OBS**, poate vrei să vezi exact ce primești. Mai jos sunt toate cele 6 teme și fiecare scenă, așa cum le face CONSTA Optimise în OBS: aceleași culori, aceleași poziții, aceleași scurtături. Numele canalului și jocul se completează singure din ce scrii în aplicație (aici: „consta” și GTA V).
+    body: `Înainte să apeși **Construiește live-ul în OBS**, poate vrei să vezi exact ce primești. Mai jos sunt toate cele 6 teme și fiecare scenă, așa cum le face CONSTA Optimise în OBS. Overlay-urile sunt animate: luminile din fundal se mișcă, titlul are o reflexie care trece peste el, iar ceasurile merg în timp real. Numele canalului și jocul se completează singure din ce scrii în aplicație (aici: „consta” și GTA V).
 
 ## Cele 6 teme
 
-Tema schimbă fundalul, culoarea numelui tău și cele două linii de accent. Scenele cu jocul și cu desktopul arată la fel în toate temele, pentru că acolo se vede jocul sau ecranul tău.
+Tema schimbă culorile peste tot: fundalul animat, luminile, rama camerei, insigna cu inițiala ta și linia de jos. La scenele Joc și Desktop se vede jocul sau ecranul tău, iar tema apare în ramă și în elementele animate.
 
 ![Neon: mov închis, roz și turcoaz. Arată bine pe streamuri de seară și jocuri colorate](/guides/live-neon-starting.jpg)
 
@@ -1324,21 +1324,25 @@ Alegi ce scene vrei din aplicație. Fiecare primește automat o tastă: prima sc
 
 ### Începem curând
 
-Pornești live-ul cu ea, cât intră lumea pe stream. Titlul mare, numele canalului și jocul pe care îl joci azi.
+Pornești live-ul cu ea, cât intră lumea pe stream. Are o **numărătoare inversă de 5 minute** cu bară de progres, numele canalului cu insigna Kick sau YouTube, jocul de azi și adresa canalului. Numărătoarea pornește de la capăt de fiecare dată când intri pe scenă.
 
 ![Scena „Începem curând” cu tema CONSTA](/guides/live-consta-starting.jpg)
 
 ### Joc
 
-Jocul pe tot ecranul. Dacă ai ales o cameră web, apare mică în colțul din dreapta jos, ca să nu acopere harta sau chatul jocului. Pentru FiveM și GTA V, OBS prinde direct fereastra jocului; pentru alte jocuri, prinde jocul pornit pe tot ecranul.
+Jocul pe tot ecranul. Dacă ai ales o cameră web, apare în dreapta jos, cu o **ramă animată** în culorile temei și eticheta cu numele tău deasupra. Sus apar insigna LIVE cu timpul live-ului și, la câteva minute, cardul „Dă follow”. Pentru FiveM și GTA V, OBS prinde direct fereastra jocului; pentru alte jocuri, prinde jocul pornit pe tot ecranul.
 
-![Scena „Joc”: jocul pe tot ecranul, camera web în dreapta jos](/guides/live-consta-game.jpg)
+![Scena „Joc”: insigna LIVE sus, cardul „Dă follow” în dreapta și camera cu ramă animată](/guides/live-consta-game.jpg)
+
+![Aceeași scenă cu tema Neon](/guides/live-neon-game.jpg)
 
 ### Just chatting
 
-Doar tu și chatul. Camera web e mare, în centru, iar numele canalului jos. Fără cameră, scena arată un titlu mare „JUST CHATTING”.
+Doar tu și chatul. Camera web e mare, în centru, cu rama animată, iar numele tău apare într-o bandă dedesubt. Fără cameră, scena arată un titlu mare „JUST CHATTING”.
 
 ![Scena „Just chatting” cu tema CONSTA](/guides/live-consta-chatting.jpg)
+
+![Just chatting fără cameră: titlul mare pe fundalul animat](/guides/live-consta-chatting-nocam.jpg)
 
 ![Aceeași scenă cu tema Gaming](/guides/live-gaming-chatting.jpg)
 
@@ -1350,7 +1354,7 @@ Tot ecranul tău, cu camera în colț. Utilă când arăți setări, un mod sau 
 
 ### Pauză
 
-Când pleci un minut de la PC. Microfonul rămâne cum l-ai lăsat, așa că apasă **Ctrl + F9** dacă vrei să-l închizi.
+Când pleci un minut de la PC. Un cronometru arată de cât timp ești în pauză, ca lumea să știe că revii. Microfonul rămâne cum l-ai lăsat, așa că apasă **Ctrl + F9** dacă vrei să-l închizi.
 
 ![Scena „Pauză” cu tema CONSTA](/guides/live-consta-brb.jpg)
 
@@ -1360,11 +1364,22 @@ Când pleci un minut de la PC. Microfonul rămâne cum l-ai lăsat, așa că apa
 
 ### Final
 
-La sfârșitul live-ului, înainte să oprești streamul. Mulțumești celor care au fost acolo.
+La sfârșitul live-ului, înainte să oprești streamul. Mulțumești celor care au fost acolo și le arăți unde te găsesc data viitoare.
 
 ![Scena „Final” cu tema CONSTA](/guides/live-consta-ending.jpg)
 
 ![Scena „Final” cu tema Foc](/guides/live-fire-ending.jpg)
+
+## Elementele animate
+
+Peste joc, desktop și Just chatting apar câteva elemente care se mișcă, în culorile temei:
+
+- **Insigna LIVE** din stânga sus, cu timpul de când ai început live-ul. Timpul e același în toate scenele.
+- **Cardul „Dă follow”**: intră din dreapta la fiecare 4 minute, stă 12 secunde și iese singur, cu o inimă care bate și adresa canalului tău.
+- **Rama camerei**, cu o lumină care se rotește încet pe margine.
+- **Eticheta cu numele tău**, care alternează la câteva secunde între timpul de live, adresa canalului și jocul.
+
+Dacă preferi un ecran mai curat, oprești toate aceste elemente din comutatorul **Elemente animate** din aplicație.
 
 ## Scurtăturile de taste
 
