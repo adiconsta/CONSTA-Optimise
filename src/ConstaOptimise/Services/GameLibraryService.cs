@@ -185,10 +185,59 @@ public static class GameLibraryService
         Settings.Save();
     }
 
+    /// <summary>
+    /// Pornește jocul ca utilizator normal, nu ca administrator. CONSTA rulează ca administrator (pentru optimizări),
+    /// iar un program pornit direct din el ar moșteni drepturile; FiveM refuză să ruleze așa („elevated privileges”),
+    /// iar alte jocuri și launchere (Steam, Epic) au probleme cu overlay-ul sau cu salvările.
+    /// Îl lăsăm pe Explorer (care rulează mereu fără drepturi de admin) să-l deschidă în locul nostru.
+    /// </summary>
     public static void Launch(GameEntry g)
     {
         if (string.IsNullOrEmpty(g.LaunchUri)) return;
+        if (g.Id == "fivem" && ClearRunAsAdmin(g.LaunchUri)) Toast.Show(Loc.T("lib.fivem.admin"), ToastKind.Info);
+        if (IsElevated && Process.GetProcessesByName("explorer").Length > 0)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo("explorer.exe", "\"" + g.LaunchUri + "\"")
+                {
+                    UseShellExecute = false,
+                    WorkingDirectory = File.Exists(g.LaunchUri) ? Path.GetDirectoryName(g.LaunchUri) : Environment.CurrentDirectory,
+                });
+                return;
+            }
+            catch { /* cădem pe pornirea normală */ }
+        }
         Process.Start(new ProcessStartInfo(g.LaunchUri) { UseShellExecute = true });
+    }
+
+    /// <summary>
+    /// FiveM nu pornește deloc dacă FiveM.exe e setat „Rulează ca administrator” (Proprietăți → Compatibilitate).
+    /// Scoatem doar acel flag, pentru FiveM, și păstrăm restul setărilor de compatibilitate.
+    /// </summary>
+    private static bool ClearRunAsAdmin(string exe)
+    {
+        bool changed = false;
+        const string key = @"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers";
+        foreach (var root in new[] { Registry.CurrentUser, Registry.LocalMachine })
+        {
+            try
+            {
+                using var k = root.OpenSubKey(key, true);
+                if (k?.GetValue(exe) is not string v || !v.Contains("RUNASADMIN", StringComparison.OrdinalIgnoreCase)) continue;
+                var rest = v.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(f => !f.Equals("RUNASADMIN", StringComparison.OrdinalIgnoreCase)).ToList();
+                if (rest.Count == 0 || (rest.Count == 1 && rest[0] == "~")) k.DeleteValue(exe, false);
+                else k.SetValue(exe, string.Join(" ", rest));
+                changed = true;
+            }
+            catch { }
+        }
+        return changed;
+    }
+
+    private static bool IsElevated
+    {
+        get { try { using var id = System.Security.Principal.WindowsIdentity.GetCurrent(); return new System.Security.Principal.WindowsPrincipal(id).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator); } catch { return false; } }
     }
 
     // ---------------- calea procesului (merge și pentru procesele protejate de anti-cheat) ----------------

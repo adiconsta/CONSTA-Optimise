@@ -613,6 +613,7 @@ public static class Strings
         ["obs.undo.body"] = ("Se șterg profilul și scena „CONSTA Recorder”, iar OBS revine la profilul și scenele pe care le foloseai înainte.", "The “CONSTA Recorder” profile and scene are removed, and OBS goes back to the profile and scenes you used before."),
         ["obs.undo.yes"] = ("Anulează", "Undo"),
         ["obs.undone"] = ("Gata, OBS e ca înainte.", "Done, OBS is back to how it was."),
+        ["lib.fivem.admin"] = ("FiveM era setat să ruleze ca administrator, iar așa nu pornește. Am scos setarea.", "FiveM was set to run as administrator, which stops it from starting. We removed that setting."),
         ["sens.all"] = ("Toți senzorii ({0})", "All sensors ({0})"),
         ["sens.less"] = ("Restrânge", "Collapse"),
         ["sens.expandall"] = ("Extinde tot", "Expand all"),
