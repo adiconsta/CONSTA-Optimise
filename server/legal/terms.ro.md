@@ -1,4 +1,4 @@
-> Pe scurt: cumperi o licență pentru o aplicație digitală. Poți încerca toate funcțiile gratuit înainte. După ce licența e activată și descărcarea pornește, **nu oferim rambursare pentru răzgândire**. Dacă aplicația are un defect sau nu face ce scrie, drepturile tale legale rămân întregi: o reparăm, o înlocuim sau îți reducem prețul.
+> Pe scurt: cumperi o licență pentru o aplicație digitală. Poți încerca gratuit aplicația înainte (fără LIVESTREAM și înregistrare). După ce licența e activată și descărcarea pornește, **nu oferim rambursare pentru răzgândire**. Dacă aplicația are un defect sau nu face ce scrie, drepturile tale legale rămân întregi: o reparăm, o înlocuim sau îți reducem prețul.
 
 ## 1. Cine suntem
 CONSTA Optimise („aplicația”, „serviciul”) este dezvoltată și vândută de **{{OPERATOR}}**{{COMPANY}}, cu sediul în **Regatul Unit** („noi”).

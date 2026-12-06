@@ -1,4 +1,4 @@
-> In short: you buy a licence for a digital app. You can try every feature for free first. Once the licence is activated and the download has started, **we do not offer refunds for change of mind**. If the app is faulty or doesn't do what it says, your legal rights stay fully intact: we will repair it, replace it or reduce the price.
+> In short: you buy a licence for a digital app. You can try the app for free first (without LIVESTREAM and recording). Once the licence is activated and the download has started, **we do not offer refunds for change of mind**. If the app is faulty or doesn't do what it says, your legal rights stay fully intact: we will repair it, replace it or reduce the price.
 
 ## 1. Who we are
 CONSTA Optimise (“the app”, “the service”) is developed and sold by **{{OPERATOR}}**{{COMPANY}}, based in the **United Kingdom** (“we”, “us”).
