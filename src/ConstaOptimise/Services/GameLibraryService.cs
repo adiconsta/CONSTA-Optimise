@@ -220,7 +220,7 @@ public static class CpuTopology
     public static bool IsHybrid => Info().hybrid;
     public static long PCoreMask => Info().pMask;
 
-    private static (bool, long) Info()
+    private static (bool hybrid, long pMask) Info()
     {
         if (_info.HasValue) return _info.Value;
         _info = (false, 0);
