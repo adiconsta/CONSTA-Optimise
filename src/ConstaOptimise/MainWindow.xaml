@@ -36,13 +36,49 @@
             <!-- ================= SIDEBAR (sticlă) ================= -->
             <Border Margin="12,12,0,12" CornerRadius="22" Background="{StaticResource GlassFill}" BorderBrush="{StaticResource GlassRim}" BorderThickness="1">
                 <DockPanel Margin="12,16,12,12">
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,22">
-                        <Image Source="Assets/logo.png" Width="34" Height="34" RenderOptions.BitmapScalingMode="HighQuality"/>
-                        <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="CONSTA" FontSize="15" FontWeight="Bold"/>
-                            <TextBlock Text="Optimise" FontSize="12" Foreground="{StaticResource Text3Brush}" Margin="0,-2,0,0"/>
+                    <DockPanel DockPanel.Dock="Top" Margin="8,0,0,22">
+                        <!-- starea actualizărilor, lângă logo -->
+                        <Button DockPanel.Dock="Right" VerticalAlignment="Center" Command="{Binding UpdateBadgeCommand}" Cursor="Hand" Focusable="False"
+                                ToolTip="{Binding UpdateBadgeTip}" Visibility="{Binding UpdateBadgeText, Converter={StaticResource EmptyToCollapsed}}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="pill" CornerRadius="11" Padding="9,3" Background="#14FFFFFF" BorderBrush="#22FFFFFF" BorderThickness="1">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="ic" Text="{Binding UpdateBadgeIcon}" FontFamily="{StaticResource IconFont}" FontSize="10" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource Text2Brush}"/>
+                                            <TextBlock x:Name="tx" Text="{Binding UpdateBadgeText}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Text2Brush}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding UpdateState}" Value="available">
+                                            <Setter TargetName="pill" Property="Background" Value="{DynamicResource AccentGradient}"/>
+                                            <Setter TargetName="pill" Property="BorderBrush" Value="Transparent"/>
+                                            <Setter TargetName="ic" Property="Foreground" Value="White"/>
+                                            <Setter TargetName="tx" Property="Foreground" Value="White"/>
+                                            <DataTrigger.EnterActions>
+                                                <BeginStoryboard x:Name="pulse">
+                                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                        <DoubleAnimation Storyboard.TargetName="pill" Storyboard.TargetProperty="Opacity" From="1" To="0.6" Duration="0:0:0.9"/>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </DataTrigger.EnterActions>
+                                            <DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="pulse"/></DataTrigger.ExitActions>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding UpdateState}" Value="uptodate">
+                                            <Setter TargetName="ic" Property="Foreground" Value="{StaticResource SuccessBrush}"/>
+                                        </DataTrigger>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="pill" Property="Opacity" Value="0.85"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                        <StackPanel Orientation="Horizontal">
+                            <Image Source="Assets/logo.png" Width="34" Height="34" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="CONSTA" FontSize="15" FontWeight="Bold"/>
+                                <TextBlock Text="Optimise" FontSize="12" Foreground="{StaticResource Text3Brush}" Margin="0,-2,0,0"/>
+                            </StackPanel>
                         </StackPanel>
-                    </StackPanel>
+                    </DockPanel>
 
                     <!-- cont -->
                     <StackPanel DockPanel.Dock="Bottom">

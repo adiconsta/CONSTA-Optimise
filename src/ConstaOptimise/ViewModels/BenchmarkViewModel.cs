@@ -67,6 +67,7 @@ public sealed class BenchmarkViewModel : ObservableObject
 
     private async Task RunSceneAsync()
     {
+        if (!ConfirmDialog.Show(Loc.T("bench.scene.confirm.title"), Loc.F("bench.scene.confirm.msg", _duration, Loc.T(Extreme ? "bench.q.extreme" : "bench.q.normal"), Loc.T(IsAfter ? "bench.after" : "bench.before")), Loc.T("bench.scene.start"))) return;
         IsRunning = true;
         string label = IsAfter ? "after" : "before";
         try

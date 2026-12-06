@@ -141,7 +141,6 @@ public partial class App : Application
             _timer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
             _timer.Tick += async (_, _) => { await BackgroundRefreshAsync(); await UpdateService.CheckAsync(); };
             _timer.Start();
-            _ = Task.Delay(4000).ContinueWith(_ => UpdateService.CheckAsync());
             GameModeService.Instance.Start();
             AlertService.Start();
             AlertService.Raised += (msg, kind) => Dispatcher.InvokeAsync(() => Notify(msg, kind));

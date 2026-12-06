@@ -8,7 +8,8 @@ cbuffer Params : register(b0)
     float  Time;
     float  Quality;   // 0 = Normal, 1 = Extrem
     float  Progress;  // 0..1, bara de progres de jos
-    float3 Pad;
+    float  Fps;       // FPS-ul afișat în colț (mediat pe 0,25 s)
+    float2 Pad;
 };
 
 struct VSOut { float4 pos : SV_Position; float2 uv : TEXCOORD0; };
@@ -188,6 +189,60 @@ float3 camPath(float tm)
     return float3(x, 0, sin(x * 0.025) * 22.0);
 }
 
+// ---------------- FPS în colț (cifre cu 7 segmente, fără texturi) ----------------
+float segDist(float2 p, float2 a, float2 b) { float2 pa = p - a, ba = b - a; float h = saturate(dot(pa, ba) / dot(ba, ba)); return length(pa - ba * h); }
+
+// biții segmentelor: a=1 b=2 c=4 d=8 e=16 f=32 g=64
+static const int DIG[10] = { 63, 6, 91, 79, 102, 109, 125, 7, 127, 111 };
+
+float sevenSeg(float2 p, int m)
+{
+    float d = 1e3;
+    float2 A = float2(0.06, 0.06), B = float2(0.54, 0.06), C = float2(0.54, 0.5), D = float2(0.54, 0.94), E = float2(0.06, 0.94), F = float2(0.06, 0.5);
+    if (m & 1)  d = min(d, segDist(p, A, B));
+    if (m & 2)  d = min(d, segDist(p, B, C));
+    if (m & 4)  d = min(d, segDist(p, C, D));
+    if (m & 8)  d = min(d, segDist(p, E, D));
+    if (m & 16) d = min(d, segDist(p, F, E));
+    if (m & 32) d = min(d, segDist(p, A, F));
+    if (m & 64) d = min(d, segDist(p, F, C));
+    return d;
+}
+
+float3 hud(float2 px, float3 col)
+{
+    float sz = max(22.0, Res.y * 0.03);
+    float2 org = float2(sz * 1.1, sz * 1.0);
+    float2 bmin = org - sz * 0.5, bmax = org + float2(sz * 0.75 * 8.0, sz) + sz * 0.5;
+    if (all(px > bmin) && all(px < bmax)) col = lerp(col, float3(0.02, 0.025, 0.04), 0.7);
+    float2 q = (px - org) / sz;
+    if (q.y < 0 || q.y > 1 || q.x < 0 || q.x > 6.0) return col;
+    int idx = (int)floor(q.x / 0.75);
+    float2 c = float2(q.x - idx * 0.75, q.y);
+    int fps = (int)round(Fps);
+    int m = 0;
+    if (idx == 0) m = 113;       // F
+    else if (idx == 1) m = 115;  // P
+    else if (idx == 2) m = 109;  // S
+    else if (idx >= 4 && fps > 0)
+    {
+        int digits = fps >= 1000 ? 4 : fps >= 100 ? 3 : fps >= 10 ? 2 : 1;
+        int n = idx - 4;
+        if (n < digits)
+        {
+            int dv = fps;
+            int pw = digits - 1 - n;
+            [unroll] for (int k = 0; k < 3; k++) if (k < pw) dv /= 10;
+            m = DIG[dv % 10];
+        }
+    }
+    if (m == 0) return col;
+    float d = sevenSeg(c, m);
+    float a = 1.0 - smoothstep(0.05, 0.085, d);
+    float3 tc = idx < 3 ? float3(0.45, 0.72, 1.0) : float3(1.0, 1.0, 1.0);
+    return lerp(col, tc, a);
+}
+
 float4 PS(VSOut i) : SV_Target
 {
     float tm = Time;
@@ -217,6 +272,8 @@ float4 PS(VSOut i) : SV_Target
     col = pow(saturate(col), 0.4545);
     float2 v = i.uv - 0.5;
     col *= 1.0 - dot(v, v) * 0.7;
+
+    col = hud(i.uv * Res, col);
 
     // bara de progres
     if (i.uv.y > 0.994 && i.uv.x < Progress) col = lerp(col, float3(0.04, 0.52, 1.0), 0.9);

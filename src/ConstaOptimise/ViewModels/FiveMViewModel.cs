@@ -18,6 +18,7 @@ public sealed class FiveMViewModel : ObservableObject, IPageActivated
             string preset = p as string;
             if (FiveMService.Running) { Toast.Show(Loc.T("fm.closefirst"), ToastKind.Warning); return; }
             if (FiveMService.SettingsFiles().Count == 0) { Toast.Show(Loc.T("fm.nosettings"), ToastKind.Warning); return; }
+            if (!ConfirmDialog.Show(Loc.F("fm.confirm.title", Loc.T("fm.preset." + preset)), Loc.T("fm.preset." + preset + ".d") + "\n\n" + Loc.T(FiveMService.HasBackup() ? "fm.confirm.hasbackup" : "fm.confirm.backup"), Loc.T("fm.apply"))) return;
             int n = await Task.Run(() => FiveMService.ApplyPreset(preset));
             HistoryService.RecordOther("fivem", Loc.F("fm.hist.preset", Loc.T("fm.preset." + preset)));
             Toast.Show(Loc.F("fm.preset.done", Loc.T("fm.preset." + preset), n), ToastKind.Success);
@@ -26,6 +27,7 @@ public sealed class FiveMViewModel : ObservableObject, IPageActivated
         RestoreCommand = new RelayCommand(() =>
         {
             if (FiveMService.Running) { Toast.Show(Loc.T("fm.closefirst"), ToastKind.Warning); return; }
+            if (!ConfirmDialog.Show(Loc.T("fm.restore"), Loc.T("fm.confirm.restore"), Loc.T("fm.restore"))) return;
             int n = FiveMService.RestoreBackup();
             Toast.Show(n > 0 ? Loc.T("fm.restored") : Loc.T("fm.nobackup"), n > 0 ? ToastKind.Success : ToastKind.Info);
             OnPropertyChanged(nameof(HasBackup));

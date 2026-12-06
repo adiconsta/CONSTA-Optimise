@@ -25,7 +25,21 @@ public sealed class CloseAppOption : ObservableObject
 {
     public string Process { get; init; }
     public string Name { get; init; }
-    private bool _on; public bool On { get => _on; set { if (Set(ref _on, value)) Changed?.Invoke(); } }
+    private bool _on;
+    public bool On
+    {
+        get => _on;
+        set
+        {
+            if (_on == value) return;
+            if (value && Changed != null && !Views.ConfirmDialog.Show(Loc.F("lib.close.title", Name), Loc.F("lib.close.msg", Name), Loc.T("lib.close.ok")))
+            {
+                System.Windows.Application.Current.Dispatcher.InvokeAsync(() => OnPropertyChanged(nameof(On)));
+                return;
+            }
+            _on = value; OnPropertyChanged(); Changed?.Invoke();
+        }
+    }
     public Action Changed;
 }
 

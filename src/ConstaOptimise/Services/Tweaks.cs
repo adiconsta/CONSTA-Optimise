@@ -47,6 +47,17 @@ public sealed class TweakItem : ObservableObject
         set
         {
             if (_isOn == value) return;
+            // confirmare pentru schimbările mai importante (risc mediu/mare sau care cer repornire)
+            if ((Risk != "low" || NeedsRestart) && System.Windows.Application.Current?.Dispatcher.CheckAccess() == true)
+            {
+                string msg = Description + "\n\n" + Loc.F("tw.confirm.risk", RiskText) + (RestartText != null ? "\n" + RestartText : "") + "\n\n" + Loc.T("tw.confirm.undo");
+                if (!Views.ConfirmDialog.Show(Loc.F(value ? "tw.confirm.on" : "tw.confirm.off", Name), msg, Loc.T(value ? "tw.confirm.okon" : "tw.confirm.okoff")))
+                {
+                    // readuce comutatorul la poziția reală după ce binding-ul termină
+                    System.Windows.Application.Current.Dispatcher.InvokeAsync(() => OnPropertyChanged(nameof(IsOn)));
+                    return;
+                }
+            }
             if (Apply(value)) Toast.Show(Loc.F(value ? "tw.enabled" : "tw.disabled", Name) + (RestartText != null ? " · " + RestartText : ""), ToastKind.Success);
             OnPropertyChanged();
         }

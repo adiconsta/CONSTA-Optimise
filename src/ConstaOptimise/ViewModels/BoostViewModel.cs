@@ -74,6 +74,9 @@ public sealed class BoostViewModel : ObservableObject, IPageActivated
 
     private async Task BoostAllAsync()
     {
+        var todo = TweakCatalog.In(TweakCategory.Fps).Where(t => t.Recommended && !t.IsOn).Select(t => "•  " + t.Name).ToList();
+        string list = todo.Count == 0 ? Loc.T("boost.confirm.none") : string.Join("\n", todo);
+        if (!ConfirmDialog.Show(Loc.T("boost.confirm.title"), Loc.F("boost.confirm.msg", list), Loc.T("boost.oneclick"))) return;
         await SafetyService.EnsureRestorePointAsync();
         int n = await Task.Run(() => { using (HistoryService.Source("boost")) return TweakCatalog.ApplyRecommended(TweakCategory.Fps); });
         await Task.Run(BoostService.FlushDns);
