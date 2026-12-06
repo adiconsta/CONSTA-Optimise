@@ -525,7 +525,7 @@ public static class Strings
         ["badge.restart"] = ("Repornește", "Restart"),
         ["upd.downloading.bg"] = ("Se descarcă în fundal. Poți folosi aplicația în continuare; la final apare „Repornește aplicația”.", "Downloading in the background. Keep using the app; “Restart app” appears when it's done."),
         ["xmas.greet"] = ("Crăciun fericit", "Merry Christmas"),
-        ["xmas.sub"] = ("Ediție de sărbători", "Holiday edition"),
+        ["xmas.sub"] = ("Ediție festivă", "Festive edition"),
         ["xmas.toggle"] = ("Tema de sărbători", "Holiday theme"),
         ["xmas.toggle.sub"] = ("Ninsoare, beculețe și culori de Crăciun. O poți opri doar pentru tine.", "Snowfall, lights and Christmas colours. You can turn it off just for yourself."),
         ["xmas.adm.title"] = ("Tema de Crăciun pentru toți utilizatorii", "Christmas theme for all users"),
@@ -850,7 +850,7 @@ public static class Strings
         // ---------------- siguranță ----------------
         ["safety.creating"] = ("Se creează un punct de restaurare…", "Creating a restore point…"),
         ["safety.created"] = ("Punctul de restaurare a fost creat.", "Restore point created."),
-        ["safety.failed"] = ("Punctul de restaurare nu a putut fi creat (System Protection poate fi dezactivat).", "Couldn't create a restore point (System Protection may be turned off)."),
+        ["safety.failed"] = ("Punctul de restaurare nu a putut fi creat. Verifică în „Creează un punct de restaurare” (Windows) că protecția e pornită pe discul C:.", "The restore point couldn't be created. In Windows “Create a restore point”, make sure protection is on for drive C:."),
 
         // ---------------- curățare ----------------
         ["cl.sub"] = ("Șterge în siguranță fișierele temporare și cache-urile inutile. Documentele, jocurile și parolele nu sunt atinse.", "Safely removes temporary files and junk caches. Your documents, games and passwords are never touched."),

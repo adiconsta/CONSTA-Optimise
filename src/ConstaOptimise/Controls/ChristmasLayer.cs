@@ -113,10 +113,11 @@ public class ChristmasLayer : FrameworkElement
     }
 
     /// <summary>Ghirlandă în arce, cu beculețe colorate care pâlpâie pe rând.</summary>
-    private void DrawGarland(DrawingContext dc, double w)
+    private void DrawGarland(DrawingContext dc, double fullW)
     {
         const double span = 120, sag = 16, top = 2;
-        int arcs = (int)Math.Ceiling(w / span);
+        double w = Math.Max(0, fullW - 190); // lăsăm liber colțul cu butoanele ferestrei
+        int arcs = (int)Math.Floor(w / span);
         var geo = new StreamGeometry();
         using (var g = geo.Open())
         {
@@ -171,12 +172,15 @@ public class ChristmasLayer : FrameworkElement
 /// <summary>Căciula lui Moș Crăciun, desenată vectorial, pusă peste logo.</summary>
 public class SantaHat : FrameworkElement
 {
-    public SantaHat() { IsHitTestVisible = false; Width = 30; Height = 24; }
+    public SantaHat() { IsHitTestVisible = false; Width = 32; Height = 26; }
 
     protected override void OnRender(DrawingContext dc)
     {
-        var red = new LinearGradientBrush(Color.FromRgb(0xF0, 0x3A, 0x47), Color.FromRgb(0xA8, 0x14, 0x24), 90);
-        var white = new SolidColorBrush(Color.FromRgb(0xF7, 0xF7, 0xF7));
+        dc.PushTransform(new ScaleTransform(32 / 30.0, 26 / 24.0));
+        var red = new LinearGradientBrush(Color.FromRgb(0xFF, 0x4D, 0x5A), Color.FromRgb(0xC4, 0x1A, 0x2C), 90);
+        var white = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
+        // umbră ușoară, ca să se vadă și pe logo-ul închis la culoare
+        dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(0x55, 0, 0, 0)), null, Geometry.Parse("M 4,20 C 7,8 15,3 23,6 C 27,8 29,12 29,16 L 26,20 Z"));
         // conul căciulii, aplecat spre dreapta
         var cone = Geometry.Parse("M 3,18 C 6,6 14,1 22,4 C 26,6 28,10 28,14 C 24,10 20,10 18,12 C 21,13 24,16 25,18 Z");
         dc.DrawGeometry(red, null, cone);
@@ -184,6 +188,7 @@ public class SantaHat : FrameworkElement
         dc.DrawRoundedRectangle(white, null, new Rect(0, 16, 26, 7), 3.5, 3.5);
         // ciucurele
         dc.DrawEllipse(white, null, new Point(27.5, 15), 3.2, 3.2);
+        dc.Pop();
     }
 }
 

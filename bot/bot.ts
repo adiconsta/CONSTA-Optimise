@@ -92,7 +92,7 @@ client.once(Events.ClientReady, async c => {
   c.user.setActivity("ticketele CONSTA", { type: 3 });
   setInterval(() => checkGiveaways().catch(e => console.error(e)), 15000);
   setInterval(() => syncRoles().catch(e => console.error("sync:", e)), 120000);
-  setInterval(() => checkRelease().catch(e => console.error("release:", e)), 600000);
+  setInterval(() => checkRelease().catch(e => console.error("release:", e)), 120000);
   setTimeout(() => { syncRoles().catch(() => {}); checkRelease().catch(() => {}); ensureInvite().catch(e => console.error("invite:", e)); }, 8000);
 });
 

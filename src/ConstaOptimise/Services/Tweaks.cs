@@ -278,10 +278,20 @@ public static class SafetyService
     public static Task<bool> CreateAsync(bool silent = false) => Task.Run(() =>
     {
         if (!silent) Toast.Show(Loc.T("safety.creating"), ToastKind.Info);
-        string ps = "Enable-ComputerRestore -Drive \"$env:SystemDrive\\\" -ErrorAction SilentlyContinue; " +
-                    "New-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\SystemRestore' -Name SystemRestorePointCreationFrequency -Value 0 -PropertyType DWord -Force | Out-Null; " +
-                    "Checkpoint-Computer -Description 'CONSTA Optimise' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop";
-        int code = BoostService.RunCode("powershell", $"-NoProfile -ExecutionPolicy Bypass -Command \"{ps.Replace("\"", "\\\"")}\"", 120000);
+        // Scriptul e trimis codificat (-EncodedCommand), ca ghilimelele și „C:\” să nu se strice la transmitere.
+        // Pornește protecția sistemului pe discul Windows, serviciile de copii de umbră (VSS) dacă erau oprite,
+        // scoate limita de „un punct la 24 de ore” și abia apoi creează punctul.
+        const string ps = @"
+$ErrorActionPreference = 'Stop'
+$drive = $env:SystemDrive + '\'
+foreach ($s in 'VSS','swprv') { try { $svc = Get-Service $s -ErrorAction Stop; if ($svc.StartType -eq 'Disabled') { Set-Service $s -StartupType Manual } } catch {} }
+try { Enable-ComputerRestore -Drive $drive } catch {}
+try { vssadmin Resize ShadowStorage /For=$env:SystemDrive /On=$env:SystemDrive /MaxSize=5% | Out-Null } catch {}
+New-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' -Name SystemRestorePointCreationFrequency -Value 0 -PropertyType DWord -Force | Out-Null
+try { Checkpoint-Computer -Description 'CONSTA Optimise' -RestorePointType MODIFY_SETTINGS; exit 0 }
+catch { [Console]::Error.WriteLine($_.Exception.Message); exit 2 }";
+        string enc = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(ps));
+        int code = BoostService.RunCode("powershell", "-NoProfile -ExecutionPolicy Bypass -EncodedCommand " + enc, 180000);
         bool ok = code == 0;
         Toast.Show(Loc.T(ok ? "safety.created" : "safety.failed"), ok ? ToastKind.Success : ToastKind.Warning);
         if (ok) MaintenanceService.MarkDone("restore");
