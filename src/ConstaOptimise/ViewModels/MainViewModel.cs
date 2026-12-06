@@ -29,6 +29,7 @@ public sealed class MainViewModel : ObservableObject
             ["history"] = () => new HistoryViewModel(),
             ["library"] = () => new LibraryViewModel(),
             ["fivem"] = () => new FiveMViewModel(),
+            ["gamecheck"] = () => new GameCheckViewModel(Navigate),
             ["stability"] = () => new StabilityViewModel(),
             ["boost"] = () => new BoostViewModel(),
             ["optimize"] = () => new OptimizeViewModel(),

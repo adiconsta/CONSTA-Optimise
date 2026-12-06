@@ -68,6 +68,10 @@ public sealed class Settings
     public List<Services.CustomGame> CustomGames { get; set; } = new();
     public Dictionary<string, Services.GameProfile> GameProfiles { get; set; } = new();
     public string FiveMServer { get; set; }
+    /// <summary>Fișierele de setări alese manual (id joc → cale), când nu le găsim automat.</summary>
+    public Dictionary<string, string> GameConfigPaths { get; set; } = new();
+    /// <summary>Folderele jocurilor alese manual (id joc → folder).</summary>
+    public Dictionary<string, string> GameInstallPaths { get; set; } = new();
 
     private static Settings _current;
     private static string FilePath => Path.Combine(AppConfig.DataDir, "settings.json");

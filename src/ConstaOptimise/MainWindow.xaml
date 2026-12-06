@@ -144,6 +144,7 @@
                             <RadioButton x:Name="NavBoost" Style="{StaticResource NavButton}" Tag="&#xE945;" Content="{l:T nav.boost}" Command="{Binding NavigateCommand}" CommandParameter="boost"/>
                             <RadioButton x:Name="NavLibrary" Style="{StaticResource NavButton}" Tag="&#xE7FC;" Content="{l:T nav.library}" Command="{Binding NavigateCommand}" CommandParameter="library"/>
                             <RadioButton x:Name="NavFiveM" Style="{StaticResource NavButton}" Tag="&#xE804;" Content="FiveM / GTA V" Command="{Binding NavigateCommand}" CommandParameter="fivem"/>
+                            <RadioButton x:Name="NavGameCheck" Style="{StaticResource NavButton}" Tag="&#xE9D5;" Content="{l:T nav.gamecheck}" Command="{Binding NavigateCommand}" CommandParameter="gamecheck"/>
                             <RadioButton x:Name="NavBench" Style="{StaticResource NavButton}" Tag="&#xE9D2;" Content="{l:T nav.bench}" Command="{Binding NavigateCommand}" CommandParameter="bench"/>
                             <RadioButton x:Name="NavOptimize" Style="{StaticResource NavButton}" Tag="&#xE71C;" Content="{l:T nav.windows}" Command="{Binding NavigateCommand}" CommandParameter="optimize"/>
                             <RadioButton x:Name="NavCleaner" Style="{StaticResource NavButton}" Tag="&#xE74D;" Content="{l:T nav.cleaner}" Command="{Binding NavigateCommand}" CommandParameter="cleaner"/>

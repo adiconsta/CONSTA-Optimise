@@ -44,16 +44,8 @@ public static class FiveMService
     public static bool Installed => File.Exists(System.IO.Path.Combine(GameLibraryService.FiveMDir, "FiveM.exe"));
     public static bool Running => Process.GetProcesses().Any(p => { try { return Regex.IsMatch(p.ProcessName, @"^FiveM", RegexOptions.IgnoreCase); } finally { p.Dispose(); } });
 
-    public static string GtaDir
-    {
-        get
-        {
-            string p = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Rockstar Games\Grand Theft Auto V", "InstallFolder", null) as string;
-            if (!string.IsNullOrEmpty(p) && Directory.Exists(p)) return p;
-            var steam = GameLibraryService.All().FirstOrDefault(g => g.Id == "steam:271590");
-            return steam?.InstallDir;
-        }
-    }
+    /// <summary>Folderul GTA V (Legacy sau Enhanced): găsit automat sau ales manual în „Verificare jocuri”.</summary>
+    public static string GtaDir => GameConfigService.Get("gta-legacy", false).InstallDir ?? GameConfigService.Get("gta-enhanced", false).InstallDir;
 
     // ---------------- cache ----------------
     public static List<CacheFolder> CacheFolders() => new()
@@ -108,16 +100,14 @@ public static class FiveMService
     }
 
     // ---------------- setări grafice ----------------
-    /// <summary>FiveM își ține propria copie a setărilor GTA; GTA V (single player) pe cea din Documente.</summary>
-    public static List<string> SettingsFiles()
-    {
-        var l = new List<string>();
-        string cfx = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CitizenFX", "gta5_settings.xml");
-        string docs = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Rockstar Games", "GTA V", "settings.xml");
-        if (File.Exists(cfx)) l.Add(cfx);
-        if (File.Exists(docs)) l.Add(docs);
-        return l;
-    }
+    /// <summary>
+    /// FiveM își ține propria copie a setărilor GTA; GTA V (single player) pe cea din Documente.
+    /// Folosim aceleași căutări ca pagina „Verificare jocuri”, deci și fișierele alese manual acolo.
+    /// Presetările de aici sunt pentru formatul Legacy; GTA V Enhanced are alte setări (DLSS, FSR, ray tracing).
+    /// </summary>
+    public static List<string> SettingsFiles() =>
+        new[] { "fivem-legacy", "gta-legacy" }.Select(id => GameConfigService.Get(id, false).ConfigPath)
+            .Where(f => f != null).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
     // valorile GTA: 0 = Normal, 1 = High, 2 = Very High, 3 = Ultra
     private static readonly Dictionary<string, Dictionary<string, string>> Presets = new()

@@ -53,7 +53,8 @@
                         </Border>
                     </UniformGrid>
                     <DockPanel Margin="0,14,0,0">
-                        <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{l:T fm.restore}" Command="{Binding RestoreCommand}" Visibility="{Binding HasBackup, Converter={StaticResource BoolToVis}}"/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{l:T fm.restore}" Command="{Binding RestoreCommand}" Visibility="{Binding HasBackup, Converter={StaticResource BoolToVis}}" Margin="16,0,0,0"/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{l:T fm.check}" Command="{Binding GoCheckCommand}"/>
                         <TextBlock Text="{Binding SettingsInfo}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
                     </DockPanel>
                 </StackPanel>

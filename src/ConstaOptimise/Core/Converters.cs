@@ -64,3 +64,11 @@ public sealed class FractionWidth : IMultiValueConverter
     }
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }
+
+/// <summary>true → „✓”, false → „✗” (pentru pastilele DLSS / FSR / Reflex).</summary>
+public sealed class YesNo : System.Windows.Data.IValueConverter
+{
+    public static readonly YesNo Instance = new();
+    public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) => value is true ? "✓" : "✗";
+    public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) => throw new NotSupportedException();
+}

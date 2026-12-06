@@ -1,0 +1,130 @@
+<UserControl x:Class="ConstaOptimise.Views.GameCheckView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:ConstaOptimise.Controls"
+             xmlns:l="clr-namespace:ConstaOptimise.Core"
+             x:Name="Root">
+    <UserControl.Resources>
+        <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+    </UserControl.Resources>
+    <ScrollViewer Style="{StaticResource Page}">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,22">
+                <Button DockPanel.Dock="Right" VerticalAlignment="Bottom" Style="{StaticResource PrimaryButton}" Content="{l:T gc.rescan}" Command="{Binding RescanCommand}"/>
+                <StackPanel>
+                    <TextBlock Text="{l:T gc.title}" Style="{StaticResource Title}"/>
+                    <TextBlock Text="{l:T gc.sub}" Style="{StaticResource Subtitle}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- rezumat + placa video -->
+            <c:GlassCard Padding="22" Margin="0,0,0,16" Tint="{DynamicResource AccentSoftBrush}">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="{l:T gc.status}" Style="{StaticResource Caption}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <TextBlock Text="{Binding Summary}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock Text="{l:T gc.scanning}" Style="{StaticResource Caption}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                       Visibility="{Binding Scanning, Converter={StaticResource BoolToVis}}"/>
+                        </StackPanel>
+                        <TextBlock Text="{l:T gc.manual.hint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="{l:T gc.gpu}" Style="{StaticResource Caption}"/>
+                        <TextBlock Text="{Binding Gpu.Name}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"
+                                   Visibility="{Binding HasGpu, Converter={StaticResource BoolToVis}}"/>
+                        <WrapPanel Margin="0,8,0,0" Visibility="{Binding HasGpu, Converter={StaticResource BoolToVis}}">
+                            <Border Style="{StaticResource Pill}" Padding="10,3" Margin="0,0,6,6" Background="#22FFFFFF"><TextBlock FontSize="12" FontWeight="SemiBold"><Run Text="DLSS "/><Run Text="{Binding Gpu.Dlss, Mode=OneWay, Converter={x:Static l:YesNo.Instance}}"/></TextBlock></Border>
+                            <Border Style="{StaticResource Pill}" Padding="10,3" Margin="0,0,6,6" Background="#22FFFFFF"><TextBlock FontSize="12" FontWeight="SemiBold"><Run Text="Frame Gen DLSS "/><Run Text="{Binding Gpu.DlssFrameGen, Mode=OneWay, Converter={x:Static l:YesNo.Instance}}"/></TextBlock></Border>
+                            <Border Style="{StaticResource Pill}" Padding="10,3" Margin="0,0,6,6" Background="#22FFFFFF"><TextBlock FontSize="12" FontWeight="SemiBold"><Run Text="FSR "/><Run Text="{Binding Gpu.Fsr, Mode=OneWay, Converter={x:Static l:YesNo.Instance}}"/></TextBlock></Border>
+                            <Border Style="{StaticResource Pill}" Padding="10,3" Margin="0,0,6,6" Background="#22FFFFFF"><TextBlock FontSize="12" FontWeight="SemiBold"><Run Text="Reflex "/><Run Text="{Binding Gpu.Reflex, Mode=OneWay, Converter={x:Static l:YesNo.Instance}}"/></TextBlock></Border>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding GpuText}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Grid>
+            </c:GlassCard>
+
+            <!-- jocurile -->
+            <ItemsControl ItemsSource="{Binding Games}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <c:GlassCard Padding="20" Margin="0,0,16,16">
+                            <StackPanel>
+                                <!-- antet -->
+                                <DockPanel Margin="0,0,0,14">
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Padding="10,3" VerticalAlignment="Center"
+                                            Background="{Binding Level, Converter={StaticResource LevelSoftBrush}}">
+                                        <TextBlock Text="{Binding StatusText}" FontSize="12" FontWeight="SemiBold" Foreground="{Binding Level, Converter={StaticResource LevelBrush}}"/>
+                                    </Border>
+                                    <Border Width="40" Height="40" CornerRadius="12" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,12,0">
+                                        <TextBlock Text="{Binding Initial}" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource H3}"/>
+                                            <Border Style="{StaticResource Pill}" Padding="8,1" Margin="8,0,0,0" Background="#22FFFFFF" VerticalAlignment="Center"
+                                                    Visibility="{Binding HasVariant, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="{Binding Variant}" FontSize="11" FontWeight="SemiBold"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding PresetsText}" Style="{StaticResource Caption}"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <!-- căi -->
+                                <TextBlock Text="{l:T gc.install}" Style="{StaticResource Caption}" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding InstallText}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding InstallText}" Margin="0,0,0,8"/>
+                                <TextBlock Text="{l:T gc.config}" Style="{StaticResource Caption}" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding ConfigText}" Style="{StaticResource Caption}" TextWrapping="Wrap" ToolTip="{Binding ConfigText}" Margin="0,0,0,12"/>
+
+                                <!-- verificări -->
+                                <ItemsControl ItemsSource="{Binding Checks}" Margin="0,0,0,12">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,0,0,5">
+                                                <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource Icons}" FontSize="12" Width="20" VerticalAlignment="Top" Margin="0,2,0,0"
+                                                           Foreground="{Binding Level, Converter={StaticResource LevelBrush}}"/>
+                                                <TextBlock Text="{Binding Text}" Style="{StaticResource Caption}" TextWrapping="Wrap" Foreground="{StaticResource TextBrush}"/>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <!-- acțiuni -->
+                                <WrapPanel>
+                                    <Button Style="{StaticResource SmallButton}" Content="{l:T gc.pick.config}" Margin="0,0,8,8"
+                                            Command="{Binding DataContext.PickConfigCommand, ElementName=Root}" CommandParameter="{Binding}"/>
+                                    <Button Style="{StaticResource SmallButton}" Content="{l:T gc.pick.install}" Margin="0,0,8,8"
+                                            Command="{Binding DataContext.PickInstallCommand, ElementName=Root}" CommandParameter="{Binding}"/>
+                                    <Button Style="{StaticResource SmallButton}" Content="{l:T gc.open}" Margin="0,0,8,8"
+                                            Command="{Binding DataContext.OpenFolderCommand, ElementName=Root}" CommandParameter="{Binding}"
+                                            Visibility="{Binding HasConfig, Converter={StaticResource BoolToVis}}"/>
+                                    <Button Style="{StaticResource LinkButton}" Content="{l:T gc.reset}" Margin="0,0,12,8" VerticalAlignment="Center"
+                                            Command="{Binding DataContext.ResetCommand, ElementName=Root}" CommandParameter="{Binding}"
+                                            Visibility="{Binding IsManual, Converter={StaticResource BoolToVis}}"/>
+                                    <Button Style="{StaticResource LinkButton}" Content="{l:T gc.presets}" Margin="0,0,0,8" VerticalAlignment="Center"
+                                            Command="{Binding DataContext.PresetsCommand, ElementName=Root}" CommandParameter="{Binding}"
+                                            Visibility="{Binding PresetsReady, Converter={StaticResource BoolToVis}}"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </c:GlassCard>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- de ce cerem asta -->
+            <c:GlassCard Margin="0,0,16,0">
+                <StackPanel>
+                    <TextBlock Text="{l:T gc.why}" Style="{StaticResource H2}" Margin="0,0,0,10"/>
+                    <TextBlock Text="{l:T gc.why1}" Style="{StaticResource Body}" Margin="0,0,0,6"/>
+                    <TextBlock Text="{l:T gc.why2}" Style="{StaticResource Body}" Margin="0,0,0,6"/>
+                    <TextBlock Text="{l:T gc.why3}" Style="{StaticResource Body}"/>
+                </StackPanel>
+            </c:GlassCard>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

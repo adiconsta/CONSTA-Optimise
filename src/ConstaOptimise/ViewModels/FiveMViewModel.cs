@@ -17,9 +17,17 @@ public sealed class FiveMViewModel : ObservableObject, IPageActivated
         {
             string preset = p as string;
             if (FiveMService.Running) { Toast.Show(Loc.T("fm.closefirst"), ToastKind.Warning); return; }
-            if (FiveMService.SettingsFiles().Count == 0) { Toast.Show(Loc.T("fm.nosettings"), ToastKind.Warning); return; }
+            if (FiveMService.SettingsFiles().Count == 0)
+            {
+                if (ConfirmDialog.Show(Loc.T("fm.nosettings.q"), Loc.T("fm.nosettings.go"), Loc.T("fm.nosettings.btn")))
+                    (Application.Current.MainWindow?.DataContext as MainViewModel)?.Navigate("gamecheck");
+                return;
+            }
             if (!ConfirmDialog.Show(Loc.F("fm.confirm.title", Loc.T("fm.preset." + preset)), Loc.T("fm.preset." + preset + ".d") + "\n\n" + Loc.T(FiveMService.HasBackup() ? "fm.confirm.hasbackup" : "fm.confirm.backup"), Loc.T("fm.apply"))) return;
-            int n = await Task.Run(() => FiveMService.ApplyPreset(preset));
+            int n;
+            try { n = await Task.Run(() => FiveMService.ApplyPreset(preset)); }
+            catch (UnauthorizedAccessException) { Toast.Show(Loc.T("gc.c.readonly"), ToastKind.Warning); return; }
+            catch (Exception ex) { Toast.Show(Loc.T("err.generic") + ex.Message, ToastKind.Error); return; }
             HistoryService.RecordOther("fivem", Loc.F("fm.hist.preset", Loc.T("fm.preset." + preset)));
             Toast.Show(Loc.F("fm.preset.done", Loc.T("fm.preset." + preset), n), ToastKind.Success);
             OnPropertyChanged(nameof(HasBackup));
@@ -40,6 +48,7 @@ public sealed class FiveMViewModel : ObservableObject, IPageActivated
         });
         OpenFolderCommand = new RelayCommand(() => AppConfig.OpenUrl(FiveMService.AppDir));
         GoGamesCommand = new RelayCommand(() => (Application.Current.MainWindow?.DataContext as MainViewModel)?.Navigate("library"));
+        GoCheckCommand = new RelayCommand(() => (Application.Current.MainWindow?.DataContext as MainViewModel)?.Navigate("gamecheck"));
     }
 
     public AsyncRelayCommand CleanCommand { get; }
@@ -49,6 +58,7 @@ public sealed class FiveMViewModel : ObservableObject, IPageActivated
     public RelayCommand LaunchCommand { get; }
     public RelayCommand OpenFolderCommand { get; }
     public RelayCommand GoGamesCommand { get; }
+    public RelayCommand GoCheckCommand { get; }
 
     public bool Installed => FiveMService.Installed;
     public bool NotInstalled => !Installed;
