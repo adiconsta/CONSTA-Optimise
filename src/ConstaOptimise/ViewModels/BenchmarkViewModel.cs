@@ -93,6 +93,8 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
         BuildFullStages();
         BuildGameStages();
         Refresh();
+        // ai făcut deja „înainte” și încă nu „după”: următorul test e cel de după
+        _isAfter = StepNow is 2 or 3;
     }
 
     private static void Nav(string key) => (Application.Current.MainWindow?.DataContext as MainViewModel)?.Navigate(key);
