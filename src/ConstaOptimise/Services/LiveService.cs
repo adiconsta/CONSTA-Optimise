@@ -13,7 +13,11 @@ public sealed class LiveOptions
     public DeviceItem Mic { get; init; }
     public DeviceItem Output { get; init; }
     public DeviceItem Camera { get; init; }
-    public bool MicOn { get; init; } = true, GameAudio { get; init; } = true, Discord { get; init; } = true, Music { get; init; } = true, SystemAudio { get; init; }
+    public bool MicOn { get; init; } = true;
+    public bool GameAudio { get; init; } = true;
+    public bool Discord { get; init; } = true;
+    public bool Music { get; init; } = true;
+    public bool SystemAudio { get; init; }
     public string Quality { get; init; } = "auto";
 }
 
