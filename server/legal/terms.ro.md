@@ -24,7 +24,7 @@ Ai nevoie de un cont cu email și parolă. Ești responsabil să-ți păstrezi p
 Prețurile sunt afișate în **euro (EUR)** pe pagina [Prețuri](/preturi) și includ toate funcțiile. Cumperi printr-un ticket pe serverul nostru de Discord: acolo îți confirmăm pachetul, prețul și metoda de plată înainte să plătești. Licența se activează pe contul tău după confirmarea plății. Datele cardului sau ale contului bancar sunt procesate de furnizorul de plată ales, nu de noi.
 
 ## 5. Perioada de probă
-Fiecare cont poate folosi o singură dată o perioadă de probă gratuită, cu toate funcțiile, pe un calculator. Îți recomandăm să o folosești ca să verifici că aplicația ți se potrivește **înainte** să cumperi.
+Fiecare cont poate folosi o singură dată o perioadă de probă gratuită, pe un calculator. În perioada de probă ai acces la optimizare, FPS Boost, senzori și restul funcțiilor de bază; secțiunea **LIVESTREAM** și **înregistrarea cu OBS** sunt disponibile doar cu licență plătită. Perioada de probă nu se transformă automat în abonament și nu îți cerem niciun card. Îți recomandăm să o folosești ca să verifici că aplicația ți se potrivește **înainte** să cumperi.
 
 ## 6. Livrare imediată și dreptul de retragere
 Licența este **conținut digital livrat imediat**, nu pe un suport fizic. În mod normal, un consumator are 14 zile să renunțe la o cumpărătură făcută la distanță. Pentru conținutul digital, legea permite ca acest drept să se piardă dacă furnizarea începe în cele 14 zile cu acordul tău.

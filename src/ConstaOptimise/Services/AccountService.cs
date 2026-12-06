@@ -16,9 +16,12 @@ public sealed class TokenInfo
     public string MachineId { get; init; }
     public long IssuedAt { get; init; }
     public long Expires { get; init; }
+    /// <summary>Licență de probă: LIVESTREAM și înregistrarea OBS rămân blocate.</summary>
+    public bool IsTrial { get; init; }
     public bool IsAdmin => Role == "admin";
     public string DisplayName => string.IsNullOrWhiteSpace(Name) ? (Email ?? "").Split('@')[0] : Name;
     public string LicenseLabel => IsAdmin && LicenseId == "ADMIN" ? Loc.T("lic.admin")
+        : IsTrial ? Loc.F("lic.trial", DateTimeOffset.FromUnixTimeMilliseconds(LicenseExpires).LocalDateTime.ToString("dd.MM.yyyy"))
         : LicenseExpires == 0 ? Loc.T("lic.lifetime")
         : Loc.F("lic.until", DateTimeOffset.FromUnixTimeMilliseconds(LicenseExpires).LocalDateTime.ToString("dd.MM.yyyy"));
 }
@@ -70,7 +73,7 @@ public static class AccountService
             var t = new TokenInfo
             {
                 Uid = S("uid"), Email = S("email"), Name = S("name"), Role = S("role"), LicenseId = S("lid"),
-                LicenseExpires = L("lexp"), MachineId = S("mid"), IssuedAt = L("iat"), Expires = L("exp"),
+                LicenseExpires = L("lexp"), MachineId = S("mid"), IssuedAt = L("iat"), Expires = L("exp"), IsTrial = L("tr") == 1,
             };
             if (t.MachineId != MachineId.Current) return null;
             if (checkExpiry)

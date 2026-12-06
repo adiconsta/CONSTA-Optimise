@@ -24,8 +24,8 @@ public sealed class MainViewModel : ObservableObject
             ["bench"] = () => new BenchmarkViewModel(),
             ["bios"] = () => new BiosViewModel(),
             ["apps"] = () => new AppsViewModel(),
-            ["obs"] = () => new ObsViewModel(),
-            ["live"] = () => new LiveViewModel(),
+            ["obs"] = () => IsTrial ? new LockedViewModel("obs") : new ObsViewModel(),
+            ["live"] = () => IsTrial ? new LockedViewModel("live") : new LiveViewModel(),
             ["history"] = () => new HistoryViewModel(),
             ["library"] = () => new LibraryViewModel(),
             ["fivem"] = () => new FiveMViewModel(),
@@ -74,9 +74,16 @@ public sealed class MainViewModel : ObservableObject
     public System.Windows.Media.ImageSource Avatar => DiscordService.Avatar;
     public bool HasAvatar => DiscordService.Avatar != null;
 
+    private bool _trial;
+    /// <summary>În perioada de probă LIVESTREAM și înregistrarea OBS sunt blocate.</summary>
+    public bool IsTrial => AccountService.Current?.IsTrial == true;
+
     private void RefreshAccount()
     {
         var t = AccountService.Current;
+        // licența s-a schimbat (probă ↔ plătită): reconstruim paginile blocate/deblocate
+        if (_factories != null && _trial != IsTrial) { _trial = IsTrial; OnPropertyChanged(nameof(IsTrial)); if (CurrentKey != null) Rerender(); }
+        _trial = IsTrial;
         UserName = t?.DisplayName ?? "";
         LicenseText = t?.LicenseLabel ?? "";
         IsAdmin = t?.IsAdmin == true;

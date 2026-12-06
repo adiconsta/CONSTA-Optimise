@@ -24,7 +24,7 @@ You need an account with an email address and password. You are responsible for 
 Prices are shown in **euros (EUR)** on the [Pricing](/preturi) page and include every feature. You buy through a ticket on our Discord server, where we confirm the plan, price and payment method before you pay. The licence is activated on your account once payment is confirmed. Card or bank details are processed by the payment provider you choose, not by us.
 
 ## 5. Free trial
-Each account can use one free trial, with every feature, on one PC. We recommend using it to check the app suits you **before** you buy.
+Each account can use one free trial, on one PC. The trial includes tuning, FPS Boost, sensors and the other core features; the **LIVESTREAM** section and **OBS recording** are only available with a paid licence. The trial never turns into a paid plan automatically and we never ask for a card. We recommend using it to check the app suits you **before** you buy.
 
 ## 6. Immediate supply and your right to cancel
 The licence is **digital content supplied immediately**, not on a physical medium. Normally a consumer has 14 days to cancel a purchase made at a distance. For digital content, the law allows this right to be lost if supply begins within those 14 days with your agreement.
