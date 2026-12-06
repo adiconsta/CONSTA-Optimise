@@ -53,3 +53,14 @@ public sealed class InvertBool : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => !(value is bool b && b);
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => !(value is bool b && b);
 }
+
+/// <summary>Lățime = fracție (0..1) × lățimea disponibilă (pentru barele de progres din liste).</summary>
+public sealed class FractionWidth : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    {
+        double f = values.Length > 0 && values[0] is double a ? a : 0, w = values.Length > 1 && values[1] is double b ? b : 0;
+        return Math.Max(0, Math.Min(1, f)) * w;
+    }
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
+}

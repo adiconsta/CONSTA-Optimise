@@ -19,6 +19,17 @@ public sealed class Settings
     public bool AutoUpdate { get; set; } = true;
     public bool OnboardingDone { get; set; }
 
+    // ---- Game Mode / jocuri ----
+    public bool GameModeAuto { get; set; } = true;
+    public bool SessionReports { get; set; } = true;
+    public bool OverlayEnabled { get; set; }
+    /// <summary>"tl" | "tr" | "bl" | "br"</summary>
+    public string OverlayCorner { get; set; } = "tl";
+    public bool AlertsEnabled { get; set; } = true;
+    public List<Services.CustomGame> CustomGames { get; set; } = new();
+    public Dictionary<string, Services.GameProfile> GameProfiles { get; set; } = new();
+    public string FiveMServer { get; set; }
+
     private static Settings _current;
     private static string FilePath => Path.Combine(AppConfig.DataDir, "settings.json");
 

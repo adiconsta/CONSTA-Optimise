@@ -20,7 +20,7 @@ internal static unsafe class Program
     private struct Params
     {
         public float ResX, ResY, Time, Quality;
-        public float Progress, Pad0, Pad1, Pad2;
+        public float Progress, Fps, Pad1, Pad2;
     }
 
     // ---------------- Win32 ----------------
@@ -134,6 +134,7 @@ internal static unsafe class Program
         const double warmup = 3.0; // primele secunde (încălzire GPU, compilare driver) nu se măsoară
         var clock = Stopwatch.StartNew();
         double last = 0;
+        double fpsShown = 0, fpsMark = 0; int fpsFrames = 0;
         while (!_quit)
         {
             while (PeekMessage(out var msg, IntPtr.Zero, 0, 0, 1)) { TranslateMessage(ref msg); DispatchMessage(ref msg); }
@@ -143,7 +144,9 @@ internal static unsafe class Program
             double total = warmup + seconds;
             if (now >= total) break;
 
-            var p = new Params { ResX = w, ResY = h, Time = (float)now, Quality = extreme ? 1 : 0, Progress = (float)(now / total) };
+            if (now - fpsMark >= 0.25) { fpsShown = fpsFrames / (now - fpsMark); fpsFrames = 0; fpsMark = now; }
+            fpsFrames++;
+            var p = new Params { ResX = w, ResY = h, Time = (float)now, Quality = extreme ? 1 : 0, Progress = (float)(now / total), Fps = (float)fpsShown };
             var map = ctx.Map(cb, 0, MapMode.WriteDiscard, Vortice.Direct3D11.MapFlags.None);
             *(Params*)map.DataPointer = p;
             ctx.Unmap(cb, 0);

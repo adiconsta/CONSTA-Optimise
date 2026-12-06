@@ -70,6 +70,7 @@ public sealed class AppsViewModel : ObservableObject, IPageActivated
     private async Task InstallAsync()
     {
         var sel = _all.Where(a => a.IsChecked && !a.Installed).ToList();
+        if (!Views.ConfirmDialog.Show(Loc.T("apps2.confirm.title"), Loc.F("apps2.confirm.msg", string.Join("\n", sel.Select(a => "•  " + a.Name))), Loc.T("apps2.install"))) return;
         IsBusy = true;
         foreach (var a in sel) a.State = "queued";
         int ok = 0, i = 0;

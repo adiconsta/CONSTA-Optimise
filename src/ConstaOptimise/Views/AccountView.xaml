@@ -14,6 +14,7 @@
                         <TextBlock Text="{Binding Initial}" FontSize="26" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource PrimaryButton}" Content="{l:T acc.discord}" Command="{Binding DiscordCommand}" Margin="0,0,10,0" ToolTip="{l:T acc.discord.tip}"/>
                         <Button Style="{StaticResource GlassButton}" Content="{l:T acc.site}" Command="{Binding SiteCommand}" Margin="0,0,10,0"/>
                         <Button Style="{StaticResource GlassButton}" Content="{l:T acc.logout}" Command="{Binding LogoutCommand}"/>
                     </StackPanel>

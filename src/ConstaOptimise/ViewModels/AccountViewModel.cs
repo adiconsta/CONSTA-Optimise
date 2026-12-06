@@ -15,6 +15,7 @@ public sealed class AccountViewModel : ObservableObject, IPageActivated
             ((App)System.Windows.Application.Current).ShowLoginAfterLogout();
         });
         SiteCommand = new RelayCommand(() => AppConfig.OpenUrl(AppConfig.ApiBase + "/account"));
+        DiscordCommand = new RelayCommand(() => AppConfig.OpenUrl(AppConfig.ApiBase + "/account#discord"));
         CheckUpdateCommand = new AsyncRelayCommand(async () =>
         {
             UpdateStatus = Loc.T("upd.checking");
@@ -34,6 +35,7 @@ public sealed class AccountViewModel : ObservableObject, IPageActivated
 
     public AsyncRelayCommand LogoutCommand { get; }
     public RelayCommand SiteCommand { get; }
+    public RelayCommand DiscordCommand { get; }
     public AsyncRelayCommand CheckUpdateCommand { get; }
     public RelayCommand CopyIdCommand { get; }
     public AsyncRelayCommand RefreshCommand { get; }
@@ -133,6 +135,12 @@ public sealed class SettingsViewModel : ObservableObject
 
     public bool IsRomanian { get => !Loc.I.IsEnglish; set { if (value) Loc.I.SetLanguage("ro"); OnPropertyChanged(); OnPropertyChanged(nameof(IsEnglish)); } }
     public bool IsEnglish { get => Loc.I.IsEnglish; set { if (value) Loc.I.SetLanguage("en"); OnPropertyChanged(); OnPropertyChanged(nameof(IsRomanian)); } }
+    public bool Alerts { get => Settings.Current.AlertsEnabled; set { Settings.Current.AlertsEnabled = value; Settings.Save(); OnPropertyChanged(); } }
+    public bool CornerTL { get => Settings.Current.OverlayCorner == "tl"; set { if (value) SetCorner("tl"); } }
+    public bool CornerTR { get => Settings.Current.OverlayCorner == "tr"; set { if (value) SetCorner("tr"); } }
+    public bool CornerBL { get => Settings.Current.OverlayCorner == "bl"; set { if (value) SetCorner("bl"); } }
+    public bool CornerBR { get => Settings.Current.OverlayCorner == "br"; set { if (value) SetCorner("br"); } }
+    private void SetCorner(string c) { Settings.Current.OverlayCorner = c; Settings.Save(); foreach (var n in new[] { nameof(CornerTL), nameof(CornerTR), nameof(CornerBL), nameof(CornerBR) }) OnPropertyChanged(n); }
     public bool AutoUpdate { get => Settings.Current.AutoUpdate; set { Settings.Current.AutoUpdate = value; Settings.Save(); OnPropertyChanged(); } }
     public bool AutoRestore { get => Settings.Current.AutoRestorePoint; set { Settings.Current.AutoRestorePoint = value; Settings.Save(); OnPropertyChanged(); } }
 }

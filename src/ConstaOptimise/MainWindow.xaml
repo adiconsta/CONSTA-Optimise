@@ -36,13 +36,49 @@
             <!-- ================= SIDEBAR (sticlă) ================= -->
             <Border Margin="12,12,0,12" CornerRadius="22" Background="{StaticResource GlassFill}" BorderBrush="{StaticResource GlassRim}" BorderThickness="1">
                 <DockPanel Margin="12,16,12,12">
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,22">
-                        <Image Source="Assets/logo.png" Width="34" Height="34" RenderOptions.BitmapScalingMode="HighQuality"/>
-                        <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="CONSTA" FontSize="15" FontWeight="Bold"/>
-                            <TextBlock Text="Optimise" FontSize="12" Foreground="{StaticResource Text3Brush}" Margin="0,-2,0,0"/>
+                    <DockPanel DockPanel.Dock="Top" Margin="8,0,0,22">
+                        <!-- starea actualizărilor, lângă logo -->
+                        <Button DockPanel.Dock="Right" VerticalAlignment="Center" Command="{Binding UpdateBadgeCommand}" Cursor="Hand" Focusable="False"
+                                ToolTip="{Binding UpdateBadgeTip}" Visibility="{Binding UpdateBadgeText, Converter={StaticResource EmptyToCollapsed}}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="pill" CornerRadius="11" Padding="9,3" Background="#14FFFFFF" BorderBrush="#22FFFFFF" BorderThickness="1">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="ic" Text="{Binding UpdateBadgeIcon}" FontFamily="{StaticResource IconFont}" FontSize="10" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{StaticResource Text2Brush}"/>
+                                            <TextBlock x:Name="tx" Text="{Binding UpdateBadgeText}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Text2Brush}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding UpdateState}" Value="available">
+                                            <Setter TargetName="pill" Property="Background" Value="{DynamicResource AccentGradient}"/>
+                                            <Setter TargetName="pill" Property="BorderBrush" Value="Transparent"/>
+                                            <Setter TargetName="ic" Property="Foreground" Value="White"/>
+                                            <Setter TargetName="tx" Property="Foreground" Value="White"/>
+                                            <DataTrigger.EnterActions>
+                                                <BeginStoryboard x:Name="pulse">
+                                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                        <DoubleAnimation Storyboard.TargetName="pill" Storyboard.TargetProperty="Opacity" From="1" To="0.6" Duration="0:0:0.9"/>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </DataTrigger.EnterActions>
+                                            <DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="pulse"/></DataTrigger.ExitActions>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding UpdateState}" Value="uptodate">
+                                            <Setter TargetName="ic" Property="Foreground" Value="{StaticResource SuccessBrush}"/>
+                                        </DataTrigger>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="pill" Property="Opacity" Value="0.85"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                        <StackPanel Orientation="Horizontal">
+                            <Image Source="Assets/logo.png" Width="34" Height="34" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="CONSTA" FontSize="15" FontWeight="Bold"/>
+                                <TextBlock Text="Optimise" FontSize="12" Foreground="{StaticResource Text3Brush}" Margin="0,-2,0,0"/>
+                            </StackPanel>
                         </StackPanel>
-                    </StackPanel>
+                    </DockPanel>
 
                     <!-- cont -->
                     <StackPanel DockPanel.Dock="Bottom">
@@ -86,6 +122,8 @@
 
                             <TextBlock Text="{l:T nav.optimize}" Style="{StaticResource Caption}" Margin="12,18,0,6"/>
                             <RadioButton x:Name="NavBoost" Style="{StaticResource NavButton}" Tag="&#xE945;" Content="{l:T nav.boost}" Command="{Binding NavigateCommand}" CommandParameter="boost"/>
+                            <RadioButton x:Name="NavLibrary" Style="{StaticResource NavButton}" Tag="&#xE7FC;" Content="{l:T nav.library}" Command="{Binding NavigateCommand}" CommandParameter="library"/>
+                            <RadioButton x:Name="NavFiveM" Style="{StaticResource NavButton}" Tag="&#xE804;" Content="FiveM / GTA V" Command="{Binding NavigateCommand}" CommandParameter="fivem"/>
                             <RadioButton x:Name="NavBench" Style="{StaticResource NavButton}" Tag="&#xE9D2;" Content="{l:T nav.bench}" Command="{Binding NavigateCommand}" CommandParameter="bench"/>
                             <RadioButton x:Name="NavOptimize" Style="{StaticResource NavButton}" Tag="&#xE71C;" Content="{l:T nav.windows}" Command="{Binding NavigateCommand}" CommandParameter="optimize"/>
                             <RadioButton x:Name="NavCleaner" Style="{StaticResource NavButton}" Tag="&#xE74D;" Content="{l:T nav.cleaner}" Command="{Binding NavigateCommand}" CommandParameter="cleaner"/>
@@ -94,6 +132,7 @@
                             <TextBlock Text="{l:T nav.care}" Style="{StaticResource Caption}" Margin="12,18,0,6"/>
                             <RadioButton x:Name="NavMaintenance" Style="{StaticResource NavButton}" Tag="&#xE90F;" Content="{l:T nav.maintenance}" Command="{Binding NavigateCommand}" CommandParameter="maintenance"/>
                             <RadioButton x:Name="NavBios" Style="{StaticResource NavButton}" Tag="&#xE964;" Content="{l:T nav.bios}" Command="{Binding NavigateCommand}" CommandParameter="bios"/>
+                            <RadioButton x:Name="NavStability" Style="{StaticResource NavButton}" Tag="&#xE9F9;" Content="{l:T nav.stability}" Command="{Binding NavigateCommand}" CommandParameter="stability"/>
                             <RadioButton x:Name="NavApps" Style="{StaticResource NavButton}" Tag="&#xE719;" Content="{l:T nav.apps}" Command="{Binding NavigateCommand}" CommandParameter="apps"/>
                             <RadioButton x:Name="NavProfiles" Style="{StaticResource NavButton}" Tag="&#xE8F1;" Content="{l:T nav.profiles}" Command="{Binding NavigateCommand}" CommandParameter="profiles"/>
                             <RadioButton x:Name="NavTools" Style="{StaticResource NavButton}" Tag="&#xE15E;" Content="{l:T nav.tools}" Command="{Binding NavigateCommand}" CommandParameter="tools"/>

@@ -1,0 +1,81 @@
+<UserControl x:Class="ConstaOptimise.Views.StabilityView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:ConstaOptimise.Controls"
+             xmlns:l="clr-namespace:ConstaOptimise.Core">
+    <UserControl.Resources>
+        <Style x:Key="Kpi" TargetType="Border">
+            <Setter Property="Background" Value="#0AFFFFFF"/><Setter Property="BorderBrush" Value="#14FFFFFF"/><Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="16"/><Setter Property="Padding" Value="16,12"/><Setter Property="Margin" Value="0,0,10,0"/>
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer Style="{StaticResource Page}">
+        <StackPanel MaxWidth="1100" HorizontalAlignment="Left">
+            <DockPanel Margin="0,0,0,22">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+                    <Button Style="{StaticResource GlassButton}" Content="{l:T stab.rel}" Command="{Binding ReliabilityCommand}" Margin="0,0,8,0"/>
+                    <Button Style="{StaticResource GlassButton}" Content="{l:T stab.mem}" Command="{Binding MemTestCommand}" Margin="0,0,8,0"/>
+                    <Button Style="{StaticResource PrimaryButton}" Content="{l:T bios.recheck}" Command="{Binding RefreshCommand}"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="{l:T stab.title}" Style="{StaticResource Title}"/>
+                    <TextBlock Text="{l:T stab.sub}" Style="{StaticResource Subtitle}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </DockPanel>
+
+            <TextBlock Text="{l:T stab.loading}" Style="{StaticResource Body}" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" Margin="2,0,0,12"/>
+
+            <c:GlassCard Margin="0,0,0,16" Tint="{Binding R.Level, Converter={StaticResource LevelSoftBrush}}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,16">
+                        <Ellipse Width="12" Height="12" Fill="{Binding R.Level, Converter={StaticResource LevelBrush}}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding R.Verdict}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    </DockPanel>
+                    <UniformGrid Columns="5">
+                        <Border Style="{StaticResource Kpi}"><StackPanel><TextBlock Text="{l:T stab.k.whea}" Style="{StaticResource Caption}"/><TextBlock Text="{Binding R.Whea}" FontSize="28" FontWeight="Light"/></StackPanel></Border>
+                        <Border Style="{StaticResource Kpi}"><StackPanel><TextBlock Text="{l:T stab.k.bsod}" Style="{StaticResource Caption}"/><TextBlock Text="{Binding R.Bsod}" FontSize="28" FontWeight="Light"/></StackPanel></Border>
+                        <Border Style="{StaticResource Kpi}"><StackPanel><TextBlock Text="{l:T stab.k.power}" Style="{StaticResource Caption}"/><TextBlock Text="{Binding R.Power}" FontSize="28" FontWeight="Light"/></StackPanel></Border>
+                        <Border Style="{StaticResource Kpi}"><StackPanel><TextBlock Text="{l:T stab.k.gpu}" Style="{StaticResource Caption}"/><TextBlock Text="{Binding R.Gpu}" FontSize="28" FontWeight="Light"/></StackPanel></Border>
+                        <Border Style="{StaticResource Kpi}" Margin="0"><StackPanel><TextBlock Text="{l:T stab.k.crash}" Style="{StaticResource Caption}"/><TextBlock Text="{Binding R.Crash}" FontSize="28" FontWeight="Light"/></StackPanel></Border>
+                    </UniformGrid>
+                    <StackPanel Margin="0,16,0,0" Visibility="{Binding HasAdvice, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{l:T stab.advice}" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,0,8"/>
+                        <ItemsControl ItemsSource="{Binding Advice}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate><TextBlock Text="{Binding}" Style="{StaticResource Body}" Foreground="{StaticResource TextBrush}" Margin="0,0,0,8"/></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </c:GlassCard>
+
+            <c:GlassCard Visibility="{Binding NoEvents, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{l:T stab.none}" Style="{StaticResource Body}" Margin="0,8"/>
+            </c:GlassCard>
+
+            <c:GlassCard Padding="8" Visibility="{Binding HasEvents, Converter={StaticResource BoolToVis}}">
+                <ItemsControl ItemsSource="{Binding Events}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border x:Name="row" CornerRadius="12" Padding="12,10" Background="Transparent">
+                                <DockPanel>
+                                    <Border Width="34" Height="34" CornerRadius="10" Background="{Binding Level, Converter={StaticResource LevelSoftBrush}}" DockPanel.Dock="Left" Margin="0,0,12,0" VerticalAlignment="Top">
+                                        <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{Binding Level, Converter={StaticResource LevelBrush}}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding WhenText}" Style="{StaticResource Caption}" Margin="12,2,0,0"/>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13.5"/>
+                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Body}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <Trigger SourceName="row" Property="IsMouseOver" Value="True"><Setter TargetName="row" Property="Background" Value="#0CFFFFFF"/></Trigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </c:GlassCard>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

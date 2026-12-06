@@ -20,6 +20,9 @@ public static class Fmt
         return $"{bits:0} bps";
     }
 
+    /// <summary>Timp jucat: „45 min”, „3,5 h”.</summary>
+    public static string Hours(double minutes) => minutes < 60 ? $"{minutes:0} min" : $"{minutes / 60:0.#} h";
+
     public static string Uptime(TimeSpan t)
         => t.TotalDays >= 1 ? $"{(int)t.TotalDays}z {t.Hours}h {t.Minutes}m" : $"{t.Hours}h {t.Minutes}m";
 }

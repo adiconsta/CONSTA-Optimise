@@ -1,0 +1,140 @@
+<UserControl x:Class="ConstaOptimise.Views.FiveMView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:ConstaOptimise.Controls"
+             xmlns:l="clr-namespace:ConstaOptimise.Core">
+    <UserControl.Resources>
+        <Style x:Key="Opt" TargetType="DockPanel"><Setter Property="Margin" Value="0,0,0,16"/></Style>
+    </UserControl.Resources>
+    <ScrollViewer Style="{StaticResource Page}">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,22">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+                    <Button Style="{StaticResource GlassButton}" Content="{l:T fm.folder}" Command="{Binding OpenFolderCommand}" Margin="0,0,8,0" Visibility="{Binding Installed, Converter={StaticResource BoolToVis}}"/>
+                    <Button Style="{StaticResource PrimaryButton}" Content="{l:T fm.launch}" Command="{Binding LaunchCommand}" Visibility="{Binding Installed, Converter={StaticResource BoolToVis}}"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="FiveM / GTA V" Style="{StaticResource Title}"/>
+                    <TextBlock Text="{l:T fm.sub}" Style="{StaticResource Subtitle}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </DockPanel>
+
+            <Border Background="#26FF9F0A" BorderBrush="#55FF9F0A" BorderThickness="1" CornerRadius="16" Padding="16,12" Margin="0,0,0,16"
+                    Visibility="{Binding NotInstalled, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{l:T fm.notinstalled}" Style="{StaticResource Body}" Foreground="{StaticResource TextBrush}"/>
+            </Border>
+
+            <!-- 1. presetări grafice -->
+            <c:GlassCard Padding="24" Margin="0,0,0,16" Tint="{DynamicResource AccentSoftBrush}">
+                <StackPanel>
+                    <TextBlock Text="{l:T fm.gfx}" Style="{StaticResource H2}"/>
+                    <TextBlock Text="{l:T fm.gfx.sub}" Style="{StaticResource Body}" Margin="0,4,0,16"/>
+                    <UniformGrid Columns="3">
+                        <Border Background="#0FFFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1" CornerRadius="16" Padding="16" Margin="0,0,10,0">
+                            <StackPanel>
+                                <TextBlock Text="{l:T fm.preset.competitive}" FontSize="16" FontWeight="Bold"/>
+                                <TextBlock Text="{l:T fm.preset.competitive.d}" Style="{StaticResource Body}" Margin="0,6,0,14" MinHeight="76"/>
+                                <Button Style="{StaticResource PrimaryButton}" Content="{l:T fm.apply}" Command="{Binding PresetCommand}" CommandParameter="competitive"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="#0FFFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1" CornerRadius="16" Padding="16" Margin="0,0,10,0">
+                            <StackPanel>
+                                <TextBlock Text="{l:T fm.preset.balanced}" FontSize="16" FontWeight="Bold"/>
+                                <TextBlock Text="{l:T fm.preset.balanced.d}" Style="{StaticResource Body}" Margin="0,6,0,14" MinHeight="76"/>
+                                <Button Style="{StaticResource GlassButton}" Content="{l:T fm.apply}" Command="{Binding PresetCommand}" CommandParameter="balanced"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="#0FFFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1" CornerRadius="16" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="{l:T fm.preset.quality}" FontSize="16" FontWeight="Bold"/>
+                                <TextBlock Text="{l:T fm.preset.quality.d}" Style="{StaticResource Body}" Margin="0,6,0,14" MinHeight="76"/>
+                                <Button Style="{StaticResource GlassButton}" Content="{l:T fm.apply}" Command="{Binding PresetCommand}" CommandParameter="quality"/>
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+                    <DockPanel Margin="0,14,0,0">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{l:T fm.restore}" Command="{Binding RestoreCommand}" Visibility="{Binding HasBackup, Converter={StaticResource BoolToVis}}"/>
+                        <TextBlock Text="{Binding SettingsInfo}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                    </DockPanel>
+                </StackPanel>
+            </c:GlassCard>
+
+            <Grid Margin="0,0,0,16">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+
+                <!-- 2. cache -->
+                <c:GlassCard VerticalAlignment="Stretch">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,4">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding TotalText}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
+                            <TextBlock Text="{l:T fm.cache}" Style="{StaticResource H2}"/>
+                        </DockPanel>
+                        <TextBlock Text="{l:T fm.cache.sub}" Style="{StaticResource Body}" Margin="0,0,0,14"/>
+                        <ItemsControl ItemsSource="{Binding Folders}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,0,0,12">
+                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding IsChecked}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <StackPanel Margin="0,0,10,0">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding Desc}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Style="{StaticResource PrimaryButton}" Content="{l:T fm.clean}" Command="{Binding CleanCommand}" HorizontalAlignment="Left" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </c:GlassCard>
+
+                <!-- 3. Windows pentru FiveM -->
+                <c:GlassCard Grid.Column="2">
+                    <StackPanel>
+                        <TextBlock Text="{l:T fm.win}" Style="{StaticResource H2}"/>
+                        <TextBlock Text="{l:T fm.win.sub}" Style="{StaticResource Body}" Margin="0,4,0,16"/>
+                        <DockPanel Style="{StaticResource Opt}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Priority}"/><StackPanel Margin="0,0,10,0"><TextBlock Text="{l:T fm.o.prio}" FontWeight="SemiBold"/><TextBlock Text="{l:T fm.o.prio.d}" Style="{StaticResource Caption}" TextWrapping="Wrap"/></StackPanel></DockPanel>
+                        <DockPanel Style="{StaticResource Opt}" IsEnabled="{Binding Hybrid}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding PCores}"/><StackPanel Margin="0,0,10,0"><TextBlock Text="{l:T fm.o.pcores}" FontWeight="SemiBold"/><TextBlock Text="{l:T fm.o.pcores.d}" Style="{StaticResource Caption}" TextWrapping="Wrap"/></StackPanel></DockPanel>
+                        <DockPanel Style="{StaticResource Opt}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding GpuPref}"/><StackPanel Margin="0,0,10,0"><TextBlock Text="{l:T fm.o.gpu}" FontWeight="SemiBold"/><TextBlock Text="{l:T fm.o.gpu.d}" Style="{StaticResource Caption}" TextWrapping="Wrap"/></StackPanel></DockPanel>
+                        <DockPanel Style="{StaticResource Opt}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Fso}"/><StackPanel Margin="0,0,10,0"><TextBlock Text="{l:T fm.o.fso}" FontWeight="SemiBold"/><TextBlock Text="{l:T fm.o.fso.d}" Style="{StaticResource Caption}" TextWrapping="Wrap"/></StackPanel></DockPanel>
+                        <Button Style="{StaticResource LinkButton}" Content="{l:T fm.moregame}" Command="{Binding GoGamesCommand}" HorizontalAlignment="Left"/>
+                    </StackPanel>
+                </c:GlassCard>
+            </Grid>
+
+            <!-- 4. ping la server -->
+            <c:GlassCard Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="{l:T fm.ping}" Style="{StaticResource H2}"/>
+                    <TextBlock Text="{l:T fm.ping.sub}" Style="{StaticResource Body}" Margin="0,4,0,14"/>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Height="44" Content="{l:T fm.ping.btn}" Command="{Binding PingCommand}" Margin="10,0,0,0"/>
+                        <TextBox Style="{StaticResource Field}" Text="{Binding Server, UpdateSourceTrigger=PropertyChanged}"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,16,0,0" Visibility="{Binding HasPing, Converter={StaticResource BoolToVis}}">
+                        <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Background="{Binding PingLevel, Converter={StaticResource LevelSoftBrush}}" Padding="12,4" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding PingVerdict}" FontWeight="SemiBold" Foreground="{Binding PingLevel, Converter={StaticResource LevelBrush}}"/>
+                        </Border>
+                        <StackPanel>
+                            <TextBlock Text="{Binding PingResult.Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Style="{StaticResource Caption}"><Run Text="Ping "/><Run Text="{Binding PingResult.PingMs, StringFormat={}{0:0} ms, Mode=OneWay}" FontWeight="Bold"/><Run Text="  ·  Jitter "/><Run Text="{Binding PingResult.JitterMs, StringFormat={}{0:0} ms, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{l:T fm.ping.lost}"/><Run Text=" "/><Run Text="{Binding PingResult.Lost, Mode=OneWay}"/><Run Text="/8  ·  "/><Run Text="{Binding PingResult.Players, Mode=OneWay}"/><Run Text="/"/><Run Text="{Binding PingResult.MaxPlayers, Mode=OneWay}"/><Run Text=" "/><Run Text="{l:T fm.ping.players}"/></TextBlock>
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </c:GlassCard>
+
+            <!-- 5. sfaturi -->
+            <c:GlassCard>
+                <StackPanel>
+                    <TextBlock Text="{l:T fm.tips}" Style="{StaticResource H2}" Margin="0,0,0,12"/>
+                    <TextBlock Text="{l:T fm.tip1}" Style="{StaticResource Body}" Margin="0,0,0,8"/>
+                    <TextBlock Text="{l:T fm.tip2}" Style="{StaticResource Body}" Margin="0,0,0,8"/>
+                    <TextBlock Text="{l:T fm.tip3}" Style="{StaticResource Body}" Margin="0,0,0,8"/>
+                    <TextBlock Text="{l:T fm.tip4}" Style="{StaticResource Body}" Margin="0,0,0,8"/>
+                    <TextBlock Text="{l:T fm.tip5}" Style="{StaticResource Body}" Margin="0,0,0,8"/>
+                    <TextBlock Text="{l:T fm.tip6}" Style="{StaticResource Body}"/>
+                </StackPanel>
+            </c:GlassCard>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

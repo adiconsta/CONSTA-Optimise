@@ -77,6 +77,33 @@
                 </StackPanel>
             </c:GlassCard>
 
+            <!-- alerte + overlay -->
+            <c:GlassCard Margin="0,0,0,14">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,16">
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Alerts}" VerticalAlignment="Center"/>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="{l:T set.alerts}" Style="{StaticResource H2}"/>
+                            <TextBlock Text="{l:T set.alerts.sub}" Style="{StaticResource Body}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <DockPanel>
+                        <Border DockPanel.Dock="Right" Style="{StaticResource SegHost}" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource SegButton}" Content="↖" GroupName="oc" IsChecked="{Binding CornerTL}"/>
+                                <RadioButton Style="{StaticResource SegButton}" Content="↗" GroupName="oc" IsChecked="{Binding CornerTR}"/>
+                                <RadioButton Style="{StaticResource SegButton}" Content="↙" GroupName="oc" IsChecked="{Binding CornerBL}"/>
+                                <RadioButton Style="{StaticResource SegButton}" Content="↘" GroupName="oc" IsChecked="{Binding CornerBR}"/>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="{l:T set.overlay}" Style="{StaticResource H2}"/>
+                            <TextBlock Text="{l:T set.overlay.sub}" Style="{StaticResource Body}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </c:GlassCard>
+
             <c:GlassCard Margin="0,0,0,14">
                 <DockPanel>
                     <Border DockPanel.Dock="Right" Style="{StaticResource SegHost}" VerticalAlignment="Center">

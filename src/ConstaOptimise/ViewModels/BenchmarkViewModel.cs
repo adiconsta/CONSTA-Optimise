@@ -67,6 +67,7 @@ public sealed class BenchmarkViewModel : ObservableObject
 
     private async Task RunSceneAsync()
     {
+        if (!ConfirmDialog.Show(Loc.T("bench.scene.confirm.title"), Loc.F("bench.scene.confirm.msg", _duration, Loc.T(Extreme ? "bench.q.extreme" : "bench.q.normal"), Loc.T(IsAfter ? "bench.after" : "bench.before")), Loc.T("bench.scene.start"))) return;
         IsRunning = true;
         string label = IsAfter ? "after" : "before";
         try
@@ -79,12 +80,30 @@ public sealed class BenchmarkViewModel : ObservableObject
             BenchmarkService.Save(_runs);
             Refresh();
             ShowScene(run);
+            _ = SubmitAsync(run);
             Status = Loc.F("bench.result", run.Game, run.AvgFps.ToString("0"), run.Low1.ToString("0"));
             Toast.Show(Loc.F("bench.scene.done", BenchmarkService.Score(run)), ToastKind.Success);
             if (!IsAfter) IsAfter = true;
         }
         catch (Exception ex) { Status = Loc.T("bench.failed") + " " + ex.Message; Toast.Show(Status, ToastKind.Error); }
         finally { IsRunning = false; }
+    }
+
+    public ObservableCollection<LeaderRow> Leaders { get; } = new();
+    public ObservableCollection<GpuBar> GpuBars { get; } = new();
+    private bool _hasLeader; public bool HasLeader { get => _hasLeader; set => Set(ref _hasLeader, value); }
+    private string _leaderText; public string LeaderText { get => _leaderText; set => Set(ref _leaderText, value); }
+    public RelayCommand OpenLeaderboardCommand => new(() => AppConfig.OpenUrl(AppConfig.ApiBase + "/clasament"));
+
+    private async Task SubmitAsync(BenchRun run)
+    {
+        var lr = await BenchmarkService.SubmitAsync(run);
+        if (lr == null) return;
+        Leaders.Clear(); foreach (var x in lr.Top) Leaders.Add(x);
+        GpuBars.Clear(); foreach (var g in lr.Gpus) GpuBars.Add(g);
+        LeaderText = lr.SameCount > 1 ? Loc.F("lb.pct", 100 - lr.Percentile <= 0 ? 1 : 100 - lr.Percentile, lr.Gpu, lr.SameCount, lr.RankAll, lr.TotalAll)
+                                      : Loc.F("lb.first", lr.Gpu, lr.RankAll, lr.TotalAll);
+        HasLeader = true;
     }
 
     private void ShowScene(BenchRun r)

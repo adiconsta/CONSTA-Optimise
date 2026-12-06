@@ -15,6 +15,9 @@ public sealed class OptimizeViewModel : ObservableObject, IPageActivated
     {
         RecommendedCommand = new AsyncRelayCommand(async () =>
         {
+            var todo = TweakCatalog.In(CurrentCategory).Where(t => t.Recommended && !t.IsOn).Select(t => "•  " + t.Name).ToList();
+            if (todo.Count == 0) { Toast.Show(Loc.T("boost.confirm.none"), ToastKind.Info); return; }
+            if (!ConfirmDialog.Show(Loc.T("opt.confirm.title"), Loc.F("opt.confirm.msg", string.Join("\n", todo)), Loc.T("opt.confirm.ok"))) return;
             await SafetyService.EnsureRestorePointAsync();
             var cat = CurrentCategory;
             int n = await Task.Run(() => { using (HistoryService.Source("recommended")) return TweakCatalog.ApplyRecommended(cat); });

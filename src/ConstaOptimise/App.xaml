@@ -23,6 +23,7 @@
             <core:BoolToBrush x:Key="DueBrush" TrueBrush="{StaticResource WarningBrush}" FalseBrush="{StaticResource Text3Brush}"/>
             <core:BoolToBrush x:Key="StateBrush" TrueBrush="{StaticResource DangerSoftBrush}" FalseBrush="{StaticResource SuccessSoftBrush}"/>
             <core:InvertBool x:Key="InvBoolToCheck"/>
+            <core:FractionWidth x:Key="FractionWidth"/>
             <c:WidgetSelector x:Key="WidgetSelector"/>
 
             <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><v:DashboardView/></DataTemplate>
@@ -33,6 +34,9 @@
             <DataTemplate DataType="{x:Type vm:BiosViewModel}"><v:BiosView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:AppsViewModel}"><v:AppsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:HistoryViewModel}"><v:HistoryView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:LibraryViewModel}"><v:LibraryView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:FiveMViewModel}"><v:FiveMView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:StabilityViewModel}"><v:StabilityView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:BoostViewModel}"><v:BoostView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:OptimizeViewModel}"><v:OptimizeView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:CleanerViewModel}"><v:CleanerView/></DataTemplate>
