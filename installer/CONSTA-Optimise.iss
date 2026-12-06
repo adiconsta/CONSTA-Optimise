@@ -6,7 +6,7 @@
 
 #define MyAppName "CONSTA Optimise"
 #ifndef MyAppVersion
-  #define MyAppVersion "2.1.0"
+  #define MyAppVersion "2.1.1"
 #endif
 #define MyAppPublisher "CONSTA"
 #define MyAppExeName "CONSTA-Optimise.exe"

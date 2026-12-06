@@ -1,5 +1,5 @@
 FROM oven/bun:1
 WORKDIR /app
-COPY server.ts .
+COPY server.ts og.png ./
 ENV NODE_ENV=production
 CMD ["bun", "server.ts"]

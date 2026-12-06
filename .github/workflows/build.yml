@@ -36,6 +36,9 @@ jobs:
         run: |
           dotnet publish src/ConstaOptimise/ConstaOptimise.csproj -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -o publish/app *>&1 | Tee-Object -FilePath build.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          # CONSTA Bench (scena de test DirectX 11) în același folder: folosește același runtime .NET
+          dotnet publish src/ConstaBench/ConstaBench.csproj -c Release -r win-x64 --self-contained true -o publish/app *>&1 | Tee-Object -FilePath build.log -Append
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Componente externe (PresentMon pentru FPS, PawnIO pentru senzorii CPU)
         shell: pwsh

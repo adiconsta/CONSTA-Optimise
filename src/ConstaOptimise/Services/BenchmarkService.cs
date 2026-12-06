@@ -139,6 +139,38 @@ public static class BenchmarkService
         };
     }
 
+    // ---------------- scena CONSTA Bench ----------------
+    public static string ScenePath => Path.Combine(AppContext.BaseDirectory, "ConstaBench.exe");
+    public static bool SceneAvailable => File.Exists(ScenePath);
+
+    /// <summary>Rulează scena de test pe tot ecranul și întoarce rezultatul. Null dacă a fost întreruptă (ESC).</summary>
+    public static async Task<BenchRun> RunSceneAsync(int seconds, bool extreme, string label)
+    {
+        string outFile = Path.Combine(Path.GetTempPath(), $"consta-scene-{Guid.NewGuid():N}.json");
+        var psi = new ProcessStartInfo(ScenePath, $"--out \"{outFile}\" --seconds {seconds} --quality {(extreme ? "extreme" : "normal")}") { UseShellExecute = false };
+        using var p = Process.Start(psi) ?? throw new InvalidOperationException("ConstaBench");
+        await p.WaitForExitAsync();
+        if (!File.Exists(outFile)) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(outFile));
+            var r = doc.RootElement;
+            if (r.TryGetProperty("error", out var err)) { if (err.GetString() == "aborted") return null; throw new InvalidOperationException(err.GetString()); }
+            double D(string k) => r.GetProperty(k).GetDouble();
+            return new BenchRun
+            {
+                Game = $"CONSTA Bench · {Loc.T(extreme ? "bench.q.extreme" : "bench.q.normal")} · {r.GetProperty("width").GetInt32()}×{r.GetProperty("height").GetInt32()}",
+                Label = label, Seconds = Math.Round(D("seconds"), 1), Frames = r.GetProperty("frames").GetInt32(),
+                AvgFps = D("avgFps"), Low1 = D("low1"), Low01 = D("low01"), AvgFrameTime = D("avgFrameTime"), P99FrameTime = D("p99FrameTime"),
+                FpsSeries = r.GetProperty("fpsSeries").EnumerateArray().Select(x => x.GetDouble()).ToArray(),
+            };
+        }
+        finally { try { File.Delete(outFile); } catch { } }
+    }
+
+    /// <summary>Scorul CONSTA: combină FPS-ul mediu cu 1% low (fluiditatea contează).</summary>
+    public static int Score(BenchRun r) => (int)Math.Round((r.AvgFps * 0.7 + r.Low1 * 0.3) * 10);
+
     // ---------------- istoric ----------------
     public static List<BenchRun> Load()
     {

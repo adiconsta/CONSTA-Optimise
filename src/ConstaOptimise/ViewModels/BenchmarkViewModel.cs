@@ -49,6 +49,7 @@ public sealed class BenchmarkViewModel : ObservableObject
             BenchmarkService.Save(_runs);
             Refresh();
         });
+        SceneCommand = new AsyncRelayCommand(RunSceneAsync, () => !IsRunning && BenchmarkService.SceneAvailable);
         GoBoostCommand = new RelayCommand(() => (Application.Current.MainWindow?.DataContext as MainViewModel)?.Navigate("boost"));
         Refresh();
     }
@@ -57,6 +58,40 @@ public sealed class BenchmarkViewModel : ObservableObject
     public RelayCommand CancelCommand { get; }
     public RelayCommand DeleteCommand { get; }
     public RelayCommand GoBoostCommand { get; }
+    public AsyncRelayCommand SceneCommand { get; }
+
+    private bool _extreme; public bool Extreme { get => _extreme; set { Set(ref _extreme, value); OnPropertyChanged(nameof(Normal)); } }
+    public bool Normal { get => !_extreme; set { if (value) Extreme = false; } }
+    private string _sceneScore; public string SceneScore { get => _sceneScore; set => Set(ref _sceneScore, value); }
+    private string _sceneDetail; public string SceneDetail { get => _sceneDetail; set => Set(ref _sceneDetail, value); }
+
+    private async Task RunSceneAsync()
+    {
+        IsRunning = true;
+        string label = IsAfter ? "after" : "before";
+        try
+        {
+            Status = Loc.T("bench.scene.running");
+            var run = await BenchmarkService.RunSceneAsync(_duration, Extreme, label);
+            ((App)Application.Current).ShowFromTray();
+            if (run == null) { Status = Loc.T("bench.cancelled"); return; }
+            _runs.Insert(0, run);
+            BenchmarkService.Save(_runs);
+            Refresh();
+            ShowScene(run);
+            Status = Loc.F("bench.result", run.Game, run.AvgFps.ToString("0"), run.Low1.ToString("0"));
+            Toast.Show(Loc.F("bench.scene.done", BenchmarkService.Score(run)), ToastKind.Success);
+            if (!IsAfter) IsAfter = true;
+        }
+        catch (Exception ex) { Status = Loc.T("bench.failed") + " " + ex.Message; Toast.Show(Status, ToastKind.Error); }
+        finally { IsRunning = false; }
+    }
+
+    private void ShowScene(BenchRun r)
+    {
+        SceneScore = BenchmarkService.Score(r).ToString("N0");
+        SceneDetail = Loc.F("bench.scene.detail", r.AvgFps.ToString("0"), r.Low1.ToString("0"), r.Game);
+    }
 
     public bool ToolMissing => !BenchmarkService.Available;
 
@@ -141,6 +176,8 @@ public sealed class BenchmarkViewModel : ObservableObject
         Runs.Clear();
         foreach (var r in _runs) Runs.Add(new BenchRunVM { R = r });
         HasRuns = _runs.Count > 0;
+        var lastScene = _runs.FirstOrDefault(r => r.Game?.StartsWith("CONSTA Bench") == true);
+        if (lastScene != null) ShowScene(lastScene);
 
         // comparația: cel mai recent „după” și cel mai recent „înainte” pentru același joc
         var after = _runs.FirstOrDefault(r => r.Label == "after");

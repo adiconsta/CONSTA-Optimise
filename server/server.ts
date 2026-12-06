@@ -134,6 +134,8 @@ function limited(key: string, max = 10, win = 600000) {
   return ++h.n > max;
 }
 const validEmail = (e: string) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(e);
+const PUBLIC_URL = (E.PUBLIC_URL || (E.RAILWAY_PUBLIC_DOMAIN ? "https://" + E.RAILWAY_PUBLIC_DOMAIN : "https://web-production-be439002.up.railway.app")).replace(/\/$/, "");
+const OG_IMAGE = await Bun.file(import.meta.dir + "/og.png").arrayBuffer().catch(() => null);
 const verCmp = (a: string, b: string) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 
 async function webUser(r: Request): Promise<{ u: User; token: string } | null> {
@@ -267,7 +269,11 @@ function page(title: string, body: string, ctx?: { u: User; token: string } | nu
     ? `${u.role === "admin" ? `<a class="nl" href="/admin">${t("Administrare")}</a>` : `<a class="nl" href="/account">${t("Contul meu")}</a>`}<form method="post" action="/logout"><input type="hidden" name="csrf" value="${csrfOf(ctx!.token)}"><button class="btn g s">${t("Ieșire")}</button></form>`
     : `<a class="nl" href="/#functii">${t("Funcții")}</a><a class="nl" href="/#cum">${t("Cum funcționează")}</a><a class="nl" href="/#faq">${t("Întrebări")}</a><a class="nl" href="/login">${t("Autentificare")}</a><a class="btn p s" href="/register">${t("Creează cont")}</a>`;
   return new Response(`<!doctype html><html lang="${lang()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t(title))} — CONSTA Optimise</title>
-<meta name="description" content=t("CONSTA Optimise: monitorizare hardware, optimizare Windows și FPS Boost pentru PC-uri de gaming.")><meta name="theme-color" content="#05060a"><link rel="icon" href="data:image/svg+xml,${encodeURIComponent(LOGO)}">
+<meta name="description" content="${esc(t("CONSTA Optimise: monitorizare hardware, optimizare Windows și FPS Boost pentru PC-uri de gaming."))}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="CONSTA Optimise"><meta property="og:title" content="${esc(t(title))} — CONSTA Optimise">
+<meta property="og:description" content="${esc(t("Monitorizare hardware, optimizare Windows și FPS Boost într-o singură aplicație. Clară, rapidă și sigură."))}">
+<meta property="og:image" content="${PUBLIC_URL}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${PUBLIC_URL}/og.png"><meta name="theme-color" content="#05060a"><link rel="icon" href="data:image/svg+xml,${encodeURIComponent(LOGO)}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${CSS}</style></head><body><div class="bg"><i></i><i></i><i></i></div>
 <nav><div class="glass"><a class="brand" href="/">${LOGO}CONSTA <span>Optimise</span></a>${nav}<a class="nl" href="?lang=${lang() === "en" ? "ro" : "en"}" title="Limba / Language">${lang() === "en" ? "RO" : "EN"}</a></div></nav>${body}
 <footer><div class="wrap row"><span>© ${new Date().getFullYear()} CONSTA Optimise</span><span class="row"><a href="/changelog">${t("Noutăți")}</a><span>·</span><a href="/terms">${t("Termeni și condiții")}</a><span>·</span><span>${t("Windows 10 și 11")}</span></span></div></footer><script>${JS}</script></body></html>`,
@@ -615,6 +621,7 @@ Bun.serve({
 async function handle(r: Request, url: URL, srv: any): Promise<Response> {
     try {
       if (url.pathname === "/health") return new Response("ok");
+      if (url.pathname === "/og.png" && OG_IMAGE) return new Response(OG_IMAGE, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
       if (url.pathname.startsWith("/_files/") && !s3) return new Response(Bun.file(`./uploads/${decodeURIComponent(url.pathname.slice(8))}`));
       if (url.pathname.startsWith("/api/")) return await api(r, url, srv);
       return await web(r, url, srv);
