@@ -683,15 +683,34 @@ function groupNotes(notes: string) {
   return g;
 }
 
+/** Anunț scurt pentru un update mic: ce s-a schimbat pe scurt și cum se actualizează. */
+async function announcePatch(c: TextChannel, r: any) {
+  const items = String(r.notes || "").split("\n").map(x => x.trim().replace(/^[-•*]\s*/, "").replace(/^\[[^\]]{2,14}\]\s*/, "")).filter(x => x.length > 3).slice(0, 6);
+  const e = brand(new EmbedBuilder().setColor(GREEN)
+    .setAuthor({ name: "CONSTA Optimise · Patch", iconURL: SITE + "/logo.png" })
+    .setTitle(`🔧 Actualizare ${r.version} disponibilă`)
+    .setDescription(`O actualizare mică a apărut. ${items.length ? "Pe scurt:\n" + items.map(x => "› " + x).join("\n") : "Reparații și îmbunătățiri mici."}`.slice(0, 1800))
+    .addFields({ name: "📥 Cum actualizez?", value: "Aplicația o descarcă singură. Când vezi **Repornește aplicația**, apasă butonul. Sau verifică din **Setări → Actualizări**." }));
+  const row = new ActionRowBuilder<ButtonBuilder>().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel("Toate noutățile").setEmoji("📝").setURL(SITE + "/changelog"));
+  const msg = await c.send({ embeds: [e], components: [row] });
+  if (c.type === ChannelType.GuildAnnouncement) await msg.crosspost().catch(() => {});
+}
+
 async function checkRelease() {
   const ch = await cfg("ch:changelog"); if (!ch) return;
   const r: any = await (await fetch(SITE + "/api/app/latest")).json().catch(() => null);
   if (!r?.version) return;
   const last = await cfg("lastver");
   await setCfg("lastver", r.version);
+  // update-urile mici (x.y.1, x.y.2) primesc un anunț scurt de patch, fără ping, ca lumea să știe să actualizeze
+  if (!/^\d+\.\d+\.0$/.test(String(r.version))) {
+    if ((await cfg("lastpatch")) === r.version) return;
+    await setCfg("lastpatch", r.version);
+    const cp = await client.channels.fetch(ch).catch(() => null) as TextChannel | null;
+    if (cp) await announcePatch(cp, r);
+    return;
+  }
   if (!last || last === r.version) return;
-  // anunțăm doar update-urile mari (x.y.0); reparațiile mici (x.y.1, x.y.2) se instalează singure, fără anunț
-  if (!/^\d+\.\d+\.0$/.test(String(r.version))) return;
   const c = await client.channels.fetch(ch).catch(() => null) as TextChannel | null;
   if (!c) return;
   const ping = await cfg("role:pingnews");
