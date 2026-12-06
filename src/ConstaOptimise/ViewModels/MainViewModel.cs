@@ -96,9 +96,12 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Recreează vizual pagina curentă (după schimbarea limbii).</summary>
     private void Rerender()
     {
-        var p = _currentPage;
+        // paginile își calculează multe texte când sunt create (verificări, recomandări, liste):
+        // le reconstruim pe toate, ca totul să apară în limba nouă, nu doar etichetele fixe
+        foreach (var pg in _pages.Values) if (pg is IDisposable d) { try { d.Dispose(); } catch { } }
+        _pages.Clear();
         CurrentPage = null;
-        CurrentPage = p;
+        Navigate(CurrentKey ?? "dashboard");
     }
 
     // ---------------- insigna de lângă logo + actualizare în fundal ----------------

@@ -24,8 +24,13 @@ public sealed class WidgetVM : ObservableObject
     private bool _visible = true; public bool IsVisible { get => _visible; set { if (Set(ref _visible, value)) D?.SaveLayout(); } }
 }
 
-public sealed class DashboardViewModel : ObservableObject
+public sealed class DashboardViewModel : ObservableObject, IDisposable
 {
+    private readonly Action<HwSnapshot> _onSnap;
+    private readonly Action _onSeason;
+    /// <summary>Oprește actualizările live (pagina e reconstruită, de ex. după schimbarea limbii).</summary>
+    public void Dispose() { HardwareMonitorService.Instance.Updated -= _onSnap; SeasonalTheme.Changed -= _onSeason; }
+
     private readonly Action<string> _navigate;
     private readonly Queue<double> _cpuTempH = new(), _gpuTempH = new(), _cpuLoadH = new(), _gpuLoadH = new();
     private int _tick;
@@ -76,10 +81,11 @@ public sealed class DashboardViewModel : ObservableObject
         _isCustom = Settings.Current.DashboardCustom;
         BuildLayout();
 
-        HardwareMonitorService.Instance.Updated += s => Application.Current?.Dispatcher.InvokeAsync(() => Apply(s));
+        _onSnap = s => Application.Current?.Dispatcher.InvokeAsync(() => Apply(s));
+        HardwareMonitorService.Instance.Updated += _onSnap;
         if (HardwareMonitorService.Instance.Last != null) Apply(HardwareMonitorService.Instance.Last);
-        Loc.Changed += () => { Greeting = Greet(); _tick = 0; };
-        SeasonalTheme.Changed += () => Greeting = Greet();
+        _onSeason = () => Greeting = Greet();
+        SeasonalTheme.Changed += _onSeason;
         _ = LoadStaticAsync();
     }
 

@@ -15,7 +15,7 @@ public sealed class NetVerdict
     public string Level { get; init; }
 }
 
-public sealed class NetworkViewModel : ObservableObject, IPageActivated
+public sealed class NetworkViewModel : ObservableObject, IPageActivated, IDisposable
 {
     public ObservableCollection<NetAppUsage> Apps { get; } = new();
     public ObservableCollection<SpeedResult> History { get; } = new();
@@ -24,13 +24,16 @@ public sealed class NetworkViewModel : ObservableObject, IPageActivated
     private readonly Queue<double> _downH = new(), _upH = new();
     private CancellationTokenSource _cts;
     private readonly System.Windows.Threading.DispatcherTimer _appsTimer;
+    private readonly Action<HwSnapshot> _onSnap;
+    public void Dispose() { HardwareMonitorService.Instance.Updated -= _onSnap; _appsTimer.Stop(); _cts?.Cancel(); }
 
     public NetworkViewModel()
     {
         StartCommand = new AsyncRelayCommand(RunAsync, () => !IsRunning);
         CancelCommand = new RelayCommand(() => _cts?.Cancel(), () => IsRunning);
         RefreshAppsCommand = new AsyncRelayCommand(LoadAppsAsync);
-        HardwareMonitorService.Instance.Updated += s => Application.Current?.Dispatcher.InvokeAsync(() => OnSnapshot(s));
+        _onSnap = s => Application.Current?.Dispatcher.InvokeAsync(() => OnSnapshot(s));
+        HardwareMonitorService.Instance.Updated += _onSnap;
         foreach (var h in NetworkService.History()) History.Add(h);
         var last = History.FirstOrDefault();
         if (last != null) ShowResult(last, animate: false);

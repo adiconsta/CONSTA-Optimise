@@ -6,13 +6,14 @@ using Microsoft.Win32;
 
 namespace ConstaOptimise.ViewModels;
 
-public sealed class ToolsViewModel : ObservableObject, IPageActivated
+public sealed class ToolsViewModel : ObservableObject, IPageActivated, IDisposable
 {
     public ObservableCollection<ProcessItem> Processes { get; } = new();
     public ObservableCollection<InfoItem> OsInfo { get; } = new();
     public ObservableCollection<FileEntry> LargeFiles { get; } = new();
     private CancellationTokenSource _scanCts;
     private System.Windows.Threading.DispatcherTimer _timer;
+    public void Dispose() => _timer?.Stop();
 
     public ToolsViewModel()
     {

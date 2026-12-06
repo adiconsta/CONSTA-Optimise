@@ -131,7 +131,7 @@ public static class ObsService
     /// <summary>Scrie profilul, colecția de scene și le face active. OBS trebuie să fie închis.</summary>
     internal static void Write(ObsTarget t, ObsPlan p, JsonObject service, JsonObject collection, string extraIni = null)
     {
-        if (IsRunning) throw new InvalidOperationException("OBS rulează");
+        if (IsRunning) throw new InvalidOperationException(Loc.T("obs.close.fail"));
         collection["name"] = t.Collection;
         Directory.CreateDirectory(ProfilePath(t));
         Directory.CreateDirectory(Path.GetDirectoryName(ScenePath(t)));
@@ -172,7 +172,7 @@ public static class ObsService
     /// <summary>Pune înapoi profilul și scenele pe care le folosea omul și șterge ce am creat.</summary>
     public static void Undo(ObsTarget t)
     {
-        if (IsRunning) throw new InvalidOperationException("OBS rulează");
+        if (IsRunning) throw new InvalidOperationException(Loc.T("obs.close.fail"));
         if (Settings.Current.ObsPrev.TryGetValue(t.ProfileDir, out var prev) && prev?.Length == 4)
             foreach (var ini in UserInis())
             {

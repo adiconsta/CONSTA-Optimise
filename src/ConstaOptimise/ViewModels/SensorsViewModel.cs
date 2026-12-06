@@ -69,7 +69,7 @@ public sealed class SensorGroupVM : ObservableObject
     }
 }
 
-public sealed class SensorsViewModel : ObservableObject
+public sealed class SensorsViewModel : ObservableObject, IDisposable
 {
     private readonly Dictionary<string, SensorItemVM> _items = new();
     private readonly Dictionary<string, SensorGroupVM> _groups = new();
@@ -87,9 +87,13 @@ public sealed class SensorsViewModel : ObservableObject
         ExpandAllCommand = new RelayCommand(() => { foreach (var g in Groups) g.IsExpanded = true; });
         CollapseAllCommand = new RelayCommand(() => { foreach (var g in Groups) g.IsExpanded = false; });
         ToggleCommand = new RelayCommand(p => { if (p is SensorGroupVM g) g.IsExpanded = !g.IsExpanded; });
-        HardwareMonitorService.Instance.Updated += s => Application.Current?.Dispatcher.InvokeAsync(() => Apply(s));
+        _onSnap = s => Application.Current?.Dispatcher.InvokeAsync(() => Apply(s));
+        HardwareMonitorService.Instance.Updated += _onSnap;
         if (HardwareMonitorService.Instance.Last != null) Apply(HardwareMonitorService.Instance.Last);
     }
+
+    private readonly Action<HwSnapshot> _onSnap;
+    public void Dispose() => HardwareMonitorService.Instance.Updated -= _onSnap;
 
     private static string IconFor(string kind)
         => kind == Loc.T("Procesor") ? "" : kind == Loc.T("Placă video") ? "" : kind == Loc.T("Memorie") ? ""
