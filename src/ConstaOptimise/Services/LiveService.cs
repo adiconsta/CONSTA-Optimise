@@ -19,6 +19,7 @@ public sealed class LiveOptions
     public bool Music { get; init; } = true;
     public bool SystemAudio { get; init; }
     public string Quality { get; init; } = "auto";
+    public bool Extras { get; init; } = true;
 }
 
 /// <summary>O temă de scene: fundal, accent și culoarea textului.</summary>
@@ -80,10 +81,6 @@ public static class LiveService
 
         // surse comune, folosite în mai multe scene (aceeași sursă, nu copii)
         var bg = Add(ObsService.Source("color_source_v3", "Fundal", new JsonObject { ["color"] = Abgr(th.Bg), ["width"] = W, ["height"] = H }, audio: false));
-        var bar = Add(ObsService.Source("color_source_v3", "Linie accent", new JsonObject { ["color"] = Abgr(th.Accent), ["width"] = W, ["height"] = Math.Max(6, H / 90) }, audio: false));
-        var bar2 = Add(ObsService.Source("color_source_v3", "Linie accent 2", new JsonObject { ["color"] = Abgr(th.Accent2), ["width"] = W / 3, ["height"] = Math.Max(6, H / 90) }, audio: false));
-        string channel = string.IsNullOrWhiteSpace(o.Channel) ? "" : o.Channel.Trim();
-        var chan = Add(Text("Nume canal", channel, H / 22, th.Accent, bold: true));
         var game = Add(ObsService.Source("game_capture", "Game Capture", new JsonObject
         {
             // FiveM și GTA V au fereastra de clasă „grcWindow”; pentru alte jocuri, OBS prinde jocul din prim-plan
@@ -106,6 +103,13 @@ public static class LiveService
         var aSys = Add(ObsService.Source("wasapi_output_capture", "AUDIO — TOT PC-UL", new JsonObject { ["device_id"] = o.Output?.ObsId ?? "default" }, muted: !o.SystemAudio));
         var audio = new[] { mic, aGame, aDisc, aMusic, aSys };
 
+        // camera: mică în dreapta jos peste joc / desktop, mare în centru la Just chatting
+        double cw = W * 0.22, chh = cw * 9 / 16;
+        var camSmall = (x: W - cw - W * 0.02, y: H - chh - H * 0.03, w: cw, h: chh);
+        var camBig = (x: W * 0.2, y: H * 0.12, w: W * 0.6, h: W * 0.6 * 9 / 16);
+        JsonObject Ov(string scene, string layer, (double x, double y, double w, double h)? c) =>
+            Add(Overlay(o, th, scene, layer, cam != null ? c : null, W, H));
+
         var order = new JsonArray();
         var sceneSources = new List<JsonObject>();
         int f = 1;
@@ -115,26 +119,22 @@ public static class LiveService
             switch (id)
             {
                 case "game":
-                    items.Fill(game, W, H);
-                    if (cam != null) items.Box(cam, W - W * 0.22 - W * 0.02, H - W * 0.22 * 9 / 16 - H * 0.03, W * 0.22, W * 0.22 * 9 / 16);
-                    break;
                 case "desktop":
-                    items.Fill(desk, W, H);
-                    if (cam != null) items.Box(cam, W - W * 0.22 - W * 0.02, H - W * 0.22 * 9 / 16 - H * 0.03, W * 0.22, W * 0.22 * 9 / 16);
+                    // jocul (sau ecranul), camera, apoi overlay-ul transparent cu rama camerei și elementele animate
+                    items.Fill(id == "game" ? game : desk, W, H);
+                    if (cam != null) items.Box(cam, camSmall.x, camSmall.y, camSmall.w, camSmall.h);
+                    items.Fill(Ov(id, "fg", camSmall), W, H);
                     break;
                 case "chatting":
+                    // fundal animat, camera mare în centru, apoi rama animată deasupra
                     items.Fill(bg, W, H);
-                    if (cam != null) { items.Box(cam, W * 0.2, H * 0.12, W * 0.6, W * 0.6 * 9 / 16); items.Center(chan, W / 2.0, H * 0.88); }
-                    else { items.Center(Add(Text("Titlu " + id, Core.Loc.T("live.title.chatting"), H / 10, th.Text, true)), W / 2.0, H * 0.44); items.Center(chan, W / 2.0, H * 0.58); }
-                    items.At(bar, 0, H * 0.94); items.At(bar2, 0, H * 0.94);
+                    items.Fill(Ov(id, "bg", camBig), W, H);
+                    if (cam != null) items.Box(cam, camBig.x, camBig.y, camBig.w, camBig.h);
+                    items.Fill(Ov(id, "fg", camBig), W, H);
                     break;
-                default: // începem curând, pauză, final: titlu mare, numele canalului, jocul
+                default: // începem curând, pauză, final: overlay animat pe tot ecranul (culoarea de fundal rămâne ca rezervă)
                     items.Fill(bg, W, H);
-                    items.Center(Add(Text("Titlu " + id, Core.Loc.T("live.title." + id), H / 9, th.Text, true)), W / 2.0, H * 0.42);
-                    items.Center(chan, W / 2.0, H * 0.56);
-                    if (!string.IsNullOrWhiteSpace(o.Game) && id != "ending")
-                        items.Center(Add(Text("Joc " + id, o.Game.Trim(), H / 32, "#B0B0B8", false)), W / 2.0, H * 0.64);
-                    items.At(bar, 0, H * 0.72); items.At(bar2, W / 3.0, H * 0.72);
+                    items.Fill(Ov(id, "bg", null), W, H);
                     break;
             }
             foreach (var a in audio) items.Audio(a);
@@ -177,6 +177,55 @@ public static class LiveService
     private static JsonObject GameAudio(string game) => IsGta(game)
         ? new JsonObject { ["window"] = "Grand Theft Auto V:grcWindow:GTA5.exe", ["priority"] = 0 }
         : new JsonObject { ["window"] = "", ["priority"] = 2 }; // alt joc: omul alege fereastra o dată, din OBS
+
+    private static string _tpl;
+    private static string Template()
+    {
+        if (_tpl != null) return _tpl;
+        using var st = typeof(LiveService).Assembly.GetManifestResourceStream("overlay.html")!;
+        using var rd = new StreamReader(st);
+        return _tpl = rd.ReadToEnd();
+    }
+
+    /// <summary>Scrie overlay-ul animat (HTML) pentru o scenă și îl întoarce ca Browser Source pentru OBS.</summary>
+    private static JsonObject Overlay(LiveOptions o, LiveTheme th, string scene, string layer, (double x, double y, double w, double h)? cam, int W, int H)
+    {
+        string dir = Path.Combine(Core.AppConfig.DataDir, "overlays");
+        Directory.CreateDirectory(dir);
+        string T(string k) => Core.Loc.T(k);
+        var t = new JsonObject
+        {
+            ["live"] = T("live.ov.live"), ["playing"] = T("live.ov.playing"), ["now"] = T("live.ov.now"),
+            ["title"] = Core.Strings.Has("live.title." + scene) ? T("live.title." + scene) : "",
+            ["eyebrow"] = Core.Strings.Has("live.ov." + scene + ".eye") ? T("live.ov." + scene + ".eye") : "",
+            ["sub"] = Core.Strings.Has("live.ov." + scene + ".sub") ? T("live.ov." + scene + ".sub") : "",
+            ["cardLabel"] = Core.Strings.Has("live.ov." + scene + ".card") ? T("live.ov." + scene + ".card") : "",
+            ["followTitle"] = T("live.ov.follow.title"), ["followText"] = T("live.ov.follow.text"),
+        };
+        var cfg = new JsonObject
+        {
+            ["scene"] = scene, ["layer"] = layer,
+            ["theme"] = new JsonObject { ["bg"] = th.Bg, ["accent"] = th.Accent, ["accent2"] = th.Accent2, ["text"] = th.Text },
+            ["channel"] = (o.Channel ?? "").Trim(), ["game"] = (o.Game ?? "").Trim(), ["platform"] = o.Platform,
+            ["t"] = t, ["extras"] = o.Extras, ["countdown"] = 300, ["followEvery"] = 240,
+        };
+        if (cam is { } c)
+        {
+            double k = 1920.0 / W; // overlay-ul lucrează pe 1920×1080 și se scalează singur
+            cfg["cam"] = new JsonObject { ["x"] = Math.Round(c.x * k), ["y"] = Math.Round(c.y * k), ["w"] = Math.Round(c.w * k), ["h"] = Math.Round(c.h * k) };
+        }
+        string file = Path.Combine(dir, $"{scene}-{layer}.html");
+        File.WriteAllText(file, Template().Replace("/*__CFG__*/", "window.CFG=" + cfg.ToJsonString() + ";"), new System.Text.UTF8Encoding(false));
+        string name = layer == "fg" ? $"Overlay {Core.Loc.T("live.scene." + scene)}" : $"Fundal animat {Core.Loc.T("live.scene." + scene)}";
+        return ObsService.Source("browser_source", name, new JsonObject
+        {
+            ["is_local_file"] = true, ["local_file"] = file.Replace('\\', '/'),
+            ["width"] = W, ["height"] = H, ["fps_custom"] = true, ["fps"] = 30, ["reroute_audio"] = false,
+            // fundalurile repornesc când intri pe scenă (numărătoarea inversă începe de la capăt)
+            ["restart_when_active"] = layer == "bg", ["shutdown"] = layer == "bg",
+            ["css"] = "body { background-color: rgba(0, 0, 0, 0); margin: 0px auto; overflow: hidden; }",
+        }, audio: false);
+    }
 
     private static JsonObject Text(string name, string text, int size, string hex, bool bold) =>
         ObsService.Source("text_gdiplus_v2", name, new JsonObject

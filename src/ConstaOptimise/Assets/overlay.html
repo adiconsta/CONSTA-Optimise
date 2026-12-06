@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<!-- CONSTA Optimise · overlay pentru OBS (Browser Source). Generat de aplicație: nu edita manual, se rescrie la fiecare „Construiește”. -->
+<style>
+:root{--bg:#05070F;--a1:#0A84FF;--a2:#5E5CE6;--tx:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:transparent}
+body{font-family:"Segoe UI Variable Display","Segoe UI","Inter",system-ui,sans-serif;color:var(--tx);-webkit-font-smoothing:antialiased}
+#root{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden}
+.full{position:absolute;inset:0}
+.hide{display:none!important}
+
+/* ---------- fundal animat ---------- */
+#bg{background:var(--bg)}
+.blob{position:absolute;border-radius:50%;filter:blur(140px);opacity:.42;will-change:transform}
+.b1{width:900px;height:900px;left:-200px;top:-260px;background:var(--a1);animation:d1 22s ease-in-out infinite alternate}
+.b2{width:800px;height:800px;right:-160px;bottom:-280px;background:var(--a2);animation:d2 26s ease-in-out infinite alternate}
+.b3{width:520px;height:520px;left:50%;top:55%;margin-left:-260px;background:var(--a1);opacity:.18;animation:d3 18s ease-in-out infinite alternate}
+@keyframes d1{to{transform:translate(380px,220px) scale(1.15)}}
+@keyframes d2{to{transform:translate(-420px,-160px) scale(1.1)}}
+@keyframes d3{to{transform:translate(-300px,-200px) scale(1.3)}}
+.grid{position:absolute;left:-50%;width:200%;height:720px;bottom:-240px;transform:perspective(700px) rotateX(74deg);transform-origin:50% 0;
+  background-image:linear-gradient(color-mix(in srgb,var(--a1) 45%,transparent) 2px,transparent 2px),linear-gradient(90deg,color-mix(in srgb,var(--a2) 45%,transparent) 2px,transparent 2px);
+  background-size:96px 96px;-webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.75),transparent 78%);animation:gridmove 6s linear infinite;opacity:.55}
+@keyframes gridmove{to{background-position:0 96px,0 0}}
+.noise{position:absolute;inset:0;opacity:.06;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
+.vign{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.65) 100%)}
+.p{position:absolute;bottom:-20px;width:6px;height:6px;border-radius:50%;background:var(--a2);box-shadow:0 0 14px var(--a1);opacity:0;animation:rise linear infinite}
+@keyframes rise{0%{transform:translateY(0);opacity:0}12%{opacity:.8}100%{transform:translateY(-1140px);opacity:0}}
+
+/* ---------- elemente comune ---------- */
+.glass{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.16);
+  box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.brand{position:absolute;left:72px;top:64px;display:flex;align-items:center;gap:20px}
+.av{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-size:36px;font-weight:800;color:#fff;
+  background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 0 0 4px rgba(255,255,255,.12),0 0 40px color-mix(in srgb,var(--a1) 60%,transparent)}
+.who b{display:block;font-size:34px;font-weight:800;letter-spacing:-.01em}
+.who span{display:inline-flex;align-items:center;gap:10px;margin-top:4px;font-size:18px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:.85}
+.dot{width:12px;height:12px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 0 rgba(255,59,48,.7);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,59,48,.65)}70%{box-shadow:0 0 0 14px rgba(255,59,48,0)}100%{box-shadow:0 0 0 0 rgba(255,59,48,0)}}
+.plat{padding:6px 14px;border-radius:999px;font-size:16px;font-weight:800;letter-spacing:.12em;color:#000}
+.plat.kick{background:#53FC18}.plat.youtube{background:#FF0033;color:#fff}
+
+.center{position:absolute;left:0;right:0;top:50%;transform:translateY(-54%);text-align:center}
+.eyebrow{display:inline-flex;align-items:center;gap:12px;font-size:22px;font-weight:700;letter-spacing:.34em;text-transform:uppercase;color:color-mix(in srgb,var(--a1) 55%,#fff)}
+.eyebrow:before,.eyebrow:after{content:"";width:60px;height:2px;background:linear-gradient(90deg,transparent,var(--a1))}
+.eyebrow:after{background:linear-gradient(90deg,var(--a1),transparent)}
+.title{margin-top:10px;padding:.14em .1em .04em;font-size:150px;line-height:1.08;font-weight:900;letter-spacing:-.035em;
+  background:linear-gradient(100deg,#fff 0%,#fff 35%,color-mix(in srgb,var(--a2) 70%,#fff) 50%,#fff 65%,#fff 100%);background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s ease-in-out infinite;filter:drop-shadow(0 10px 40px rgba(0,0,0,.5))}
+.title.long{font-size:112px}.title.xl{font-size:92px}
+@keyframes shine{0%{background-position:120% 0}60%,100%{background-position:-120% 0}}
+.sub{margin-top:26px;font-size:34px;font-weight:500;opacity:.82}
+.card{display:inline-flex;align-items:center;gap:34px;margin-top:54px;padding:26px 40px;border-radius:28px;position:relative;overflow:hidden}
+.card:after{content:"";position:absolute;top:0;bottom:0;width:180px;left:-220px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);transform:skewX(-20deg);animation:sweep 5.5s ease-in-out infinite}
+@keyframes sweep{0%,55%{left:-240px}100%{left:120%}}
+.card .lbl{font-size:20px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;opacity:.7;text-align:left}
+.card .big{font-size:64px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.prog{width:360px;height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}
+.prog i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--a1),var(--a2));box-shadow:0 0 18px var(--a1)}
+.dots i{display:inline-block;width:14px;height:14px;margin:0 5px;border-radius:50%;background:var(--a1);animation:bob 1.2s ease-in-out infinite}
+.dots i:nth-child(2){animation-delay:.15s;background:color-mix(in srgb,var(--a1) 50%,var(--a2))}.dots i:nth-child(3){animation-delay:.3s;background:var(--a2)}
+@keyframes bob{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(-12px);opacity:1}}
+
+.foot{position:absolute;left:72px;right:72px;bottom:60px;display:flex;justify-content:space-between;align-items:center;font-size:24px;font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:12px;padding:14px 24px;border-radius:999px}
+.chip svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.line{position:absolute;left:0;right:0;bottom:0;height:8px;background:linear-gradient(90deg,var(--a1),var(--a2),var(--a1));background-size:200% 100%;animation:flow 4s linear infinite;box-shadow:0 0 30px var(--a1)}
+@keyframes flow{to{background-position:-200% 0}}
+
+
+/* ---------- elemente animate peste joc ---------- */
+.livepill{position:absolute;left:40px;top:36px;display:flex;align-items:center;gap:14px;padding:12px 22px 12px 16px;border-radius:999px;font-size:22px;font-weight:800;letter-spacing:.08em}
+.livepill .red{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;background:#ff3b30;font-size:17px;letter-spacing:.14em}
+.livepill .tm{font-variant-numeric:tabular-nums;opacity:.9}
+.toast{position:absolute;right:40px;top:36px;width:520px;padding:22px 24px;border-radius:22px;display:flex;gap:18px;align-items:center;overflow:hidden;
+  transform:translateX(130%);transition:transform .9s cubic-bezier(.2,.9,.2,1.15)}
+.toast.on{transform:translateX(0)}
+.toast .hrt{flex:none;width:68px;height:68px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 0 34px color-mix(in srgb,var(--a1) 60%,transparent)}
+.toast .hrt svg{width:36px;height:36px;fill:#fff;animation:beat 1.1s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.22)}30%{transform:scale(1)}45%{transform:scale(1.14)}}
+.toast b{display:block;font-size:26px;font-weight:800}
+.toast span{display:block;margin-top:4px;font-size:21px;opacity:.85}
+.toast .tl{position:absolute;left:0;bottom:0;height:5px;width:100%;background:linear-gradient(90deg,var(--a1),var(--a2));transform-origin:0 0}
+.toast.on .tl{animation:drain linear forwards}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.tag small.rot{position:relative;display:block;height:22px;overflow:hidden;margin-top:4px}
+.rot em{position:absolute;left:0;top:0;font-style:normal;white-space:nowrap;opacity:0;transform:translateY(12px);transition:all .5s ease}
+.rot em.on{opacity:.9;transform:none}
+/* ---------- camera ---------- */
+.frame{position:absolute;border-radius:18px;padding:8px;pointer-events:none}
+.frame:before{content:"";position:absolute;inset:0;border-radius:18px;padding:8px;
+  background:conic-gradient(from var(--ang,0deg),var(--a1),var(--a2),color-mix(in srgb,var(--a1) 30%,#fff),var(--a2),var(--a1));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 6s linear infinite}
+.frame:after{content:"";position:absolute;inset:-14px;border-radius:30px;box-shadow:0 0 50px color-mix(in srgb,var(--a1) 55%,transparent);opacity:.75}
+@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes spin{to{--ang:360deg}}
+.tag{position:absolute;display:flex;align-items:center;gap:14px;padding:12px 22px 12px 14px;border-radius:16px;font-size:26px;font-weight:800;white-space:nowrap}
+.tag .av{width:44px;height:44px;font-size:22px;box-shadow:none}
+.tag small{font-size:15px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.85;display:inline-flex;align-items:center;gap:8px}
+.ph{position:absolute;border-radius:12px;background:linear-gradient(160deg,#2a2d38,#14161d);display:grid;place-items:center;overflow:hidden}
+.ph svg{width:36%;opacity:.5}
+.game{position:absolute;inset:0;background:radial-gradient(ellipse at 70% 28%,rgba(255,190,110,.4),transparent 52%),linear-gradient(180deg,#7fa6c9 0%,#c9d8e4 45%,#3b4a3e 46%,#232b22 100%)}
+.game .city{position:absolute;left:0;right:0;bottom:54%;height:320px;display:flex;align-items:flex-end;gap:10px;padding:0 40px}
+.game .city i{flex:1;background:#2b3442}
+.game .road{position:absolute;left:50%;bottom:0;width:980px;height:54%;transform:translateX(-50%);background:linear-gradient(180deg,#3a3f46,#1f2226);clip-path:polygon(46% 0,54% 0,100% 100%,0 100%)}
+.game .note,.desk .note{position:absolute;left:50%;top:40px;transform:translateX(-50%);padding:10px 18px;border-radius:10px;background:rgba(0,0,0,.55);font-size:22px;font-weight:800;letter-spacing:.08em}
+.desk{position:absolute;inset:0;background:linear-gradient(135deg,#1d4b7a,#5a8fc2 60%,#a9c9e6)}
+.desk .w{position:absolute;left:300px;top:150px;width:1000px;height:620px;border-radius:14px;background:#1c1d24;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.desk .t{position:absolute;left:0;right:0;bottom:0;height:64px;background:rgba(20,22,30,.85)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+/*__CFG__*/
+var C = window.CFG || {};
+(function () {
+  var T = C.theme || {}, r = document.documentElement.style;
+  if (T.bg) r.setProperty("--bg", T.bg); if (T.accent) r.setProperty("--a1", T.accent); if (T.accent2) r.setProperty("--a2", T.accent2); if (T.text) r.setProperty("--tx", T.text);
+  var root = document.getElementById("root");
+  function fit() { var s = Math.min(innerWidth / 1920, innerHeight / 1080) || 1; root.style.transform = "scale(" + s + ")"; }
+  addEventListener("resize", fit); fit();
+  var t = C.t || {}, ch = (C.channel || "").trim(), ini = (ch[0] || "C").toUpperCase(), plat = C.platform === "youtube" ? "youtube" : "kick";
+  var handle = ch ? (plat === "youtube" ? "youtube.com/@" + ch : "kick.com/" + ch) : "";
+  function esc(s) { return String(s || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var PERSON = '<svg viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 22c0-4.7 3.8-8 8.5-8s8.5 3.3 8.5 8z"/></svg>';
+  var IC = { pad: '<svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15.5 12h.01M18 13.5h.01"/></svg>',
+             at: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>' };
+  var html = "", scene = C.scene || "starting", layer = C.layer || "bg", cam = C.cam; // cam = {x,y,w,h} în pixeli pe 1920×1080
+
+  function background() {
+    var p = ""; for (var i = 0; i < 34; i++) { var x = (i * 137) % 1920, d = 9 + (i * 7) % 11, de = -((i * 1.7) % d); p += '<i class="p" style="left:' + x + 'px;animation-duration:' + d + 's;animation-delay:' + de + 's;opacity:' + (0.3 + (i % 5) * .12) + '"></i>'; }
+    return '<div class="full" id="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="grid"></div>' + p + '<div class="noise"></div><div class="vign"></div></div>';
+  }
+  function brand() {
+    return '<div class="brand"><div class="av">' + esc(ini) + '</div><div class="who"><b>' + esc(ch || "LIVE") + '</b><span><i class="dot"></i>' + esc(t.live || "LIVE") + ' <em class="plat ' + plat + '" style="font-style:normal">' + (plat === "youtube" ? "YOUTUBE" : "KICK") + '</em></span></div></div>';
+  }
+  function foot() {
+    return '<div class="foot">' + (C.game ? '<span class="chip glass">' + IC.pad + esc((t.playing || "") + " " + C.game) + '</span>' : '<span></span>') +
+      (handle ? '<span class="chip glass">' + IC.at + esc(handle) + '</span>' : '') + '</div><div class="line"></div>';
+  }
+  function frame(c) { return '<div class="frame" style="left:' + (c.x - 8) + 'px;top:' + (c.y - 8) + 'px;width:' + (c.w + 16) + 'px;height:' + (c.h + 16) + 'px"></div>'; }
+  function tag(x, y, extra) {
+    var rot = '<small class="rot" style="width:260px"><em class="on"><i class="dot" style="width:9px;height:9px;display:inline-block;vertical-align:middle;margin-right:8px"></i>' + esc(t.live || "LIVE") + ' · <span class="tm">00:00</span></em>' +
+      (handle ? '<em>' + esc(handle) + '</em>' : '') + (C.game ? '<em>' + esc((t.playing || "") + " " + C.game) + '</em>' : '') + '</small>';
+    return '<div class="tag glass" style="left:' + x + 'px;top:' + y + 'px' + (extra || "") + '"><div class="av">' + esc(ini) + '</div><div>' + esc(ch || "LIVE") + rot + '</div></div>';
+  }
+  function extras() {
+    if (C.extras === false) return "";
+    var h = '<div class="livepill glass"><span class="red"><i class="dot" style="background:#fff;width:9px;height:9px"></i>LIVE</span><span class="tm">00:00</span></div>';
+    if (handle) h += '<div class="toast glass' + (C.previewToast ? " on" : "") + '" id="toast"><div class="hrt"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.8 8.2 3 4.5 6.6 4.5c2 0 3.6 1.1 4.4 2.6.8-1.5 2.4-2.6 4.4-2.6 3.6 0 5.8 3.7 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></div><div><b>' + esc(t.followTitle) + '</b><span>' + esc(t.followText) + ' <strong>' + esc(handle) + '</strong></span></div><i class="tl"></i></div>';
+    return h;
+  }
+
+  if (layer === "bg") {
+    html += background();
+    if (scene === "chatting") {
+      if (cam && C.preview) html += '<div class="ph" style="left:' + cam.x + 'px;top:' + cam.y + 'px;width:' + cam.w + 'px;height:' + cam.h + 'px">' + PERSON + '</div>';
+      if (cam) { html += (C.preview ? frame(cam) : '') + '<div class="tag glass" style="left:50%;transform:translateX(-50%);top:' + (cam.y + cam.h + 34) + 'px;font-size:34px;padding:14px 30px 14px 16px"><div class="av" style="width:56px;height:56px;font-size:28px">' + esc(ini) + '</div><div>' + esc(ch || "LIVE") + ' <small style="margin-left:10px">· ' + esc(t.title) + '</small></div></div>'; }
+      else html += '<div class="center"><div class="eyebrow">' + esc(t.eyebrow) + '</div><div class="title">' + esc(t.title) + '</div><div class="sub">' + esc(t.sub) + '</div></div>';
+      html += brand() + '<div class="line"></div>';
+    } else {
+      var card = "";
+      if (scene === "starting") card = '<div class="card glass"><div><div class="lbl">' + esc(t.cardLabel) + '</div><div class="big" id="clock">05:00</div></div><div class="prog"><i id="bar"></i></div></div>';
+      else if (scene === "brb") card = '<div class="card glass"><div class="dots"><i></i><i></i><i></i></div><div><div class="lbl">' + esc(t.cardLabel) + '</div><div class="big" id="clock">00:00</div></div></div>';
+      else if (handle) card = '<div class="card glass"><div><div class="lbl">' + esc(t.cardLabel) + '</div><div class="big" style="font-size:46px">' + esc(handle) + '</div></div></div>';
+      html += brand() + '<div class="center"><div class="eyebrow">' + esc(t.eyebrow) + '</div><div class="title' + (String(t.title || "").length > 22 ? " xl" : String(t.title || "").length > 15 ? " long" : "") + '">' + esc(t.title) + '</div>' + (t.sub ? '<div class="sub">' + esc(t.sub) + '</div>' : '') + card + '</div>' + foot();
+    }
+  } else { // stratul de deasupra jocului / ecranului: rama camerei și eticheta cu numele
+    if (C.preview) html += scene === "desktop" ? '<div class="desk"><div class="w"></div><div class="t"></div><span class="note">' + esc(t.previewNote) + '</span></div>' : '<div class="game"><div class="city">' + Array.apply(null, Array(22)).map(function (_, i) { return '<i style="height:' + (60 + (i * 53) % 240) + 'px"></i>'; }).join("") + '</div><div class="road"></div><span class="note">' + esc(t.previewNote) + '</span></div>';
+    if (scene === "chatting") { if (cam) html += frame(cam); html += extras(); }
+    else if (cam) {
+      if (C.preview) html += '<div class="ph" style="left:' + cam.x + 'px;top:' + cam.y + 'px;width:' + cam.w + 'px;height:' + cam.h + 'px">' + PERSON + '</div>';
+      html += frame(cam) + tag(cam.x, cam.y - 92);
+      html += extras();
+    } else html += tag(48, 1080 - 120) + extras();
+  }
+  root.innerHTML = html;
+
+  // ceasul: numărătoare inversă la „Începem curând”, cronometru la „Pauză”. Repornește când scena devine activă.
+  var clock = document.getElementById("clock"), bar = document.getElementById("bar"), t0 = Date.now(), total = (C.countdown || 300) * 1000;
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function tick() {
+    if (!clock) return;
+    var e = Date.now() - t0;
+    if (scene === "starting") {
+      var left = Math.max(0, total - e), s = Math.ceil(left / 1000);
+      clock.textContent = left > 0 ? pad(Math.floor(s / 60)) + ":" + pad(s % 60) : (t.now || "ACUM");
+      if (bar) bar.style.width = Math.min(100, e / total * 100) + "%";
+    } else { var s2 = Math.floor(e / 1000); clock.textContent = pad(Math.floor(s2 / 60)) + ":" + pad(s2 % 60); }
+  }
+  if (C.previewClock != null) { t0 = Date.now() - C.previewClock * 1000; }
+
+  // timpul de live: pornește la prima scenă afișată și e același în toate scenele (se resetează după 8 ore de pauză)
+  var liveStart = Date.now();
+  try { var ls = +localStorage.getItem("consta_live_start") || 0, seen = +localStorage.getItem("consta_live_seen") || 0;
+        if (!ls || Date.now() - seen > 8 * 3600e3) { ls = Date.now(); localStorage.setItem("consta_live_start", ls); } liveStart = ls;
+        setInterval(function () { localStorage.setItem("consta_live_seen", Date.now()); }, 30000); localStorage.setItem("consta_live_seen", Date.now()); } catch (e) { }
+  if (C.previewLive != null) liveStart = Date.now() - C.previewLive * 1000;
+  var tms = document.querySelectorAll(".tm");
+  function liveTick() { var s = Math.floor((Date.now() - liveStart) / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+    var txt = (h ? h + ":" + pad(m) : pad(m)) + ":" + pad(s % 60); for (var i = 0; i < tms.length; i++) tms[i].textContent = txt; }
+  liveTick(); if (!C.frozen) setInterval(liveTick, 1000);
+  var rots = document.querySelectorAll(".rot em"), ri = 0;
+  if (rots.length > 1 && !C.frozen) setInterval(function () { rots[ri].classList.remove("on"); ri = (ri + 1) % rots.length; rots[ri].classList.add("on"); }, 6000);
+  var toast = document.getElementById("toast");
+  if (toast && !C.frozen) {
+    var every = (C.followEvery || 240) * 1000, show = 12000, bar = toast.querySelector(".tl");
+    function pop() { bar.style.animationDuration = show + "ms"; toast.classList.add("on"); setTimeout(function () { toast.classList.remove("on"); }, show); }
+    setTimeout(function () { pop(); setInterval(pop, every); }, 45000);
+  }
+  tick(); if (!C.frozen) setInterval(tick, 250);
+})();
+</script>
+</body>
+</html>

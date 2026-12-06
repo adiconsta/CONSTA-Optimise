@@ -42,6 +42,8 @@ public sealed class Settings
     public bool LiveGameAudio { get; set; } = true;
     public bool LiveDiscord { get; set; } = true;
     public bool LiveMusic { get; set; } = true;
+    /// <summary>Elementele animate din overlay: insigna LIVE cu timpul, cardul „Dă follow”, eticheta care se schimbă.</summary>
+    public bool LiveExtras { get; set; } = true;
     public bool LiveSystem { get; set; }
     public string LiveQuality { get; set; } = "auto";
     public string LiveMicId { get; set; }

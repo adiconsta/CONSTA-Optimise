@@ -112,6 +112,7 @@ public sealed class LiveViewModel : ObservableObject, IPageActivated
     public bool MicOn { get => Settings.Current.LiveMic; set { Settings.Current.LiveMic = value; Settings.Save(); OnPropertyChanged(); } }
     public bool GameAudio { get => Settings.Current.LiveGameAudio; set { Settings.Current.LiveGameAudio = value; Settings.Save(); OnPropertyChanged(); OnPropertyChanged(nameof(SystemWarn)); } }
     public bool Discord { get => Settings.Current.LiveDiscord; set { Settings.Current.LiveDiscord = value; Settings.Save(); OnPropertyChanged(); OnPropertyChanged(nameof(SystemWarn)); } }
+    public bool Extras { get => Settings.Current.LiveExtras; set { Settings.Current.LiveExtras = value; Settings.Save(); OnPropertyChanged(); } }
     public bool Music { get => Settings.Current.LiveMusic; set { Settings.Current.LiveMusic = value; Settings.Save(); OnPropertyChanged(); OnPropertyChanged(nameof(SystemWarn)); } }
     public bool SystemAudio { get => Settings.Current.LiveSystem; set { Settings.Current.LiveSystem = value; Settings.Save(); OnPropertyChanged(); OnPropertyChanged(nameof(SystemWarn)); } }
     public bool SystemWarn => SystemAudio && (GameAudio || Discord || Music);
@@ -131,7 +132,7 @@ public sealed class LiveViewModel : ObservableObject, IPageActivated
         Theme = Themes.FirstOrDefault(t => t.IsSelected)?.T.Id ?? "neon",
         Scenes = Scenes.Where(s => s.IsChecked).Select(s => s.Id).ToHashSet(),
         Mic = SelectedMic, Output = SelectedOutput, Camera = SelectedCamera,
-        MicOn = MicOn, GameAudio = GameAudio, Discord = Discord, Music = Music, SystemAudio = SystemAudio, Quality = Quality,
+        MicOn = MicOn, GameAudio = GameAudio, Discord = Discord, Music = Music, SystemAudio = SystemAudio, Quality = Quality, Extras = Extras,
     };
 
     // ---------------- logică ----------------

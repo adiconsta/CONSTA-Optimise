@@ -184,6 +184,10 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <DockPanel Margin="0,16,0,0">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Extras}" VerticalAlignment="Center"/>
+                            <StackPanel><TextBlock Text="{l:T live.extras}" FontWeight="SemiBold"/><TextBlock Text="{l:T live.extras.d}" Style="{StaticResource Caption}" TextWrapping="Wrap"/></StackPanel>
+                        </DockPanel>
                         <Border Style="{StaticResource HelpBox}" Visibility="{Binding IsChecked, ElementName=H2, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="{l:T live.s2.help}" Style="{StaticResource Body}" TextWrapping="Wrap"/>
                         </Border>

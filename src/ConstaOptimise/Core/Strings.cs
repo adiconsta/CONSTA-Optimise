@@ -7,6 +7,8 @@ namespace ConstaOptimise.Core;
 /// </summary>
 public static class Strings
 {
+    public static bool Has(string key) => D.ContainsKey(key);
+
     public static string Get(string key, string lang)
     {
         if (string.IsNullOrEmpty(key)) return "";
@@ -660,6 +662,24 @@ public static class Strings
         ["live.scene.brb.d"] = ("„Revin imediat”.", "“Be right back”."),
         ["live.scene.ending"] = ("Final", "Ending"),
         ["live.scene.ending.d"] = ("Mulțumiri la final de live.", "Thank-you screen at the end."),
+        ["live.extras"] = ("Elemente animate", "Animated elements"),
+        ["live.extras.d"] = ("Insigna LIVE cu timpul live-ului, rama animată a camerei, un card „Dă follow” care apare la câteva minute și eticheta cu numele tău care se schimbă.", "A LIVE badge with your stream time, an animated camera frame, a “Follow” card that pops up every few minutes and a name tag that cycles."),
+        ["live.ov.live"] = ("LIVE", "LIVE"),
+        ["live.ov.playing"] = ("Jucăm:", "Playing:"),
+        ["live.ov.starting.eye"] = ("LIVE ÎN CURÂND", "LIVE SOON"),
+        ["live.ov.starting.sub"] = ("Ia-ți ceva de băut, intrăm imediat.", "Grab a drink, we're starting shortly."),
+        ["live.ov.starting.card"] = ("Începem în", "Starting in"),
+        ["live.ov.now"] = ("ACUM", "NOW"),
+        ["live.ov.brb.eye"] = ("PAUZĂ SCURTĂ", "SHORT BREAK"),
+        ["live.ov.brb.sub"] = ("Nu pleca, revin în câteva minute.", "Don't go anywhere, back in a few minutes."),
+        ["live.ov.brb.card"] = ("În pauză de", "On break for"),
+        ["live.ov.ending.eye"] = ("MULȚUMESC", "THANK YOU"),
+        ["live.ov.ending.sub"] = ("Ne vedem la următorul live.", "See you next stream."),
+        ["live.ov.ending.card"] = ("Urmărește-mă", "Follow me"),
+        ["live.ov.chatting.eye"] = ("LIVE", "LIVE"),
+        ["live.ov.chatting.sub"] = ("Hai pe chat, vorbim de toate.", "Jump in the chat, let's talk."),
+        ["live.ov.follow.title"] = ("Îți place live-ul?", "Enjoying the stream?"),
+        ["live.ov.follow.text"] = ("Dă follow:", "Follow:"),
         ["live.title.starting"] = ("ÎNCEPEM CURÂND", "STARTING SOON"),
         ["live.title.brb"] = ("REVIN IMEDIAT", "BE RIGHT BACK"),
         ["live.title.ending"] = ("MULȚUMESC CĂ AI FOST AICI", "THANKS FOR WATCHING"),
