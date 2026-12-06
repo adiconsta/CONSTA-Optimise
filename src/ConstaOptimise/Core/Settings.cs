@@ -19,6 +19,19 @@ public sealed class Settings
     public bool AutoUpdate { get; set; } = true;
     public string SeasonalServer { get; set; }
     public string DiscordName { get; set; }
+    // OBS – înregistrare pe YouTube
+    public string ObsPrevProfile { get; set; }
+    public string ObsPrevProfileDir { get; set; }
+    public string ObsPrevCollection { get; set; }
+    public string ObsPrevCollectionFile { get; set; }
+    public DateTime? ObsYtVerifiedAt { get; set; }
+    public string ObsSceneName { get; set; } = "Screen Recorder";
+    public bool ObsMic { get; set; } = true;
+    public bool ObsGame { get; set; } = true;
+    public bool ObsDiscord { get; set; } = true;
+    public bool ObsSystem { get; set; }
+    public string ObsQuality { get; set; } = "auto";
+    public double? LastUploadMbps { get; set; }
     public bool SeasonalOff { get; set; }
     public bool OnboardingDone { get; set; }
 

@@ -53,7 +53,7 @@ public partial class MainWindow : Window
     {
         RadioButton target = _vm.CurrentKey switch
         {
-            "dashboard" => NavDashboard, "sensors" => NavSensors, "specs" => NavSpecs, "network" => NavNetwork, "bench" => NavBench, "bios" => NavBios, "apps" => NavApps, "history" => NavHistory, "library" => NavLibrary, "fivem" => NavFiveM, "stability" => NavStability, "boost" => NavBoost, "optimize" => NavOptimize,
+            "dashboard" => NavDashboard, "sensors" => NavSensors, "specs" => NavSpecs, "network" => NavNetwork, "bench" => NavBench, "bios" => NavBios, "apps" => NavApps, "obs" => NavObs, "history" => NavHistory, "library" => NavLibrary, "fivem" => NavFiveM, "stability" => NavStability, "boost" => NavBoost, "optimize" => NavOptimize,
             "cleaner" => NavCleaner, "startup" => NavStartup, "maintenance" => NavMaintenance, "profiles" => NavProfiles,
             "tools" => NavTools, "settings" => NavSettings, "account" => NavAccount, "admin" => NavAdmin, _ => null,
         };

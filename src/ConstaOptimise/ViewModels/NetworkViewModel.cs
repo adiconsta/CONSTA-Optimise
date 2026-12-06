@@ -146,6 +146,7 @@ public sealed class NetworkViewModel : ObservableObject, IPageActivated
     private void ShowResult(SpeedResult r, bool animate)
     {
         Ping = Ms(r.PingMs); Jitter = Ms(r.JitterMs); Download = Mb(r.DownloadMbps); Upload = Mb(r.UploadMbps);
+        if (r.UploadMbps > 0) { Settings.Current.LastUploadMbps = r.UploadMbps; Settings.Save(); }
         PingDown = Ms(r.PingDownMs); PingUp = Ms(r.PingUpMs);
         Isp = string.IsNullOrEmpty(r.Isp) ? "—" : r.Isp; Server = string.IsNullOrEmpty(r.Server) ? "—" : r.Server; PublicIp = r.Ip ?? "";
         GaugeUpload = false; Gauge = r.DownloadMbps;
