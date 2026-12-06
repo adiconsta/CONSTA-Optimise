@@ -77,8 +77,8 @@ const commands = [
   new SlashCommandBuilder().setName("preturi").setDescription("Arată pachetele și prețurile"),
   new SlashCommandBuilder().setName("setup-server").setDescription("Creează automat gradele, categoriile, canalele și permisiunile serverului")
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
-  new SlashCommandBuilder().setName("conecteaza").setDescription("Conectează-ți contul CONSTA Optimise ca să primești gradul de Susținător"),
-  new SlashCommandBuilder().setName("sync").setDescription("Actualizează acum gradele de Susținător").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+  new SlashCommandBuilder().setName("conecteaza").setDescription("Conectează-ți contul CONSTA Optimise ca să primești rolul de Supporter"),
+  new SlashCommandBuilder().setName("sync").setDescription("Actualizează acum rolurile Supporter").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
 ].map(c => c.toJSON());
 
 // ---------------- client ----------------
@@ -93,7 +93,7 @@ client.once(Events.ClientReady, async c => {
   setInterval(() => checkGiveaways().catch(e => console.error(e)), 15000);
   setInterval(() => syncRoles().catch(e => console.error("sync:", e)), 120000);
   setInterval(() => checkRelease().catch(e => console.error("release:", e)), 120000);
-  setTimeout(() => { syncRoles().catch(() => {}); checkRelease().catch(() => {}); ensureInvite().catch(e => console.error("invite:", e)); }, 8000);
+  setTimeout(() => { renameRoles().catch(e => console.error("rename:", e)); syncRoles().catch(() => {}); checkRelease().catch(() => {}); ensureInvite().catch(e => console.error("invite:", e)); }, 8000);
 });
 
 const isStaff = async (m: GuildMember | null) => {
@@ -212,7 +212,7 @@ async function onCommand(i: ChatInputCommandInteraction) {
     }
     case "conecteaza": {
       return i.reply({ ephemeral: true, embeds: [brand(new EmbedBuilder().setColor(PURPLE).setTitle("🔗 Conectează-ți contul")
-        .setDescription(`1. Intră în [contul tău de pe site](${SITE}/account#discord)\n2. Apasă **Conectează Discord** și autorizează\n3. În câteva minute primești automat gradul **⭐ Susținător** (sau **💎 Susținător Lifetime**) cât timp ai licență activă.\n\nPoți apăsa și din aplicație: **Contul meu → Conectează Discord**.`))] });
+        .setDescription(`1. Intră în [contul tău de pe site](${SITE}/account#discord)\n2. Apasă **Conectează Discord** și autorizează\n3. În câteva minute primești automat rolul **⭐ Supporter** (sau **💎 Lifetime Supporter**) cât timp ai licență activă.\n\nPoți apăsa și din aplicație: **Contul meu → Conectează Discord**.`))] });
     }
     case "sync": {
       await i.deferReply({ ephemeral: true });
@@ -380,15 +380,15 @@ async function endGiveaway(g: any, reroll = false) {
 //  SETUP AUTOMAT: grade, categorii, canale, permisiuni
 // =====================================================================
 const P = PermissionFlagsBits;
-const ROLES: { key: string; name: string; color: number; perms: bigint[]; hoist: boolean; mention?: boolean }[] = [
-  { key: "founder", name: "👑 Fondator", color: 0xffd60a, perms: [P.Administrator], hoist: true },
-  { key: "mod", name: "🛡️ Moderator", color: 0xff453a, perms: [P.ManageMessages, P.KickMembers, P.ModerateMembers, P.ManageNicknames, P.ViewAuditLog, P.MuteMembers, P.MoveMembers, P.ManageThreads], hoist: true },
-  { key: "support", name: "🎧 Suport", color: 0x0a84ff, perms: [P.ManageMessages, P.ModerateMembers, P.MoveMembers], hoist: true },
-  { key: "lifetime", name: "💎 Susținător Lifetime", color: 0xbf5af2, perms: [], hoist: true },
-  { key: "supporter", name: "⭐ Susținător", color: 0x30d158, perms: [], hoist: true },
-  { key: "member", name: "👤 Membru", color: 0x8e8e93, perms: [], hoist: false },
-  { key: "pingnews", name: "📢 Anunțuri", color: 0, perms: [], hoist: false, mention: true },
-  { key: "pinggw", name: "🎉 Giveaway-uri", color: 0, perms: [], hoist: false, mention: true },
+const ROLES: { key: string; name: string; old?: string; color: number; perms: bigint[]; hoist: boolean; mention?: boolean }[] = [
+  { key: "founder", name: "👑 Founder", old: "👑 Fondator", color: 0xffd60a, perms: [P.Administrator], hoist: true },
+  { key: "mod", name: "🛡️ Moderator", old: "🛡️ Moderator", color: 0xff453a, perms: [P.ManageMessages, P.KickMembers, P.ModerateMembers, P.ManageNicknames, P.ViewAuditLog, P.MuteMembers, P.MoveMembers, P.ManageThreads], hoist: true },
+  { key: "support", name: "🎧 Support", old: "🎧 Suport", color: 0x0a84ff, perms: [P.ManageMessages, P.ModerateMembers, P.MoveMembers], hoist: true },
+  { key: "lifetime", name: "💎 Lifetime Supporter", old: "💎 Lifetime Supporter", color: 0xbf5af2, perms: [], hoist: true },
+  { key: "supporter", name: "⭐ Supporter", old: "⭐ Susținător", color: 0x30d158, perms: [], hoist: true },
+  { key: "member", name: "👤 Member", old: "👤 Membru", color: 0x8e8e93, perms: [], hoist: false },
+  { key: "pingnews", name: "📢 Announcements", old: "📢 Anunțuri", color: 0, perms: [], hoist: false, mention: true },
+  { key: "pinggw", name: "🎉 Giveaways", old: "🎉 Giveaway-uri", color: 0, perms: [], hoist: false, mention: true },
 ];
 type Ch = { key: string; name: string; aliases?: string[]; type?: "text" | "voice"; ro?: boolean; staff?: boolean; topic?: string };
 const LAYOUT: { name: string; staff?: boolean; channels: Ch[] }[] = [
@@ -426,16 +426,29 @@ const LAYOUT: { name: string; staff?: boolean; channels: Ch[] }[] = [
 ];
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, " ").trim().replace(/^-+|-+$/g, "");
 
+/** Rolurile au nume în engleză: le redenumim pe cele vechi (în română), păstrând membrii și permisiunile. */
+async function renameRoles() {
+  const g = await client.guilds.fetch(GUILD).catch(() => null) as any; if (!g) return;
+  await g.roles.fetch();
+  for (const r of ROLES) {
+    const saved = await cfg(`role:${r.key}`);
+    const role = (saved && g.roles.cache.get(saved)) || (r.old && g.roles.cache.find((x: any) => x.name === r.old));
+    if (role && role.name !== r.name && role.editable) { await role.setName(r.name, "CONSTA: roluri în engleză").catch(() => {}); await setCfg(`role:${r.key}`, role.id); }
+  }
+}
+
 async function setupServer(g: any): Promise<string> {
   const log: string[] = [];
   await g.roles.fetch(); await g.channels.fetch();
   // ---- grade ----
   const ids: Record<string, string> = {};
   for (const r of ROLES) {
-    let role = g.roles.cache.find((x: any) => x.name === r.name) || g.roles.cache.find((x: any) => norm(x.name) === norm(r.name));
+    const saved = await cfg(`role:${r.key}`);
+    let role = (saved && g.roles.cache.get(saved)) || g.roles.cache.find((x: any) => x.name === r.name) || g.roles.cache.find((x: any) => norm(x.name) === norm(r.name))
+      || (r.old && g.roles.cache.find((x: any) => x.name === r.old || norm(x.name) === norm(r.old!)));
     const perms = r.perms.reduce((a, b) => a | b, 0n);
     if (!role) { role = await g.roles.create({ name: r.name, colors: r.color ? { primaryColor: r.color } : undefined, permissions: perms, hoist: r.hoist, mentionable: !!r.mention, reason: "CONSTA setup" }); log.push(`+ grad ${r.name}`); }
-    else await role.edit({ colors: r.color ? { primaryColor: r.color } : undefined, permissions: perms, hoist: r.hoist, mentionable: !!r.mention }).catch(() => {});
+    else await role.edit({ name: r.name, colors: r.color ? { primaryColor: r.color } : undefined, permissions: perms, hoist: r.hoist, mentionable: !!r.mention }).catch(() => {});
     ids[r.key] = role.id;
     await setCfg(`role:${r.key}`, role.id);
   }
@@ -500,12 +513,12 @@ async function setupServer(g: any): Promise<string> {
       "🔔 **Notificări** — alege mai jos ce vrei să primești.",
     ].join("\n")))],
     components: [new ActionRowBuilder<ButtonBuilder>().addComponents(
-      new ButtonBuilder().setCustomId("selfrole:pingnews").setLabel("Anunțuri").setEmoji("📢").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("selfrole:pinggw").setLabel("Giveaway-uri").setEmoji("🎉").setStyle(ButtonStyle.Secondary))],
+      new ButtonBuilder().setCustomId("selfrole:pingnews").setLabel("Announcements").setEmoji("📢").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("selfrole:pinggw").setLabel("Giveaways").setEmoji("🎉").setStyle(ButtonStyle.Secondary))],
   });
   await post("prices", "prices", {
     embeds: [brand(new EmbedBuilder().setColor(BLUE).setTitle("💎 CONSTA Optimise — pachete").setURL(SITE + "/preturi").setImage(SITE + "/og.png")
-      .setDescription(`Un singur pachet cu **toate funcțiile**. Alegi doar pentru cât timp.\n\n${PRICES}\n\n✅ FPS Boost și Game Mode automat\n✅ FiveM / GTA V: presetări, cache, ping\n✅ Benchmark FPS și CONSTA Bench\n✅ Raport după fiecare sesiune și overlay\n✅ Asistent BIOS, stabilitate, alerte\n✅ Actualizări automate și suport\n\n🎁 **3 zile gratuit** din contul de pe site.\n🛒 Cumpărare: deschide un ticket în <#${chIds.tickets}>.\n⭐ Clienții primesc gradul **Susținător** (vezi \`/conecteaza\`).`))],
+      .setDescription(`Un singur pachet cu **toate funcțiile**. Alegi doar pentru cât timp.\n\n${PRICES}\n\n✅ FPS Boost și Game Mode automat\n✅ FiveM / GTA V: presetări, cache, ping\n✅ Benchmark FPS și CONSTA Bench\n✅ Raport după fiecare sesiune și overlay\n✅ Asistent BIOS, stabilitate, alerte\n✅ Actualizări automate și suport\n\n🎁 **3 zile gratuit** din contul de pe site.\n🛒 Cumpărare: deschide un ticket în <#${chIds.tickets}>.\n⭐ Clienții primesc rolul **Supporter** (vezi \`/conecteaza\`).`))],
     components: [new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder().setLabel("Vezi pe site").setStyle(ButtonStyle.Link).setURL(SITE + "/preturi"),
       new ButtonBuilder().setLabel("Creează cont").setStyle(ButtonStyle.Link).setURL(SITE + "/register"))],
@@ -515,7 +528,7 @@ async function setupServer(g: any): Promise<string> {
     { name: "Pe câte PC-uri merge?", value: "1 PC la pachetele lunare, 2 PC-uri la pachetul pe viață. Poți schimba PC-ul din contul de pe site." },
     { name: "Îmi poate strica PC-ul?", value: "Nu. Se face punct de restaurare înainte de modificări și orice pas se poate anula din Istoric." },
     { name: "Merge cu FiveM?", value: "Da, are o pagină dedicată: presetări grafice, curățare cache, ping la server și Game Mode." },
-    { name: "Cum primesc gradul Susținător?", value: "Folosește `/conecteaza` și leagă-ți contul de Discord de pe site." },
+    { name: "Cum primesc rolul Supporter?", value: "Folosește `/conecteaza` și leagă-ți contul de Discord de pe site." },
   ))] });
   await post("welcome-intro", "welcome", { embeds: [brand(new EmbedBuilder().setColor(BLUE).setTitle("👋 Bine ai venit pe CONSTA Optimise!")
     .setDescription(`Aplicația care face PC-ul de gaming mai rapid, cu rezultate măsurate.\n\n📜 Citește <#${chIds.rules}>\n💎 Vezi <#${chIds.prices}>\n🎫 Ai nevoie de ajutor? <#${chIds.tickets}>\n💬 Vorbește cu comunitatea în <#${chIds.general}>`).setImage(SITE + "/og.png"))] });
@@ -527,7 +540,7 @@ async function setupServer(g: any): Promise<string> {
   if (pm) await pm.edit(payload); else { const n = await tch.send(payload); await setCfg("msg:ticketpanel", n.id); }
 
   await ensureInvite().catch(() => {});
-  return `✅ Serverul a fost configurat.\n${log.length ? log.join("\n") : "Totul exista deja; am actualizat permisiunile și mesajele."}\n\nAcordă-ți gradul **👑 Fondator** și dă **🎧 Suport** / **🛡️ Moderator** echipei.`;
+  return `✅ Serverul a fost configurat.\n${log.length ? log.join("\n") : "Totul exista deja; am actualizat permisiunile și mesajele."}\n\nAcordă-ți rolul **👑 Founder** și dă **🎧 Support** / **🛡️ Moderator** echipei.`;
 }
 
 function ticketPanel() {
@@ -605,7 +618,7 @@ client.on(Events.GuildMemberRemove, async (m: any) => {
 });
 
 // =====================================================================
-//  GRADE AUTOMATE: Susținător / Susținător Lifetime (din licența de pe site)
+//  GRADE AUTOMATE: Susținător / Lifetime Supporter (din licența de pe site)
 // =====================================================================
 let lastLinks: any[] = [];
 async function syncMember(m: GuildMember, link?: any) {
@@ -626,7 +639,7 @@ async function syncMember(m: GuildMember, link?: any) {
   if (!changes.length) return;
   const lc = await cfg("ch:licenselogs");
   if (lc) { const ch = await m.guild.channels.fetch(lc).catch(() => null) as TextChannel | null; await ch?.send({ embeds: [new EmbedBuilder().setColor(wantSup ? GREEN : RED).setDescription(`${m} ${changes.join(" ")}${link?.email ? ` · ${link.email}` : ""}`).setTimestamp()] }).catch(() => {}); }
-  if (wantSup && changes.some(c => c.startsWith("+"))) await m.send({ embeds: [brand(new EmbedBuilder().setColor(GREEN).setTitle("⭐ Mulțumim pentru sprijin!").setDescription(`Ai primit gradul **${wantLife ? "💎 Susținător Lifetime" : "⭐ Susținător"}** pe serverul CONSTA Optimise.`))] }).catch(() => {});
+  if (wantSup && changes.some(c => c.startsWith("+"))) await m.send({ embeds: [brand(new EmbedBuilder().setColor(GREEN).setTitle("⭐ Mulțumim pentru sprijin!").setDescription(`Ai primit rolul **${wantLife ? "💎 Lifetime Supporter" : "⭐ Supporter"}** pe serverul CONSTA Optimise.`))] }).catch(() => {});
 }
 
 async function syncRoles(): Promise<number> {

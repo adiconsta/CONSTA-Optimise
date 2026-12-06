@@ -537,7 +537,7 @@ public static class Strings
         ["lib.close.msg"] = ("{0} se va închide singur de fiecare dată când pornește acest joc. Dacă ai lucruri nesalvate în el, le pierzi.", "{0} will close on its own every time this game starts. Any unsaved work in it will be lost."),
         ["lib.close.ok"] = ("Da, închide-l", "Yes, close it"),
         ["acc.discord"] = ("Conectează Discord", "Connect Discord"),
-        ["acc.discord.tip"] = ("Leagă contul de Discord și primești automat gradul de Susținător pe serverul nostru.", "Link your Discord account to automatically get the Supporter role on our server."),
+        ["acc.discord.tip"] = ("Leagă contul de Discord și primești automat rolul Supporter pe serverul nostru.", "Link your Discord account to automatically get the Supporter role on our server."),
         ["upd.bg.available"] = ("Versiunea {0} e disponibilă.", "Version {0} is available."),
         ["upd.bg.downloading"] = ("Se descarcă versiunea {0} în fundal… {1}%", "Downloading version {0} in the background… {1}%"),
         ["upd.bg.ready"] = ("Versiunea {0} e pregătită. Repornește aplicația ca s-o folosești.", "Version {0} is ready. Restart the app to use it."),

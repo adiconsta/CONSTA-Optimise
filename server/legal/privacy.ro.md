@@ -14,7 +14,7 @@ Respectăm UK GDPR și Data Protection Act 2018, iar pentru utilizatorii din Uni
 | Licența (tip, perioadă, istoric, coduri folosite) | Se creează la cumpărare sau la perioada de probă | Ca aplicația să știe ce ai cumpărat | Executarea contractului |
 | Confirmarea renunțării la retragere (data și ora) | O dai pe site, înainte de prima descărcare plătită | Dovada cerută de lege pentru livrarea imediată | Obligație legală |
 | Calculatoarele conectate: un identificator anonim (derivat criptografic, fără date personale), numele PC-ului, versiunea aplicației, data ultimei conectări | Aplicația, la autentificare | Limita de PC-uri din licență și scoaterea unui PC din cont | Executarea contractului |
-| Contul de Discord legat (ID, nume, poză) | Doar dacă apeși „Conectează Discord” | Gradul de Susținător pe server și poza din aplicație | Consimțământ (îl poți retrage oricând din cont) |
+| Contul de Discord legat (ID, nume, poză) | Doar dacă apeși „Conectează Discord” | Rolul Supporter pe server și poza din aplicație | Consimțământ (îl poți retrage oricând din cont) |
 | Copia de rezervă a profilurilor (setările aplicației) | Doar dacă folosești „Backup în cont” | Să-ți recuperezi setările pe alt PC | Executarea contractului |
 | Rezultatele CONSTA Bench (placa video, procesorul, rezoluția, scorul, numele afișat) | Doar dacă trimiți un scor | Clasamentul public de pe site | Consimțământ |
 | Jurnal de securitate (autentificări, schimbări de licență) și jurnale tehnice ale serverului, inclusiv adresa IP | Automat | Securitate, prevenirea abuzurilor, depanare | Interes legitim |
