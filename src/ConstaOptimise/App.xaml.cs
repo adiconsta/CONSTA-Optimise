@@ -113,6 +113,17 @@ public partial class App : Application
         Notify(text, r.Insights.Any(i => i.StartsWith("bad|")) ? ToastKind.Warning : ToastKind.Success);
     }
 
+    /// <summary>
+    /// Aplică pe loc comutatoarele „Overlay în joc” / „Overlay pentru acest joc”: oprit → dispare imediat;
+    /// pornit în timp ce rulează un joc cu overlay activ în profil → apare imediat.
+    /// </summary>
+    public void SyncOverlay()
+    {
+        var g = GameModeService.Instance.ActiveGame;
+        bool want = Settings.Current.OverlayEnabled && g != null && GameLibraryService.ProfileFor(g.Id).Overlay;
+        ShowOverlay(want);
+    }
+
     public void ShowOverlay(bool show)
     {
         if (show && _overlay == null) { _overlay = new Views.OverlayWindow(); _overlay.Show(); }

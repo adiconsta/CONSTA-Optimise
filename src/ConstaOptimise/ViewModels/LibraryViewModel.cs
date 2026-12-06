@@ -111,7 +111,7 @@ public sealed class LibraryViewModel : ObservableObject, IPageActivated
     // ---------------- setări globale ----------------
     public bool AutoMode { get => Settings.Current.GameModeAuto; set { Settings.Current.GameModeAuto = value; Settings.Save(); OnPropertyChanged(); } }
     public bool Reports { get => Settings.Current.SessionReports; set { Settings.Current.SessionReports = value; Settings.Save(); OnPropertyChanged(); } }
-    public bool Overlay { get => Settings.Current.OverlayEnabled; set { Settings.Current.OverlayEnabled = value; Settings.Save(); OnPropertyChanged(); } }
+    public bool Overlay { get => Settings.Current.OverlayEnabled; set { Settings.Current.OverlayEnabled = value; Settings.Save(); OnPropertyChanged(); (System.Windows.Application.Current as App)?.SyncOverlay(); } }
     public bool Hybrid => CpuTopology.IsHybrid;
 
     private string _activeText; public string ActiveText { get => _activeText; set => Set(ref _activeText, value); }
@@ -130,7 +130,7 @@ public sealed class LibraryViewModel : ObservableObject, IPageActivated
     public bool PPriority { get => _prof?.HighPriority ?? true; set { if (_prof == null) return; _prof.HighPriority = value; Save(); OnPropertyChanged(); } }
     public bool PCores { get => _prof?.PCoresOnly ?? false; set { if (_prof == null) return; _prof.PCoresOnly = value; Save(); OnPropertyChanged(); } }
     public bool PRam { get => _prof?.FreeRam ?? true; set { if (_prof == null) return; _prof.FreeRam = value; Save(); OnPropertyChanged(); } }
-    public bool POverlay { get => _prof?.Overlay ?? true; set { if (_prof == null) return; _prof.Overlay = value; Save(); OnPropertyChanged(); } }
+    public bool POverlay { get => _prof?.Overlay ?? true; set { if (_prof == null) return; _prof.Overlay = value; Save(); OnPropertyChanged(); if (!_loadingProfile) (System.Windows.Application.Current as App)?.SyncOverlay(); } }
     private string _selStats; public string SelStats { get => _selStats; set => Set(ref _selStats, value); }
 
     // ---------------- raportul deschis ----------------
