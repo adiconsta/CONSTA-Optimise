@@ -164,7 +164,7 @@ public sealed class MainViewModel : ObservableObject
     private void ShowUpdate(UpdateInfo u)
     {
         UpdateVersion = u.Version;
-        UpdateNotes = string.IsNullOrWhiteSpace(u.Notes) ? Loc.T("upd.nonotes") : string.Join("\n", u.Notes.Split('\n').Select(l => "•  " + l.Trim().TrimStart('-', '•', '*').Trim()).Where(l => l.Length > 3));
+        UpdateNotes = string.IsNullOrWhiteSpace(u.Notes) ? Loc.T("upd.nonotes") : string.Join("\n", u.Notes.Split('\n').Select(l => "•  " + System.Text.RegularExpressions.Regex.Replace(l.Trim().TrimStart('-', '•', '*').Trim(), @"^\[[^\]]{2,14}\]\s*", "")).Where(l => l.Length > 3));
         UpdateVisible = true;
         if (UpdateService.ReadyPath != null && UpdateService.ReadyVersion == u.Version) { UpdateState = "ready"; return; }
         UpdateState = "available";

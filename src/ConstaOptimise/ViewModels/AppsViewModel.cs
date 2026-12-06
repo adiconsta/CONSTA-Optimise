@@ -28,7 +28,7 @@ public sealed class AppsViewModel : ObservableObject, IPageActivated
         RecommendedCommand = new RelayCommand(() => { foreach (var a in _all) a.IsChecked = a.Recommended && !a.Installed; });
         NoneCommand = new RelayCommand(() => { foreach (var a in _all) a.IsChecked = false; });
         GetWingetCommand = new RelayCommand(() => AppConfig.OpenUrl("ms-windows-store://pdp/?productid=9NBLGGH4NNS1"));
-        DriverCommand = new RelayCommand(p => AppConfig.OpenUrl(p as string switch
+        DriverCommand = new RelayCommand(p => AppConfig.OpenUrl((p as string) switch
         {
             "nvidia" => "https://www.nvidia.com/en-us/software/nvidia-app/",
             "amd" => "https://www.amd.com/en/support/download/drivers.html",
@@ -50,11 +50,10 @@ public sealed class AppsViewModel : ObservableObject, IPageActivated
     private double _progress; public double Progress { get => _progress; set => Set(ref _progress, value); }
     public string SelectedText => Loc.F("apps2.selected", _all.Count(a => a.IsChecked && !a.Installed));
 
-    private bool _loaded;
     public void OnActivated()
     {
-        if (_loaded) return;
-        _loaded = true;
+        // reverificăm la fiecare intrare pe pagină: poate ai instalat sau dezinstalat ceva între timp
+        if (Detecting || IsBusy) return;
         _ = DetectAsync();
     }
 
@@ -62,7 +61,8 @@ public sealed class AppsViewModel : ObservableObject, IPageActivated
     {
         Detecting = true;
         WingetOk = await Task.Run(AppInstallService.WingetAvailable);
-        if (WingetOk) await Task.Run(() => AppInstallService.DetectInstalled(_all));
+        // detectăm și fără WinGet (registru + fișiere), ca „Instalat” să fie corect pe orice PC
+        await Task.Run(() => AppInstallService.DetectInstalled(_all, WingetOk));
         Detecting = false;
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }

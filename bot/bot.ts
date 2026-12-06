@@ -613,8 +613,10 @@ async function syncMember(m: GuildMember, link?: any) {
   if (!sup) return;
   // fondatorul / proprietarul serverului nu primește grade de client (le gestionează singur)
   const founder = await cfg("role:founder");
-  if (m.id === m.guild.ownerId || (founder && m.roles.cache.has(founder))) return;
   link ??= lastLinks.find(l => l.discordId === m.id);
+  // contul fondatorului legat pe site primește automat rolul Fondator (Administrator)
+  if (link?.owner && founder && !m.roles.cache.has(founder)) await m.roles.add(founder).catch(e => console.error("founder:", e.message));
+  if (m.id === m.guild.ownerId || link?.owner || (founder && m.roles.cache.has(founder))) return;
   const wantSup = !!link?.active, wantLife = !!link?.active && !!link?.lifetime;
   const changes: string[] = [];
   if (wantSup && !m.roles.cache.has(sup)) { await m.roles.add(sup); changes.push(`+ <@&${sup}>`); }
@@ -651,6 +653,23 @@ async function syncRoles(): Promise<number> {
 // =====================================================================
 //  ANUNȚ AUTOMAT LA VERSIUNE NOUĂ
 // =====================================================================
+/** Sortează noutățile pe categorii. Se poate marca explicit cu [nou] / [imbunatatire] / [fix], altfel ghicim după cuvinte. */
+function groupNotes(notes: string) {
+  const g: Record<"new" | "imp" | "fix", string[]> = { new: [], imp: [], fix: [] };
+  for (let l of String(notes || "").split("\n").map(x => x.trim().replace(/^[-•*]\s*/, "")).filter(Boolean)) {
+    let k: "new" | "imp" | "fix" | null = null;
+    const tag = l.match(/^\[(nou|new|imbunatatire|îmbunătățire|imp|fix|remediere)\]\s*/i);
+    if (tag) { const t = tag[1].toLowerCase(); k = t === "nou" || t === "new" ? "new" : t.startsWith("fix") || t.startsWith("rem") ? "fix" : "imp"; l = l.slice(tag[0].length); }
+    else if (/\b(fix|remediat|reparat|corectat|nu mai|eroare|bug|crash|se bloca)/i.test(l)) k = "fix";
+    else if (/\b(nou|adăugat|adaugat|tema|benchmark|asistent|instalator|apare acum)/i.test(l) || /^(\p{Emoji_Presentation})/u.test(l)) k = "new";
+    else k = "imp";
+    // „Titlu: detalii” → **Titlu** — detalii
+    const m = l.match(/^([^:]{3,48}):\s+(.+)$/);
+    g[k].push(m ? `**${m[1]}** — ${m[2]}` : l);
+  }
+  return g;
+}
+
 async function checkRelease() {
   const ch = await cfg("ch:changelog"); if (!ch) return;
   const r: any = await (await fetch(SITE + "/api/app/latest")).json().catch(() => null);
@@ -659,11 +678,30 @@ async function checkRelease() {
   await setCfg("lastver", r.version);
   if (!last || last === r.version) return;
   const c = await client.channels.fetch(ch).catch(() => null) as TextChannel | null;
+  if (!c) return;
   const ping = await cfg("role:pingnews");
-  const lines = String(r.notes || "").split("\n").map((l: string) => l.trim()).filter(Boolean).map((l: string) => "• " + l.replace(/^[-•*]\s*/, "")).join("\n").slice(0, 3500);
-  await c?.send({ content: ping ? `<@&${ping}>` : undefined, allowedMentions: { roles: ping ? [ping] : [] },
-    embeds: [brand(new EmbedBuilder().setColor(BLUE).setTitle(`🆕 Versiunea ${r.version} e disponibilă`).setURL(SITE + "/changelog")
-      .setDescription((lines || "Îmbunătățiri și remedieri.") + "\n\nAplicația se actualizează singură la următoarea pornire."))] });
+  const g = groupNotes(r.notes);
+  const list = (a: string[]) => a.map(x => "› " + x).join("\n").slice(0, 1020);
+  const e = brand(new EmbedBuilder().setColor(BLUE)
+    .setAuthor({ name: "CONSTA Optimise · Actualizare", iconURL: SITE + "/logo.png" })
+    .setTitle(`🚀 Versiunea ${r.version} a apărut!`).setURL(SITE + "/changelog")
+    .setThumbnail(SITE + "/logo.png")
+    .setDescription(`Salut! Am lansat **CONSTA Optimise ${r.version}**, cu ${[g.new.length && `**${g.new.length}** noutăți`, g.imp.length && `**${g.imp.length}** îmbunătățiri`, g.fix.length && `**${g.fix.length}** remedieri`].filter(Boolean).join(", ") || "îmbunătățiri"}. Iată ce s-a schimbat:`));
+  if (g.new.length) e.addFields({ name: "✨ Noutăți", value: list(g.new) });
+  if (g.imp.length) e.addFields({ name: "⚡ Îmbunătățiri", value: list(g.imp) });
+  if (g.fix.length) e.addFields({ name: "🛠️ Remedieri", value: list(g.fix) });
+  e.addFields(
+    { name: "📥 Cum actualizez?", value: "Nu trebuie să faci nimic: aplicația descarcă versiunea în fundal și îți arată butonul **Repornește aplicația**. Poți verifica și manual din **Setări → Actualizări**." },
+    { name: "📦 Detalii", value: `Versiune **${r.version}**${r.size ? ` · ${(Number(r.size) / 1048576).toFixed(1)} MB` : ""} · <t:${Math.floor(Number(r.date || Date.now()) / 1000)}:D>`, inline: true },
+    { name: "💬 Probleme?", value: "Deschide un ticket în canalul de suport.", inline: true },
+  );
+  const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel("Toate noutățile").setEmoji("📝").setURL(SITE + "/changelog"),
+    new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel("Descarcă").setEmoji("⬇️").setURL(SITE + "/"),
+  );
+  const msg = await c.send({ content: ping ? `<@&${ping}> 🎉 versiune nouă!` : undefined, allowedMentions: { roles: ping ? [ping] : [] }, embeds: [e], components: [row] });
+  if (c.type === ChannelType.GuildAnnouncement) await msg.crosspost().catch(() => {});
+  await msg.react("🔥").catch(() => {});
 }
 
 if (!E.DISCORD_TOKEN) { console.error("DISCORD_TOKEN lipsește"); process.exit(1); }

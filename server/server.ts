@@ -55,11 +55,15 @@ const audit = (actor: string, action: string, detail = "") =>
 
 // ---------------- Cont administrator (fără email) ----------------
 const ADMIN_USER = (E.ADMIN_USER || "").toLowerCase().trim();
+// fondatorul: contul lui normal primește automat drepturi complete de administrator (site, aplicație, bot)
+const OWNERS = (E.OWNER_EMAILS || "adiconstantinb@gmail.com").toLowerCase().split(",").map(s => s.trim()).filter(Boolean);
+const isOwner = (email: string) => OWNERS.includes(String(email || "").toLowerCase());
 if (ADMIN_USER && E.ADMIN_PASSWORD) {
   const [ex] = await db`SELECT id FROM users WHERE email = ${ADMIN_USER}`;
   if (!ex) await db`INSERT INTO users ${db({ id: "adm" + rid(5), email: ADMIN_USER, pass: await Bun.password.hash(E.ADMIN_PASSWORD), name: "Administrator", role: "admin", created: now(), last_login: 0 })}`;
-  await db`UPDATE users SET role = 'user' WHERE role = 'admin' AND email <> ${ADMIN_USER}`;
+  for (const u of await db`SELECT id, email FROM users WHERE role = 'admin' AND email <> ${ADMIN_USER}`) if (!isOwner(u.email)) await db`UPDATE users SET role = 'user' WHERE id = ${u.id}`;
 }
+for (const o of OWNERS) await db`UPDATE users SET role = 'admin' WHERE email = ${o}`;
 
 // ---------------- Storage (bucket Railway / local) ----------------
 const s3 = E.S3_BUCKET ? new S3Client({
@@ -145,6 +149,7 @@ function limited(key: string, max = 10, win = 600000) {
 const validEmail = (e: string) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(e);
 const PUBLIC_URL = (E.PUBLIC_URL || (E.RAILWAY_PUBLIC_DOMAIN ? "https://" + E.RAILWAY_PUBLIC_DOMAIN : "https://web-production-be439002.up.railway.app")).replace(/\/$/, "");
 const OG_IMAGE = await Bun.file(import.meta.dir + "/og.png").arrayBuffer().catch(() => null);
+const LOGO_IMAGE = await Bun.file(import.meta.dir + "/logo.png").arrayBuffer().catch(() => null);
 const verCmp = (a: string, b: string) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 
 async function webUser(r: Request): Promise<{ u: User; token: string } | null> {
@@ -352,7 +357,7 @@ document.querySelectorAll('form[data-confirm]').forEach(f=>f.onsubmit=()=>confir
 function page(title: string, body: string, ctx?: { u: User; token: string } | null) {
   const u = ctx?.u;
   const nav = u
-    ? `${u.role === "admin" ? `<a class="nl" href="/admin">${t("Administrare")}</a>` : `<a class="nl" href="/account">${t("Contul meu")}</a>`}<form method="post" action="/logout"><input type="hidden" name="csrf" value="${csrfOf(ctx!.token)}"><button class="btn g s">${t("Ieșire")}</button></form>`
+    ? `${u.role === "admin" ? `<a class="nl" href="/admin">${t("Administrare")}</a>` : ""}${u.role !== "admin" || isOwner(u.email) ? `<a class="nl" href="/account">${t("Contul meu")}</a>` : ""}<form method="post" action="/logout"><input type="hidden" name="csrf" value="${csrfOf(ctx!.token)}"><button class="btn g s">${t("Ieșire")}</button></form>`
     : `<a class="nl" href="/#functii">${t("Funcții")}</a><a class="nl" href="/preturi">${t("Prețuri")}</a><a class="nl" href="/#faq">${t("Întrebări")}</a><a class="nl" href="/login">${t("Autentificare")}</a><a class="btn p s" href="/register">${t("Creează cont")}</a>`;
   return new Response(`<!doctype html><html lang="${lang()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t(title))} — CONSTA Optimise</title>
 <meta name="description" content="${esc(t("CONSTA Optimise: monitorizare hardware, optimizare Windows și FPS Boost pentru PC-uri de gaming."))}">
@@ -539,7 +544,7 @@ async function leaderboardPage(ctx: any, url: URL) {
 
 async function changelogPage(ctx: any) {
   const rels = (await db`SELECT * FROM releases WHERE published = 1`).sort((a: any, b: any) => verCmp(b.version, a.version));
-  return page("Noutăți", `<div class="wrap" style="max-width:800px"><h2 class="sh" style="margin:60px 0 26px">${t("Noutăți")}</h2>${rels.length ? rels.map((r: any) => `<div class="glass pad rv" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h3>${tf("Versiunea {0}", esc(r.version))}</h3><span class="t3">${fmtDate(num(r.created))}</span></div><ul style="margin:12px 0 0 18px;color:var(--t2)">${String(r.notes || "").split("\n").filter(s => s.trim()).map(s => `<li>${esc(s.replace(/^[-•*]\s*/, ""))}</li>`).join("")}</ul></div>`).join("") : `<p class="t2">${t("În curând.")}</p>`}</div>`, ctx);
+  return page("Noutăți", `<div class="wrap" style="max-width:800px"><h2 class="sh" style="margin:60px 0 26px">${t("Noutăți")}</h2>${rels.length ? rels.map((r: any) => `<div class="glass pad rv" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h3>${tf("Versiunea {0}", esc(r.version))}</h3><span class="t3">${fmtDate(num(r.created))}</span></div><ul style="margin:12px 0 0 18px;color:var(--t2)">${String(r.notes || "").split("\n").filter(s => s.trim()).map(s => `<li>${esc(s.replace(/^[-•*]\s*/, "").replace(/^\[[^\]]{2,14}\]\s*/, ""))}</li>`).join("")}</ul></div>`).join("") : `<p class="t2">${t("În curând.")}</p>`}</div>`, ctx);
 }
 
 
@@ -599,7 +604,7 @@ async function api(r: Request, url: URL, srv: any): Promise<Response> {
     if (p === "/api/bot/links") {
       const rows = await db`SELECT d.discord_id, d.username, u.id, u.email, u.role FROM discord_links d JOIN users u ON u.id = d.user_id`;
       const out = [];
-      for (const r of rows) { const l = await getLic(r.id), st = licState(r as any, l); out.push({ discordId: r.discord_id, email: r.email, active: st === "active", lifetime: st === "active" && (!l || l.expires === 0), expires: l?.expires ?? null }); }
+      for (const r of rows) { const l = await getLic(r.id), st = licState(r as any, l); out.push({ discordId: r.discord_id, email: r.email, active: st === "active", lifetime: st === "active" && (!l || l.expires === 0), expires: l?.expires ?? null, owner: isOwner(r.email) }); }
       return json({ links: out });
     }
     if (p === "/api/bot/code") {
@@ -767,12 +772,12 @@ async function web(r: Request, url: URL, srv: any): Promise<Response> {
       const [ex] = await db`SELECT id FROM users WHERE email = ${email}`;
       if (ex) return back(t("Există deja un cont cu acest email."));
       const id = rid(8);
-      await db`INSERT INTO users ${db({ id, email, pass: await Bun.password.hash(pass), name: f("name").slice(0, 40), role: "user", created: now(), last_login: now() })}`;
+      await db`INSERT INTO users ${db({ id, email, pass: await Bun.password.hash(pass), name: f("name").slice(0, 40), role: isOwner(email) ? "admin" : "user", created: now(), last_login: now() })}`;
       await audit(email, "register");
       return redirect("/account?ok=" + encodeURIComponent(t("Cont creat! Bine ai venit.")), { "Set-Cookie": await login(id) });
     }
     const [u] = await db`SELECT * FROM users WHERE email = ${email}`;
-    if (!u || u.role === "admin" || !(await Bun.password.verify(pass, u.pass))) return back(t("Email sau parolă greșită."));
+    if (!u || (u.role === "admin" && !isOwner(u.email)) || !(await Bun.password.verify(pass, u.pass))) return back(t("Email sau parolă greșită."));
     return redirect("/account", { "Set-Cookie": await login(u.id) });
   }
   if (p === "/admin/login") {
@@ -787,7 +792,7 @@ async function web(r: Request, url: URL, srv: any): Promise<Response> {
   if (!ctx) return redirect(p.startsWith("/admin") ? "/admin/login" : "/login");
   const { u } = ctx;
   if (p === "/logout" && form) { await db`DELETE FROM sessions WHERE token = ${sha(ctx.token)}`; return redirect("/", { "Set-Cookie": "cs=; Path=/; Max-Age=0" }); }
-  if (p === "/account") return u.role === "admin" ? redirect("/admin") : accountPage(ctx, url);
+  if (p === "/account") return u.role === "admin" && !isOwner(u.email) ? redirect("/admin") : accountPage(ctx, url);
   if (p === "/account/device/remove" && form) { await db`DELETE FROM devices WHERE id = ${f("id")} AND user_id = ${u.id}`; return redirect("/account?ok=" + encodeURIComponent(t("PC scos."))); }
   if (p === "/account/password" && form) {
     const bk = u.role === "admin" ? "/admin?tab=account&" : "/account?", min = u.role === "admin" ? 10 : 8;
@@ -913,6 +918,7 @@ Bun.serve({
 async function handle(r: Request, url: URL, srv: any): Promise<Response> {
     try {
       if (url.pathname === "/health") return new Response("ok");
+      if (url.pathname === "/logo.png" && LOGO_IMAGE) return new Response(LOGO_IMAGE, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
       if (url.pathname === "/og.png" && OG_IMAGE) return new Response(OG_IMAGE, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
       if (url.pathname.startsWith("/_files/") && !s3) return new Response(Bun.file(`./uploads/${decodeURIComponent(url.pathname.slice(8))}`));
       if (url.pathname.startsWith("/api/")) return await api(r, url, srv);

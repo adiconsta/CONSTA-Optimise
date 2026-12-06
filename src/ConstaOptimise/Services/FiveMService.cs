@@ -13,13 +13,13 @@ public sealed class CacheFolder : ObservableObject
 {
     public string Key { get; init; }
     public string Path { get; init; }
-    /// <summary>Foldere suplimentare numărate și curățate împreună cu Path.</summary>
-    public string[] Extra { get; init; } = Array.Empty<string>();
-    public IEnumerable<string> AllPaths => new[] { Path }.Concat(Extra);
     public string Title => Loc.T("fm.cache." + Key);
     public string Desc => Loc.T("fm.cache." + Key + ".d");
     private long _size; public long Size { get => _size; set { Set(ref _size, value); OnPropertyChanged(nameof(SizeText)); } }
     public string SizeText => Fmt.Bytes(Size);
+    /// <summary>Bifat implicit? Cache-ul de resurse al serverelor nu: se descarcă greu din nou.</summary>
+    public bool DefaultChecked { init => _checked = value; }
+    public bool Slow { get; init; }
     private bool _checked = true; public bool IsChecked { get => _checked; set => Set(ref _checked, value); }
 }
 
@@ -59,18 +59,34 @@ public static class FiveMService
     public static List<CacheFolder> CacheFolders() => new()
     {
         new() { Key = "cache", Path = System.IO.Path.Combine(AppDir, "data", "cache") },
-        // FiveM ține resursele serverelor în ambele foldere (cel „priv” e cel mare pe versiunile noi): le arătăm împreună
-        new() { Key = "server", Path = System.IO.Path.Combine(AppDir, "data", "server-cache-priv"), Extra = new[] { System.IO.Path.Combine(AppDir, "data", "server-cache") } },
+        // resursele serverelor: debifate implicit, pentru că se descarcă din nou greu la următoarea intrare
+        new() { Key = "server", Path = System.IO.Path.Combine(AppDir, "data", "server-cache"), DefaultChecked = false, Slow = true },
+        new() { Key = "serverpriv", Path = System.IO.Path.Combine(AppDir, "data", "server-cache-priv"), DefaultChecked = false, Slow = true },
         new() { Key = "nui", Path = System.IO.Path.Combine(AppDir, "data", "nui-storage") },
         new() { Key = "crashes", Path = System.IO.Path.Combine(AppDir, "crashes") },
         new() { Key = "logs", Path = System.IO.Path.Combine(AppDir, "logs") },
     };
 
+    // implicit, .NET sare peste fișierele ascunse/de sistem: FiveM își marchează o parte din cache așa, de aici mărimea greșită
+    private static System.IO.EnumerationOptions AllFiles => new() { RecurseSubdirectories = false, IgnoreInaccessible = true, AttributesToSkip = 0 };
+
+    /// <summary>Mărimea reală a folderului: toate fișierele, inclusiv cele ascunse; un fișier blocat nu oprește numărătoarea.</summary>
     public static long SizeOf(string dir)
     {
         if (!Directory.Exists(dir)) return 0;
         long s = 0;
-        try { foreach (var f in new DirectoryInfo(dir).EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })) s += f.Length; } catch { }
+        var stack = new Stack<DirectoryInfo>(); stack.Push(new DirectoryInfo(dir));
+        while (stack.Count > 0)
+        {
+            var d = stack.Pop();
+            try { foreach (var f in d.EnumerateFiles("*", AllFiles)) { try { s += f.Length; } catch { } } } catch { }
+            try
+            {
+                foreach (var sub in d.EnumerateDirectories("*", AllFiles))
+                    if (!sub.Attributes.HasFlag(FileAttributes.ReparsePoint)) stack.Push(sub); // fără legături, ca să nu numărăm de două ori
+            }
+            catch { }
+        }
         return s;
     }
 
@@ -78,10 +94,10 @@ public static class FiveMService
     public static long Clean(IEnumerable<CacheFolder> folders)
     {
         long freed = 0;
-        foreach (var dir in folders.SelectMany(f => f.AllPaths))
+        foreach (var dir in folders.Select(f => f.Path))
         {
             if (!Directory.Exists(dir)) continue;
-            foreach (var file in new DirectoryInfo(dir).EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }))
+            foreach (var file in new DirectoryInfo(dir).EnumerateFiles("*", new System.IO.EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint }))
             {
                 // în folderul cache, subprocess conține executabilele FiveM: nu le ștergem
                 if (file.FullName.Contains(@"\subprocess\", StringComparison.OrdinalIgnoreCase) || file.FullName.Contains(@"\game-storage\", StringComparison.OrdinalIgnoreCase)) continue;

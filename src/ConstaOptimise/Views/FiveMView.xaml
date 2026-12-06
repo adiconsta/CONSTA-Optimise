@@ -77,7 +77,13 @@
                                         <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding IsChecked}" VerticalAlignment="Center" Margin="12,0,0,0"/>
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                         <StackPanel Margin="0,0,10,0">
-                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                                            <WrapPanel>
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                                <Border CornerRadius="6" Padding="7,1" Margin="8,0,0,0" Background="#33FF9F0A" VerticalAlignment="Center"
+                                                        Visibility="{Binding Slow, Converter={StaticResource BoolToVis}}">
+                                                    <TextBlock Text="{l:T fm.cache.slow}" FontSize="11" Foreground="#FFB340"/>
+                                                </Border>
+                                            </WrapPanel>
                                             <TextBlock Text="{Binding Desc}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
                                         </StackPanel>
                                     </DockPanel>
