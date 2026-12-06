@@ -182,7 +182,29 @@ async function saveRelease(ver: string, notes: string, buf: ArrayBuffer, publish
   const row = { version: ver, notes, file_key: key, size: buf.byteLength, sha256: new Bun.CryptoHasher("sha256").update(buf).digest("hex"), published: publish ? 1 : 0, created: now() };
   if (ex) await db`UPDATE releases SET ${db(row)} WHERE id = ${ex.id}`; else await db`INSERT INTO releases ${db({ id: rid(6), ...row })}`;
   await audit(actor, "release", ver);
+  if (publish) announceRelease(ver, notes).catch(() => {});
 }
+
+/** Anunță versiunea nouă pe canalul de Discord (webhook), dacă e configurat. */
+async function announceRelease(ver: string, notes: string) {
+  const hook = E.DISCORD_RELEASES_WEBHOOK;
+  if (!hook) return;
+  const lines = String(notes || "").split("\n").map(l => l.trim()).filter(Boolean).map(l => "• " + l.replace(/^[-•*]\s*/, "")).join("\n").slice(0, 3500);
+  await fetch(hook, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      username: "CONSTA Optimise", avatar_url: PUBLIC_URL + "/og.png",
+      embeds: [{ title: `Versiunea ${ver} e disponibilă`, url: PUBLIC_URL + "/changelog", color: 0x0a84ff,
+        description: (lines || "Îmbunătățiri și remedieri.") + "\n\nAplicația se actualizează singură la următoarea pornire.",
+        footer: { text: "CONSTA Optimise" }, timestamp: new Date().toISOString() }],
+    }),
+  });
+}
+
+/** Planurile vândute pe Discord → zile + calculatoare (0 zile = pe viață). */
+const BOT_PLANS: Record<string, { days: number; devices: number; label: string }> = {
+  m1: { days: 30, devices: 1, label: "1 lună" }, m3: { days: 90, devices: 1, label: "3 luni" }, life: { days: 0, devices: 2, label: "Pe viață" },
+};
 
 // ---------------- clasament CONSTA Bench ----------------
 const TRIAL_DAYS = num(E.TRIAL_DAYS) || 3;
@@ -523,6 +545,42 @@ async function api(r: Request, url: URL, srv: any): Promise<Response> {
   }
   if (p === "/api/app/public-key") return json({ key: PUB_B64 });
   // ---- publicare automată din GitHub Actions (după fiecare build reușit cu versiune nouă) ----
+  // ---- botul de Discord (tickete, giveaway-uri): autentificat cu BOT_API_KEY ----
+  if (p.startsWith("/api/bot/") && r.method === "POST") {
+    const key = (r.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    if (!E.BOT_API_KEY || key.length < 20 || sha(key) !== sha(E.BOT_API_KEY)) return json({ error: "forbidden" }, 403);
+    let b: any = {}; try { b = await r.json(); } catch {}
+    const findUser = async (email: string) => { const [u] = await db`SELECT * FROM users WHERE email = ${String(email || "").toLowerCase().trim()}`; return u as User | undefined; };
+    if (p === "/api/bot/user") {
+      const u = await findUser(b.email);
+      if (!u) return json({ exists: false });
+      const l = await getLic(u.id), st = licState(u, l);
+      const [{ c }] = await db`SELECT COUNT(*) AS c FROM devices WHERE user_id = ${u.id}`;
+      return json({ exists: true, email: u.email, name: u.name, state: st, label: licLabel(u, l), expires: l?.expires ?? null, devices: num(c), maxDevices: l?.max_devices ?? 0, created: num(u.created) });
+    }
+    if (p === "/api/bot/grant") {
+      const u = await findUser(b.email);
+      if (!u) return json({ error: "nouser" }, 404);
+      const plan = BOT_PLANS[String(b.plan)] ?? (num(b.days) > 0 ? { days: num(b.days), devices: num(b.devices) || 1, label: num(b.days) + " zile" } : null);
+      if (!plan) return json({ error: "plan" }, 400);
+      const cur = await getLic(u.id);
+      await grant("discord:" + String(b.staff || "bot").slice(0, 40), u.id, { lifetime: plan.days === 0, days: plan.days, devices: Math.max(plan.devices, num(b.devices) || 0, cur?.max_devices || 0), note: "Discord · " + plan.label + (b.note ? " · " + String(b.note).slice(0, 60) : "") });
+      const l = await getLic(u.id);
+      return json({ ok: true, label: licLabel(u, l), email: u.email });
+    }
+    if (p === "/api/bot/code") {
+      const n = Math.min(25, Math.max(1, num(b.count) || 1)), made: string[] = [];
+      const part = () => Array.from(crypto.getRandomValues(new Uint8Array(4))).map(x => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x % 32]).join("");
+      for (let i = 0; i < n; i++) {
+        const code = `CONSTA-${part()}-${part()}`;
+        await db`INSERT INTO codes ${db({ code, days: Math.max(0, num(b.days)), devices: Math.max(1, num(b.devices) || 1), max_uses: 1, uses: 0, note: String(b.note || "Discord").slice(0, 80), created: now() })}`;
+        made.push(code);
+      }
+      await audit("discord-bot", "codes", `${n} x ${num(b.days)}z`);
+      return json({ codes: made });
+    }
+    return json({ error: "not found" }, 404);
+  }
   if (p === "/api/ci/release" && r.method === "POST") {
     const tok = (r.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const okToken = !!E.CI_TOKEN && tok.length >= 20 && sha(tok) === sha(E.CI_TOKEN);
