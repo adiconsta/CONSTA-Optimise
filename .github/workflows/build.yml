@@ -19,6 +19,12 @@ jobs:
         with:
           fetch-depth: 0   # istoric complet: noutățile se strâng din toate commit-urile de la versiunea anterioară
 
+      # overlay-ul de live din aplicație și cel din previzualizarea de pe site trebuie să fie identice
+      - name: Verifică overlay-ul (aplicație = site)
+        shell: pwsh
+        run: |
+          if ((Get-FileHash src/ConstaOptimise/Assets/overlay.html).Hash -ne (Get-FileHash server/overlay.html).Hash) { "overlay.html diferă între aplicație și site" | Tee-Object -FilePath build.log; exit 1 }
+
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"

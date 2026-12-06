@@ -112,6 +112,15 @@ public sealed class LiveViewModel : ObservableObject, IPageActivated
     public bool MicOn { get => Settings.Current.LiveMic; set { Settings.Current.LiveMic = value; Settings.Save(); OnPropertyChanged(); } }
     public bool GameAudio { get => Settings.Current.LiveGameAudio; set { Settings.Current.LiveGameAudio = value; Settings.Save(); OnPropertyChanged(); OnPropertyChanged(nameof(SystemWarn)); } }
     public bool Discord { get => Settings.Current.LiveDiscord; set { Settings.Current.LiveDiscord = value; Settings.Save(); OnPropertyChanged(); OnPropertyChanged(nameof(SystemWarn)); } }
+    /// <summary>Deschide pe site previzualizarea animată, cu tema, platforma și numele canalului alese aici.</summary>
+    public RelayCommand PreviewCommand => _preview ??= new RelayCommand(() =>
+    {
+        var o = Options;
+        string q = $"theme={Uri.EscapeDataString(o.Theme)}&scene=starting&platform={o.Platform}&channel={Uri.EscapeDataString(o.Channel ?? "")}&lang={(Loc.I.IsEnglish ? "en" : "ro")}";
+        AppConfig.OpenUrl(AppConfig.ApiBase + "/overlay-uri?" + q);
+    });
+    private RelayCommand _preview;
+
     // ---------- textele personalizate ----------
     public bool CustomTexts { get => Settings.Current.LiveCustomTexts; set { Settings.Current.LiveCustomTexts = value; Settings.Save(); OnPropertyChanged(); } }
     public List<LiveTextField> TextFields { get; } = new()

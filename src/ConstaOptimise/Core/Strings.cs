@@ -664,6 +664,8 @@ public static class Strings
         ["live.scene.ending.d"] = ("Mulțumiri la final de live.", "Thank-you screen at the end."),
         ["live.extras"] = ("Elemente animate", "Animated elements"),
         ["live.extras.d"] = ("Insigna LIVE cu timpul live-ului, rama animată a camerei, un card „Dă follow” care apare la câteva minute și eticheta cu numele tău care se schimbă.", "A LIVE badge with your stream time, an animated camera frame, a “Follow” card that pops up every few minutes and a name tag that cycles."),
+        ["live.preview"] = ("Vezi pe site cum arată ↗", "See how it looks ↗"),
+        ["live.preview.d"] = ("Previzualizarea animată de pe site, cu tema și numele canalului alese aici.", "The animated preview on our website, with the theme and channel name you picked here."),
         ["live.tx"] = ("Textele mele", "My own text"),
         ["live.tx.d"] = ("Scrie-ți titlurile și mesajele tale pe scene. Ce lași gol rămâne cu textul nostru.", "Write your own titles and messages for the scenes. Anything left empty keeps our text."),
         ["live.tx.starting.title"] = ("Începem curând · titlu", "Starting soon · title"),

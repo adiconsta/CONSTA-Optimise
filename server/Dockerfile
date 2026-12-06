@@ -1,6 +1,6 @@
 FROM oven/bun:1
 WORKDIR /app
-COPY server.ts og.png logo.png ./
+COPY server.ts og.png logo.png overlay.html ./
 COPY guides ./guides
 COPY legal ./legal
 COPY media ./media
