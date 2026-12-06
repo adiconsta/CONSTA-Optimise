@@ -31,6 +31,7 @@ public sealed class AccountViewModel : ObservableObject, IPageActivated
             Notify();
         });
         AccountService.Changed += () => System.Windows.Application.Current?.Dispatcher.InvokeAsync(Notify);
+        DiscordService.Changed += () => { foreach (var n in new[] { nameof(DiscordLinked), nameof(DiscordName), nameof(Avatar), nameof(HasAvatar), nameof(DiscordButton) }) OnPropertyChanged(n); };
     }
 
     public AsyncRelayCommand LogoutCommand { get; }
@@ -51,7 +52,13 @@ public sealed class AccountViewModel : ObservableObject, IPageActivated
     public string Version => AppConfig.VersionText;
     private string _updateStatus; public string UpdateStatus { get => _updateStatus; set => Set(ref _updateStatus, value); }
 
-    public void OnActivated() => Notify();
+    public void OnActivated() { Notify(); _ = DiscordService.RefreshAsync(); }
+
+    public bool DiscordLinked => DiscordService.Linked;
+    public string DiscordName => DiscordService.Username;
+    public System.Windows.Media.ImageSource Avatar => DiscordService.Avatar;
+    public bool HasAvatar => DiscordService.Avatar != null;
+    public string DiscordButton => Loc.T(DiscordService.Linked ? "acc.discord.manage" : "acc.discord");
     private void Notify() => OnPropertyChanged(null);
 }
 
@@ -120,12 +127,21 @@ public sealed class SettingsViewModel : ObservableObject
         finally { IsChecking = false; }
     }
 
+    public bool UpdateReady => UpdateService.ReadyPath != null;
+    public string InstallText => Loc.T(UpdateReady ? "upd.restart" : "upd.install");
+
+    /// <summary>Descarcă în fundal; după descărcare butonul devine „Repornește aplicația”.</summary>
     private async Task InstallUpdateAsync()
     {
+        if (UpdateReady) { UpdateService.InstallAndRestart(); return; }
         IsUpdating = true;
-        var progress = new Progress<double>(p => UpdateProgress = p);
-        string err = await UpdateService.DownloadAndInstallAsync(progress);
-        if (err != null) { Toast.Show(err, ToastKind.Error); IsUpdating = false; }
+        void P(double p) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(() => UpdateProgress = p);
+        UpdateService.ProgressChanged += P;
+        string err;
+        try { err = await UpdateService.DownloadAsync(); }
+        finally { UpdateService.ProgressChanged -= P; IsUpdating = false; }
+        if (err != null) Toast.Show(err, ToastKind.Error);
+        OnPropertyChanged(nameof(UpdateReady)); OnPropertyChanged(nameof(InstallText));
     }
 
     public RelayCommand PickAccentCommand { get; }
@@ -141,6 +157,8 @@ public sealed class SettingsViewModel : ObservableObject
     public bool CornerBL { get => Settings.Current.OverlayCorner == "bl"; set { if (value) SetCorner("bl"); } }
     public bool CornerBR { get => Settings.Current.OverlayCorner == "br"; set { if (value) SetCorner("br"); } }
     private void SetCorner(string c) { Settings.Current.OverlayCorner = c; Settings.Save(); foreach (var n in new[] { nameof(CornerTL), nameof(CornerTR), nameof(CornerBL), nameof(CornerBR) }) OnPropertyChanged(n); }
+    public bool SeasonalAvailable => SeasonalTheme.Server == "christmas";
+    public bool SeasonalOn { get => !Settings.Current.SeasonalOff; set { SeasonalTheme.SetOptOut(!value); OnPropertyChanged(); } }
     public bool AutoUpdate { get => Settings.Current.AutoUpdate; set { Settings.Current.AutoUpdate = value; Settings.Save(); OnPropertyChanged(); } }
     public bool AutoRestore { get => Settings.Current.AutoRestorePoint; set { Settings.Current.AutoRestorePoint = value; Settings.Save(); OnPropertyChanged(); } }
 }

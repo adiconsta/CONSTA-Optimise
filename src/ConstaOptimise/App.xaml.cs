@@ -27,6 +27,7 @@ public partial class App : Application
 
         Loc.I.SetLanguage(Loc.DetectInitial(), save: false);
         ThemeService.Apply(Settings.Current.Accent, save: false);
+        SeasonalTheme.Apply();
 
         if (AccountService.TryRestoreOffline())
         {
@@ -42,7 +43,6 @@ public partial class App : Application
 
     private const string ShowSignalName = @"Local\CONSTA-Optimise-Show";
     private TrayIcon _tray;
-    private bool _autoUpdating;
     public static bool IsExiting { get; private set; }
 
     private void StartShowSignalListener()
@@ -77,6 +77,14 @@ public partial class App : Application
     {
         IsExiting = true;
         Shutdown();
+    }
+
+    /// <summary>Versiunea nouă e descărcată. Dacă aplicația e ascunsă lângă ceas și nu rulează niciun joc, se instalează imediat, invizibil.</summary>
+    public void OnUpdateReady(string version)
+    {
+        bool hidden = MainWindow?.IsVisible != true;
+        if (Settings.Current.AutoUpdate && hidden && GameModeService.Instance.ActiveGame == null) { UpdateService.InstallAndRestart(); return; }
+        Notify(Loc.F("upd.bg.ready", version), ToastKind.Success);
     }
 
     // ---------------- Game Mode, overlay, notificări ----------------
@@ -150,26 +158,18 @@ public partial class App : Application
             _tray = new TrayIcon("CONSTA Optimise");
             _tray.Open += ShowFromTray;
             _tray.Exit += ExitApp;
-            var started = DateTime.Now;
-            UpdateService.Found += u => Dispatcher.InvokeAsync(async () =>
+            // actualizările se descarcă în fundal din MainViewModel; aici doar anunțăm când aplicația e ascunsă
+            UpdateService.Found += u => Dispatcher.InvokeAsync(() =>
             {
-                bool hidden = MainWindow?.IsVisible != true;
-                // actualizare automată: imediat după pornire sau cât timp aplicația e ascunsă lângă ceas (nu în mijlocul unei sesiuni)
-                if (Settings.Current.AutoUpdate && !_autoUpdating && (hidden || (DateTime.Now - started).TotalSeconds < 90))
-                {
-                    _autoUpdating = true;
-                    Toast.Show(Loc.F("upd.auto", u.Version), ToastKind.Info);
-                    if (hidden) _tray?.ShowBalloon("CONSTA Optimise", Loc.F("upd.auto", u.Version));
-                    string err = await UpdateService.DownloadAndInstallAsync(null);
-                    if (err != null) { _autoUpdating = false; Toast.Show(err, ToastKind.Error); }
-                }
-                else if (hidden) _tray?.ShowBalloon("CONSTA Optimise", Loc.F("upd.available", u.Version));
+                if (MainWindow?.IsVisible != true) _tray?.ShowBalloon("CONSTA Optimise", Loc.F("upd.available", u.Version));
             });
         }
         var main = new MainWindow();
         MainWindow = main;
         ShutdownMode = ShutdownMode.OnMainWindowClose;
         main.Show();
+        if (Environment.GetCommandLineArgs().Contains("--updated"))
+            _ = Task.Delay(1500).ContinueWith(_ => Dispatcher.InvokeAsync(() => Toast.Show(Loc.F("upd.done", AppConfig.VersionText), ToastKind.Success)));
     }
 
     private async Task OnWindowsUpdatedAsync()

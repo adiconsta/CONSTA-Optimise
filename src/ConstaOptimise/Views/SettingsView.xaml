@@ -17,7 +17,7 @@
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Style="{StaticResource LinkButton}" Content="{l:T upd.notes}" Command="{Binding ShowUpdateNotesCommand}" Margin="0,0,14,0" VerticalAlignment="Center"
                                     Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVis}}"/>
-                            <Button Style="{StaticResource PrimaryButton}" Content="{l:T upd.install}" Command="{Binding InstallUpdateCommand}"
+                            <Button Style="{StaticResource PrimaryButton}" Content="{Binding InstallText}" Command="{Binding InstallUpdateCommand}"
                                     Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVis}}"/>
                             <Button Style="{StaticResource GlassButton}" Content="{l:T upd.check}" Command="{Binding CheckUpdateCommand}"
                                     Visibility="{Binding HasUpdate, Converter={StaticResource InvBoolToVis}}"/>
@@ -30,6 +30,13 @@
                             <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Body}" Margin="0,4,0,0"/>
                         </StackPanel>
                     </DockPanel>
+                    <DockPanel Margin="0,14,0,0" Visibility="{Binding SeasonalAvailable, Converter={StaticResource BoolToVis}}">
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding SeasonalOn}" VerticalAlignment="Center"/>
+                        <StackPanel Margin="52,0,16,0">
+                            <TextBlock Text="{l:T xmas.toggle}" FontSize="13.5" FontWeight="SemiBold"/>
+                            <TextBlock Text="{l:T xmas.toggle.sub}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
                     <DockPanel Margin="0,14,0,0">
                         <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding AutoUpdate}" VerticalAlignment="Center"/>
                         <StackPanel Margin="52,0,16,0">
@@ -39,7 +46,7 @@
                     </DockPanel>
                     <StackPanel Margin="0,14,0,0" Visibility="{Binding IsUpdating, Converter={StaticResource BoolToVis}}">
                         <ProgressBar Style="{StaticResource Meter}" Value="{Binding UpdateProgress}" Maximum="100"/>
-                        <TextBlock Text="{l:T upd.installing}" Style="{StaticResource Caption}" Margin="0,8,0,0"/>
+                        <TextBlock Text="{l:T upd.downloading.bg}" Style="{StaticResource Caption}" Margin="0,8,0,0"/>
                     </StackPanel>
                 </StackPanel>
             </c:GlassCard>

@@ -15,6 +15,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Controls.SeasonalBinding.Attach(Snow);
+        Controls.SeasonalBinding.Attach(Hat);
+        void Sub() => SubLogo.Text = Core.SeasonalTheme.Active ? Core.Loc.T("xmas.sub") : "Optimise";
+        Sub();
+        Core.SeasonalTheme.Changed += () => Dispatcher.InvokeAsync(Sub);
+        Core.Loc.Changed += () => Dispatcher.InvokeAsync(Sub);
         _vm = new MainViewModel();
         DataContext = _vm;
         _vm.PropertyChanged += OnVmChanged;

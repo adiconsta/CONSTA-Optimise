@@ -83,7 +83,7 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 Filename: "{app}\tools\PawnIO_setup.exe"; Parameters: "-install -silent"; StatusMsg: "{cm:InstallDriver}"; Flags: runhidden waituntilterminated; Check: NeedsPawnIO
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent shellexec
 ; după un update silențios (din aplicație), repornim aplicația
-Filename: "{app}\{#MyAppExeName}"; Flags: nowait shellexec; Check: WizardSilent
+Filename: "{app}\{#MyAppExeName}"; Parameters: "--updated"; Flags: nowait shellexec; Check: WizardSilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{localappdata}\CONSTA-Optimise"

@@ -17,6 +17,9 @@ public sealed class Settings
     public Dictionary<string, DateTime> MaintenanceDone { get; set; } = new();
     public bool TrayHintShown { get; set; }
     public bool AutoUpdate { get; set; } = true;
+    public string SeasonalServer { get; set; }
+    public string DiscordName { get; set; }
+    public bool SeasonalOff { get; set; }
     public bool OnboardingDone { get; set; }
 
     // ---- Game Mode / jocuri ----

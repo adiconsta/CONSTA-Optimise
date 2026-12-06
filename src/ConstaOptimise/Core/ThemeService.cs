@@ -21,6 +21,15 @@ public static class ThemeService
 
     private static T Fz<T>(T f) where T : Freezable { f.Freeze(); return f; }
 
+    /// <summary>Două culori fixe (pentru tema de sărbători). Nu se salvează ca alegerea utilizatorului.</summary>
+    public static void ApplyPair(string hex1, string hex2)
+    {
+        var c = (Color)ColorConverter.ConvertFromString(hex1);
+        var c2 = (Color)ColorConverter.ConvertFromString(hex2);
+        Set(c, c2);
+        Changed?.Invoke();
+    }
+
     public static void Apply(string hex, bool save = true)
     {
         Color c;
@@ -28,6 +37,13 @@ public static class ThemeService
         // a doua culoare: rotim spre violet/albastru pentru un gradient subtil
         Color c2 = Mix(c, Color.FromRgb(0x5E, 0x5C, 0xE6), 0.45);
         if (Math.Abs(c.R - c2.R) + Math.Abs(c.G - c2.G) + Math.Abs(c.B - c2.B) < 60) c2 = Mix(c, Colors.White, 0.35);
+        Set(c, c2);
+        if (save) { Settings.Current.Accent = hex; Settings.Save(); }
+        Changed?.Invoke();
+    }
+
+    private static void Set(Color c, Color c2)
+    {
         Accent = c; Accent2 = c2;
 
         var r = Application.Current.Resources;
@@ -39,8 +55,5 @@ public static class ThemeService
         r["AccentGlowBrush"] = Fz(new SolidColorBrush(Color.FromArgb(0x66, c.R, c.G, c.B)));
         r["AccentGradient"] = Fz(new LinearGradientBrush(c, c2, new Point(0, 0), new Point(1, 1)));
         r["AccentTextBrush"] = Fz(new SolidColorBrush(Mix(c, Colors.White, 0.3)));
-
-        if (save) { Settings.Current.Accent = hex; Settings.Save(); }
-        Changed?.Invoke();
     }
 }

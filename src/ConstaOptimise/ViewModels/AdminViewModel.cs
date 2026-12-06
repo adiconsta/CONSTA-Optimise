@@ -42,6 +42,15 @@ public sealed class AdminViewModel : ObservableObject, IPageActivated
             await Call("/api/admin/revoke", new { userId = u.Id, revoked = revoke });
             await LoadAsync();
         });
+        XmasCommand = new AsyncRelayCommand(async () =>
+        {
+            string next = SeasonalTheme.Server == "christmas" ? "off" : "christmas";
+            var r = await Call("/api/admin/theme", new { theme = next });
+            if (!r.Ok) return;
+            SeasonalTheme.SetServer(next);
+            OnPropertyChanged(nameof(XmasOn)); OnPropertyChanged(nameof(XmasButton));
+            Toast.Show(Loc.T(next == "christmas" ? "xmas.adm.on" : "xmas.adm.off"), ToastKind.Success);
+        });
         WebCommand = new RelayCommand(() => AppConfig.OpenUrl(AppConfig.ApiBase + "/admin/login"));
     }
 
@@ -62,7 +71,11 @@ public sealed class AdminViewModel : ObservableObject, IPageActivated
     public long StatDevices { get => _statDevices; set => Set(ref _statDevices, value); }
     public string StatLatest { get => _statLatest; set => Set(ref _statLatest, value); }
 
-    public void OnActivated() => _ = LoadAsync();
+    public AsyncRelayCommand XmasCommand { get; }
+    public bool XmasOn => SeasonalTheme.Server == "christmas";
+    public string XmasButton => Loc.T(XmasOn ? "xmas.adm.disable" : "xmas.adm.enable");
+
+    public void OnActivated() { OnPropertyChanged(nameof(XmasOn)); OnPropertyChanged(nameof(XmasButton)); _ = LoadAsync(); }
 
     private async Task<ApiResult> Call(string path, object body)
     {

@@ -79,6 +79,7 @@ public sealed class DashboardViewModel : ObservableObject
         HardwareMonitorService.Instance.Updated += s => Application.Current?.Dispatcher.InvokeAsync(() => Apply(s));
         if (HardwareMonitorService.Instance.Last != null) Apply(HardwareMonitorService.Instance.Last);
         Loc.Changed += () => { Greeting = Greet(); _tick = 0; };
+        SeasonalTheme.Changed += () => Greeting = Greet();
         _ = LoadStaticAsync();
     }
 
@@ -169,7 +170,7 @@ public sealed class DashboardViewModel : ObservableObject
     {
         int h = DateTime.Now.Hour;
         string name = AccountService.Current?.DisplayName;
-        string g = Loc.T(h < 5 ? "dash.night" : h < 12 ? "dash.morning" : h < 18 ? "dash.day" : "dash.evening");
+        string g = SeasonalTheme.Active ? Loc.T("xmas.greet") : Loc.T(h < 5 ? "dash.night" : h < 12 ? "dash.morning" : h < 18 ? "dash.day" : "dash.evening");
         return string.IsNullOrEmpty(name) ? g : $"{g}, {name}";
     }
 

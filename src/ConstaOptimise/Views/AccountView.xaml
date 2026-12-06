@@ -10,17 +10,29 @@
             </StackPanel>
             <c:GlassCard Padding="26" Tint="{DynamicResource AccentSoftBrush}" CornerRadius="24">
                 <DockPanel>
-                    <Border Width="64" Height="64" CornerRadius="32" Background="{DynamicResource AccentGradient}" DockPanel.Dock="Left" Margin="0,0,20,0">
-                        <TextBlock Text="{Binding Initial}" FontSize="26" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
+                    <Grid Width="64" Height="64" DockPanel.Dock="Left" Margin="0,0,20,0">
+                        <Border CornerRadius="32" Background="{DynamicResource AccentGradient}">
+                            <TextBlock Text="{Binding Initial}" FontSize="26" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <Ellipse Visibility="{Binding HasAvatar, Converter={StaticResource BoolToVis}}">
+                            <Ellipse.Fill><ImageBrush ImageSource="{Binding Avatar}" Stretch="UniformToFill"/></Ellipse.Fill>
+                        </Ellipse>
+                        <Border Width="22" Height="22" CornerRadius="11" Background="#5865F2" BorderBrush="#1C1E26" BorderThickness="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-2,-2"
+                                Visibility="{Binding DiscordLinked, Converter={StaticResource BoolToVis}}" ToolTip="Discord">
+                            <Path Data="M3,4 C5,3 6,3 6,3 L6.5,4 C7.5,3.8 8.5,3.8 9.5,4 L10,3 C10,3 11,3 13,4 C14.5,7 14.5,9.5 14,11.5 C12.8,12.4 11.6,12.8 11,13 L10.3,11.8 C9,12.2 7,12.2 5.7,11.8 L5,13 C4.4,12.8 3.2,12.4 2,11.5 C1.5,9.5 1.5,7 3,4 Z" Fill="White" Stretch="Uniform" Width="11"/>
+                        </Border>
+                    </Grid>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Style="{StaticResource PrimaryButton}" Content="{l:T acc.discord}" Command="{Binding DiscordCommand}" Margin="0,0,10,0" ToolTip="{l:T acc.discord.tip}"/>
+                        <Button Style="{StaticResource PrimaryButton}" Content="{Binding DiscordButton}" Command="{Binding DiscordCommand}" Margin="0,0,10,0" ToolTip="{l:T acc.discord.tip}"/>
                         <Button Style="{StaticResource GlassButton}" Content="{l:T acc.site}" Command="{Binding SiteCommand}" Margin="0,0,10,0"/>
                         <Button Style="{StaticResource GlassButton}" Content="{l:T acc.logout}" Command="{Binding LogoutCommand}"/>
                     </StackPanel>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="Bold"/>
                         <TextBlock Text="{Binding Email}" Style="{StaticResource Body}"/>
+                        <TextBlock FontSize="12.5" Foreground="#A5ADFF" Margin="0,4,0,0" Visibility="{Binding DiscordLinked, Converter={StaticResource BoolToVis}}">
+                            <Run Text="{l:T acc.discord.linked}"/> <Run Text="{Binding DiscordName, Mode=OneWay}" FontWeight="SemiBold"/>
+                        </TextBlock>
                     </StackPanel>
                 </DockPanel>
             </c:GlassCard>

@@ -12,6 +12,9 @@ public sealed class MainViewModel : ObservableObject
 
     public MainViewModel()
     {
+        DiscordService.Changed += () => { OnPropertyChanged(nameof(Avatar)); OnPropertyChanged(nameof(HasAvatar)); };
+        _ = DiscordService.RefreshAsync();
+        AccountService.Changed += () => _ = DiscordService.RefreshAsync();
         _factories = new()
         {
             ["dashboard"] = () => new DashboardViewModel(Navigate),
@@ -66,6 +69,8 @@ public sealed class MainViewModel : ObservableObject
     private string _licenseText; public string LicenseText { get => _licenseText; set => Set(ref _licenseText, value); }
     private bool _isAdmin; public bool IsAdmin { get => _isAdmin; set => Set(ref _isAdmin, value); }
     public string Initial => string.IsNullOrEmpty(UserName) ? "?" : UserName.Substring(0, 1).ToUpperInvariant();
+    public System.Windows.Media.ImageSource Avatar => DiscordService.Avatar;
+    public bool HasAvatar => DiscordService.Avatar != null;
 
     private void RefreshAccount()
     {
@@ -94,13 +99,21 @@ public sealed class MainViewModel : ObservableObject
         CurrentPage = p;
     }
 
-    // ---------------- insigna de lângă logo ----------------
+    // ---------------- insigna de lângă logo + actualizare în fundal ----------------
     public AsyncRelayCommand UpdateBadgeCommand { get; private set; }
-    /// <summary>"checking" | "available" | "uptodate" | "installing" | "" (ascuns)</summary>
-    private string _updateState = ""; public string UpdateState { get => _updateState; set { Set(ref _updateState, value); RefreshBadge(); } }
+    /// <summary>"checking" | "available" | "downloading" | "ready" | "installing" | "uptodate" | "version" | ""</summary>
+    private string _updateState = ""; public string UpdateState { get => _updateState; set { Set(ref _updateState, value); RefreshBadge(); OnPropertyChanged(nameof(IsReady)); OnPropertyChanged(nameof(IsDownloading)); OnPropertyChanged(nameof(BannerText)); } }
     private string _badgeText; public string UpdateBadgeText { get => _badgeText; set => Set(ref _badgeText, value); }
     private string _badgeIcon; public string UpdateBadgeIcon { get => _badgeIcon; set => Set(ref _badgeIcon, value); }
     private string _badgeTip; public string UpdateBadgeTip { get => _badgeTip; set => Set(ref _badgeTip, value); }
+    public bool IsReady => UpdateState == "ready";
+    public bool IsDownloading => UpdateState == "downloading";
+    public string BannerText => UpdateState switch
+    {
+        "downloading" => Loc.F("upd.bg.downloading", UpdateVersion, UpdateProgress.ToString("0")),
+        "ready" => Loc.F("upd.bg.ready", UpdateVersion),
+        _ => Loc.F("upd.bg.available", UpdateVersion),
+    };
 
     private void RefreshBadge()
     {
@@ -108,6 +121,8 @@ public sealed class MainViewModel : ObservableObject
         {
             case "checking": UpdateBadgeIcon = "\uE895"; UpdateBadgeText = Loc.T("badge.checking"); UpdateBadgeTip = Loc.T("badge.checking.tip"); break;
             case "available": UpdateBadgeIcon = "\uE896"; UpdateBadgeText = "v" + UpdateVersion; UpdateBadgeTip = Loc.F("badge.available.tip", UpdateVersion); break;
+            case "downloading": UpdateBadgeIcon = "\uE896"; UpdateBadgeText = UpdateProgress.ToString("0") + "%"; UpdateBadgeTip = Loc.F("upd.bg.downloading", UpdateVersion, UpdateProgress.ToString("0")); break;
+            case "ready": UpdateBadgeIcon = "\uE72C"; UpdateBadgeText = Loc.T("badge.restart"); UpdateBadgeTip = Loc.F("upd.bg.ready", UpdateVersion); break;
             case "installing": UpdateBadgeIcon = "\uE896"; UpdateBadgeText = Loc.T("badge.installing"); UpdateBadgeTip = Loc.T("upd.installing"); break;
             case "uptodate": UpdateBadgeIcon = "\uE73E"; UpdateBadgeText = Loc.T("badge.uptodate"); UpdateBadgeTip = Loc.F("upd.uptodate", AppConfig.VersionText); break;
             case "version": UpdateBadgeIcon = "\uE946"; UpdateBadgeText = "v" + AppConfig.VersionText; UpdateBadgeTip = Loc.F("upd.uptodate", AppConfig.VersionText); break;
@@ -119,9 +134,10 @@ public sealed class MainViewModel : ObservableObject
     private async Task CheckOnStartAsync()
     {
         await Task.Delay(800);
+        if (UpdateState is "downloading" or "ready" or "installing") return;
         UpdateState = "checking";
         var u = await UpdateService.CheckAsync();
-        if (u != null) return; // ShowUpdate setează starea „available”
+        if (u != null) return; // ShowUpdate se ocupă de rest
         if (UpdateService.LastCheckFailed) { UpdateState = "version"; return; }
         UpdateState = "uptodate";
         await Task.Delay(8000);
@@ -130,35 +146,59 @@ public sealed class MainViewModel : ObservableObject
 
     private async Task OnBadgeAsync()
     {
-        if (UpdateState == "available")
+        switch (UpdateState)
         {
-            if (!Views.ConfirmDialog.Show(Loc.F("upd.whatsnew", UpdateVersion), UpdateNotes + "\n\n" + Loc.T("badge.confirm"), Loc.T("upd.install"))) return;
-            await UpdateNowAsync();
+            case "ready": RestartNow(); break;
+            case "available": await StartDownloadAsync(); break;
+            case "version" or "uptodate": await CheckOnStartAsync(); break;
         }
-        else if (UpdateState is "version" or "uptodate") { await CheckOnStartAsync(); }
     }
 
-    // ---------------- update ----------------
+    // ---------------- banner ----------------
     private bool _updateVisible; public bool UpdateVisible { get => _updateVisible; set => Set(ref _updateVisible, value); }
     private string _updateVersion; public string UpdateVersion { get => _updateVersion; set => Set(ref _updateVersion, value); }
     private string _updateNotes; public string UpdateNotes { get => _updateNotes; set => Set(ref _updateNotes, value); }
-    private bool _isUpdating; public bool IsUpdating { get => _isUpdating; set => Set(ref _isUpdating, value); }
-    private double _updateProgress; public double UpdateProgress { get => _updateProgress; set => Set(ref _updateProgress, value); }
+    private bool _isUpdating; public bool IsUpdating { get => _isUpdating; set { Set(ref _isUpdating, value); System.Windows.Input.CommandManager.InvalidateRequerySuggested(); } }
+    private double _updateProgress; public double UpdateProgress { get => _updateProgress; set { Set(ref _updateProgress, value); if (UpdateState == "downloading") { RefreshBadge(); OnPropertyChanged(nameof(BannerText)); } } }
 
     private void ShowUpdate(UpdateInfo u)
     {
         UpdateVersion = u.Version;
         UpdateNotes = string.IsNullOrWhiteSpace(u.Notes) ? Loc.T("upd.nonotes") : string.Join("\n", u.Notes.Split('\n').Select(l => "•  " + l.Trim().TrimStart('-', '•', '*').Trim()).Where(l => l.Length > 3));
         UpdateVisible = true;
+        if (UpdateService.ReadyPath != null && UpdateService.ReadyVersion == u.Version) { UpdateState = "ready"; return; }
         UpdateState = "available";
+        // actualizare automată: se descarcă singură în fundal, fără să întrerupă nimic
+        if (Settings.Current.AutoUpdate) _ = StartDownloadAsync();
     }
 
+    /// <summary>Descarcă în fundal; aplicația rămâne complet utilizabilă. La final apare „Repornește”.</summary>
+    private async Task StartDownloadAsync()
+    {
+        if (UpdateState is "downloading" or "ready" or "installing") return;
+        UpdateState = "downloading";
+        IsUpdating = true;
+        void OnProgress(double p) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(() => UpdateProgress = p);
+        UpdateService.ProgressChanged += OnProgress;
+        string err;
+        try { err = await UpdateService.DownloadAsync(); }
+        finally { UpdateService.ProgressChanged -= OnProgress; IsUpdating = false; }
+        if (err != null) { Toast.Show(err, ToastKind.Error); UpdateState = "available"; return; }
+        UpdateState = "ready";
+        UpdateVisible = true;
+        ((App)System.Windows.Application.Current).OnUpdateReady(UpdateVersion);
+    }
+
+    private void RestartNow()
+    {
+        UpdateState = "installing";
+        UpdateService.InstallAndRestart();
+    }
+
+    /// <summary>Butonul din banner: descarcă sau, dacă e gata, repornește.</summary>
     private async Task UpdateNowAsync()
     {
-        IsUpdating = true;
-        UpdateState = "installing";
-        var progress = new Progress<double>(p => UpdateProgress = p);
-        string err = await UpdateService.DownloadAndInstallAsync(progress);
-        if (err != null) { Toast.Show(err, ToastKind.Error); IsUpdating = false; UpdateState = "available"; }
+        if (UpdateState == "ready") { RestartNow(); return; }
+        await StartDownloadAsync();
     }
 }

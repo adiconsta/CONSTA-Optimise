@@ -96,7 +96,7 @@ public sealed class FiveMViewModel : ObservableObject, IPageActivated
     {
         var (gpu, fso) = await Task.Run(() => (FiveMService.GpuPrefOn(), FiveMService.FsoOff()));
         _gpu = gpu; _fso = fso; OnPropertyChanged(nameof(GpuPref)); OnPropertyChanged(nameof(Fso));
-        foreach (var f in Folders) f.Size = await Task.Run(() => FiveMService.SizeOf(f.Path));
+        foreach (var f in Folders) f.Size = await Task.Run(() => f.AllPaths.Sum(FiveMService.SizeOf));
         TotalText = Fmt.Bytes(Folders.Sum(f => f.Size));
         OnPropertyChanged(nameof(HasBackup)); OnPropertyChanged(nameof(SettingsInfo));
     }

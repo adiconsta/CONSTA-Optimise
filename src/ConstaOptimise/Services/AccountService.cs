@@ -166,6 +166,9 @@ public static class AccountService
     public static async Task LogoutAsync()
     {
         if (_s?.Refresh != null) await ApiClient.PostAsync("/api/app/logout", new { refreshToken = _s.Refresh });
-        _s = null; Current = null; Save(); Changed?.Invoke();
+        _s = null; Current = null; Save();
+        Settings.Current.DiscordName = null; Settings.Save();
+        try { File.Delete(Path.Combine(AppConfig.DataDir, "discord-avatar.png")); } catch { }
+        Changed?.Invoke();
     }
 }

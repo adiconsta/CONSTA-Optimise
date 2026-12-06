@@ -611,6 +611,9 @@ let lastLinks: any[] = [];
 async function syncMember(m: GuildMember, link?: any) {
   const sup = await cfg("role:supporter"), life = await cfg("role:lifetime");
   if (!sup) return;
+  // fondatorul / proprietarul serverului nu primește grade de client (le gestionează singur)
+  const founder = await cfg("role:founder");
+  if (m.id === m.guild.ownerId || (founder && m.roles.cache.has(founder))) return;
   link ??= lastLinks.find(l => l.discordId === m.id);
   const wantSup = !!link?.active, wantLife = !!link?.active && !!link?.lifetime;
   const changes: string[] = [];

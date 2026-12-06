@@ -19,6 +19,17 @@
                 <c:GlassCard Margin="8"><StackPanel><TextBlock Text="{l:T adm.latest}" Style="{StaticResource Caption}"/><TextBlock Text="{Binding StatLatest}" Style="{StaticResource Big}"/></StackPanel></c:GlassCard>
             </UniformGrid>
 
+            <c:GlassCard Margin="0,16,0,0">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="{Binding XmasButton}" Command="{Binding XmasCommand}" VerticalAlignment="Center"/>
+                    <TextBlock Text="🎄" FontSize="30" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{l:T xmas.adm.title}" Style="{StaticResource H2}"/>
+                        <TextBlock Text="{l:T xmas.adm.sub}" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+            </c:GlassCard>
+
             <c:GlassCard Margin="0,16,0,16" Tint="{DynamicResource AccentSoftBrush}">
                 <StackPanel>
                     <TextBlock Text="{l:T adm.grant}" Style="{StaticResource H2}"/>

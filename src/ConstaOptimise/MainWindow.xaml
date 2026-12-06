@@ -1,6 +1,7 @@
 <Window x:Class="ConstaOptimise.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:ConstaOptimise.Controls"
         xmlns:l="clr-namespace:ConstaOptimise.Core"
         Title="CONSTA Optimise" Icon="Assets/icon.ico"
         Width="1400" Height="880" MinWidth="1140" MinHeight="720"
@@ -72,10 +73,15 @@
                             </Button.Template>
                         </Button>
                         <StackPanel Orientation="Horizontal">
-                            <Image Source="Assets/logo.png" Width="34" Height="34" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <Grid>
+                                <Image Source="Assets/logo.png" Width="34" Height="34" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                <c:SantaHat x:Name="Hat" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6,-15,0,0">
+                                    <c:SantaHat.RenderTransform><RotateTransform Angle="-14"/></c:SantaHat.RenderTransform>
+                                </c:SantaHat>
+                            </Grid>
                             <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
                                 <TextBlock Text="CONSTA" FontSize="15" FontWeight="Bold"/>
-                                <TextBlock Text="Optimise" FontSize="12" Foreground="{StaticResource Text3Brush}" Margin="0,-2,0,0"/>
+                                <TextBlock x:Name="SubLogo" Text="Optimise" FontSize="12" Foreground="{StaticResource Text3Brush}" Margin="0,-2,0,0"/>
                             </StackPanel>
                         </StackPanel>
                     </DockPanel>
@@ -95,9 +101,14 @@
                                 <ControlTemplate TargetType="Button">
                                     <Border x:Name="bd" CornerRadius="14" Padding="10" Background="#10FFFFFF" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1">
                                         <DockPanel>
-                                            <Border Width="34" Height="34" CornerRadius="17" Background="{DynamicResource AccentGradient}" DockPanel.Dock="Left">
-                                                <TextBlock Text="{Binding Initial}" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                            </Border>
+                                            <Grid Width="34" Height="34" DockPanel.Dock="Left">
+                                                <Border CornerRadius="17" Background="{DynamicResource AccentGradient}">
+                                                    <TextBlock Text="{Binding Initial}" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <Ellipse Visibility="{Binding HasAvatar, Converter={StaticResource BoolToVis}}">
+                                                    <Ellipse.Fill><ImageBrush ImageSource="{Binding Avatar}" Stretch="UniformToFill"/></Ellipse.Fill>
+                                                </Ellipse>
+                                            </Grid>
                                             <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding UserName}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                                 <TextBlock Text="{Binding LicenseText}" FontSize="11.5" Foreground="{StaticResource Text3Brush}" TextTrimming="CharacterEllipsis"/>
@@ -169,17 +180,20 @@
                         <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,12,0"/>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                             <Button Style="{StaticResource LinkButton}" Content="{l:T upd.notes}" Command="{Binding ShowNotesCommand}" VerticalAlignment="Center" Margin="0,0,16,0"/>
-                            <Button Style="{StaticResource AccentButton}" Height="32" Command="{Binding UpdateCommand}">
+                            <Button Style="{StaticResource AccentButton}" Height="32" Command="{Binding UpdateCommand}" Visibility="{Binding IsDownloading, Converter={StaticResource InvBoolToVis}}">
                                 <Grid>
-                                    <TextBlock Text="{l:T upd.install}" Visibility="{Binding IsUpdating, Converter={StaticResource InvBoolToVis}}"/>
-                                    <TextBlock Visibility="{Binding IsUpdating, Converter={StaticResource BoolToVis}}"><Run Text="{Binding UpdateProgress, StringFormat={}{0:0}%, Mode=OneWay}"/></TextBlock>
+                                    <TextBlock Text="{l:T upd.install}" Visibility="{Binding IsReady, Converter={StaticResource InvBoolToVis}}"/>
+                                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsReady, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        <TextBlock Text="{l:T upd.restart}"/>
+                                    </StackPanel>
                                 </Grid>
                             </Button>
+                            <ProgressBar Style="{StaticResource Meter}" Width="140" Value="{Binding UpdateProgress}" Maximum="100" VerticalAlignment="Center"
+                                         Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVis}}"/>
                             <Button Style="{StaticResource IconButton}" Content="&#xE711;" Command="{Binding DismissUpdateCommand}" Margin="6,0,0,0"/>
                         </StackPanel>
-                        <TextBlock VerticalAlignment="Center" FontSize="13.5">
-                            <Run Text="{l:T upd.banner}" FontWeight="SemiBold"/> <Run Text="{Binding UpdateVersion, Mode=OneWay}" FontWeight="SemiBold"/>
-                        </TextBlock>
+                        <TextBlock VerticalAlignment="Center" FontSize="13.5" FontWeight="SemiBold" Text="{Binding BannerText}" TextTrimming="CharacterEllipsis"/>
                     </DockPanel>
                 </Border>
 
@@ -188,6 +202,8 @@
                 </ContentControl>
             </Grid>
         </Grid>
+
+        <c:ChristmasLayer x:Name="Snow"/>
 
         <StackPanel x:Name="ToastHost" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,26,26" Width="380"/>
     </Grid>
