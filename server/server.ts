@@ -374,6 +374,7 @@ nav>.glass{overflow:visible}nav .mpanel{background:rgba(16,18,28,.97);backdrop-f
 .prose{font-size:16.5px;line-height:1.75;color:#d6d6dc}.prose h2{font-size:26px;letter-spacing:-.03em;margin:38px 0 12px;color:var(--t);scroll-margin-top:90px}.prose h3{font-size:20px;margin:28px 0 10px;color:var(--t)}.prose h4{margin:22px 0 8px;color:var(--t)}
 .prose p{margin:0 0 16px}.prose ul,.prose ol{margin:0 0 18px 22px;display:grid;gap:8px}.prose li::marker{color:#4da3ff;font-weight:600}.prose b{color:var(--t)}.prose a{color:#4da3ff;text-decoration:underline;text-underline-offset:3px}
 .prose img{width:100%;border-radius:14px;margin:8px 0 20px;border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 50px -20px rgba(0,0,0,.7)}.prose pre{background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;overflow:auto;margin:0 0 18px}.prose pre code{background:none;padding:0}
+.prose figure{margin:8px 0 26px}.prose figure img{margin:0}.prose figcaption{font-size:13.5px;color:var(--t3);text-align:center;margin-top:10px}
 .tip{margin:6px 0 22px;padding:16px 18px 16px 50px;border-radius:14px;background:linear-gradient(135deg,rgba(10,132,255,.16),rgba(94,92,230,.08));border:1px solid rgba(10,132,255,.35);position:relative;color:var(--t)}.tip:before{content:"💡";position:absolute;left:17px;top:14px;font-size:18px}
 .cta{margin:44px 0 60px;padding:26px 28px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;background:linear-gradient(140deg,rgba(10,132,255,.22),rgba(255,255,255,.04) 60%)}
 .art-side{position:sticky;top:96px;display:grid;gap:14px}.toc{display:flex;flex-direction:column;gap:2px;padding:20px}.toc span{font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.toc a{padding:7px 10px;border-radius:9px;font-size:14px;color:var(--t2)}.toc a:hover{background:rgba(255,255,255,.07);color:var(--t)}
@@ -590,7 +591,7 @@ async function leaderboardPage(ctx: any, url: URL) {
 
 // ---------------- Ghiduri (articole cu imagini) ----------------
 const CATS: Record<string, { ro: string; en: string; icon: string; c1: string; c2: string }> = {
-  obs: { ro: "OBS & înregistrare", en: "OBS & recording", icon: "🎥", c1: "#7b2ff7", c2: "#f107a3" },
+  obs: { ro: "OBS, înregistrare și live", en: "OBS, recording & live", icon: "🎥", c1: "#7b2ff7", c2: "#f107a3" },
   fivem: { ro: "FiveM / GTA V", en: "FiveM / GTA V", icon: "🚗", c1: "#ff7a18", c2: "#ffb800" },
   opt: { ro: "Optimizare", en: "Optimization", icon: "⚡", c1: "#0a84ff", c2: "#5e5ce6" },
   hw: { ro: "Hardware", en: "Hardware", icon: "🧩", c1: "#11998e", c2: "#38ef7d" },
@@ -605,7 +606,7 @@ const IMG_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "j
 
 /** Copertă: imaginea încărcată sau un gradient cu iconița categoriei. */
 function cover(p: any, cls = "cov") {
-  if (p.cover_key) return `<div class="${cls}"><img src="/img/${esc(p.cover_key)}" alt="" loading="lazy"></div>`;
+  if (p.cover_key) return `<div class="${cls}"><img src="${String(p.cover_key).startsWith("guides/") ? "/" : "/img/"}${esc(p.cover_key)}" alt="" loading="lazy"></div>`;
   const c = CATS[p.category] || CATS.opt;
   return `<div class="${cls} gen" style="--c1:${c.c1};--c2:${c.c2}"><span>${c.icon}</span></div>`;
 }
@@ -613,7 +614,7 @@ function cover(p: any, cls = "cov") {
 /** Markdown simplu și sigur: titluri, liste, bold/italic, linkuri, imagini, cod, citate (casete „Sfat”). */
 function md(src: string) {
   const inline = (s: string) => esc(s)
-    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, a, u) => /^(\/img\/|https:\/\/)/.test(u) ? `<img src="${u}" alt="${a}" loading="lazy">` : "")
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, a, u) => /^(\/img\/|\/guides\/|https:\/\/)/.test(u) ? `<img src="${u}" alt="${a}" loading="lazy">` : "")
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, a, u) => /^(\/|https?:\/\/|#)/.test(u) ? `<a href="${u}"${u.startsWith("http") ? ' target="_blank" rel="noopener"' : ""}>${a}</a>` : a)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
@@ -628,6 +629,8 @@ function md(src: string) {
     if (/^\s*[-*]\s+/.test(l)) { const buf: string[] = []; while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) buf.push(`<li>${inline(lines[i++].replace(/^\s*[-*]\s+/, ""))}</li>`); i--; out.push(`<ul>${buf.join("")}</ul>`); continue; }
     if (/^\s*\d+[.)]\s+/.test(l)) { const buf: string[] = []; while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) buf.push(`<li>${inline(lines[i++].replace(/^\s*\d+[.)]\s+/, ""))}</li>`); i--; out.push(`<ol>${buf.join("")}</ol>`); continue; }
     if (/^---+$/.test(l.trim())) { out.push("<hr>"); continue; }
+    // o imagine singură pe rând = figură, cu textul alternativ ca legendă
+    if ((m = l.trim().match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/)) && /^(\/img\/|\/guides\/|https:\/\/)/.test(m[2])) { out.push(`<figure><img src="${esc(m[2])}" alt="${esc(m[1])}" loading="lazy">${m[1] ? `<figcaption>${esc(m[1])}</figcaption>` : ""}</figure>`); continue; }
     if (!l.trim()) continue;
     const buf = [l]; while (i + 1 < lines.length && lines[i + 1].trim() && !/^(#{2,4}\s|>|\s*[-*]\s|\s*\d+[.)]\s|```|---)/.test(lines[i + 1])) buf.push(lines[++i]);
     out.push(`<p>${buf.map(inline).join("<br>")}</p>`);
@@ -1142,6 +1145,14 @@ async function handle(r: Request, url: URL, srv: any): Promise<Response> {
       if (url.pathname === "/health") return new Response("ok");
       if (url.pathname === "/logo.png" && LOGO_IMAGE) return new Response(LOGO_IMAGE, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
       if (url.pathname === "/og.png" && OG_IMAGE) return new Response(OG_IMAGE, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
+      // capturile din ghidurile de bază, livrate odată cu site-ul
+      if (url.pathname.startsWith("/guides/")) {
+        const f = url.pathname.slice(8);
+        if (!/^[a-z0-9-]+\.jpg$/.test(f)) return new Response("not found", { status: 404 });
+        const file = Bun.file(import.meta.dir + "/guides/" + f);
+        if (!(await file.exists())) return new Response("not found", { status: 404 });
+        return new Response(file, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=604800" } });
+      }
       // imaginile ghidurilor: publice, servite din bucket printr-un link temporar
       if (url.pathname.startsWith("/img/posts/")) {
         const key = decodeURIComponent(url.pathname.slice(5));
@@ -1161,14 +1172,14 @@ async function handle(r: Request, url: URL, srv: any): Promise<Response> {
 // ---- ghidurile de pornire (se adaugă o singură dată, dacă tabela e goală) ----
 const SEED_POSTS = [
   {
-    slug: "inregistrare-fivem-youtube-obs", category: "obs", featured: 1,
+    slug: "inregistrare-fivem-youtube-obs", category: "obs", featured: 1, cover_key: "guides/obs-principal.jpg",
     title: "Înregistrează FiveM direct pe YouTube, fără să-ți umpli discul",
     title_en: "Record FiveM straight to YouTube without filling your drive",
     excerpt: "Cu OBS și un live „Nelistat”, fiecare sesiune ajunge direct pe YouTube ca video privat. Îți arătăm tot, pas cu pas, inclusiv varianta automată din aplicație.",
     excerpt_en: "With OBS and an “Unlisted” live, every session lands on YouTube as a private video. Here's everything, step by step, including the automatic setup in the app.",
     body: `Înregistrările FiveM ocupă repede zeci de GB. Există o variantă mai simplă: transmiți un **live nelistat** (Unlisted) pe YouTube. Nu apare pe canal, nu-l vede nimeni fără link, iar la final YouTube îl salvează automat ca video. Tu nu mai scrii nimic pe disc.
 
-> Sfat: în CONSTA Optimise, pagina **OBS / YouTube** face pașii 3 și 4 automat, cu un singur click.
+> Sfat: în CONSTA Optimise, pagina **OBS / YouTube** face pașii 3–5 automat, cu un singur click.
 
 ## 1. Ce îți trebuie
 - Un cont Google cu un canal de YouTube (îl creezi gratuit din YouTube → poza de profil → „Creează un canal”).
@@ -1178,32 +1189,67 @@ const SEED_POSTS = [
 ## 2. Activează live-ul pe YouTube (o singură dată)
 1. Intră pe youtube.com/verify și verifică-ți canalul cu un cod primit prin SMS.
 2. Pe YouTube apasă **Creează → Transmite live**. Dacă îți cere, apasă **Activează**.
-3. **Aștepți până la 24 de ore.** E normal și se întâmplă doar prima dată. După aceea poți intra live oricând, instant.
+3. **Aștepți până la 24 de ore.** E normal și se întâmplă doar prima dată. După aceea intri live oricând, instant.
+
+![Camera de control live din YouTube Studio. Jos-dreapta: „Setează arhiva live la Nelistat după sfârșitul streamului”](/guides/youtube-control-live.jpg)
+
+> Sfat de siguranță: în Camera de control live, pornește **„Setează arhiva live la «Nelistat» după sfârșitul streamului”**. Chiar dacă uiți să alegi Unlisted, video-ul salvat devine nelistat.
 
 ## 3. Pregătește scena în OBS
-Fă o colecție de scene nouă (**Scene Collection → New**), ca să nu strici ce ai deja, și adaugă:
-- **Game Capture** → Mode: *Capture specific window* → alege fereastra FiveM. La „Window Match Priority” alege *Match window class*, ca să prindă jocul și după restart sau schimbare de server.
+O singură scenă e de ajuns. Adaugă în ea (butonul **+** de sub Sources):
+- **Game Capture** → Mode: *Capture specific window* → alege fereastra FiveM.
 - **Application Audio Capture** pentru FiveM, ca jocul să aibă canalul lui în mixer.
 - **Application Audio Capture** pentru Discord, dacă vrei să se audă prietenii.
-- **Audio Input Capture** pentru microfon. Click dreapta → Filters și adaugă *Noise Suppression* (RNNoise) și *Noise Gate*.
+- **Audio Input Capture** pentru microfon.
+
+![OBS cu scena de joc: jocul în previzualizare, sursele în stânga și mixerul audio jos](/guides/obs-principal.jpg)
+
+La Game Capture, alege **Window Match Priority: „Match window class”**. Numele executabilului FiveM se schimbă la fiecare build (ex.: \`FiveM_b3889_GTAProcess.exe\`), iar clasa ferestrei rămâne mereu aceeași, deci OBS găsește jocul și după un update.
+
+![Proprietățile Game Capture: Mode, Window și Window Match Priority](/guides/obs-game-capture.jpg)
+
+![Application Audio Capture pentru joc: aceeași fereastră, ca sunetul FiveM să aibă canalul lui](/guides/obs-audio-joc.jpg)
 
 > Sfat: nu lăsa și „Desktop Audio” pornit dacă ai deja jocul și Discord-ul separat: s-ar auzi de două ori.
 
-## 4. Setările de calitate
-În **Settings → Output** (modul Simple):
-- **Encoder:** NVIDIA NVENC (pe plăci NVIDIA), AMD HW (pe AMD) sau QuickSync (pe Intel). Așa codarea se face pe placa video și aproape nu pierzi FPS.
-- **Bitrate:** cam 65% din upload-ul tău, maxim 12.000 kbps. De exemplu, la 15 Mbps upload pui ~9.500 kbps.
+## 4. Filtrele pentru microfon
+Click dreapta pe microfon → **Filters** și adaugă, în ordinea asta:
+1. **Noise Suppression** → *RNNoise*: taie ventilatorul și tastatura.
+2. **Expander** (sau Noise Gate): liniște când nu vorbești; Expander-ul nu taie vocea brusc.
+3. **Compressor**: vocea la același volum, fie că șoptești, fie că strigi.
+4. **Limiter**: nu mai sparge sunetul la țipete.
 
-În **Settings → Video:** rezoluția de ieșire 1920×1080 dacă ai internet bun, altfel 1280×720, și **60 FPS**.
+![Filtrele microfonului: Noise Suppression, Expander, Compressor, Limiter](/guides/obs-filtre-microfon.jpg)
 
-## 5. Conectează contul YouTube în OBS
+## 5. Setările de calitate
+În **Settings → Output**, modul **Simple**:
+- **Video Encoder:** *Hardware (NVENC, H.264)* pe NVIDIA, *AMD HW* pe AMD sau *QuickSync* pe Intel. Codarea se face pe placa video, deci aproape nu pierzi FPS.
+- **Encoder Preset:** *P5: Slow (Good Quality)*.
+- **Video Bitrate:** cam 65% din upload-ul tău, maxim 9.000 kbps. La 10 Mbps upload pui 6.000.
+- **Audio Bitrate:** 160.
+
+![Settings → Output în modul Simple](/guides/obs-output.jpg)
+
+În **Settings → Video:** rezoluția de ieșire **1920×1080** și **60 FPS** dacă ai internet bun.
+
+![Settings → Video: 1920×1080 la 60 FPS](/guides/obs-video-1080p60.jpg)
+
+Cu internet sub 8 Mbps upload, alege **1280×720** la 60 FPS: imaginea rămâne fluidă, doar mai puțin detaliată.
+
+![Varianta pentru internet mai slab: 1280×720 la 60 FPS](/guides/obs-video-720p60.jpg)
+
+## 6. Conectează contul YouTube în OBS
 **Settings → Stream → Service: YouTube - RTMPS → Connect Account (recommended)**, alegi contul canalului și apeși OK. Nu mai ai nevoie de cheie de stream.
 
-## 6. Înregistrează
+![Settings → Stream cu YouTube - RTMPS și butonul Connect Account](/guides/obs-stream-youtube.jpg)
+
+## 7. Înregistrează
 1. În OBS apasă **Manage Broadcast**.
-2. Pune un titlu și la **Visibility** alege **Unlisted**. OBS ține minte alegerea.
+2. Pune un titlu și la **Privacy** alege **Unlisted**. Bifează „Remember these settings” ca să nu mai alegi data viitoare.
 3. Apasă **Create broadcast and start streaming** și intră în FiveM.
 4. La final apeși **Stop Streaming**.
+
+![Manage Broadcast cu Privacy: Unlisted](/guides/obs-manage-broadcast.jpg)
 
 Video-ul apare în câteva minute în **YouTube Studio → Conținut → Live**. De acolo îl descarci, îi copiezi link-ul sau îl ștergi.
 
@@ -1213,6 +1259,49 @@ Video-ul apare în câteva minute în **YouTube Studio → Conținut → Live**.
 - YouTube salvează automat doar transmisiunile **sub 12 ore**. La sesiuni foarte lungi, oprește și pornește din nou.
 - Dacă îți cade internetul, bucata respectivă lipsește din video.
 - Calitatea e foarte bună pentru FiveM, dar puțin sub o înregistrare pe disc, pentru că YouTube recomprimă video-ul.`,
+  },
+  {
+    slug: "primul-live-pe-kick-obs", category: "obs", featured: 0, cover_key: "guides/kick-cheie.jpg",
+    title: "Primul tău live pe Kick cu OBS, pas cu pas",
+    title_en: "Your first Kick live stream with OBS, step by step",
+    excerpt: "Cheia de stream, setările recomandate de Kick (1080p60, 8.000 kbps) și cum pornești primul live fără să-ți expui contul.",
+    excerpt_en: "Your stream key, Kick's recommended settings (1080p60, 8,000 kbps) and how to start your first live without exposing your account.",
+    body: `Kick e cea mai simplă platformă pe care să începi: nu cere un număr minim de urmăritori și nici așteptare. Ai nevoie doar de cont, OBS și o cheie de stream.
+
+> Sfat: dacă ai deja OBS pregătit pentru înregistrare (scena de joc, microfonul cu filtre), folosești aceeași scenă. Schimbi doar destinația și calitatea.
+
+## 1. Ia adresa și cheia de stream
+1. Pe **kick.com**, logat, apasă pe poza de profil → **Creator Dashboard**.
+2. În stânga: **Settings → Stream URL & Key**.
+3. Apeși butonul de copiere la **Stream URL**, apoi la **Stream Key**.
+
+![Panoul Kick: Stream URL, Stream Key și setările recomandate de Kick](/guides/kick-cheie.jpg)
+
+> Cheia de stream e ca o parolă: cine o are poate transmite pe canalul tău. Nu o arăta pe ecran, în capturi sau pe Discord. Dacă a scăpat, apasă **Reset** și pune-o pe cea nouă în OBS.
+
+## 2. Pune-le în OBS
+**Settings → Stream → Service: Custom...** Lipești adresa la **Server** și cheia la **Stream Key**, apoi OK. Lasă „Multitrack Video” nebifat.
+
+![Settings → Stream cu Custom: aici se lipesc adresa și cheia de la Kick](/guides/obs-stream-kick.jpg)
+
+## 3. Calitatea recomandată de Kick
+Kick își afișează chiar el setările, sub cheie: **1920×1080, 60 FPS, CBR, 8.000 kbps, keyframe la 2 secunde**. În OBS:
+- **Settings → Output** (modul Simple): Video Bitrate **8000**, encoder pe placa video (NVENC / AMD / QuickSync), Audio Bitrate **160**.
+- **Settings → Video:** **1920×1080** și **60 FPS**.
+
+![Settings → Output în modul Simple](/guides/obs-output.jpg)
+
+Nu ai 12 Mbps upload? Scade bitrate-ul la 6.000 și rezoluția la 1280×720. Peste limitele Kick (rezoluție mai mare de 1080p, FPS peste 60 sau bitrate prea mare), conexiunea e refuzată.
+
+> Sfat: sub setări, Kick are și **Download OBS profile**: un profil OBS gata făcut, pe care îl imporți din **Profile → Import**.
+
+## 4. Pornește live-ul
+1. În OBS apasă **Start Streaming**.
+2. În **Creator Dashboard → Stream** pui titlul, categoria (ex.: Grand Theft Auto V) și verifici că imaginea apare.
+3. Te uiți câteva secunde de pe telefon, ca spectator, să verifici sunetul.
+
+## Bot de chat
+Pentru comenzi, mesaje automate și moderare pe Kick merg **StreamElements**, **BotRix** sau **Streamlabs Cloudbot** (Nightbot nu merge pe Kick). După ce activezi botul pe site-ul lui, îl faci moderator scriind în chatul tău Kick, de exemplu: \`/mod @StreamElements\`.`,
   },
   {
     slug: "fivem-fps-mic-sacadat", category: "fivem", featured: 0,
@@ -1282,7 +1371,7 @@ async function seedPosts() {
     const [{ c }] = await db`SELECT COUNT(*) AS c FROM posts`;
     if (num(c) > 0) return;
     let i = 0;
-    for (const p of SEED_POSTS) await db`INSERT INTO posts ${db({ id: rid(10).toLowerCase(), ...p, body_en: null, cover_key: null, published: 1, created: now() - (i++) * 60000, updated: now(), author: "consta" })}`;
+    for (const p of SEED_POSTS) await db`INSERT INTO posts ${db({ id: rid(10).toLowerCase(), cover_key: null, ...p, body_en: null, published: 1, created: now() - (i++) * 60000, updated: now(), author: "consta" })}`;
   } catch (e) { console.error("seed posts:", e); }
 }
 await seedPosts();
