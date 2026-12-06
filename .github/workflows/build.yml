@@ -98,6 +98,8 @@ jobs:
           # toate commit-urile de la versiunea anterioară (ultima schimbare a <Version>), fără dubluri
           $prev = git log -2 --format=%H -G"<Version>" -- src/ConstaOptimise/ConstaOptimise.csproj | Select-Object -Skip 1 -First 1
           $range = if ($prev) { "$prev..HEAD" } else { "-1" }
+          # versiunile mici (x.y.1, x.y.2): doar rezumatul din commit-ul de versiune, nu toată lista
+          if ($v -notmatch '^\d+\.\d+\.0$') { $range = "-1" }
           $notes = (git log $range --pretty=%B) -split "`n" | Where-Object { $_ -match '^\s*[-•*]\s+' } | ForEach-Object { $_.Trim() } | Where-Object { $_ -notmatch '^\s*[-•*]\s+Installer' } | Select-Object -Unique
           if (-not $notes) { $notes = @("- " + (git log -1 --pretty=%s)) }
           $notes -join "`n" | Out-File -Encoding utf8NoBOM notes.txt
