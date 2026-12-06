@@ -328,7 +328,7 @@ public static class GameConfigService
                 // locația exactă nu e documentată public: căutăm un XML de setări GTA în datele clientului Enhanced
                 string root = Path.Combine(Roaming, "FiveM");
                 if (!Directory.Exists(root)) return null;
-                return Directory.EnumerateFiles(root, "*settings*.xml", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3, IgnoreInaccessible = true })
+                return Directory.EnumerateFiles(root, "*settings*.xml", new System.IO.EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3, IgnoreInaccessible = true })
                     .Where(f => !f.Contains(@"\cache", StringComparison.OrdinalIgnoreCase) && LooksLikeGtaSettings(f))
                     .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
             case "cs2":
