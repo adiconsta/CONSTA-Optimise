@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using ConstaOptimise.Core;
 using ConstaOptimise.Services;
+using ConstaOptimise.Views;
 
 namespace ConstaOptimise.ViewModels;
 
