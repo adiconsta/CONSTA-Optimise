@@ -23,6 +23,40 @@ public sealed class BenchRun
     public double[] FpsSeries { get; set; } = Array.Empty<double>();
     /// <summary>Frametime-ul (ms), redus la ~300 de puncte, păstrând vârfurile (sacadările).</summary>
     public double[] FrameTimeSeries { get; set; } = Array.Empty<double>();
+    public int Width { get; set; }
+    public int Height { get; set; }
+    public string Quality { get; set; }
+}
+
+public sealed class LeaderRow
+{
+    public int Rank { get; init; }
+    public string Name { get; init; }
+    public string Gpu { get; init; }
+    public int Score { get; init; }
+    public bool You { get; init; }
+    public string ScoreText => Score.ToString("N0");
+}
+
+public sealed class GpuBar
+{
+    public string Gpu { get; init; }
+    public int Median { get; init; }
+    public int Count { get; init; }
+    public double Fraction { get; init; }
+    public bool Mine { get; init; }
+    public string MedianText => Median.ToString("N0");
+}
+
+public sealed class LeaderResult
+{
+    public string Gpu { get; init; }
+    public int Percentile { get; init; }
+    public int SameCount { get; init; }
+    public int RankAll { get; init; }
+    public int TotalAll { get; init; }
+    public List<LeaderRow> Top { get; init; } = new();
+    public List<GpuBar> Gpus { get; init; } = new();
 }
 
 /// <summary>
@@ -163,9 +197,34 @@ public static class BenchmarkService
                 Label = label, Seconds = Math.Round(D("seconds"), 1), Frames = r.GetProperty("frames").GetInt32(),
                 AvgFps = D("avgFps"), Low1 = D("low1"), Low01 = D("low01"), AvgFrameTime = D("avgFrameTime"), P99FrameTime = D("p99FrameTime"),
                 FpsSeries = r.GetProperty("fpsSeries").EnumerateArray().Select(x => x.GetDouble()).ToArray(),
+                Width = r.GetProperty("width").GetInt32(), Height = r.GetProperty("height").GetInt32(), Quality = extreme ? "extreme" : "normal",
             };
         }
         finally { try { File.Delete(outFile); } catch { } }
+    }
+
+    /// <summary>Trimite scorul în clasamentul online și întoarce poziția față de ceilalți utilizatori.</summary>
+    public static async Task<LeaderResult> SubmitAsync(BenchRun r)
+    {
+        var hw = HardwareMonitorService.Instance.Last;
+        var res = await ApiClient.PostAsync("/api/app/bench/submit", new
+        {
+            refreshToken = AccountService.RefreshToken, gpu = hw?.GpuName ?? "?", cpu = hw?.CpuName ?? "",
+            quality = r.Quality, width = r.Width, height = r.Height, score = Score(r), avgFps = r.AvgFps, low1 = r.Low1, version = AppConfig.VersionText,
+        });
+        if (!res.Ok) return null;
+        var b = res.Body;
+        int I(JsonElement e, string k) => e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number ? (int)v.GetDouble() : 0;
+        string S(JsonElement e, string k) => e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : "";
+        string gpu = S(b, "gpu");
+        var top = b.GetProperty("top").EnumerateArray().Select((x, i) => new LeaderRow { Rank = i + 1, Name = S(x, "name"), Gpu = S(x, "gpu"), Score = I(x, "score"), You = x.TryGetProperty("you", out var y) && y.GetBoolean() }).ToList();
+        var gl = b.GetProperty("gpus").EnumerateArray().Select(x => (gpu: S(x, "gpu"), median: I(x, "median"), count: I(x, "count"))).ToList();
+        double max = Math.Max(1, gl.Count > 0 ? gl.Max(x => x.median) : 1);
+        return new LeaderResult
+        {
+            Gpu = gpu, Percentile = I(b, "percentile"), SameCount = I(b, "sameCount"), RankAll = I(b, "rankAll"), TotalAll = I(b, "totalAll"), Top = top,
+            Gpus = gl.Select(x => new GpuBar { Gpu = x.gpu, Median = x.median, Count = x.count, Fraction = x.median / max, Mine = x.gpu == gpu }).ToList(),
+        };
     }
 
     /// <summary>Scorul CONSTA: combină FPS-ul mediu cu 1% low (fluiditatea contează).</summary>

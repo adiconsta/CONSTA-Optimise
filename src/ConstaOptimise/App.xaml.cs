@@ -79,6 +79,56 @@ public partial class App : Application
         Shutdown();
     }
 
+    // ---------------- Game Mode, overlay, notificări ----------------
+    private Views.OverlayWindow _overlay;
+    private System.Windows.Interop.HwndSource _hotkeyWnd;
+
+    /// <summary>Toast în aplicație dacă e deschisă, altfel notificare Windows lângă ceas.</summary>
+    public void Notify(string msg, ToastKind kind)
+    {
+        if (MainWindow?.IsVisible == true && MainWindow.WindowState != WindowState.Minimized) Toast.Show(msg, kind);
+        else _tray?.ShowBalloon("CONSTA Optimise", msg);
+    }
+
+    private void OnGameStarted(GameEntry g)
+    {
+        _tray?.ShowBalloon("CONSTA Optimise", Loc.F("gm.started", g.Name));
+        if (Settings.Current.OverlayEnabled && GameLibraryService.ProfileFor(g.Id).Overlay) ShowOverlay(true);
+    }
+
+    private void OnGameEnded(GameEntry g, SessionReport r)
+    {
+        ShowOverlay(false);
+        if (r == null || r.Minutes < 1) return;
+        string text = r.HasFps ? Loc.F("gm.ended.fps", g?.Name, Fmt.Hours(r.Minutes), r.AvgFps.ToString("0"), r.Low1.ToString("0"), r.MaxCpuTemp.ToString("0"), r.MaxGpuTemp.ToString("0"))
+                               : Loc.F("gm.ended", g?.Name, Fmt.Hours(r.Minutes), r.MaxCpuTemp.ToString("0"), r.MaxGpuTemp.ToString("0"));
+        Notify(text, r.Insights.Any(i => i.StartsWith("bad|")) ? ToastKind.Warning : ToastKind.Success);
+    }
+
+    public void ShowOverlay(bool show)
+    {
+        if (show && _overlay == null) { _overlay = new Views.OverlayWindow(); _overlay.Show(); }
+        else if (!show && _overlay != null) { _overlay.Close(); _overlay = null; }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint mods, uint vk);
+
+    /// <summary>Ctrl + Shift + O: pornește / oprește overlay-ul oricând (și în afara jocurilor detectate).</summary>
+    private void RegisterOverlayHotkey()
+    {
+        try
+        {
+            _hotkeyWnd = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("CONSTA-Hotkeys") { Width = 0, Height = 0, WindowStyle = 0 });
+            RegisterHotKey(_hotkeyWnd.Handle, 1, 0x0002 | 0x0004 | 0x4000, 0x4F); // CTRL | SHIFT | NOREPEAT, „O”
+            _hotkeyWnd.AddHook((IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled) =>
+            {
+                if (msg == 0x0312 && w.ToInt32() == 1) { ShowOverlay(_overlay == null); handled = true; }
+                return IntPtr.Zero;
+            });
+        }
+        catch { }
+    }
+
     private static bool ShowLogin(string message) => new LoginWindow(message).ShowDialog() == true;
 
     private void ShowMain()
@@ -92,6 +142,12 @@ public partial class App : Application
             _timer.Tick += async (_, _) => { await BackgroundRefreshAsync(); await UpdateService.CheckAsync(); };
             _timer.Start();
             _ = Task.Delay(4000).ContinueWith(_ => UpdateService.CheckAsync());
+            GameModeService.Instance.Start();
+            AlertService.Start();
+            AlertService.Raised += (msg, kind) => Dispatcher.InvokeAsync(() => Notify(msg, kind));
+            GameModeService.Instance.GameStarted += g => Dispatcher.InvokeAsync(() => OnGameStarted(g));
+            GameModeService.Instance.GameEnded += (g, r) => Dispatcher.InvokeAsync(() => OnGameEnded(g, r));
+            RegisterOverlayHotkey();
             _tray = new TrayIcon("CONSTA Optimise");
             _tray.Open += ShowFromTray;
             _tray.Exit += ExitApp;
@@ -172,6 +228,7 @@ public partial class App : Application
     {
         IsExiting = true;
         _tray?.Dispose();
+        try { GameModeService.Instance.Stop(); } catch { }
         HardwareMonitorService.Instance.Dispose();
         try { _single?.ReleaseMutex(); } catch { }
         base.OnExit(e);

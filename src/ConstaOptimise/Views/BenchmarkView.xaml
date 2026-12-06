@@ -52,6 +52,67 @@
                 </Grid>
             </c:GlassCard>
 
+            <!-- clasament online -->
+            <c:GlassCard Margin="0,0,0,16" Visibility="{Binding HasLeader, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,12">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{l:T lb.open}" Command="{Binding OpenLeaderboardCommand}"/>
+                        <StackPanel>
+                            <TextBlock Text="{l:T lb.title}" Style="{StaticResource H2}"/>
+                            <TextBlock Text="{Binding LeaderText}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <ItemsControl ItemsSource="{Binding GpuBars}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,10">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}"><Run Text="{Binding MedianText, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Count, Mode=OneWay}"/></TextBlock>
+                                            <TextBlock x:Name="g" Text="{Binding Gpu}" FontSize="13" FontWeight="SemiBold"/>
+                                        </DockPanel>
+                                        <Grid Height="7" Margin="0,5,0,0">
+                                            <Border CornerRadius="4" Background="#14FFFFFF"/>
+                                            <Border x:Name="bar" CornerRadius="4" Background="{DynamicResource AccentGradient}" HorizontalAlignment="Left">
+                                                <Border.Width>
+                                                    <MultiBinding Converter="{StaticResource FractionWidth}">
+                                                        <Binding Path="Fraction"/>
+                                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Grid}"/>
+                                                    </MultiBinding>
+                                                </Border.Width>
+                                            </Border>
+                                        </Grid>
+                                    </StackPanel>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Mine}" Value="True"><Setter TargetName="g" Property="Foreground" Value="{DynamicResource AccentTextBrush}"/></DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ItemsControl Grid.Column="2" ItemsSource="{Binding Leaders}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border x:Name="row" CornerRadius="10" Padding="10,6" Background="Transparent">
+                                        <DockPanel>
+                                            <TextBlock Text="{Binding Rank}" Width="26" FontWeight="Bold" Foreground="{StaticResource Text3Brush}" VerticalAlignment="Center"/>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding ScoreText}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" FontSize="13"/>
+                                                <TextBlock Text="{Binding Gpu}" Style="{StaticResource Caption}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding You}" Value="True"><Setter TargetName="row" Property="Background" Value="{DynamicResource AccentSoftBrush}"/></DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                </StackPanel>
+            </c:GlassCard>
+
             <TextBlock Text="{l:T bench.ingame}" Style="{StaticResource H2}" Margin="2,4,0,12"/>
 
             <!-- pașii + captura -->
