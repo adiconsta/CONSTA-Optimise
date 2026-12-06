@@ -93,7 +93,7 @@ client.once(Events.ClientReady, async c => {
   setInterval(() => checkGiveaways().catch(e => console.error(e)), 15000);
   setInterval(() => syncRoles().catch(e => console.error("sync:", e)), 120000);
   setInterval(() => checkRelease().catch(e => console.error("release:", e)), 600000);
-  setTimeout(() => { syncRoles().catch(() => {}); checkRelease().catch(() => {}); }, 8000);
+  setTimeout(() => { syncRoles().catch(() => {}); checkRelease().catch(() => {}); ensureInvite().catch(e => console.error("invite:", e)); }, 8000);
 });
 
 const isStaff = async (m: GuildMember | null) => {
@@ -434,8 +434,8 @@ async function setupServer(g: any): Promise<string> {
   for (const r of ROLES) {
     let role = g.roles.cache.find((x: any) => x.name === r.name) || g.roles.cache.find((x: any) => norm(x.name) === norm(r.name));
     const perms = r.perms.reduce((a, b) => a | b, 0n);
-    if (!role) { role = await g.roles.create({ name: r.name, color: r.color || undefined, permissions: perms, hoist: r.hoist, mentionable: !!r.mention, reason: "CONSTA setup" }); log.push(`+ grad ${r.name}`); }
-    else await role.edit({ color: r.color || undefined, permissions: perms, hoist: r.hoist, mentionable: !!r.mention }).catch(() => {});
+    if (!role) { role = await g.roles.create({ name: r.name, colors: r.color ? { primaryColor: r.color } : undefined, permissions: perms, hoist: r.hoist, mentionable: !!r.mention, reason: "CONSTA setup" }); log.push(`+ grad ${r.name}`); }
+    else await role.edit({ colors: r.color ? { primaryColor: r.color } : undefined, permissions: perms, hoist: r.hoist, mentionable: !!r.mention }).catch(() => {});
     ids[r.key] = role.id;
     await setCfg(`role:${r.key}`, role.id);
   }
@@ -526,6 +526,7 @@ async function setupServer(g: any): Promise<string> {
   const payload = ticketPanel();
   if (pm) await pm.edit(payload); else { const n = await tch.send(payload); await setCfg("msg:ticketpanel", n.id); }
 
+  await ensureInvite().catch(() => {});
   return `✅ Serverul a fost configurat.\n${log.length ? log.join("\n") : "Totul exista deja; am actualizat permisiunile și mesajele."}\n\nAcordă-ți gradul **👑 Fondator** și dă **🎧 Suport** / **🛡️ Moderator** echipei.`;
 }
 
@@ -538,6 +539,20 @@ function ticketPanel() {
   const menu = new StringSelectMenuBuilder().setCustomId("ticket:type").setPlaceholder("Alege tipul ticketului…")
     .addOptions(Object.entries(TYPES).map(([k, t]) => ({ label: t.label, value: k, description: t.desc, emoji: t.emoji })));
   return { embeds: [embed], components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu)] };
+}
+
+/** Invitație permanentă (fără expirare) pe canalul de bun venit; site-ul o citește din bot_config și o pune pe butoanele „Cumpără”. */
+async function ensureInvite() {
+  const g = await client.guilds.fetch(GUILD).catch(() => null) as any;
+  if (!g) return;
+  const cur = await cfg("invite");
+  if (cur) { const ok = await client.fetchInvite(cur).then(() => true).catch(() => false); if (ok) return; }
+  const chId = (await cfg("ch:welcome")) || (await cfg("ch:tickets"));
+  const ch = chId ? await g.channels.fetch(chId).catch(() => null) : g.systemChannel;
+  if (!ch) return;
+  const inv = await ch.createInvite({ maxAge: 0, maxUses: 0, unique: false, reason: "Invitația de pe site" });
+  await setCfg("invite", inv.url);
+  console.log("Invitație:", inv.url);
 }
 
 // =====================================================================
