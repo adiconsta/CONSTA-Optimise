@@ -44,6 +44,11 @@ public sealed class Settings
     public bool LiveMusic { get; set; } = true;
     /// <summary>Elementele animate din overlay: insigna LIVE cu timpul, cardul „Dă follow”, eticheta care se schimbă.</summary>
     public bool LiveExtras { get; set; } = true;
+    /// <summary>Textele personalizate din overlay (cheie → text). Un câmp gol înseamnă textul implicit.</summary>
+    public bool LiveCustomTexts { get; set; }
+    public Dictionary<string, string> LiveTexts { get; set; } = new();
+    public int LiveCountdownMin { get; set; } = 5;
+    public int LiveFollowMin { get; set; } = 4;
     public bool LiveSystem { get; set; }
     public string LiveQuality { get; set; } = "auto";
     public string LiveMicId { get; set; }

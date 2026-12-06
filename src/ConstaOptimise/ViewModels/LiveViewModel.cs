@@ -112,6 +112,19 @@ public sealed class LiveViewModel : ObservableObject, IPageActivated
     public bool MicOn { get => Settings.Current.LiveMic; set { Settings.Current.LiveMic = value; Settings.Save(); OnPropertyChanged(); } }
     public bool GameAudio { get => Settings.Current.LiveGameAudio; set { Settings.Current.LiveGameAudio = value; Settings.Save(); OnPropertyChanged(); OnPropertyChanged(nameof(SystemWarn)); } }
     public bool Discord { get => Settings.Current.LiveDiscord; set { Settings.Current.LiveDiscord = value; Settings.Save(); OnPropertyChanged(); OnPropertyChanged(nameof(SystemWarn)); } }
+    // ---------- textele personalizate ----------
+    public bool CustomTexts { get => Settings.Current.LiveCustomTexts; set { Settings.Current.LiveCustomTexts = value; Settings.Save(); OnPropertyChanged(); } }
+    public List<LiveTextField> TextFields { get; } = new()
+    {
+        new("starting.title", "live.tx.starting.title", "live.title.starting"), new("starting.sub", "live.tx.starting.sub", "live.ov.starting.sub"),
+        new("brb.title", "live.tx.brb.title", "live.title.brb"), new("brb.sub", "live.tx.brb.sub", "live.ov.brb.sub"),
+        new("ending.title", "live.tx.ending.title", "live.title.ending"), new("ending.sub", "live.tx.ending.sub", "live.ov.ending.sub"),
+        new("chatting.title", "live.tx.chatting.title", "live.title.chatting"), new("chatting.sub", "live.tx.chatting.sub", "live.ov.chatting.sub"),
+        new("follow.title", "live.tx.follow.title", "live.ov.follow.title"), new("follow.text", "live.tx.follow.text", "live.ov.follow.text"),
+    };
+    public string CountdownMin { get => Settings.Current.LiveCountdownMin.ToString(); set { if (int.TryParse(value, out var n)) { Settings.Current.LiveCountdownMin = Math.Clamp(n, 1, 60); Settings.Save(); } OnPropertyChanged(); } }
+    public string FollowMin { get => Settings.Current.LiveFollowMin.ToString(); set { if (int.TryParse(value, out var n)) { Settings.Current.LiveFollowMin = Math.Clamp(n, 1, 60); Settings.Save(); } OnPropertyChanged(); } }
+
     public bool Extras { get => Settings.Current.LiveExtras; set { Settings.Current.LiveExtras = value; Settings.Save(); OnPropertyChanged(); } }
     public bool Music { get => Settings.Current.LiveMusic; set { Settings.Current.LiveMusic = value; Settings.Save(); OnPropertyChanged(); OnPropertyChanged(nameof(SystemWarn)); } }
     public bool SystemAudio { get => Settings.Current.LiveSystem; set { Settings.Current.LiveSystem = value; Settings.Save(); OnPropertyChanged(); OnPropertyChanged(nameof(SystemWarn)); } }
@@ -133,6 +146,8 @@ public sealed class LiveViewModel : ObservableObject, IPageActivated
         Scenes = Scenes.Where(s => s.IsChecked).Select(s => s.Id).ToHashSet(),
         Mic = SelectedMic, Output = SelectedOutput, Camera = SelectedCamera,
         MicOn = MicOn, GameAudio = GameAudio, Discord = Discord, Music = Music, SystemAudio = SystemAudio, Quality = Quality, Extras = Extras,
+        Texts = CustomTexts ? new Dictionary<string, string>(Settings.Current.LiveTexts) : new(),
+        CountdownMin = CustomTexts ? Settings.Current.LiveCountdownMin : 5, FollowMin = CustomTexts ? Settings.Current.LiveFollowMin : 4,
     };
 
     // ---------------- logică ----------------
@@ -267,5 +282,25 @@ public sealed class LiveViewModel : ObservableObject, IPageActivated
         try { ObsService.Undo(ObsTarget.Live); Toast.Show(Loc.T("obs.undone"), ToastKind.Success); }
         catch (Exception ex) { Toast.Show(Loc.F("obs.fail", ex.Message), ToastKind.Error); }
         Refresh(); await RunChecksAsync();
+    }
+}
+
+/// <summary>Un text din overlay pe care omul îl poate schimba. Gol = textul implicit (arătat ca exemplu în câmp).</summary>
+public sealed class LiveTextField : ObservableObject
+{
+    public LiveTextField(string key, string labelKey, string defaultKey) { Key = key; LabelKey = labelKey; DefaultKey = defaultKey; }
+    public string Key { get; }
+    private string LabelKey { get; }
+    private string DefaultKey { get; }
+    public string Label => Loc.T(LabelKey);
+    public string Placeholder => Loc.T(DefaultKey);
+    public string Value
+    {
+        get => Settings.Current.LiveTexts.TryGetValue(Key, out var v) ? v : "";
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value)) Settings.Current.LiveTexts.Remove(Key); else Settings.Current.LiveTexts[Key] = value;
+            Settings.Save(); OnPropertyChanged();
+        }
     }
 }

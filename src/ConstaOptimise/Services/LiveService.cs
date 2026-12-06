@@ -20,6 +20,10 @@ public sealed class LiveOptions
     public bool SystemAudio { get; init; }
     public string Quality { get; init; } = "auto";
     public bool Extras { get; init; } = true;
+    /// <summary>Textele scrise de om (doar cele completate); restul rămân implicite.</summary>
+    public Dictionary<string, string> Texts { get; init; } = new();
+    public int CountdownMin { get; init; } = 5;
+    public int FollowMin { get; init; } = 4;
 }
 
 /// <summary>O temă de scene: fundal, accent și culoarea textului.</summary>
@@ -202,12 +206,21 @@ public static class LiveService
             ["cardLabel"] = Core.Strings.Has("live.ov." + scene + ".card") ? T("live.ov." + scene + ".card") : "",
             ["followTitle"] = T("live.ov.follow.title"), ["followText"] = T("live.ov.follow.text"),
         };
+        // textele omului au prioritate: „starting.title”, „brb.sub”, „follow.title” etc.
+        foreach (var (k, v) in o.Texts)
+        {
+            if (string.IsNullOrWhiteSpace(v)) continue;
+            var parts = k.Split('.');
+            if (parts.Length != 2) continue;
+            if (parts[0] == "follow") t[parts[1] == "title" ? "followTitle" : "followText"] = v.Trim();
+            else if (parts[0] == scene) t[parts[1] switch { "eye" => "eyebrow", "card" => "cardLabel", var x => x }] = v.Trim();
+        }
         var cfg = new JsonObject
         {
             ["scene"] = scene, ["layer"] = layer,
             ["theme"] = new JsonObject { ["bg"] = th.Bg, ["accent"] = th.Accent, ["accent2"] = th.Accent2, ["text"] = th.Text },
             ["channel"] = (o.Channel ?? "").Trim(), ["game"] = (o.Game ?? "").Trim(), ["platform"] = o.Platform,
-            ["t"] = t, ["extras"] = o.Extras, ["countdown"] = 300, ["followEvery"] = 240,
+            ["t"] = t, ["extras"] = o.Extras, ["countdown"] = Math.Clamp(o.CountdownMin, 1, 60) * 60, ["followEvery"] = Math.Clamp(o.FollowMin, 1, 60) * 60,
         };
         if (cam is { } c)
         {

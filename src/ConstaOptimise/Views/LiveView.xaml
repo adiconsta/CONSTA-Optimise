@@ -188,6 +188,34 @@
                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Extras}" VerticalAlignment="Center"/>
                             <StackPanel><TextBlock Text="{l:T live.extras}" FontWeight="SemiBold"/><TextBlock Text="{l:T live.extras.d}" Style="{StaticResource Caption}" TextWrapping="Wrap"/></StackPanel>
                         </DockPanel>
+                        <DockPanel Margin="0,14,0,0">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding CustomTexts}" VerticalAlignment="Center"/>
+                            <StackPanel><TextBlock Text="{l:T live.tx}" FontWeight="SemiBold"/><TextBlock Text="{l:T live.tx.d}" Style="{StaticResource Caption}" TextWrapping="Wrap"/></StackPanel>
+                        </DockPanel>
+                        <StackPanel Margin="0,12,0,0" Visibility="{Binding CustomTexts, Converter={StaticResource BoolToVis}}">
+                            <ItemsControl ItemsSource="{Binding TextFields}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,0,12,12">
+                                            <TextBlock Text="{Binding Label}" Style="{StaticResource Caption}" Margin="0,0,0,6"/>
+                                            <TextBox Style="{StaticResource Field}" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" Tag="{Binding Placeholder}" MaxLength="60"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <UniformGrid Columns="2">
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="{l:T live.tx.countdown}" Style="{StaticResource Caption}" Margin="0,0,0,6"/>
+                                    <TextBox Style="{StaticResource Field}" Text="{Binding CountdownMin, UpdateSourceTrigger=LostFocus}" MaxLength="2"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="{l:T live.tx.followmin}" Style="{StaticResource Caption}" Margin="0,0,0,6"/>
+                                    <TextBox Style="{StaticResource Field}" Text="{Binding FollowMin, UpdateSourceTrigger=LostFocus}" MaxLength="2"/>
+                                </StackPanel>
+                            </UniformGrid>
+                            <TextBlock Text="{l:T live.tx.note}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                        </StackPanel>
                         <Border Style="{StaticResource HelpBox}" Visibility="{Binding IsChecked, ElementName=H2, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="{l:T live.s2.help}" Style="{StaticResource Body}" TextWrapping="Wrap"/>
                         </Border>
