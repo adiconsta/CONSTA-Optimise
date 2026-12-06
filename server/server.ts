@@ -14,9 +14,11 @@ const inviteUrl = () => SERVER_INVITE || DISCORD_ENV;
 const TOKEN_DAYS = 14;
 
 // ---------------- Limbă (RO / EN) ----------------
-const EN: Record<string, string> = {"/ 32 GB": "/ 32 GB","6 optimizări aplicate": "6 tweaks applied","Acasă": "Home","Acces restricționat.": "Restricted access.","Activ": "Active","Activează": "Activate","Activează licența": "Activate your license","Activează-ți accesul": "Activate your access","Actualizat.": "Updated.","Actualizează": "Update","Acțiune": "Action","Admin · nelimitat": "Admin · unlimited","Administrare": "Admin","Ai atins limita de {0} PC-uri. Scoate un PC vechi din contul tău de pe site.": "You've reached the limit of {0} PCs. Remove an old PC from your account on the website.","Ai nevoie de o licență activă.": "You need an active license.","Alege fișierul installerului.": "Choose the installer file.","Am citit și accept": "I have read and accept the","Ascunde": "Hide","Ascunsă": "Hidden","Autentificare": "Sign in","Autentifică-te": "Sign in","Bine ai revenit": "Welcome back","CONSTA Optimise: monitorizare hardware, optimizare Windows și FPS Boost pentru PC-uri de gaming.": "CONSTA Optimise: hardware monitoring, Windows tuning and FPS Boost for gaming PCs.","Calculatoare": "PCs","Calculatoare conectate": "Connected PCs","Caută": "Search","Caută după email sau nume": "Search by email or name","Cine": "Who","Confirmă parola": "Confirm password","Consolă de administrare": "Admin console","Cont creat! Bine ai venit.": "Account created. Welcome!","Contul meu": "My account","Contul nu are încă o licență activă. Intră pe site pentru detalii.": "This account doesn't have an active license yet. Visit the website for details.","Conturi": "Accounts","Copiază": "Copy","Creat": "Created","Creează cont": "Create account","Creează unul": "Create one","Creează-ți contul": "Create your account","Cu acest cont te autentifici și în aplicație.": "You'll use this account to sign in to the app too.","Cum funcționează": "How it works","Cum să-ți spunem": "What should we call you","Curățare": "Cleanup","Când": "When","Dashboard": "Dashboard","Date de autentificare incorecte.": "Incorrect sign-in details.","Datele de contact vor fi disponibile în curând.": "Contact details will be available soon.","Descarci aplicația din cont și te autentifici cu aceleași date.": "Download the app from your account and sign in with the same details.","Descarcă și optimizează": "Download and optimize","Detalii": "Details","Email": "Email","Email invalid.": "Invalid email.","Email sau parolă greșită.": "Wrong email or password.","Email și parolă. Durează câteva secunde.": "Email and password. It takes a few seconds.","Emailul contului": "Account email","Eroare de server.": "Server error.","Excelent": "Excellent","Există deja un cont cu acest email.": "An account with this email already exists.","Expirată": "Expired","Fiecare setare vine cu o explicație: ce face, de ce contează și cât de sigură este.": "Every setting comes with an explanation: what it does, why it matters and how safe it is.","Funcții": "Features","Fără licență": "No license","Game Boost": "Game Boost","Generez o parolă nouă pentru {0}?": "Generate a new password for {0}?","Gestionează": "Manage","ID": "ID","ID PC lipsă.": "Missing PC ID.","Ieșire": "Sign out","Installer (.exe)": "Installer (.exe)","Intră în contul tău CONSTA Optimise.": "Sign in to your CONSTA Optimise account.","Licența a fost suspendată. Contactează-ne pe Discord.": "Your license has been suspended. Contact us on Discord.","Licența ta": "Your license","Licența ta a expirat. Contactează-ne pentru prelungire.": "Your license has expired. Contact us to renew it.","Licențe active": "Active licenses","Licență": "License","Licență reactivată.": "License restored.","Licență salvată.": "License saved.","Licență suspendată.": "License suspended.","Mbps": "Mbps","Memorie": "Memory","Monitorizare hardware, optimizare Windows și FPS Boost într-o singură aplicație. Clară, rapidă și sigură.": "Hardware monitoring, Windows tuning and FPS Boost in one app. Clear, fast and safe.","Nicio versiune publicată încă.": "No version published yet.","Nicio versiune încă.": "No versions yet.","Niciun calculator conectat încă.": "No PCs connected yet.","Notă": "Note","Noutăți": "What's new","Noutăți (câte una pe rând)": "Release notes (one per line)","Nume": "Name","Optimizare": "Tuning","PC scos.": "PC removed.","PC-ul tău,": "Your PC,","PC-uri": "PCs","Pagina nu există.": "This page doesn't exist.","Pagina nu există": "Page not found","Parola a fost schimbată.": "Password changed.","Parola actuală": "Current password","Parola actuală e greșită.": "Your current password is wrong.","Parola de administrator": "Administrator password","Parola nouă": "New password","Parola nouă: minim {0} caractere.": "New password: at least {0} characters.","Parola nouă: {0}  (trimite-o utilizatorului; o poate schimba din cont)": "New password: {0}  (send it to the user; they can change it from their account)","Parola trebuie să aibă minim 8 caractere.": "Password must be at least 8 characters.","Parolele nu coincid.": "Passwords don't match.","Parolă": "Password","Pe viață": "Lifetime","Pentru Windows 10 și 11": "For Windows 10 and 11","Placă video": "Graphics card","Prea multe încercări. Așteaptă câteva minute.": "Too many attempts. Wait a few minutes.","Prea multe încercări. Încearcă mai târziu.": "Too many attempts. Try again later.","Prima versiune va fi disponibilă în curând.": "The first version will be available soon.","Procesor": "Processor","Profiluri": "Profiles","Publicată": "Published","Publică": "Publish","Publică imediat": "Publish now","Publică o versiune": "Publish a version","Până la {0}": "Until {0}","Reactivează": "Restore","Resetează parola": "Reset password","Rețea": "Network","Salut, {0}.": "Hi, {0}.","Salvează": "Save","Schimbă parola": "Change password","Scoate": "Remove","Scor sistem": "System score","Scoți acest calculator? Va trebui să te autentifici din nou pe el.": "Remove this PC? You'll need to sign in on it again.","Scrie-mi pe Discord și trimite emailul contului. După confirmarea plății, descărcarea apare automat aici.": "Message me on Discord with your account email. Once payment is confirmed, the download appears here automatically.","Senzori": "Sensors","Sesiune expirată, încearcă din nou.": "Session expired, please try again.","Sesiune expirată. Autentifică-te din nou.": "Session expired. Please sign in again.","Sesiune invalidă pe acest PC.": "Invalid session on this PC.","Suspendată": "Suspended","Suspendă": "Suspend","Termeni și condiții": "Terms and conditions","Termenii și condițiile": "Terms and Conditions","Tip": "Type","Tot ce ai nevoie. Nimic în plus.": "Everything you need. Nothing you don't.","Trebuie să accepți termenii și condițiile.": "You need to accept the terms and conditions.","Trei pași până la primul boost.": "Three steps to your first boost.","Utilizator": "Username","Versiune": "Version","Versiune invalidă (ex: 1.1.0).": "Invalid version (e.g. 1.1.0).","Versiune publică": "Public version","Versiune ștearsă.": "Version deleted.","Versiunea {0}": "Version {0}","Versiunea {0} a fost încărcată.": "Version {0} uploaded.","Versiuni": "Versions","Windows 10 și 11": "Windows 10 and 11","Zile": "Days","ex: plătit Revolut": "e.g. paid via Revolut","la potențial maxim.": "at full potential.","Îmi scrii pe Discord cu emailul contului și stabilim detaliile.": "Message me on Discord with your account email and we'll sort out the details.","În curând.": "Coming soon.","Încarcă": "Upload","Întrebări": "FAQ","Întrebări frecvente": "Frequently asked questions","Întreținere": "Maintenance","Șterge": "Delete","Ștergi versiunea {0}?": "Delete version {0}?","Continuă": "Continue","Ai deja cont?": "Already have an account?","Nu ai cont?": "No account?","Ai uitat parola? Scrie-mi pe Discord.": "Forgot your password? Message me on Discord.","Descarcă versiunea {0}": "Download version {0}","După instalare te autentifici cu emailul și parola contului.": "After installing, sign in with your account email and password.","Scrie-mi pe Discord": "Message me on Discord","Descoperă funcțiile": "Explore features","Optimizare PC pentru gaming": "PC optimization for gaming","Senzori live": "Live sensors","Tot hardware-ul tău, în timp real": "All your hardware, in real time","Temperaturi, frecvențe, consum și turații pentru procesor, placa video, memorie și SSD. Peste o sută de senzori, citiți o dată pe secundă, cu istoric și praguri de avertizare.": "Temperatures, clocks, power and fan speeds for your CPU, GPU, memory and SSD. Over a hundred sensors read every second, with history and warning thresholds.","FPS Boost": "FPS Boost","Plan de energie Ultimate, Game Mode, prioritate pentru jocuri și eliberarea memoriei. Activezi tot cu un click.": "Ultimate power plan, Game Mode, game priority and memory cleanup. Turn it all on with one click.","Debloat fără riscuri": "Risk-free debloat","Copilot, OneDrive, aplicațiile preinstalate și telemetria se pot scoate, iar fiecare opțiune spune clar ce face.": "Remove Copilot, OneDrive, preinstalled apps and telemetry, with every option clearly explained.","Un update de Windows ți-a resetat setările? Reaplici profilul și revii exact unde erai.": "A Windows update reset your settings? Reapply your profile and you're right back where you were.","Curățare inteligentă": "Smart cleanup","Fișiere temporare, cache-uri de browser, Discord, Steam și shadere. Documentele și jocurile nu sunt atinse.": "Temporary files, browser caches, Discord, Steam and shaders. Your documents and games are never touched.","Întreținere ghidată": "Guided maintenance","O listă clară cu ce trebuie făcut săptămânal, lunar și după fiecare update de Windows, cu explicații și remindere.": "A clear list of what to do weekly, monthly and after every Windows update, with explanations and reminders.","Construit pentru siguranță": "Built for safety","Punct de restaurare înainte de modificări, fiecare setare se poate anula și nu folosim „registry cleaner”. Sistemul tău rămâne stabil.": "A restore point before any change, every setting can be undone, and no \"registry cleaner\". Your system stays stable.","Cum cumpăr o licență?": "How do I buy a license?","Îți creezi un cont, apoi îmi scrii pe Discord cu emailul contului. După plată activez licența, iar descărcarea apare imediat în contul tău.": "Create an account, then message me on Discord with your account email. After payment I activate your license and the download appears in your account right away.","Pe câte calculatoare o pot folosi?": "How many PCs can I use it on?","Fiecare licență include un număr de calculatoare, de obicei două. Poți elibera oricând un loc din pagina contului.": "Each license includes a number of PCs, usually two. You can free up a seat any time from your account page.","Îmi poate afecta sistemul?": "Can it harm my system?","Aplicația creează un punct de restaurare înainte de modificări, iar fiecare optimizare poate fi anulată. Curățarea nu atinge fișierele personale.": "The app creates a restore point before making changes, and every tweak can be undone. Cleanup never touches your personal files.","Cum primesc actualizările?": "How do I get updates?","Aplicația verifică singură dacă există o versiune nouă, îți arată ce s-a schimbat și se actualizează cu un click.": "The app checks for new versions on its own, shows you what changed and updates in one click.","Funcționează fără internet?": "Does it work offline?","Da. După autentificare, aplicația funcționează offline până la 14 zile.": "Yes. After you sign in, the app works offline for up to 14 days.","Securitate": "Security","Utilizatori": "Users","Jurnal": "Log","Backup-ul e prea mare.": "The backup is too large.","Încearcă gratuit {0} zile": "Try it free for {0} days","Toate funcțiile, pe un calculator. O singură dată per cont.": "All features, on one PC. Once per account.","Pornește perioada de probă": "Start free trial","Ai un cod?": "Have a code?","Coduri de invitație, cadou sau promoții. Se adaugă la licența ta.": "Invite, gift or promo codes. Added to your license.","Folosește": "Redeem","Perioada de probă a fost deja folosită.": "The free trial has already been used.","Perioada de probă de {0} zile a pornit. Descarcă aplicația și autentifică-te.": "Your {0}-day trial has started. Download the app and sign in.","Cod invalid sau deja folosit.": "Invalid or already used code.","Ai folosit deja acest cod.": "You've already used this code.","Cod activat: licență pe viață.": "Code redeemed: lifetime license.","Cod activat: {0} zile adăugate.": "Code redeemed: {0} days added.","Generează coduri": "Generate codes","Câte": "How many","Zile (0 = pe viață)": "Days (0 = lifetime)","Utilizări / cod": "Uses per code","ex: giveaway Discord": "e.g. Discord giveaway","Generează": "Generate","Coduri": "Codes","Niciun cod încă.": "No codes yet.","Coduri generate: {0}": "Codes generated: {0}","Cod șters.": "Code deleted.","Clasament": "Leaderboard","Clasament CONSTA Bench": "CONSTA Bench leaderboard","Scorurile reale ale utilizatorilor, măsurate cu scena noastră DirectX 11. Fiecare utilizator apare cu cel mai bun scor.": "Real user scores, measured with our DirectX 11 scene. Each user appears with their best score.","Normal": "Normal","Extrem": "Extreme","Plăci video": "Graphics cards","rezultate": "results","Încă nu există rezultate pentru această combinație.": "No results for this combination yet.","Top utilizatori": "Top users","Tema de Crăciun în aplicație": "Christmas theme in the app","Zăpadă, beculețe și culori de sărbători pentru toți utilizatorii. Se aplică în câteva minute, fără update.": "Snow, lights and holiday colours for every user. Applies within minutes, no update needed.","Oprește tema": "Turn theme off","Pornește tema": "Turn theme on","Tema de Crăciun e activă pentru toți.": "The Christmas theme is on for everyone.","Tema de Crăciun a fost oprită.": "The Christmas theme was turned off.","Cumpără": "Buy","Intri pe Discord-ul CONSTA și deschizi un ticket 🛒": "You'll join the CONSTA Discord and open a 🛒 ticket","Intră pe Discord-ul CONSTA": "Join the CONSTA Discord","Conectat ca {0}": "Connected as {0}","Neconectat": "Not connected","Deconectează": "Disconnect","Conectează Discord": "Connect Discord","Gradul de pe serverul de Discord (Susținător) se actualizează automat în câteva minute, în funcție de licența ta.": "Your Discord server role (Supporter) updates automatically within a few minutes, based on your license.","Conectează-ți contul de Discord ca să primești automat gradul de Susținător pe serverul nostru cât timp ai licență activă.": "Connect your Discord account to automatically get the Supporter role on our server while your license is active.","Conectarea cu Discord nu e configurată încă.": "Discord sign-in isn't configured yet.","Conectarea a fost anulată.": "Connection was cancelled.","Discord a refuzat conectarea.": "Discord refused the connection.","Discord conectat: {0}. Gradul apare pe server în câteva minute.": "Discord connected: {0}. The role shows up on the server within a few minutes.","Discord deconectat.": "Discord disconnected.","Prețuri": "Pricing","Cel mai ales": "Most popular","Ofertă de lansare": "Launch offer","1 lună": "1 month","3 luni": "3 months","Ideal ca să încerci": "Great for trying it out","Doar 3,66 € pe lună": "Just €3.66 a month","Toate actualizările viitoare incluse": "All future updates included","/ lună": "/ month","/ 3 luni": "/ 3 months","o singură plată": "one-time payment","Preț special pentru primii 50 de clienți": "Special price for the first 50 customers","Toate funcțiile, fără limitări": "Every feature, no limits","2 calculatoare incluse": "2 PCs included","1 calculator inclus": "1 PC included","Actualizări automate": "Automatic updates","Suport pe Discord": "Support on Discord","Cumpără pe Discord": "Buy on Discord","Toate funcțiile, fără card. O singură dată per cont.": "Every feature, no card. Once per account.","Pornește din cont": "Start from your account","Creează cont gratuit": "Create a free account","Al doilea calculator: +50% din prețul pachetului. Prețurile includ toate funcțiile actuale și viitoare.": "Second PC: +50% of the plan price. Prices include all current and future features.","Toate pachetele includ": "Every plan includes","Pe acest site, cu email și parolă.": "On this website, with email and password.","Spune-mi pachetul ales și emailul contului. Stabilim plata.": "Tell me the plan you picked and your account email. We'll sort out payment.","Descarcă și joacă": "Download and play","Licența se activează pe cont, iar descărcarea apare imediat.": "The license is activated on your account and the download appears right away.","Contact": "Contact","Vânzări, suport și bug-uri: totul pe Discord": "Sales, support and bug reports: all on Discord","Răspund de obicei în aceeași zi. Pentru bug-uri, trimite o captură de ecran și versiunea aplicației.": "I usually reply the same day. For bugs, send a screenshot and your app version.","Un singur pachet. Toate funcțiile.": "One plan. Every feature.","Fără versiuni tăiate și fără costuri ascunse. Alegi doar pentru cât timp.": "No cut-down versions and no hidden costs. You only choose for how long.","FPS Boost și Game Mode automat, cu profil pentru fiecare joc": "FPS Boost and automatic Game Mode, with a profile for every game","FiveM / GTA V: presetări grafice, cache, ping la server": "FiveM / GTA V: graphics presets, cache, server ping","Benchmark FPS înainte/după și scena CONSTA Bench": "Before/after FPS benchmark and the CONSTA Bench scene","Raport după fiecare sesiune și overlay în joc": "Post-session report and in-game overlay","Optimizare Windows, debloat și confidențialitate": "Windows tuning, debloat and privacy","Asistent BIOS: XMP/EXPO, Resizable BAR, microcod": "BIOS assistant: XMP/EXPO, Resizable BAR, microcode","Senzori live, monitor de stabilitate și alerte": "Live sensors, stability monitor and alerts","Actualizări automate și suport pe Discord": "Automatic updates and Discord support"};
+const EN: Record<string, string> = {"Ghiduri": "Guides","Toate": "All","Ghiduri și tutoriale": "Guides and tutorials","Pas cu pas, cu imagini: cum îți configurezi PC-ul, OBS-ul și FiveM-ul ca să scoți maximum din ele.": "Step by step, with pictures: how to set up your PC, OBS and FiveM to get the most out of them.","Primele ghiduri apar în curând.": "The first guides are coming soon.","Ghiduri pas cu pas pentru optimizare PC, FiveM și OBS.": "Step-by-step guides for PC optimization, FiveM and OBS.","Citește ghidul": "Read the guide","{0} min de citit": "{0} min read","Ciornă: doar administratorii văd această pagină.": "Draft: only admins can see this page.","Editează": "Edit","Toate ghidurile": "All guides","Vrei să faci totul automat?": "Want it all done automatically?","CONSTA Optimise aplică singur pașii din ghiduri, cu un click și cu anulare oricând.": "CONSTA Optimise applies the steps from these guides for you, in one click, and you can undo anytime.","Vezi pachetele": "See plans","Cuprins": "Contents","Alte ghiduri": "More guides","/ 32 GB": "/ 32 GB","6 optimizări aplicate": "6 tweaks applied","Acasă": "Home","Acces restricționat.": "Restricted access.","Activ": "Active","Activează": "Activate","Activează licența": "Activate your license","Activează-ți accesul": "Activate your access","Actualizat.": "Updated.","Actualizează": "Update","Acțiune": "Action","Admin · nelimitat": "Admin · unlimited","Administrare": "Admin","Ai atins limita de {0} PC-uri. Scoate un PC vechi din contul tău de pe site.": "You've reached the limit of {0} PCs. Remove an old PC from your account on the website.","Ai nevoie de o licență activă.": "You need an active license.","Alege fișierul installerului.": "Choose the installer file.","Am citit și accept": "I have read and accept the","Ascunde": "Hide","Ascunsă": "Hidden","Autentificare": "Sign in","Autentifică-te": "Sign in","Bine ai revenit": "Welcome back","CONSTA Optimise: monitorizare hardware, optimizare Windows și FPS Boost pentru PC-uri de gaming.": "CONSTA Optimise: hardware monitoring, Windows tuning and FPS Boost for gaming PCs.","Calculatoare": "PCs","Calculatoare conectate": "Connected PCs","Caută": "Search","Caută după email sau nume": "Search by email or name","Cine": "Who","Confirmă parola": "Confirm password","Consolă de administrare": "Admin console","Cont creat! Bine ai venit.": "Account created. Welcome!","Contul meu": "My account","Contul nu are încă o licență activă. Intră pe site pentru detalii.": "This account doesn't have an active license yet. Visit the website for details.","Conturi": "Accounts","Copiază": "Copy","Creat": "Created","Creează cont": "Create account","Creează unul": "Create one","Creează-ți contul": "Create your account","Cu acest cont te autentifici și în aplicație.": "You'll use this account to sign in to the app too.","Cum funcționează": "How it works","Cum să-ți spunem": "What should we call you","Curățare": "Cleanup","Când": "When","Dashboard": "Dashboard","Date de autentificare incorecte.": "Incorrect sign-in details.","Datele de contact vor fi disponibile în curând.": "Contact details will be available soon.","Descarci aplicația din cont și te autentifici cu aceleași date.": "Download the app from your account and sign in with the same details.","Descarcă și optimizează": "Download and optimize","Detalii": "Details","Email": "Email","Email invalid.": "Invalid email.","Email sau parolă greșită.": "Wrong email or password.","Email și parolă. Durează câteva secunde.": "Email and password. It takes a few seconds.","Emailul contului": "Account email","Eroare de server.": "Server error.","Excelent": "Excellent","Există deja un cont cu acest email.": "An account with this email already exists.","Expirată": "Expired","Fiecare setare vine cu o explicație: ce face, de ce contează și cât de sigură este.": "Every setting comes with an explanation: what it does, why it matters and how safe it is.","Funcții": "Features","Fără licență": "No license","Game Boost": "Game Boost","Generez o parolă nouă pentru {0}?": "Generate a new password for {0}?","Gestionează": "Manage","ID": "ID","ID PC lipsă.": "Missing PC ID.","Ieșire": "Sign out","Installer (.exe)": "Installer (.exe)","Intră în contul tău CONSTA Optimise.": "Sign in to your CONSTA Optimise account.","Licența a fost suspendată. Contactează-ne pe Discord.": "Your license has been suspended. Contact us on Discord.","Licența ta": "Your license","Licența ta a expirat. Contactează-ne pentru prelungire.": "Your license has expired. Contact us to renew it.","Licențe active": "Active licenses","Licență": "License","Licență reactivată.": "License restored.","Licență salvată.": "License saved.","Licență suspendată.": "License suspended.","Mbps": "Mbps","Memorie": "Memory","Monitorizare hardware, optimizare Windows și FPS Boost într-o singură aplicație. Clară, rapidă și sigură.": "Hardware monitoring, Windows tuning and FPS Boost in one app. Clear, fast and safe.","Nicio versiune publicată încă.": "No version published yet.","Nicio versiune încă.": "No versions yet.","Niciun calculator conectat încă.": "No PCs connected yet.","Notă": "Note","Noutăți": "What's new","Noutăți (câte una pe rând)": "Release notes (one per line)","Nume": "Name","Optimizare": "Tuning","PC scos.": "PC removed.","PC-ul tău,": "Your PC,","PC-uri": "PCs","Pagina nu există.": "This page doesn't exist.","Pagina nu există": "Page not found","Parola a fost schimbată.": "Password changed.","Parola actuală": "Current password","Parola actuală e greșită.": "Your current password is wrong.","Parola de administrator": "Administrator password","Parola nouă": "New password","Parola nouă: minim {0} caractere.": "New password: at least {0} characters.","Parola nouă: {0}  (trimite-o utilizatorului; o poate schimba din cont)": "New password: {0}  (send it to the user; they can change it from their account)","Parola trebuie să aibă minim 8 caractere.": "Password must be at least 8 characters.","Parolele nu coincid.": "Passwords don't match.","Parolă": "Password","Pe viață": "Lifetime","Pentru Windows 10 și 11": "For Windows 10 and 11","Placă video": "Graphics card","Prea multe încercări. Așteaptă câteva minute.": "Too many attempts. Wait a few minutes.","Prea multe încercări. Încearcă mai târziu.": "Too many attempts. Try again later.","Prima versiune va fi disponibilă în curând.": "The first version will be available soon.","Procesor": "Processor","Profiluri": "Profiles","Publicată": "Published","Publică": "Publish","Publică imediat": "Publish now","Publică o versiune": "Publish a version","Până la {0}": "Until {0}","Reactivează": "Restore","Resetează parola": "Reset password","Rețea": "Network","Salut, {0}.": "Hi, {0}.","Salvează": "Save","Schimbă parola": "Change password","Scoate": "Remove","Scor sistem": "System score","Scoți acest calculator? Va trebui să te autentifici din nou pe el.": "Remove this PC? You'll need to sign in on it again.","Scrie-mi pe Discord și trimite emailul contului. După confirmarea plății, descărcarea apare automat aici.": "Message me on Discord with your account email. Once payment is confirmed, the download appears here automatically.","Senzori": "Sensors","Sesiune expirată, încearcă din nou.": "Session expired, please try again.","Sesiune expirată. Autentifică-te din nou.": "Session expired. Please sign in again.","Sesiune invalidă pe acest PC.": "Invalid session on this PC.","Suspendată": "Suspended","Suspendă": "Suspend","Termeni și condiții": "Terms and conditions","Termenii și condițiile": "Terms and Conditions","Tip": "Type","Tot ce ai nevoie. Nimic în plus.": "Everything you need. Nothing you don't.","Trebuie să accepți termenii și condițiile.": "You need to accept the terms and conditions.","Trei pași până la primul boost.": "Three steps to your first boost.","Utilizator": "Username","Versiune": "Version","Versiune invalidă (ex: 1.1.0).": "Invalid version (e.g. 1.1.0).","Versiune publică": "Public version","Versiune ștearsă.": "Version deleted.","Versiunea {0}": "Version {0}","Versiunea {0} a fost încărcată.": "Version {0} uploaded.","Versiuni": "Versions","Windows 10 și 11": "Windows 10 and 11","Zile": "Days","ex: plătit Revolut": "e.g. paid via Revolut","la potențial maxim.": "at full potential.","Îmi scrii pe Discord cu emailul contului și stabilim detaliile.": "Message me on Discord with your account email and we'll sort out the details.","În curând.": "Coming soon.","Încarcă": "Upload","Întrebări": "FAQ","Întrebări frecvente": "Frequently asked questions","Întreținere": "Maintenance","Șterge": "Delete","Ștergi versiunea {0}?": "Delete version {0}?","Continuă": "Continue","Ai deja cont?": "Already have an account?","Nu ai cont?": "No account?","Ai uitat parola? Scrie-mi pe Discord.": "Forgot your password? Message me on Discord.","Descarcă versiunea {0}": "Download version {0}","După instalare te autentifici cu emailul și parola contului.": "After installing, sign in with your account email and password.","Scrie-mi pe Discord": "Message me on Discord","Descoperă funcțiile": "Explore features","Optimizare PC pentru gaming": "PC optimization for gaming","Senzori live": "Live sensors","Tot hardware-ul tău, în timp real": "All your hardware, in real time","Temperaturi, frecvențe, consum și turații pentru procesor, placa video, memorie și SSD. Peste o sută de senzori, citiți o dată pe secundă, cu istoric și praguri de avertizare.": "Temperatures, clocks, power and fan speeds for your CPU, GPU, memory and SSD. Over a hundred sensors read every second, with history and warning thresholds.","FPS Boost": "FPS Boost","Plan de energie Ultimate, Game Mode, prioritate pentru jocuri și eliberarea memoriei. Activezi tot cu un click.": "Ultimate power plan, Game Mode, game priority and memory cleanup. Turn it all on with one click.","Debloat fără riscuri": "Risk-free debloat","Copilot, OneDrive, aplicațiile preinstalate și telemetria se pot scoate, iar fiecare opțiune spune clar ce face.": "Remove Copilot, OneDrive, preinstalled apps and telemetry, with every option clearly explained.","Un update de Windows ți-a resetat setările? Reaplici profilul și revii exact unde erai.": "A Windows update reset your settings? Reapply your profile and you're right back where you were.","Curățare inteligentă": "Smart cleanup","Fișiere temporare, cache-uri de browser, Discord, Steam și shadere. Documentele și jocurile nu sunt atinse.": "Temporary files, browser caches, Discord, Steam and shaders. Your documents and games are never touched.","Întreținere ghidată": "Guided maintenance","O listă clară cu ce trebuie făcut săptămânal, lunar și după fiecare update de Windows, cu explicații și remindere.": "A clear list of what to do weekly, monthly and after every Windows update, with explanations and reminders.","Construit pentru siguranță": "Built for safety","Punct de restaurare înainte de modificări, fiecare setare se poate anula și nu folosim „registry cleaner”. Sistemul tău rămâne stabil.": "A restore point before any change, every setting can be undone, and no \"registry cleaner\". Your system stays stable.","Cum cumpăr o licență?": "How do I buy a license?","Îți creezi un cont, apoi îmi scrii pe Discord cu emailul contului. După plată activez licența, iar descărcarea apare imediat în contul tău.": "Create an account, then message me on Discord with your account email. After payment I activate your license and the download appears in your account right away.","Pe câte calculatoare o pot folosi?": "How many PCs can I use it on?","Fiecare licență include un număr de calculatoare, de obicei două. Poți elibera oricând un loc din pagina contului.": "Each license includes a number of PCs, usually two. You can free up a seat any time from your account page.","Îmi poate afecta sistemul?": "Can it harm my system?","Aplicația creează un punct de restaurare înainte de modificări, iar fiecare optimizare poate fi anulată. Curățarea nu atinge fișierele personale.": "The app creates a restore point before making changes, and every tweak can be undone. Cleanup never touches your personal files.","Cum primesc actualizările?": "How do I get updates?","Aplicația verifică singură dacă există o versiune nouă, îți arată ce s-a schimbat și se actualizează cu un click.": "The app checks for new versions on its own, shows you what changed and updates in one click.","Funcționează fără internet?": "Does it work offline?","Da. După autentificare, aplicația funcționează offline până la 14 zile.": "Yes. After you sign in, the app works offline for up to 14 days.","Securitate": "Security","Utilizatori": "Users","Jurnal": "Log","Backup-ul e prea mare.": "The backup is too large.","Încearcă gratuit {0} zile": "Try it free for {0} days","Toate funcțiile, pe un calculator. O singură dată per cont.": "All features, on one PC. Once per account.","Pornește perioada de probă": "Start free trial","Ai un cod?": "Have a code?","Coduri de invitație, cadou sau promoții. Se adaugă la licența ta.": "Invite, gift or promo codes. Added to your license.","Folosește": "Redeem","Perioada de probă a fost deja folosită.": "The free trial has already been used.","Perioada de probă de {0} zile a pornit. Descarcă aplicația și autentifică-te.": "Your {0}-day trial has started. Download the app and sign in.","Cod invalid sau deja folosit.": "Invalid or already used code.","Ai folosit deja acest cod.": "You've already used this code.","Cod activat: licență pe viață.": "Code redeemed: lifetime license.","Cod activat: {0} zile adăugate.": "Code redeemed: {0} days added.","Generează coduri": "Generate codes","Câte": "How many","Zile (0 = pe viață)": "Days (0 = lifetime)","Utilizări / cod": "Uses per code","ex: giveaway Discord": "e.g. Discord giveaway","Generează": "Generate","Coduri": "Codes","Niciun cod încă.": "No codes yet.","Coduri generate: {0}": "Codes generated: {0}","Cod șters.": "Code deleted.","Clasament": "Leaderboard","Clasament CONSTA Bench": "CONSTA Bench leaderboard","Scorurile reale ale utilizatorilor, măsurate cu scena noastră DirectX 11. Fiecare utilizator apare cu cel mai bun scor.": "Real user scores, measured with our DirectX 11 scene. Each user appears with their best score.","Normal": "Normal","Extrem": "Extreme","Plăci video": "Graphics cards","rezultate": "results","Încă nu există rezultate pentru această combinație.": "No results for this combination yet.","Top utilizatori": "Top users","Tema de Crăciun în aplicație": "Christmas theme in the app","Zăpadă, beculețe și culori de sărbători pentru toți utilizatorii. Se aplică în câteva minute, fără update.": "Snow, lights and holiday colours for every user. Applies within minutes, no update needed.","Oprește tema": "Turn theme off","Pornește tema": "Turn theme on","Tema de Crăciun e activă pentru toți.": "The Christmas theme is on for everyone.","Tema de Crăciun a fost oprită.": "The Christmas theme was turned off.","Cumpără": "Buy","Intri pe Discord-ul CONSTA și deschizi un ticket 🛒": "You'll join the CONSTA Discord and open a 🛒 ticket","Intră pe Discord-ul CONSTA": "Join the CONSTA Discord","Conectat ca {0}": "Connected as {0}","Neconectat": "Not connected","Deconectează": "Disconnect","Conectează Discord": "Connect Discord","Gradul de pe serverul de Discord (Susținător) se actualizează automat în câteva minute, în funcție de licența ta.": "Your Discord server role (Supporter) updates automatically within a few minutes, based on your license.","Conectează-ți contul de Discord ca să primești automat gradul de Susținător pe serverul nostru cât timp ai licență activă.": "Connect your Discord account to automatically get the Supporter role on our server while your license is active.","Conectarea cu Discord nu e configurată încă.": "Discord sign-in isn't configured yet.","Conectarea a fost anulată.": "Connection was cancelled.","Discord a refuzat conectarea.": "Discord refused the connection.","Discord conectat: {0}. Gradul apare pe server în câteva minute.": "Discord connected: {0}. The role shows up on the server within a few minutes.","Discord deconectat.": "Discord disconnected.","Prețuri": "Pricing","Cel mai ales": "Most popular","Ofertă de lansare": "Launch offer","1 lună": "1 month","3 luni": "3 months","Ideal ca să încerci": "Great for trying it out","Doar 3,66 € pe lună": "Just €3.66 a month","Toate actualizările viitoare incluse": "All future updates included","/ lună": "/ month","/ 3 luni": "/ 3 months","o singură plată": "one-time payment","Preț special pentru primii 50 de clienți": "Special price for the first 50 customers","Toate funcțiile, fără limitări": "Every feature, no limits","2 calculatoare incluse": "2 PCs included","1 calculator inclus": "1 PC included","Actualizări automate": "Automatic updates","Suport pe Discord": "Support on Discord","Cumpără pe Discord": "Buy on Discord","Toate funcțiile, fără card. O singură dată per cont.": "Every feature, no card. Once per account.","Pornește din cont": "Start from your account","Creează cont gratuit": "Create a free account","Al doilea calculator: +50% din prețul pachetului. Prețurile includ toate funcțiile actuale și viitoare.": "Second PC: +50% of the plan price. Prices include all current and future features.","Toate pachetele includ": "Every plan includes","Pe acest site, cu email și parolă.": "On this website, with email and password.","Spune-mi pachetul ales și emailul contului. Stabilim plata.": "Tell me the plan you picked and your account email. We'll sort out payment.","Descarcă și joacă": "Download and play","Licența se activează pe cont, iar descărcarea apare imediat.": "The license is activated on your account and the download appears right away.","Contact": "Contact","Vânzări, suport și bug-uri: totul pe Discord": "Sales, support and bug reports: all on Discord","Răspund de obicei în aceeași zi. Pentru bug-uri, trimite o captură de ecran și versiunea aplicației.": "I usually reply the same day. For bugs, send a screenshot and your app version.","Un singur pachet. Toate funcțiile.": "One plan. Every feature.","Fără versiuni tăiate și fără costuri ascunse. Alegi doar pentru cât timp.": "No cut-down versions and no hidden costs. You only choose for how long.","FPS Boost și Game Mode automat, cu profil pentru fiecare joc": "FPS Boost and automatic Game Mode, with a profile for every game","FiveM / GTA V: presetări grafice, cache, ping la server": "FiveM / GTA V: graphics presets, cache, server ping","Benchmark FPS înainte/după și scena CONSTA Bench": "Before/after FPS benchmark and the CONSTA Bench scene","Raport după fiecare sesiune și overlay în joc": "Post-session report and in-game overlay","Optimizare Windows, debloat și confidențialitate": "Windows tuning, debloat and privacy","Asistent BIOS: XMP/EXPO, Resizable BAR, microcod": "BIOS assistant: XMP/EXPO, Resizable BAR, microcode","Senzori live, monitor de stabilitate și alerte": "Live sensors, stability monitor and alerts","Actualizări automate și suport pe Discord": "Automatic updates and Discord support"};
 
 const ALS = new AsyncLocalStorage<string>();
+const PATHS = new AsyncLocalStorage<string>();
+const curPath = () => PATHS.getStore() || "/";
 const lang = () => ALS.getStore() || "ro";
 const t = (ro: string) => (lang() === "en" ? EN[ro] ?? ro : ro);
 const tf = (ro: string, ...a: any[]) => t(ro).replace(/\{(\d)\}/g, (_, i) => String(a[+i]));
@@ -43,6 +45,8 @@ for (const q of [
   `CREATE TABLE IF NOT EXISTS code_uses(code TEXT NOT NULL, user_id TEXT NOT NULL, at ${BIG} NOT NULL, UNIQUE(code, user_id))`,
   `CREATE TABLE IF NOT EXISTS discord_links(user_id TEXT PRIMARY KEY, discord_id TEXT UNIQUE NOT NULL, username TEXT, avatar TEXT, linked ${BIG} NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS app_settings(k TEXT PRIMARY KEY, v TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS posts(id TEXT PRIMARY KEY, slug TEXT UNIQUE NOT NULL, title TEXT NOT NULL, title_en TEXT, excerpt TEXT, excerpt_en TEXT, body TEXT NOT NULL, body_en TEXT, category TEXT, cover_key TEXT, published INTEGER NOT NULL DEFAULT 0, featured INTEGER NOT NULL DEFAULT 0, created ${BIG} NOT NULL, updated ${BIG}, author TEXT)`,
+  `CREATE TABLE IF NOT EXISTS post_images(key TEXT PRIMARY KEY, post_id TEXT NOT NULL, created ${BIG} NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS audit(id TEXT PRIMARY KEY, at ${BIG} NOT NULL, actor TEXT, action TEXT NOT NULL, detail TEXT)`,
 ]) await db.unsafe(q);
 
@@ -347,27 +351,66 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font
 .big{font-size:40px;font-weight:700;letter-spacing:-.04em;line-height:1.1;margin:10px 0 6px}hr{border:0;border-top:1px solid rgba(255,255,255,.08);margin:22px 0}
 td details{border:0;padding:0}td summary{font-size:14px;color:#4da3ff}td summary:after{display:none}
 @media(max-width:900px){.dash,.wgrid{grid-template-columns:1fr}.side{display:none}.bento>div,.bento>.w3,.bento>.w4{grid-column:span 6}.steps,.kpi{grid-template-columns:1fr 1fr}.mini{grid-template-columns:1fr 1fr}.main{grid-template-columns:1fr 1fr}}
-@media(max-width:600px){.nl{display:none}.steps,.kpi,.main{grid-template-columns:1fr}}`;
+nav .links{display:flex;align-items:center;gap:2px;margin:0 auto 0 18px}nav .acts{display:flex;align-items:center;gap:4px}
+.nl.on{color:var(--t);background:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}.nl.dc{display:inline-flex;align-items:center;gap:7px}.nl.dc:hover{color:#8b95ff}.brand{margin-right:0}
+.mnav{display:none;margin-left:auto}.mnav summary{list-style:none;cursor:pointer;width:42px;height:42px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(255,255,255,.06)}.mnav summary::-webkit-details-marker{display:none}.mnav summary:after{display:none}
+.mnav summary i{display:block;width:18px;height:2px;border-radius:2px;background:var(--t);transition:.25s}.mnav[open] summary i:nth-child(1){transform:translateY(6px) rotate(45deg)}.mnav[open] summary i:nth-child(2){opacity:0}.mnav[open] summary i:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+.mpanel{position:absolute;right:16px;top:70px;width:240px;padding:10px;display:flex;flex-direction:column;border-radius:18px}.mpanel a{padding:11px 14px;border-radius:10px;color:var(--t2);font-weight:500}.mpanel a:hover,.mpanel a.on{background:rgba(255,255,255,.08);color:var(--t)}.mpanel hr{margin:8px 4px}
+@media(max-width:980px){nav .links .nl{padding:8px 10px}nav .links .dc span{display:none}}
+nav>.glass{overflow:visible}nav .mpanel{background:rgba(16,18,28,.97);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 30px 70px -10px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.12);height:auto;flex-direction:column;align-items:stretch;padding:10px;gap:0;border-radius:18px}
+@media(max-width:860px){nav .links,nav .acts .nl,nav .acts .btn.p{display:none}.mnav{display:block}nav .acts{margin-left:auto;margin-right:8px}}
+@media(max-width:420px){.brand span{display:none}}
+@media(max-width:600px){.steps,.kpi,.main{grid-template-columns:1fr}}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}.chips a{padding:8px 15px;border-radius:999px;font-size:13.5px;font-weight:500;color:var(--t2);background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);transition:.2s}.chips a:hover{color:var(--t)}.chips a.on{background:#fff;color:#000}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(255,255,255,.1);color:var(--t)}
+.cov{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#111}.cov img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.cov.gen{background:linear-gradient(135deg,var(--c1),var(--c2));display:grid;place-items:center}.cov.gen:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.35),transparent 50%),repeating-linear-gradient(45deg,rgba(255,255,255,.04) 0 2px,transparent 2px 14px)}.cov.gen span{font-size:64px;filter:drop-shadow(0 10px 30px rgba(0,0,0,.35));position:relative;z-index:1}
+.cov.thumb{width:84px;border-radius:10px}.cov.thumb span{font-size:24px}
+.posts{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:18px 0 60px}.post{display:flex;flex-direction:column;padding:10px;overflow:hidden}.post:hover .cov img{transform:scale(1.04)}
+.post .pb{padding:14px 10px 10px;display:flex;flex-direction:column;gap:8px;flex:1}.post h3{font-size:18px;line-height:1.3}.post p{font-size:14px;flex:1}.meta{font-size:12.5px}
+.hero-post{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;padding:10px;margin-bottom:8px}.hero-post .pb{padding:22px 20px;display:flex;flex-direction:column;gap:12px;justify-content:center}.hero-post h2{font-size:30px;line-height:1.15;letter-spacing:-.03em}.hero-post .cov.big span{font-size:96px}
+.art-wrap{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:36px;align-items:start;margin-top:40px}.art h1{font-size:42px;line-height:1.1;letter-spacing:-.04em;margin:16px 0 12px}.art .lead{font-size:18px;color:var(--t2)}.art .meta{margin:12px 0 22px}.art .back:hover{color:var(--t)}
+.art-cov{margin-bottom:30px}.art-cov.gen span{font-size:110px}
+.prose{font-size:16.5px;line-height:1.75;color:#d6d6dc}.prose h2{font-size:26px;letter-spacing:-.03em;margin:38px 0 12px;color:var(--t);scroll-margin-top:90px}.prose h3{font-size:20px;margin:28px 0 10px;color:var(--t)}.prose h4{margin:22px 0 8px;color:var(--t)}
+.prose p{margin:0 0 16px}.prose ul,.prose ol{margin:0 0 18px 22px;display:grid;gap:8px}.prose li::marker{color:#4da3ff;font-weight:600}.prose b{color:var(--t)}.prose a{color:#4da3ff;text-decoration:underline;text-underline-offset:3px}
+.prose img{width:100%;border-radius:14px;margin:8px 0 20px;border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 50px -20px rgba(0,0,0,.7)}.prose pre{background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;overflow:auto;margin:0 0 18px}.prose pre code{background:none;padding:0}
+.tip{margin:6px 0 22px;padding:16px 18px 16px 50px;border-radius:14px;background:linear-gradient(135deg,rgba(10,132,255,.16),rgba(94,92,230,.08));border:1px solid rgba(10,132,255,.35);position:relative;color:var(--t)}.tip:before{content:"💡";position:absolute;left:17px;top:14px;font-size:18px}
+.cta{margin:44px 0 60px;padding:26px 28px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;background:linear-gradient(140deg,rgba(10,132,255,.22),rgba(255,255,255,.04) 60%)}
+.art-side{position:sticky;top:96px;display:grid;gap:14px}.toc{display:flex;flex-direction:column;gap:2px;padding:20px}.toc span{font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.toc a{padding:7px 10px;border-radius:9px;font-size:14px;color:var(--t2)}.toc a:hover{background:rgba(255,255,255,.07);color:var(--t)}
+select{width:100%;height:46px;border-radius:12px;background:rgba(255,255,255,.06);color:var(--t);border:1px solid rgba(255,255,255,.12);padding:0 12px;font:inherit}select option{background:#111}
+@media(max-width:960px){.posts{grid-template-columns:1fr 1fr}.hero-post,.art-wrap{grid-template-columns:1fr}.art-side{position:static}.art h1{font-size:32px}}
+@media(max-width:640px){.posts{grid-template-columns:1fr}}`;
 const JS = `const io=new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}}),{threshold:.1});document.querySelectorAll('.rv').forEach((el,i)=>{el.style.transitionDelay=(i%3)*90+'ms';io.observe(el)});
 document.addEventListener('pointermove',e=>{document.querySelectorAll('.glass').forEach(g=>{const r=g.getBoundingClientRect();g.style.setProperty('--mx',(e.clientX-r.left)+'px');g.style.setProperty('--my',(e.clientY-r.top)+'px')})},{passive:true});
 document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{navigator.clipboard.writeText(b.dataset.copy);const t=b.textContent;b.textContent='Copiat';setTimeout(()=>b.textContent=t,1500)});
 document.querySelectorAll('[data-live]').forEach(g=>{const b=+g.dataset.live;setInterval(()=>{const v=b+Math.round(Math.random()*6-3);g.style.setProperty('--v',v);const s=g.parentNode.querySelector('span');if(s)s.textContent=v+'°'},1800)});
 document.querySelectorAll('form[data-confirm]').forEach(f=>f.onsubmit=()=>confirm(f.dataset.confirm));`;
 
-function page(title: string, body: string, ctx?: { u: User; token: string } | null) {
-  const u = ctx?.u;
-  const nav = u
-    ? `${u.role === "admin" ? `<a class="nl" href="/admin">${t("Administrare")}</a>` : ""}${u.role !== "admin" || isOwner(u.email) ? `<a class="nl" href="/account">${t("Contul meu")}</a>` : ""}<form method="post" action="/logout"><input type="hidden" name="csrf" value="${csrfOf(ctx!.token)}"><button class="btn g s">${t("Ieșire")}</button></form>`
-    : `<a class="nl" href="/#functii">${t("Funcții")}</a><a class="nl" href="/preturi">${t("Prețuri")}</a><a class="nl" href="/#faq">${t("Întrebări")}</a><a class="nl" href="/login">${t("Autentificare")}</a><a class="btn p s" href="/register">${t("Creează cont")}</a>`;
+const DC_ICON = `<svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19.3 5.3A17 17 0 0 0 15 4l-.5 1a15.7 15.7 0 0 0-5 0L9 4a17 17 0 0 0-4.3 1.3C2 9.3 1.3 13.2 1.6 17a17 17 0 0 0 5.2 2.6l1.1-1.8a11 11 0 0 1-1.7-.8l.4-.3a12.2 12.2 0 0 0 10.8 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.8a17 17 0 0 0 5.2-2.6c.4-4.4-.7-8.3-3.1-11.7ZM8.7 14.7c-1 0-1.9-.9-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Zm6.6 0c-1 0-1.9-.9-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Z"/></svg>`;
+type Meta = { desc?: string; image?: string; type?: string };
+function page(title: string, body: string, ctx?: { u: User; token: string } | null, meta: Meta = {}) {
+  const u = ctx?.u, here = curPath();
+  const on = (href: string) => (href === "/" ? here === "/" : here === href || here.startsWith(href + "/")) ? " on" : "";
+  // linkuri publice, aceleași pentru toată lumea
+  const links: [string, string][] = [["/ghiduri", "Ghiduri"], ["/clasament", "Clasament"], ["/preturi", "Prețuri"], ["/changelog", "Noutăți"]];
+  const pub = links.map(([h, n]) => `<a class="nl${on(h)}" href="${h}">${t(n)}</a>`).join("") + (inviteUrl() ? `<a class="nl dc" href="${esc(inviteUrl())}" target="_blank" rel="noopener" title="Discord">${DC_ICON}<span>Discord</span></a>` : "");
+  const auth = u
+    ? `${u.role === "admin" ? `<a class="nl${on("/admin")}" href="/admin">${t("Administrare")}</a>` : ""}${u.role !== "admin" || isOwner(u.email) ? `<a class="nl${on("/account")}" href="/account">${t("Contul meu")}</a>` : ""}<form method="post" action="/logout"><input type="hidden" name="csrf" value="${csrfOf(ctx!.token)}"><button class="btn g s">${t("Ieșire")}</button></form>`
+    : `<a class="nl${on("/login")}" href="/login">${t("Autentificare")}</a><a class="btn p s" href="/register">${t("Creează cont")}</a>`;
+  const langLink = `<a class="nl lg" href="?lang=${lang() === "en" ? "ro" : "en"}" title="Limba / Language">${lang() === "en" ? "RO" : "EN"}</a>`;
+  const nav = `<div class="links">${pub}</div><div class="acts">${auth}${langLink}</div>
+<details class="mnav"><summary aria-label="Meniu"><i></i><i></i><i></i></summary><div class="glass mpanel">${links.map(([h, n]) => `<a class="${on(h).trim()}" href="${h}">${t(n)}</a>`).join("")}${inviteUrl() ? `<a href="${esc(inviteUrl())}" target="_blank" rel="noopener">Discord</a>` : ""}<hr>${u ? `${u.role === "admin" ? `<a href="/admin">${t("Administrare")}</a>` : ""}<a href="/account">${t("Contul meu")}</a>` : `<a href="/login">${t("Autentificare")}</a><a href="/register">${t("Creează cont")}</a>`}<a href="?lang=${lang() === "en" ? "ro" : "en"}">${lang() === "en" ? "Română" : "English"}</a></div></details>`;
+  const desc = meta.desc || t("Monitorizare hardware, optimizare Windows și FPS Boost într-o singură aplicație. Clară, rapidă și sigură.");
+  const img = meta.image || `${PUBLIC_URL}/og.png`;
   return new Response(`<!doctype html><html lang="${lang()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t(title))} — CONSTA Optimise</title>
-<meta name="description" content="${esc(t("CONSTA Optimise: monitorizare hardware, optimizare Windows și FPS Boost pentru PC-uri de gaming."))}">
-<meta property="og:type" content="website"><meta property="og:site_name" content="CONSTA Optimise"><meta property="og:title" content="${esc(t(title))} — CONSTA Optimise">
-<meta property="og:description" content="${esc(t("Monitorizare hardware, optimizare Windows și FPS Boost într-o singură aplicație. Clară, rapidă și sigură."))}">
-<meta property="og:image" content="${PUBLIC_URL}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${PUBLIC_URL}/og.png"><meta name="theme-color" content="#05060a"><link rel="icon" href="data:image/svg+xml,${encodeURIComponent(LOGO)}">
+<meta name="description" content="${esc(meta.desc || t("CONSTA Optimise: monitorizare hardware, optimizare Windows și FPS Boost pentru PC-uri de gaming."))}">
+<meta property="og:type" content="${meta.type || "website"}"><meta property="og:site_name" content="CONSTA Optimise"><meta property="og:title" content="${esc(t(title))} — CONSTA Optimise">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${esc(img)}">${meta.image ? "" : `<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">`}
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(img)}"><meta name="theme-color" content="#05060a"><link rel="icon" href="data:image/svg+xml,${encodeURIComponent(LOGO)}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${CSS}</style></head><body><div class="bg"><i></i><i></i><i></i></div>
-<nav><div class="glass"><a class="brand" href="/">${LOGO}CONSTA <span>Optimise</span></a>${nav}<a class="nl" href="?lang=${lang() === "en" ? "ro" : "en"}" title="Limba / Language">${lang() === "en" ? "RO" : "EN"}</a></div></nav>${body}
-<footer><div class="wrap row"><span>© ${new Date().getFullYear()} CONSTA Optimise</span><span class="row"><a href="/changelog">${t("Noutăți")}</a><span>·</span><a href="/clasament">${t("Clasament")}</a><span>·</span><a href="/terms">${t("Termeni și condiții")}</a><span>·</span><span>${t("Windows 10 și 11")}</span></span></div></footer><script>${JS}</script></body></html>`,
+<nav><div class="glass"><a class="brand" href="/">${LOGO}CONSTA <span>Optimise</span></a>${nav}</div></nav>${body}
+<footer><div class="wrap row"><span>© ${new Date().getFullYear()} CONSTA Optimise</span><span class="row"><a href="/ghiduri">${t("Ghiduri")}</a><span>·</span><a href="/changelog">${t("Noutăți")}</a><span>·</span><a href="/clasament">${t("Clasament")}</a><span>·</span><a href="/preturi">${t("Prețuri")}</a><span>·</span><a href="/terms">${t("Termeni și condiții")}</a><span>·</span><span>${t("Windows 10 și 11")}</span></span></div></footer><script>${JS}</script></body></html>`,
     { headers: { "Content-Type": "text/html; charset=utf-8", "X-Frame-Options": "DENY", "Referrer-Policy": "same-origin" } });
 }
 const msgBox = (url: URL) => (url.searchParams.get("err") ? `<div class="msg err">${esc(url.searchParams.get("err"))}</div>` : "") + (url.searchParams.get("ok") ? `<div class="msg ok">${esc(url.searchParams.get("ok"))}</div>` : "");
@@ -467,6 +510,8 @@ async function adminPage(ctx: { u: User; token: string }, url: URL) {
 <form method="post" action="/admin/resetpass" data-confirm="${tf("Generez o parolă nouă pentru {0}?", esc(u.email))}">${csrfField(T)}<input type="hidden" name="uid" value="${esc(u.id)}"><button class="btn g s">${t("Resetează parola")}</button></form></div>
 ${ud.map((d: any) => `<div class="row" style="margin-top:10px"><span class="t3" style="font-size:13px">${esc(d.name)} · ${esc(d.machine)} · ${fmtDate(num(d.last_seen))}</span><form method="post" action="/admin/device/remove">${csrfField(T)}<input type="hidden" name="id" value="${esc(d.id)}"><button class="btn d s">${t("Scoate")}</button></form></div>`).join("")}</details>`}</td></tr>`;
       }).join("") + `</table></div>`;
+  } else if (tab === "posts") {
+    body = await adminPostsTab(T, url);
   } else if (tab === "releases") {
     const th = await getTheme();
     body += `<div class="glass pad" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap"><div><h3>🎄 ${t("Tema de Crăciun în aplicație")}</h3><p class="t3" style="font-size:13px;margin-top:4px">${t("Zăpadă, beculețe și culori de sărbători pentru toți utilizatorii. Se aplică în câteva minute, fără update.")}</p></div><form method="post" action="/admin/theme">${csrfField(T)}<input type="hidden" name="theme" value="${th === "christmas" ? "off" : "christmas"}"><button class="btn ${th === "christmas" ? "d" : "a"}">${th === "christmas" ? t("Oprește tema") : t("Pornește tema")}</button></form></div>`;
@@ -485,7 +530,7 @@ ${ud.map((d: any) => `<div class="row" style="margin-top:10px"><span class="t3" 
   }
   return page("Administrare", `<div class="wrap"><h2 class="sh" style="margin-top:60px">${t("Administrare")}</h2>${msgBox(url)}
 <div class="kpi"><div class="glass pad"><span class="t2">${t("Conturi")}</span><b>${num(users)}</b></div><div class="glass pad"><span class="t2">${t("Licențe active")}</span><b style="color:#30d158">${active}</b></div><div class="glass pad"><span class="t2">${t("Calculatoare")}</span><b>${num(devc)}</b></div><div class="glass pad"><span class="t2">${t("Versiune publică")}</span><b>${esc(rel?.version || "—")}</b></div></div>
-<div class="seg">${[["users", "Utilizatori"], ["codes", "Coduri"], ["releases", "Versiuni"], ["audit", "Jurnal"], ["account", "Securitate"]].map(([k, n]) => `<a href="/admin?tab=${k}" class="${tab === k ? "on" : ""}">${t(n)}</a>`).join("")}</div>${body}</div>`, ctx);
+<div class="seg">${[["users", "Utilizatori"], ["codes", "Coduri"], ["releases", "Versiuni"], ["posts", "Ghiduri"], ["audit", "Jurnal"], ["account", "Securitate"]].map(([k, n]) => `<a href="/admin?tab=${k}" class="${tab === k ? "on" : ""}">${t(n)}</a>`).join("")}</div>${body}</div>`, ctx);
 }
 
 // ---------------- prețuri ----------------
@@ -540,6 +585,177 @@ async function leaderboardPage(ctx: any, url: URL) {
 <div class="seg" style="margin-top:8px">${opts.map(o => `<a href="/clasament?q=${quality}&r=${o}" class="${o === res ? "on" : ""}">${o.replace("x", "×")}</a>`).join("")}</div>
 <div class="glass pad rv in" style="margin-top:16px"><h3>${t("Plăci video")}</h3>${gpus.length ? gpus.map(g => `<div style="margin:12px 0"><div class="row" style="justify-content:space-between"><b>${esc(g.gpu)}</b><span class="t3">${g.median.toLocaleString("ro-RO")} · ${g.count} ${t("rezultate")}</span></div><div style="height:8px;border-radius:8px;background:rgba(255,255,255,.08);margin-top:6px"><div style="height:8px;border-radius:8px;width:${Math.round(g.median * 100 / max)}%;background:linear-gradient(90deg,#0a84ff,#5e5ce6)"></div></div></div>`).join("") : `<p class="t3">${t("Încă nu există rezultate pentru această combinație.")}</p>`}</div>
 <div class="glass pad rv in" style="margin-top:16px"><h3>${t("Top utilizatori")}</h3><table style="margin-top:8px">${all.slice(0, 25).map((r: any, i: number) => `<tr><td style="width:40px"><b>${i + 1}</b></td><td>${esc(maskName(r))}<br><span class="t3" style="font-size:12px">${esc(r.gpu)}</span></td><td style="text-align:right"><b>${num(r.score).toLocaleString("ro-RO")}</b><br><span class="t3" style="font-size:12px">${Math.round(num(r.avg_fps))} FPS</span></td></tr>`).join("") || `<tr><td class="t3">—</td></tr>`}</table></div></div>`, ctx);
+}
+
+
+// ---------------- Ghiduri (articole cu imagini) ----------------
+const CATS: Record<string, { ro: string; en: string; icon: string; c1: string; c2: string }> = {
+  obs: { ro: "OBS & înregistrare", en: "OBS & recording", icon: "🎥", c1: "#7b2ff7", c2: "#f107a3" },
+  fivem: { ro: "FiveM / GTA V", en: "FiveM / GTA V", icon: "🚗", c1: "#ff7a18", c2: "#ffb800" },
+  opt: { ro: "Optimizare", en: "Optimization", icon: "⚡", c1: "#0a84ff", c2: "#5e5ce6" },
+  hw: { ro: "Hardware", en: "Hardware", icon: "🧩", c1: "#11998e", c2: "#38ef7d" },
+  app: { ro: "Aplicația", en: "The app", icon: "🖥️", c1: "#00b3ff", c2: "#0052d4" },
+  news: { ro: "Noutăți", en: "News", icon: "📣", c1: "#ff416c", c2: "#ff4b2b" },
+};
+const catName = (k: string) => (CATS[k] ? (lang() === "en" ? CATS[k].en : CATS[k].ro) : k);
+const pf = (p: any, k: string) => (lang() === "en" && p[k + "_en"] ? p[k + "_en"] : p[k]) || "";
+const slugify = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70) || rid(4).toLowerCase();
+const readMin = (s: string) => Math.max(1, Math.round(String(s || "").split(/\s+/).length / 200));
+const IMG_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" };
+
+/** Copertă: imaginea încărcată sau un gradient cu iconița categoriei. */
+function cover(p: any, cls = "cov") {
+  if (p.cover_key) return `<div class="${cls}"><img src="/img/${esc(p.cover_key)}" alt="" loading="lazy"></div>`;
+  const c = CATS[p.category] || CATS.opt;
+  return `<div class="${cls} gen" style="--c1:${c.c1};--c2:${c.c2}"><span>${c.icon}</span></div>`;
+}
+
+/** Markdown simplu și sigur: titluri, liste, bold/italic, linkuri, imagini, cod, citate (casete „Sfat”). */
+function md(src: string) {
+  const inline = (s: string) => esc(s)
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, a, u) => /^(\/img\/|https:\/\/)/.test(u) ? `<img src="${u}" alt="${a}" loading="lazy">` : "")
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, a, u) => /^(\/|https?:\/\/|#)/.test(u) ? `<a href="${u}"${u.startsWith("http") ? ' target="_blank" rel="noopener"' : ""}>${a}</a>` : a)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
+  const out: string[] = []; const lines = String(src || "").replace(/\r/g, "").split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (l.startsWith("```")) { const buf: string[] = []; while (++i < lines.length && !lines[i].startsWith("```")) buf.push(esc(lines[i])); out.push(`<pre><code>${buf.join("\n")}</code></pre>`); continue; }
+    let m;
+    if ((m = l.match(/^(#{2,4})\s+(.+)/))) { const n = m[1].length; out.push(`<h${n} id="${slugify(m[2])}">${inline(m[2])}</h${n}>`); continue; }
+    if (/^>\s?/.test(l)) { const buf: string[] = []; while (i < lines.length && /^>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, "")); i--; out.push(`<div class="tip">${buf.map(inline).join("<br>")}</div>`); continue; }
+    if (/^\s*[-*]\s+/.test(l)) { const buf: string[] = []; while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) buf.push(`<li>${inline(lines[i++].replace(/^\s*[-*]\s+/, ""))}</li>`); i--; out.push(`<ul>${buf.join("")}</ul>`); continue; }
+    if (/^\s*\d+[.)]\s+/.test(l)) { const buf: string[] = []; while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) buf.push(`<li>${inline(lines[i++].replace(/^\s*\d+[.)]\s+/, ""))}</li>`); i--; out.push(`<ol>${buf.join("")}</ol>`); continue; }
+    if (/^---+$/.test(l.trim())) { out.push("<hr>"); continue; }
+    if (!l.trim()) continue;
+    const buf = [l]; while (i + 1 < lines.length && lines[i + 1].trim() && !/^(#{2,4}\s|>|\s*[-*]\s|\s*\d+[.)]\s|```|---)/.test(lines[i + 1])) buf.push(lines[++i]);
+    out.push(`<p>${buf.map(inline).join("<br>")}</p>`);
+  }
+  return out.join("\n");
+}
+
+const postCard = (p: any) => `<a class="glass post lift rv" href="/ghiduri/${esc(p.slug)}">${cover(p)}<div class="pb"><span class="chip">${CATS[p.category]?.icon || ""} ${esc(catName(p.category))}</span><h3>${esc(pf(p, "title"))}</h3><p class="t2">${esc(pf(p, "excerpt"))}</p><span class="t3 meta">${fmtDate(num(p.created))} · ${tf("{0} min de citit", readMin(pf(p, "body")))}</span></div></a>`;
+
+async function guidesPage(ctx: any, url: URL) {
+  const cat = url.searchParams.get("cat") || "";
+  let posts = (await db`SELECT * FROM posts WHERE published = 1`).sort((a: any, b: any) => num(b.featured) - num(a.featured) || num(b.created) - num(a.created));
+  const used = new Set(posts.map((p: any) => p.category));
+  if (cat) posts = posts.filter((p: any) => p.category === cat);
+  const chips = `<div class="chips"><a href="/ghiduri" class="${!cat ? "on" : ""}">${t("Toate")}</a>${Object.keys(CATS).filter(k => used.has(k)).map(k => `<a href="/ghiduri?cat=${k}" class="${cat === k ? "on" : ""}">${CATS[k].icon} ${esc(catName(k))}</a>`).join("")}</div>`;
+  const [first, ...rest] = posts;
+  const hero = first && !cat ? `<a class="glass hero-post lift rv in" href="/ghiduri/${esc(first.slug)}">${cover(first, "cov big")}<div class="pb"><span class="chip">${CATS[first.category]?.icon || ""} ${esc(catName(first.category))}</span><h2>${esc(pf(first, "title"))}</h2><p class="t2">${esc(pf(first, "excerpt"))}</p><span class="btn p s" style="margin-top:18px;align-self:flex-start">${t("Citește ghidul")} →</span></div></a>` : "";
+  const grid = (cat ? posts : rest);
+  return page("Ghiduri", `<div class="wrap"><div style="margin:60px 0 10px"><h2 class="sh">${t("Ghiduri și tutoriale")}</h2><p class="t2" style="margin-top:8px;max-width:640px">${t("Pas cu pas, cu imagini: cum îți configurezi PC-ul, OBS-ul și FiveM-ul ca să scoți maximum din ele.")}</p></div>${chips}${hero}
+${grid.length ? `<div class="posts">${grid.map(postCard).join("")}</div>` : !hero ? `<div class="glass pad" style="margin-top:20px"><p class="t2">${t("Primele ghiduri apar în curând.")}</p></div>` : ""}</div>`, ctx, { desc: t("Ghiduri pas cu pas pentru optimizare PC, FiveM și OBS.") });
+}
+
+async function guidePage(ctx: any, slug: string) {
+  const [p] = await db`SELECT * FROM posts WHERE slug = ${slug}`;
+  const isAdmin = ctx?.u?.role === "admin";
+  if (!p || (!num(p.published) && !isAdmin)) return notFound(ctx);
+  const others = (await db`SELECT * FROM posts WHERE published = 1 AND id <> ${p.id}`).sort((a: any, b: any) => (a.category === p.category ? -1 : 0) - (b.category === p.category ? -1 : 0) || num(b.created) - num(a.created)).slice(0, 3);
+  const body = pf(p, "body");
+  const toc = [...String(body).matchAll(/^##\s+(.+)$/gm)].map(m => `<a href="#${slugify(m[1])}">${esc(m[1].replace(/[*`]/g, ""))}</a>`).join("");
+  const draft = !num(p.published) ? `<div class="msg err" style="margin-bottom:16px">${t("Ciornă: doar administratorii văd această pagină.")}</div>` : "";
+  const edit = isAdmin ? `<a class="btn g s" href="/admin?tab=posts&edit=${esc(p.id)}">${t("Editează")}</a>` : "";
+  return page(pf(p, "title"), `<div class="wrap art-wrap"><article class="art">
+<a class="t3 back" href="/ghiduri">← ${t("Toate ghidurile")}</a>${draft}
+<div class="row" style="justify-content:space-between;margin-top:18px"><span class="chip">${CATS[p.category]?.icon || ""} ${esc(catName(p.category))}</span>${edit}</div>
+<h1>${esc(pf(p, "title"))}</h1><p class="lead">${esc(pf(p, "excerpt"))}</p>
+<p class="t3 meta">${fmtDate(num(p.updated || p.created))} · ${tf("{0} min de citit", readMin(body))}</p>
+${cover(p, "cov art-cov")}<div class="prose">${md(body)}</div>
+<div class="glass cta"><div><h3>${t("Vrei să faci totul automat?")}</h3><p class="t2">${t("CONSTA Optimise aplică singur pașii din ghiduri, cu un click și cu anulare oricând.")}</p></div><a class="btn p" href="/preturi">${t("Vezi pachetele")}</a></div>
+</article><aside class="art-side">${toc ? `<div class="glass pad toc"><span class="t3">${t("Cuprins")}</span>${toc}</div>` : ""}${others.length ? `<div class="glass pad toc"><span class="t3">${t("Alte ghiduri")}</span>${others.map((o: any) => `<a href="/ghiduri/${esc(o.slug)}">${CATS[o.category]?.icon || ""} ${esc(pf(o, "title"))}</a>`).join("")}</div>` : ""}</aside></div>`, ctx,
+    { desc: pf(p, "excerpt"), image: p.cover_key ? `${PUBLIC_URL}/img/${p.cover_key}` : undefined, type: "article" });
+}
+
+function notFound(ctx: any) {
+  return new Response(null, { status: 302, headers: { Location: "/ghiduri" } });
+}
+
+/** Editorul de ghiduri din Administrare. */
+async function adminPostsTab(T: string, url: URL) {
+  const editId = url.searchParams.get("edit");
+  if (editId) {
+    const p: any = editId === "new" ? { id: "", title: "", slug: "", excerpt: "", body: "", category: "opt", published: 0, featured: 0 } : (await db`SELECT * FROM posts WHERE id = ${editId}`)[0];
+    if (!p) return `<p class="t2">${t("Ghidul nu există.")}</p>`;
+    const imgs = p.id ? await db`SELECT * FROM post_images WHERE post_id = ${p.id}` : [];
+    const opt = Object.keys(CATS).map(k => `<option value="${k}"${p.category === k ? " selected" : ""}>${CATS[k].icon} ${esc(CATS[k].ro)}</option>`).join("");
+    return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><a class="t3" href="/admin?tab=posts">← ${t("Toate ghidurile")}</a>${p.slug ? `<a class="btn g s" href="/ghiduri/${esc(p.slug)}" target="_blank">${t("Previzualizează")}</a>` : ""}</div>
+<div class="dash" style="margin-top:0;grid-template-columns:1.6fr 1fr"><div class="glass pad"><form method="post" action="/admin/posts/save" enctype="multipart/form-data">${csrfField(T)}<input type="hidden" name="id" value="${esc(p.id)}">
+<label>${t("Titlu")}</label><input name="title" required value="${esc(p.title)}" maxlength="120">
+<div class="mini" style="grid-template-columns:1fr 1fr"><div><label>${t("Adresă (slug)")}</label><input name="slug" value="${esc(p.slug)}" placeholder="${t("se completează singur")}"></div><div><label>${t("Categorie")}</label><select name="category">${opt}</select></div></div>
+<label>${t("Rezumat (apare pe card)")}</label><textarea name="excerpt" rows="2" maxlength="300">${esc(p.excerpt)}</textarea>
+<label>${t("Conținut")}</label><textarea name="body" rows="22" style="font:13px/1.55 ui-monospace,Consolas,monospace">${esc(p.body)}</textarea>
+<details style="margin-top:14px"><summary>${t("Versiunea în engleză (opțional)")}</summary><label>Title</label><input name="title_en" value="${esc(p.title_en || "")}"><label>Excerpt</label><textarea name="excerpt_en" rows="2">${esc(p.excerpt_en || "")}</textarea><label>Content</label><textarea name="body_en" rows="12" style="font:13px/1.55 ui-monospace,Consolas,monospace">${esc(p.body_en || "")}</textarea></details>
+<label>${t("Imagine de copertă (PNG, JPG, WEBP · max 5 MB)")}</label><input name="cover" type="file" accept="image/png,image/jpeg,image/webp" style="padding-top:11px">${p.cover_key ? `<label style="display:flex;gap:10px;align-items:center;font-size:13px"><input type="checkbox" name="nocover" style="width:18px;height:18px"> ${t("Scoate coperta (folosește gradientul categoriei)")}</label>` : ""}
+<div class="row" style="margin-top:14px;gap:22px"><label style="display:flex;gap:10px;align-items:center;margin:0"><input type="checkbox" name="published"${num(p.published) ? " checked" : ""} style="width:18px;height:18px"> ${t("Publicat")}</label><label style="display:flex;gap:10px;align-items:center;margin:0"><input type="checkbox" name="featured"${num(p.featured) ? " checked" : ""} style="width:18px;height:18px"> ${t("Evidențiat sus")}</label></div>
+<button class="btn p" style="margin-top:18px">${t("Salvează ghidul")}</button></form></div>
+<div><div class="glass pad">${cover(p)}<h3 style="margin-top:14px">${t("Imagini în text")}</h3>${p.id ? `<p class="t3" style="font-size:13px;margin:4px 0 12px">${t("Încarci o imagine, apoi copiezi codul ei și îl lipești în conținut, unde vrei să apară.")}</p><form method="post" action="/admin/posts/image" enctype="multipart/form-data" class="row">${csrfField(T)}<input type="hidden" name="id" value="${esc(p.id)}"><input name="img" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required style="padding-top:11px;flex:1"><button class="btn g">${t("Încarcă")}</button></form>
+${imgs.map((i: any) => `<div class="row" style="margin-top:12px;flex-wrap:nowrap"><img src="/img/${esc(i.key)}" style="width:72px;height:48px;object-fit:cover;border-radius:8px"><code style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">![](/img/${esc(i.key)})</code><button type="button" class="btn g s" data-copy="![](/img/${esc(i.key)})">${t("Copiază")}</button></div>`).join("")}` : `<p class="t3" style="font-size:13px;margin-top:6px">${t("Salvează ghidul o dată ca să poți încărca imagini în text.")}</p>`}</div>
+<div class="glass pad" style="margin-top:16px"><h3>${t("Cum scrii")}</h3><pre style="font-size:12.5px;white-space:pre-wrap;color:var(--t2);margin-top:10px">## ${t("Titlu de secțiune")}
+### ${t("Subtitlu")}
+**${t("îngroșat")}**  *${t("înclinat")}*
+- ${t("listă")}
+1. ${t("pas numerotat")}
+> ${t("Sfat: apare într-o casetă colorată")}
+[${t("link")}](https://...)
+![](/img/...)  ← ${t("imagine")}
+---  ← ${t("linie despărțitoare")}</pre></div></div></div>`;
+  }
+  const posts = (await db`SELECT * FROM posts`).sort((a: any, b: any) => num(b.created) - num(a.created));
+  return `<div class="row" style="justify-content:space-between;margin-bottom:14px"><h3>${t("Ghiduri")}</h3><a class="btn p s" href="/admin?tab=posts&edit=new">+ ${t("Ghid nou")}</a></div>
+<div class="glass pad"><table><tr><th></th><th>${t("Titlu")}</th><th>${t("Categorie")}</th><th>${t("Stare")}</th><th></th></tr>${posts.map((p: any) => `<tr><td style="width:90px">${cover(p, "cov thumb")}</td><td><b>${esc(p.title)}</b><br><span class="t3" style="font-size:12px">/ghiduri/${esc(p.slug)} · ${fmtDate(num(p.updated || p.created))}</span></td><td>${esc(catName(p.category))}</td><td>${num(p.published) ? `<span class="pill p-ok">${t("Publicat")}</span>` : `<span class="pill p-no">${t("Ciornă")}</span>`}${num(p.featured) ? ` <span class="pill p-adm">${t("Evidențiat")}</span>` : ""}</td><td style="text-align:right;white-space:nowrap"><a class="btn g s" href="/admin?tab=posts&edit=${esc(p.id)}">${t("Editează")}</a> <form method="post" action="/admin/posts/delete" style="display:inline" data-confirm="${esc(tf("Ștergi ghidul „{0}”?", p.title))}">${csrfField(T)}<input type="hidden" name="id" value="${esc(p.id)}"><button class="btn d s">${t("Șterge")}</button></form></td></tr>`).join("") || `<tr><td colspan="5" class="t3">${t("Niciun ghid încă.")}</td></tr>`}</table></div>`;
+}
+
+async function saveImage(postId: string, file: File | null) {
+  if (!file || !file.size) return null;
+  const ext = IMG_TYPES[file.type]; if (!ext) throw new Error(t("Format de imagine neacceptat (PNG, JPG, WEBP, GIF)."));
+  if (file.size > 5 * 1024 * 1024) throw new Error(t("Imaginea e prea mare (max 5 MB)."));
+  const key = `posts/${postId}/${rid(8).toLowerCase()}.${ext}`;
+  await store.put(key, await file.arrayBuffer());
+  return key;
+}
+
+async function adminPostsAction(p: string, form: FormData, actor: string): Promise<string> {
+  const f = (k: string) => String(form.get(k) ?? "").trim();
+  if (p === "/admin/posts/save") {
+    let id = f("id"); const isNew = !id; if (isNew) id = rid(10).toLowerCase();
+    const title = f("title").slice(0, 120); if (!title) throw new Error(t("Titlul e obligatoriu."));
+    let slug = slugify(f("slug") || title);
+    const [dup] = await db`SELECT id FROM posts WHERE slug = ${slug} AND id <> ${id}`; if (dup) slug = `${slug}-${rid(3).toLowerCase()}`;
+    const [old] = isNew ? [null] : await db`SELECT * FROM posts WHERE id = ${id}`;
+    let cover_key = old?.cover_key || null;
+    const up = await saveImage(id, form.get("cover") as File | null);
+    if (up || form.get("nocover")) { if (cover_key) await store.del(cover_key); cover_key = up; }
+    const row = {
+      slug, title, title_en: f("title_en") || null, excerpt: f("excerpt").slice(0, 300), excerpt_en: f("excerpt_en") || null,
+      body: f("body"), body_en: f("body_en") || null, category: CATS[f("category")] ? f("category") : "opt", cover_key,
+      published: form.get("published") ? 1 : 0, featured: form.get("featured") ? 1 : 0, updated: now(),
+    };
+    if (isNew) await db`INSERT INTO posts ${db({ id, ...row, created: now(), author: actor })}`;
+    else await db`UPDATE posts SET ${db(row)} WHERE id = ${id}`;
+    await audit(actor, isNew ? "post-create" : "post-edit", slug);
+    return `/admin?tab=posts&edit=${id}&ok=${encodeURIComponent(t("Ghid salvat."))}`;
+  }
+  if (p === "/admin/posts/image") {
+    const id = f("id"); const [post] = await db`SELECT id FROM posts WHERE id = ${id}`; if (!post) throw new Error(t("Ghidul nu există."));
+    const key = await saveImage(id, form.get("img") as File | null); if (!key) throw new Error(t("Alege o imagine."));
+    await db`INSERT INTO post_images ${db({ key, post_id: id, created: now() })}`;
+    return `/admin?tab=posts&edit=${id}&ok=${encodeURIComponent(t("Imagine încărcată. Copiază codul și lipește-l în conținut."))}`;
+  }
+  if (p === "/admin/posts/delete") {
+    const id = f("id"); const [post] = await db`SELECT * FROM posts WHERE id = ${id}`;
+    if (post) {
+      if (post.cover_key) await store.del(post.cover_key);
+      for (const i of await db`SELECT key FROM post_images WHERE post_id = ${id}`) await store.del(i.key);
+      await db`DELETE FROM post_images WHERE post_id = ${id}`; await db`DELETE FROM posts WHERE id = ${id}`;
+      await audit(actor, "post-delete", post.slug);
+    }
+    return `/admin?tab=posts&ok=${encodeURIComponent(t("Ghid șters."))}`;
+  }
+  return "/admin?tab=posts";
 }
 
 async function changelogPage(ctx: any) {
@@ -757,6 +973,8 @@ async function web(r: Request, url: URL, srv: any): Promise<Response> {
   if (p === "/") return landing(ctx);
   if (p === "/changelog") return changelogPage(ctx);
   if (p === "/clasament") return leaderboardPage(ctx, url);
+  if (p === "/ghiduri" || p === "/guides") return guidesPage(ctx, url);
+  if (p.startsWith("/ghiduri/")) return guidePage(ctx, decodeURIComponent(p.slice(9)));
   if (p === "/preturi" || p === "/pricing") return pricingPage(ctx);
   if (p === "/terms") return termsPage(ctx);
   if (p === "/login" || p === "/register") {
@@ -878,6 +1096,10 @@ async function web(r: Request, url: URL, srv: any): Promise<Response> {
       await saveRelease(ver, f("notes"), await file.arrayBuffer(), !!form.get("publish"), u.email);
       return back("releases", "ok", tf("Versiunea {0} a fost încărcată.", ver));
     }
+    if (p.startsWith("/admin/posts/")) {
+      try { return redirect(await adminPostsAction(p, form, u.email)); }
+      catch (e: any) { return redirect(`/admin?tab=posts${form.get("id") ? "&edit=" + encodeURIComponent(String(form.get("id"))) : ""}&err=${encodeURIComponent(e.message)}`); }
+    }
     if (p === "/admin/codes") {
       const n = Math.min(50, Math.max(1, num(f("count")))), made: string[] = [];
       const part = () => Array.from(crypto.getRandomValues(new Uint8Array(4))).map(x => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x % 32]).join("");
@@ -911,7 +1133,7 @@ Bun.serve({
       url.searchParams.delete("lang");
       return redirect(url.pathname + (url.search || ""), { "Set-Cookie": `lang=${L}; Path=/; Max-Age=31536000; SameSite=Lax` });
     }
-    return ALS.run(L, () => handle(r, url, srv));
+    return ALS.run(L, () => PATHS.run(url.pathname, () => handle(r, url, srv)));
   },
 });
 
@@ -920,6 +1142,13 @@ async function handle(r: Request, url: URL, srv: any): Promise<Response> {
       if (url.pathname === "/health") return new Response("ok");
       if (url.pathname === "/logo.png" && LOGO_IMAGE) return new Response(LOGO_IMAGE, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
       if (url.pathname === "/og.png" && OG_IMAGE) return new Response(OG_IMAGE, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
+      // imaginile ghidurilor: publice, servite din bucket printr-un link temporar
+      if (url.pathname.startsWith("/img/posts/")) {
+        const key = decodeURIComponent(url.pathname.slice(5));
+        if (!/^posts\/[a-z0-9]+\/[a-z0-9]+\.(png|jpg|webp|gif)$/.test(key)) return new Response("not found", { status: 404 });
+        if (!s3) return new Response(Bun.file(`./uploads/${key}`), { headers: { "cache-control": "public, max-age=86400" } });
+        return new Response(null, { status: 302, headers: { Location: store.url(key), "cache-control": "public, max-age=600" } });
+      }
       if (url.pathname.startsWith("/_files/") && !s3) return new Response(Bun.file(`./uploads/${decodeURIComponent(url.pathname.slice(8))}`));
       if (url.pathname.startsWith("/api/")) return await api(r, url, srv);
       return await web(r, url, srv);
@@ -928,4 +1157,134 @@ async function handle(r: Request, url: URL, srv: any): Promise<Response> {
       return url.pathname.startsWith("/api/") ? json({ error: "server", message: t("Eroare de server.") }, 500) : new Response(t("Eroare de server."), { status: 500 });
     }
 }
+
+// ---- ghidurile de pornire (se adaugă o singură dată, dacă tabela e goală) ----
+const SEED_POSTS = [
+  {
+    slug: "inregistrare-fivem-youtube-obs", category: "obs", featured: 1,
+    title: "Înregistrează FiveM direct pe YouTube, fără să-ți umpli discul",
+    title_en: "Record FiveM straight to YouTube without filling your drive",
+    excerpt: "Cu OBS și un live „Nelistat”, fiecare sesiune ajunge direct pe YouTube ca video privat. Îți arătăm tot, pas cu pas, inclusiv varianta automată din aplicație.",
+    excerpt_en: "With OBS and an “Unlisted” live, every session lands on YouTube as a private video. Here's everything, step by step, including the automatic setup in the app.",
+    body: `Înregistrările FiveM ocupă repede zeci de GB. Există o variantă mai simplă: transmiți un **live nelistat** (Unlisted) pe YouTube. Nu apare pe canal, nu-l vede nimeni fără link, iar la final YouTube îl salvează automat ca video. Tu nu mai scrii nimic pe disc.
+
+> Sfat: în CONSTA Optimise, pagina **OBS / YouTube** face pașii 3 și 4 automat, cu un singur click.
+
+## 1. Ce îți trebuie
+- Un cont Google cu un canal de YouTube (îl creezi gratuit din YouTube → poza de profil → „Creează un canal”).
+- **OBS Studio**, gratuit, de pe obsproject.com (sau din pagina Aplicații gaming din CONSTA).
+- Un upload de cel puțin 6 Mbps. Îl verifici din pagina Rețea și internet a aplicației.
+
+## 2. Activează live-ul pe YouTube (o singură dată)
+1. Intră pe youtube.com/verify și verifică-ți canalul cu un cod primit prin SMS.
+2. Pe YouTube apasă **Creează → Transmite live**. Dacă îți cere, apasă **Activează**.
+3. **Aștepți până la 24 de ore.** E normal și se întâmplă doar prima dată. După aceea poți intra live oricând, instant.
+
+## 3. Pregătește scena în OBS
+Fă o colecție de scene nouă (**Scene Collection → New**), ca să nu strici ce ai deja, și adaugă:
+- **Game Capture** → Mode: *Capture specific window* → alege fereastra FiveM. La „Window Match Priority” alege *Match window class*, ca să prindă jocul și după restart sau schimbare de server.
+- **Application Audio Capture** pentru FiveM, ca jocul să aibă canalul lui în mixer.
+- **Application Audio Capture** pentru Discord, dacă vrei să se audă prietenii.
+- **Audio Input Capture** pentru microfon. Click dreapta → Filters și adaugă *Noise Suppression* (RNNoise) și *Noise Gate*.
+
+> Sfat: nu lăsa și „Desktop Audio” pornit dacă ai deja jocul și Discord-ul separat: s-ar auzi de două ori.
+
+## 4. Setările de calitate
+În **Settings → Output** (modul Simple):
+- **Encoder:** NVIDIA NVENC (pe plăci NVIDIA), AMD HW (pe AMD) sau QuickSync (pe Intel). Așa codarea se face pe placa video și aproape nu pierzi FPS.
+- **Bitrate:** cam 65% din upload-ul tău, maxim 12.000 kbps. De exemplu, la 15 Mbps upload pui ~9.500 kbps.
+
+În **Settings → Video:** rezoluția de ieșire 1920×1080 dacă ai internet bun, altfel 1280×720, și **60 FPS**.
+
+## 5. Conectează contul YouTube în OBS
+**Settings → Stream → Service: YouTube - RTMPS → Connect Account (recommended)**, alegi contul canalului și apeși OK. Nu mai ai nevoie de cheie de stream.
+
+## 6. Înregistrează
+1. În OBS apasă **Manage Broadcast**.
+2. Pune un titlu și la **Visibility** alege **Unlisted**. OBS ține minte alegerea.
+3. Apasă **Create broadcast and start streaming** și intră în FiveM.
+4. La final apeși **Stop Streaming**.
+
+Video-ul apare în câteva minute în **YouTube Studio → Conținut → Live**. De acolo îl descarci, îi copiezi link-ul sau îl ștergi.
+
+---
+
+## Bine de știut
+- YouTube salvează automat doar transmisiunile **sub 12 ore**. La sesiuni foarte lungi, oprește și pornește din nou.
+- Dacă îți cade internetul, bucata respectivă lipsește din video.
+- Calitatea e foarte bună pentru FiveM, dar puțin sub o înregistrare pe disc, pentru că YouTube recomprimă video-ul.`,
+  },
+  {
+    slug: "fivem-fps-mic-sacadat", category: "fivem", featured: 0,
+    title: "FiveM cu FPS mic sau sacadat? Cauzele cele mai des întâlnite",
+    title_en: "Low or stuttering FPS in FiveM? The most common causes",
+    excerpt: "De ce FiveM merge mai greu decât GTA Online pe același PC și ce poți face concret: memorie, cache, setări grafice, Windows și drivere.",
+    excerpt_en: "Why FiveM runs worse than GTA Online on the same PC, and what you can actually do: memory, cache, graphics settings, Windows and drivers.",
+    body: `FiveM încarcă mașini, hărți și haine custom de pe fiecare server. De aceea același PC poate merge excelent în GTA Online și sacadat pe un server de roleplay aglomerat. Vestea bună: majoritatea cauzelor se pot rezolva.
+
+## Sacadări, nu doar FPS mic
+Cel mai enervant nu e FPS-ul mic constant, ci căderile bruște (de la 120 la 40 când mergi cu mașina). Ele apar de obicei când jocul **așteaptă după memorie sau disc** ca să încarce resursele noi din jur.
+
+## 1. Memoria RAM
+Cu 8 GB, FiveM plus Discord și un browser umplu rapid memoria, iar Windows începe să folosească discul. 16 GB e minimul confortabil pentru servere mari.
+- Închide browserul și aplicațiile grele înainte să intri.
+- Verifică în **Senzori live** cât RAM e ocupat în joc.
+
+## 2. Cache-ul FiveM
+Cache-ul stricat poate da texturi lipsă sau blocaje. Curăță întâi **cache-ul de date** și **crash-urile vechi**.
+
+> Sfat: cache-ul serverelor (server-cache) se descarcă din nou greu la următoarea intrare. Curăță-l doar dacă un anumit server îți dă probleme.
+
+## 3. Setările grafice care contează
+- **Population Density / Variety:** încarcă mult procesorul. Scade-le spre jumătate.
+- **Extended Distance Scaling:** cel mai mare impact pe servere cu hărți custom.
+- **MSAA:** foarte scump. Folosește FXAA sau DLSS/FSR, dacă ai.
+- **Grass Quality:** ține-l pe Normal sau High, nu Ultra.
+
+## 4. Windows și drivere
+- Plan de energie **Ultimate / High performance** în timp ce joci.
+- Driver video la zi, de pe site-ul NVIDIA, AMD sau Intel.
+- Fără programe de „boost” care rulează în paralel și se bat între ele.
+
+## 5. Măsoară, nu ghici
+Fă același traseu, pe același server, înainte și după fiecare schimbare, și păstrează doar ce ajută. Pagina **Benchmark FPS** din aplicație îți arată media și **1% low**, adică exact sacadările.`,
+  },
+  {
+    slug: "cum-activezi-licenta", category: "app", featured: 0,
+    title: "Cum îți activezi licența CONSTA Optimise, pas cu pas",
+    title_en: "How to activate your CONSTA Optimise license, step by step",
+    excerpt: "De la crearea contului până la primul boost: cont, perioada de probă, cumpărare pe Discord și autentificarea în aplicație.",
+    excerpt_en: "From creating your account to your first boost: account, free trial, buying on Discord and signing in to the app.",
+    body: `Licența e legată de **contul tău de pe site**, nu de un cod pe care trebuie să-l păstrezi. Te autentifici în aplicație cu același email și aceeași parolă, iar licența apare singură.
+
+## 1. Creează-ți contul
+Apasă **Creează cont** sus, pe site. Ai nevoie doar de email și o parolă.
+
+## 2. Încearcă gratuit 3 zile
+Din **Contul meu** apasă **Pornește perioada de probă**. Ai toate funcțiile, pe un calculator, fără card.
+
+## 3. Cumpără un pachet
+Pe pagina **Prețuri** alegi pachetul și apeși **Cumpără pe Discord**. Intri pe serverul CONSTA, deschizi un ticket 🛒 și spui pachetul ales și emailul contului. După plată, licența se activează pe contul tău.
+
+> Sfat: dacă ai un cod de la un giveaway, îl introduci în **Contul meu → Ai un cod?**.
+
+## 4. Descarcă și autentifică-te
+1. Din **Contul meu** descarci aplicația.
+2. O instalezi și te autentifici cu emailul și parola contului.
+3. Gata. Aplicația funcționează și offline până la 14 zile, apoi se sincronizează singură.
+
+## 5. Conectează Discord-ul
+Din **Contul meu → Conectează Discord** primești automat gradul de **Susținător** pe server cât timp ai licență activă, iar poza de profil apare și în aplicație.`,
+  },
+];
+async function seedPosts() {
+  try {
+    const [{ c }] = await db`SELECT COUNT(*) AS c FROM posts`;
+    if (num(c) > 0) return;
+    let i = 0;
+    for (const p of SEED_POSTS) await db`INSERT INTO posts ${db({ id: rid(10).toLowerCase(), ...p, body_en: null, cover_key: null, published: 1, created: now() - (i++) * 60000, updated: now(), author: "consta" })}`;
+  } catch (e) { console.error("seed posts:", e); }
+}
+await seedPosts();
+
 console.log("CONSTA-Optimise server pornit", PG ? "(Postgres)" : "(SQLite dev)", s3 ? "+ bucket" : "");
