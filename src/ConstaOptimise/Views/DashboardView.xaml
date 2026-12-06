@@ -281,6 +281,22 @@
                 </DockPanel>
             </Border>
 
+            <!-- Before & After: progresul -->
+            <c:GlassCard Margin="0,0,0,16" Padding="22,18" Tint="{DynamicResource AccentSoftBrush}" Visibility="{Binding BaVisible, Converter={StaticResource BoolToVis}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{Binding BaButton}" Command="{Binding BaCommand}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding BaBig}" FontSize="34" FontWeight="Bold" Foreground="{Binding BaLevel, Converter={StaticResource LevelBrush}}" VerticalAlignment="Center" Margin="0,0,18,0"
+                               Visibility="{Binding BaBig, Converter={StaticResource EmptyToCollapsed}}"/>
+                    <Border DockPanel.Dock="Left" Style="{StaticResource IconTile}" Margin="0,0,14,0" VerticalAlignment="Center" Visibility="{Binding BaHasBig, Converter={StaticResource InvBoolToVis}}">
+                        <TextBlock Text="&#xE9D2;" Style="{StaticResource Icon}" HorizontalAlignment="Center"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding BaTitle}" FontSize="16" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding BaText}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </DockPanel>
+            </c:GlassCard>
+
             <!-- editare dashboard -->
             <c:GlassCard Margin="0,0,0,16" Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}" Tint="{DynamicResource AccentSoftBrush}">
                 <StackPanel>

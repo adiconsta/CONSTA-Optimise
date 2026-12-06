@@ -94,6 +94,32 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
 
+                                <!-- ce costă FPS în setările jocului -->
+                                <Border CornerRadius="12" Padding="12,10" Margin="0,0,0,12" Background="#0FFFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1"
+                                        Visibility="{Binding HasAudit, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,6">
+                                            <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{Binding AuditLevel, Converter={StaticResource LevelBrush}}"/>
+                                            <TextBlock Text="{l:T au.title}" FontWeight="SemiBold" FontSize="13"/>
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding AuditSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                        <ItemsControl ItemsSource="{Binding Audit.Items}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Margin="0,4,0,2">
+                                                        <DockPanel>
+                                                            <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource Icons}" FontSize="12" Width="20" Margin="0,2,0,0" VerticalAlignment="Top"
+                                                                       Foreground="{Binding Level, Converter={StaticResource LevelBrush}}"/>
+                                                            <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                        </DockPanel>
+                                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="20,1,0,0"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
                                 <!-- acțiuni -->
                                 <WrapPanel>
                                     <Button Style="{StaticResource SmallButton}" Content="{l:T gc.pick.config}" Margin="0,0,8,8"

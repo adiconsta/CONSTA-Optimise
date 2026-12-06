@@ -57,6 +57,8 @@ public sealed class Settings
     public List<string> LiveScenes { get; set; } = new() { "starting", "game", "chatting", "brb", "ending" };
     public bool SeasonalOff { get; set; }
     public bool OnboardingDone { get; set; }
+    /// <summary>Am propus deja testul „înainte” la prima intrare?</summary>
+    public bool FirstBenchAsked { get; set; }
 
     // ---- Game Mode / jocuri ----
     public bool GameModeAuto { get; set; } = true;

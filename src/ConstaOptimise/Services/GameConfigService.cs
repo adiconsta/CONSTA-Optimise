@@ -45,6 +45,10 @@ public sealed class GameTarget : ObservableObject
     private string _configPath; public string ConfigPath { get => _configPath; set { Set(ref _configPath, value); Changed(); } }
     private bool _configManual; public bool ConfigManual { get => _configManual; set { Set(ref _configManual, value); Changed(); } }
     private List<PreflightItem> _checks = new(); public List<PreflightItem> Checks { get => _checks; set => Set(ref _checks, value); }
+    private AuditResult _audit; public AuditResult Audit { get => _audit; set { Set(ref _audit, value); OnPropertyChanged(nameof(HasAudit)); OnPropertyChanged(nameof(AuditSummary)); OnPropertyChanged(nameof(AuditLevel)); } }
+    public bool HasAudit => Audit?.Supported == true;
+    public string AuditSummary => Audit?.Summary ?? "";
+    public string AuditLevel => Audit == null || Audit.Items.Count == 0 ? "ok" : Audit.Heavy > 0 ? "bad" : "warn";
 
     public bool HasConfig => !string.IsNullOrEmpty(ConfigPath);
     public bool HasInstall => !string.IsNullOrEmpty(InstallDir);
@@ -64,7 +68,7 @@ public sealed class GameTarget : ObservableObject
             OnPropertyChanged(p);
     }
 
-    public void RefreshTexts() { Changed(); OnPropertyChanged(nameof(PresetsText)); }
+    public void RefreshTexts() { Changed(); OnPropertyChanged(nameof(PresetsText)); OnPropertyChanged(nameof(AuditSummary)); }
 }
 
 /// <summary>Ce știe placa video: DLSS (RTX), Frame Generation DLSS (RTX 40/50), FSR (oricare), XeSS (Intel Arc).</summary>
@@ -210,7 +214,7 @@ public static class GameConfigService
 
         // un fișier de setări existent înseamnă că jocul a rulat pe PC-ul ăsta, chiar dacă nu îi știm folderul
         t.Installed = dir != null || cfg != null || IsInstalledElsewhere(t.Id);
-        if (checks) t.Checks = Preflight(t);
+        if (checks) { t.Checks = Preflight(t); t.Audit = GameSettingsAudit.Audit(t); }
     }
 
     // ---------------- unde e instalat ----------------

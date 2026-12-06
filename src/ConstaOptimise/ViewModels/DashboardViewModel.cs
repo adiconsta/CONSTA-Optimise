@@ -24,8 +24,56 @@ public sealed class WidgetVM : ObservableObject
     private bool _visible = true; public bool IsVisible { get => _visible; set { if (Set(ref _visible, value)) D?.SaveLayout(); } }
 }
 
-public sealed class DashboardViewModel : ObservableObject, IDisposable
+public sealed class DashboardViewModel : ObservableObject, IDisposable, IPageActivated
 {
+    // ---------------- Before & After ----------------
+    private bool _baVisible; public bool BaVisible { get => _baVisible; set => Set(ref _baVisible, value); }
+    private string _baTitle, _baText, _baButton, _baBig; private string _baLevel = "ok";
+    public string BaTitle { get => _baTitle; set => Set(ref _baTitle, value); }
+    public string BaText { get => _baText; set => Set(ref _baText, value); }
+    public string BaButton { get => _baButton; set => Set(ref _baButton, value); }
+    public string BaBig { get => _baBig; set { Set(ref _baBig, value); OnPropertyChanged(nameof(BaHasBig)); } }
+    public bool BaHasBig => !string.IsNullOrEmpty(BaBig);
+    public string BaLevel { get => _baLevel; set => Set(ref _baLevel, value); }
+    private RelayCommand _baCommand; public RelayCommand BaCommand => _baCommand ??= new RelayCommand(() => _navigate?.Invoke("bench"));
+
+    public void OnActivated() => RefreshBa();
+
+    /// <summary>Cardul de progres: test înainte → optimizări → test după → rezultatul (rămâne 7 zile după ce e gata).</summary>
+    private void RefreshBa()
+    {
+        try
+        {
+            var runs = BenchmarkService.Load();
+            var before = runs.FirstOrDefault(r => r.Label == "before" && r.Mode is "stages" or "gamestages" or "game");
+            var after = before == null ? null : runs.FirstOrDefault(r => r.Label == "after" && r.Mode == before.Mode && r.Game == before.Game && r.When > before.When);
+            BaBig = null;
+            if (before == null)
+            {
+                BaTitle = Loc.T("dash.ba.t1"); BaText = Loc.T("dash.ba.d1"); BaButton = Loc.T("dash.ba.b1"); BaVisible = true;
+            }
+            else if (after == null)
+            {
+                int changes = HistoryService.All.Count(e => e.When > before.When && !e.Undone);
+                BaTitle = Loc.T(changes == 0 ? "dash.ba.t2" : "dash.ba.t3");
+                BaText = changes == 0 ? Loc.F("dash.ba.d2", before.AvgFps.ToString("0")) : Loc.F("dash.ba.d3", changes);
+                BaButton = Loc.T(changes == 0 ? "dash.ba.b2" : "dash.ba.b3");
+                BaVisible = true;
+            }
+            else
+            {
+                double d = before.AvgFps > 0 ? (after.AvgFps - before.AvgFps) / before.AvgFps * 100 : 0;
+                BaBig = (d >= 0 ? "+" : "") + d.ToString("0") + "%";
+                BaLevel = d >= 3 ? "ok" : d <= -3 ? "bad" : "warn";
+                BaTitle = Loc.T("dash.ba.t4");
+                BaText = Loc.F("dash.ba.d4", before.AvgFps.ToString("0"), after.AvgFps.ToString("0"), before.Low1.ToString("0"), after.Low1.ToString("0"));
+                BaButton = Loc.T("dash.ba.b4");
+                BaVisible = (DateTime.Now - after.When).TotalDays < 7;
+            }
+        }
+        catch { BaVisible = false; }
+    }
+
     private readonly Action<HwSnapshot> _onSnap;
     private readonly Action _onSeason;
     /// <summary>Oprește actualizările live (pagina e reconstruită, de ex. după schimbarea limbii).</summary>

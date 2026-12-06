@@ -6,11 +6,41 @@ cbuffer Params : register(b0)
 {
     float2 Res;
     float  Time;
-    float  Quality;   // 0 = Normal, 1 = Extrem
-    float  Progress;  // 0..1, bara de progres de jos
+    float  Quality;   // nivelul de detaliu: 0 = Lejer, 1 = Normal, 2 = Greu, 3 = Extrem (Greu + supersampling); -1 = doar cerul (etapa CPU)
+    float  Progress;  // 0..1, bara de progres de jos (etapa curentă)
     float  Fps;       // FPS-ul afișat în colț (mediat pe 0,25 s)
-    float2 Pad;
+    float  Stage;     // etapa curentă (1..StageCount), 0 = test simplu
+    float  Fade;      // 0..1, trecerea între etape (negru)
 };
+
+static const int STAGES = 4;
+
+// ---------------- etapa CPU: entități desenate una câte una (multe apeluri de desen, ca un server plin) ----------------
+cbuffer Ent : register(b1)
+{
+    float4 EntPos;    // x, y (NDC), mărime, raport ecran
+    float4 EntCol;
+};
+
+struct QOut { float4 pos : SV_Position; float2 uv : TEXCOORD0; };
+
+QOut VSQuad(uint id : SV_VertexID)
+{
+    static const float2 C[6] = { float2(-1,-1), float2(-1,1), float2(1,1), float2(-1,-1), float2(1,1), float2(1,-1) };
+    QOut o;
+    float2 c = C[id];
+    o.pos = float4(EntPos.xy + c * float2(EntPos.z / EntPos.w, EntPos.z), 0, 1);
+    o.uv = c;
+    return o;
+}
+
+float4 PSQuad(QOut i) : SV_Target
+{
+    float d = length(i.uv);
+    float a = saturate(1.0 - d);
+    clip(a - 0.01);
+    return float4(EntCol.rgb * (0.4 + a * 1.4), 1);
+}
 
 struct VSOut { float4 pos : SV_Position; float2 uv : TEXCOORD0; };
 
@@ -41,7 +71,7 @@ float fbm(float2 p, int oct)
     return v;
 }
 
-int Oct() { return Quality > 0.5 ? 11 : 8; }
+int Oct() { return Quality < 0.5 ? 6 : Quality < 1.5 ? 8 : 11; }
 
 float terrainH(float2 xz, int oct)
 {
@@ -81,7 +111,7 @@ float3 normalAt(float3 p, float t)
 
 float softShadow(float3 ro, float3 rd)
 {
-    int steps = Quality > 0.5 ? 96 : 48;
+    int steps = Quality < 1.5 ? 48 : 96;
     float res = 1.0, t = 0.2;
     [loop] for (int i = 0; i < steps; i++)
     {
@@ -95,7 +125,7 @@ float softShadow(float3 ro, float3 rd)
 
 float ambientOcc(float3 p, float3 n)
 {
-    int steps = Quality > 0.5 ? 8 : 5;
+    int steps = Quality < 0.5 ? 3 : Quality < 1.5 ? 5 : 8;
     float occ = 0, sca = 1;
     [loop] for (int i = 0; i < steps; i++)
     {
@@ -126,7 +156,7 @@ float3 render(float3 ro, float3 rd)
     float cycle = frac(Time / 60.0);
     float night = smoothstep(0.3, 0.85, cycle);                 // ziua trece în noapte pe parcursul testului
     float3 sunDir = normalize(float3(0.6, lerp(0.55, -0.05, night), -0.4));
-    int steps = Quality > 0.5 ? 320 : 180;
+    int steps = Quality < 0.5 ? 110 : Quality < 1.5 ? 180 : 320;
     int oct = Oct();
 
     float t = 0.5; float2 h = 0; float glow = 0;
@@ -166,7 +196,8 @@ float3 render(float3 ro, float3 rd)
             albedo = lerp(albedo, snow, smoothstep(14.0, 20.0, p.y + noise(p.xz) * 4.0) * smoothstep(0.55, 0.8, slope));
 
             float dif = saturate(dot(n, sunDir));
-            float sha = dif > 0.001 ? softShadow(p + n * 0.05, sunDir) : 0.0;
+            // Lejer: fără umbre moi (ca setările „Low”)
+            float sha = dif > 0.001 ? (Quality < 0.5 ? 1.0 : softShadow(p + n * 0.05, sunDir)) : 0.0;
             float occ = ambientOcc(p, n);
             float3 sun = float3(1.3, 1.0, 0.75) * dif * sha * (1.0 - night);
             float3 amb = lerp(float3(0.35, 0.45, 0.65), float3(0.04, 0.05, 0.12), night) * occ * (0.5 + 0.5 * n.y);
@@ -243,8 +274,42 @@ float3 hud(float2 px, float3 col)
     return lerp(col, tc, a);
 }
 
+// pătrățelele din dreapta sus: etapa curentă
+float3 stageHud(float2 px, float3 col)
+{
+    if (Stage < 0.5) return col;
+    float sz = max(14.0, Res.y * 0.016), gap = sz * 0.6;
+    float2 org = float2(Res.x - (sz + gap) * STAGES - sz, sz * 1.4);
+    [unroll] for (int k = 0; k < STAGES; k++)
+    {
+        float2 a = org + float2(k * (sz + gap), 0), b = a + sz;
+        if (all(px >= a) && all(px <= b))
+        {
+            float done = k + 1 < Stage ? 1.0 : k + 1 == Stage ? 0.85 : 0.0;
+            float3 on = k + 1 == Stage ? float3(0.04, 0.52, 1.0) : float3(0.75, 0.82, 0.95);
+            col = lerp(float3(0.06, 0.07, 0.1), on, done > 0 ? 1.0 : 0.25);
+        }
+    }
+    return col;
+}
+
 float4 PS(VSOut i) : SV_Target
 {
+    // etapa CPU: fundal simplu, ca placa video să nu limiteze; greul îl duce procesorul
+    if (Quality < -0.5)
+    {
+        float2 q = i.uv - 0.5;
+        float3 bg = lerp(float3(0.02, 0.03, 0.06), float3(0.05, 0.08, 0.16), 1.0 - i.uv.y);
+        // grila orașului
+        float2 g = abs(frac(i.uv * float2(Res.x / Res.y, 1.0) * 14.0) - 0.5);
+        bg += float3(0.03, 0.05, 0.1) * step(0.47, max(g.x, g.y));
+        bg *= 1.0 - dot(q, q) * 0.8;
+        bg = hud(i.uv * Res, bg);
+        bg = stageHud(i.uv * Res, bg);
+        if (i.uv.y > 0.994 && i.uv.x < Progress) bg = lerp(bg, float3(0.04, 0.52, 1.0), 0.9);
+        return float4(bg * (1.0 - Fade), 1);
+    }
+
     float tm = Time;
     float3 ro = camPath(tm);
     ro.y = max(terrainH(ro.xz, 5), WATER) + 5.5 + sin(tm * 0.35) * 2.0;
@@ -255,7 +320,7 @@ float4 PS(VSOut i) : SV_Target
 
     float3 col = 0;
     // Extrem: 4 eșantioane pe pixel (supersampling) → de 4 ori mai greu
-    int ss = Quality > 0.5 ? 2 : 1;
+    int ss = Quality > 2.5 ? 2 : 1;
     [loop] for (int y = 0; y < ss; y++)
     [loop] for (int x = 0; x < ss; x++)
     {
@@ -274,8 +339,9 @@ float4 PS(VSOut i) : SV_Target
     col *= 1.0 - dot(v, v) * 0.7;
 
     col = hud(i.uv * Res, col);
+    col = stageHud(i.uv * Res, col);
 
     // bara de progres
     if (i.uv.y > 0.994 && i.uv.x < Progress) col = lerp(col, float3(0.04, 0.52, 1.0), 0.9);
-    return float4(col, 1);
+    return float4(col * (1.0 - Fade), 1);
 }

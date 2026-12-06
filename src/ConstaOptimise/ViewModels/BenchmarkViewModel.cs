@@ -29,14 +29,49 @@ public sealed class BenchDelta
     public string Delta { get; init; }
     /// <summary>"ok" (mai bine) | "warn" (la fel) | "bad" (mai rău)</summary>
     public string Level { get; init; }
+    /// <summary>Lățimea relativă a barelor (0..1) pentru etape.</summary>
+    public double BeforeFrac { get; init; }
+    public double AfterFrac { get; init; }
 }
 
-public sealed class BenchmarkViewModel : ObservableObject
+/// <summary>O etapă a testului complet, cu descrierea și ultimul rezultat.</summary>
+public sealed class StageRow
+{
+    public string Index { get; init; }
+    public string Title { get; init; }
+    public string Desc { get; init; }
+    public string Load { get; init; }
+    public string Result { get; init; }
+    public bool HasResult => !string.IsNullOrEmpty(Result);
+}
+
+/// <summary>Un joc pe care îl poți testa ghidat, pe etape.</summary>
+public sealed class GameChoice
+{
+    public string Id { get; init; }
+    public string Name { get; init; }
+    public override string ToString() => Name;
+}
+
+public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
 {
     private readonly List<BenchRun> _runs = BenchmarkService.Load();
     public ObservableCollection<BenchRunVM> Runs { get; } = new();
     public ObservableCollection<BenchDelta> Deltas { get; } = new();
+    public ObservableCollection<BenchDelta> StageDeltas { get; } = new();
+    public ObservableCollection<FairItem> Fair { get; } = new();
+    public ObservableCollection<string> Changes { get; } = new();
+    public ObservableCollection<FairItem> PreChecks { get; } = new();
+    public ObservableCollection<StageRow> FullStages { get; } = new();
+    public ObservableCollection<StageRow> GameStages { get; } = new();
+    public ObservableCollection<AuditItem> AuditItems { get; } = new();
+    public List<GameChoice> GameChoices { get; } = new()
+    {
+        new() { Id = "fivem", Name = "FiveM" }, new() { Id = "gta", Name = "GTA V" }, new() { Id = "cs2", Name = "Counter-Strike 2" },
+        new() { Id = "valorant", Name = "VALORANT" }, new() { Id = "other", Name = Loc.T("bench.g.other") },
+    };
     private CancellationTokenSource _cts;
+    private BenchRun _cmpBefore, _cmpAfter;
 
     public BenchmarkViewModel()
     {
@@ -50,16 +85,113 @@ public sealed class BenchmarkViewModel : ObservableObject
             Refresh();
         });
         SceneCommand = new AsyncRelayCommand(RunSceneAsync, () => !IsRunning && BenchmarkService.SceneAvailable);
-        GoBoostCommand = new RelayCommand(() => (Application.Current.MainWindow?.DataContext as MainViewModel)?.Navigate("boost"));
+        FullCommand = new AsyncRelayCommand(RunFullAsync, () => !IsRunning && BenchmarkService.SceneAvailable);
+        GoBoostCommand = new RelayCommand(() => Nav("boost"));
+        GoCheckCommand = new RelayCommand(() => Nav("gamecheck"));
+        SaveCardCommand = new RelayCommand(SaveCard, () => HasCompare);
+        _game = GameChoices[0];
+        BuildFullStages();
+        BuildGameStages();
         Refresh();
     }
+
+    private static void Nav(string key) => (Application.Current.MainWindow?.DataContext as MainViewModel)?.Navigate(key);
 
     public AsyncRelayCommand StartCommand { get; }
     public RelayCommand CancelCommand { get; }
     public RelayCommand DeleteCommand { get; }
     public RelayCommand GoBoostCommand { get; }
+    public RelayCommand GoCheckCommand { get; }
+    public RelayCommand SaveCardCommand { get; }
     public AsyncRelayCommand SceneCommand { get; }
+    public AsyncRelayCommand FullCommand { get; }
 
+    public void OnActivated()
+    {
+        _ = RefreshPreChecksAsync();
+        _ = RefreshAuditAsync();
+    }
+
+    // ---------------- pașii Before & After ----------------
+    private string _step1, _step2, _step3; private int _stepNow = 1;
+    public string Step1Text { get => _step1; set => Set(ref _step1, value); }
+    public string Step2Text { get => _step2; set => Set(ref _step2, value); }
+    public string Step3Text { get => _step3; set => Set(ref _step3, value); }
+    public int StepNow { get => _stepNow; set { Set(ref _stepNow, value); OnPropertyChanged(nameof(Step1Done)); OnPropertyChanged(nameof(Step2Done)); OnPropertyChanged(nameof(Step3Done)); } }
+    public bool Step1Done => StepNow > 1;
+    public bool Step2Done => StepNow > 2;
+    public bool Step3Done => StepNow > 3;
+
+    private void UpdateSteps()
+    {
+        var before = _runs.FirstOrDefault(r => r.Label == "before" && r.Mode is "stages" or "gamestages" or "game");
+        var after = before == null ? null : _runs.FirstOrDefault(r => r.Label == "after" && r.Mode == before.Mode && r.Game == before.Game && r.When > before.When);
+        int changes = before == null ? 0 : HistoryService.All.Count(e => e.When > before.When && !e.Undone);
+        Step1Text = before == null ? Loc.T("bench.step1.todo") : Loc.F("bench.step1.done", before.When.ToString("dd.MM HH:mm"), before.AvgFps.ToString("0"));
+        Step2Text = before == null ? Loc.T("bench.step2.wait") : changes == 0 ? Loc.T("bench.step2.todo") : Loc.F("bench.step2.done", changes);
+        Step3Text = after == null ? Loc.T("bench.step3.todo") : Loc.F("bench.step3.done", after.AvgFps.ToString("0"));
+        StepNow = before == null ? 1 : after != null ? 4 : changes == 0 ? 2 : 3;
+    }
+
+    private async Task RefreshPreChecksAsync()
+    {
+        var c = await Task.Run(BenchFairness.Capture);
+        var before = _runs.FirstOrDefault(r => r.Label == "before" && r.Cond != null);
+        PreChecks.Clear();
+        foreach (var x in BenchFairness.PreTest(c, IsAfter ? before : null)) PreChecks.Add(x);
+    }
+
+    // ---------------- testul complet (4 etape) ----------------
+    private void BuildFullStages()
+    {
+        var last = _runs.FirstOrDefault(r => r.Mode == "stages");
+        FullStages.Clear();
+        string[] ids = { "drive", "city", "night", "server" };
+        for (int i = 0; i < ids.Length; i++)
+        {
+            var st = last?.Stages.FirstOrDefault(s => s.Id == ids[i]);
+            FullStages.Add(new StageRow
+            {
+                Index = (i + 1).ToString(), Title = Loc.T("bench.st." + ids[i]), Desc = Loc.T("bench.st." + ids[i] + ".d"), Load = Loc.T("bench.st." + ids[i] + ".load"),
+                Result = st == null ? null : Loc.F("bench.st.result", st.AvgFps.ToString("0"), st.Low1.ToString("0")),
+            });
+        }
+        if (last != null)
+        {
+            FullScore = BenchmarkService.TotalScore(last).ToString("N0");
+            FullDetail = Loc.F("bench.full.detail", BenchmarkService.GraphicsScore(last).ToString("N0"), BenchmarkService.CpuScore(last).ToString("N0"), last.Width, last.Height);
+        }
+    }
+
+    private string _fullScore; public string FullScore { get => _fullScore; set => Set(ref _fullScore, value); }
+    private string _fullDetail; public string FullDetail { get => _fullDetail; set => Set(ref _fullDetail, value); }
+
+    private async Task RunFullAsync()
+    {
+        string label = IsAfter ? "after" : "before";
+        var cond = await Task.Run(BenchFairness.Capture);
+        var before = _runs.FirstOrDefault(r => r.Mode == "stages" && r.Label == "before");
+        var pre = BenchFairness.PreTest(cond, label == "after" ? before : null);
+        string checks = string.Join("\n", pre.Select(p => (p.Level == "ok" ? "✓ " : p.Level == "warn" ? "! " : "✗ ") + p.Text));
+        if (!ConfirmDialog.Show(Loc.F("bench.full.confirm.title", Loc.T("bench." + label)), Loc.F("bench.full.confirm.msg", BenchmarkService.StageSeconds * 4 + 10, checks), Loc.T("bench.full.start"))) return;
+        IsRunning = true;
+        try
+        {
+            Status = Loc.T("bench.full.running");
+            var run = await BenchmarkService.RunStagesAsync(label);
+            ((App)Application.Current).ShowFromTray();
+            if (run == null) { Status = Loc.T("bench.cancelled"); return; }
+            run.Cond = cond;
+            Save(run);
+            Status = Loc.F("bench.full.done", BenchmarkService.TotalScore(run).ToString("N0"));
+            Toast.Show(Status, ToastKind.Success);
+            AfterTest(label);
+        }
+        catch (Exception ex) { Status = Loc.T("bench.failed") + " " + ex.Message; Toast.Show(Status, ToastKind.Error); }
+        finally { IsRunning = false; }
+    }
+
+    // ---------------- scena simplă (clasament) ----------------
     private bool _extreme; public bool Extreme { get => _extreme; set { Set(ref _extreme, value); OnPropertyChanged(nameof(Normal)); } }
     public bool Normal { get => !_extreme; set { if (value) Extreme = false; } }
     private string _sceneScore; public string SceneScore { get => _sceneScore; set => Set(ref _sceneScore, value); }
@@ -72,18 +204,18 @@ public sealed class BenchmarkViewModel : ObservableObject
         string label = IsAfter ? "after" : "before";
         try
         {
+            var cond = await Task.Run(BenchFairness.Capture);
             Status = Loc.T("bench.scene.running");
             var run = await BenchmarkService.RunSceneAsync(_duration, Extreme, label);
             ((App)Application.Current).ShowFromTray();
             if (run == null) { Status = Loc.T("bench.cancelled"); return; }
-            _runs.Insert(0, run);
-            BenchmarkService.Save(_runs);
-            Refresh();
+            run.Cond = cond;
+            Save(run);
             ShowScene(run);
             _ = SubmitAsync(run);
             Status = Loc.F("bench.result", run.Game, run.AvgFps.ToString("0"), run.Low1.ToString("0"));
             Toast.Show(Loc.F("bench.scene.done", BenchmarkService.Score(run)), ToastKind.Success);
-            if (!IsAfter) IsAfter = true;
+            AfterTest(label);
         }
         catch (Exception ex) { Status = Loc.T("bench.failed") + " " + ex.Message; Toast.Show(Status, ToastKind.Error); }
         finally { IsRunning = false; }
@@ -114,8 +246,70 @@ public sealed class BenchmarkViewModel : ObservableObject
 
     public bool ToolMissing => !BenchmarkService.Available;
 
+    // ---------------- testul din joc ----------------
+    private GameChoice _game;
+    public GameChoice SelectedGame { get => _game; set { if (value == null) return; Set(ref _game, value); BuildGameStages(); _ = RefreshAuditAsync(); } }
+    private bool IsG(string id) => _game?.Id == id;
+    private void SetG(string id, bool on) { if (on) SelectedGame = GameChoices.First(g => g.Id == id); foreach (var n in new[] { nameof(GFiveM), nameof(GGta), nameof(GCs2), nameof(GVal), nameof(GOther) }) OnPropertyChanged(n); }
+    public bool GFiveM { get => IsG("fivem"); set => SetG("fivem", value); }
+    public bool GGta { get => IsG("gta"); set => SetG("gta", value); }
+    public bool GCs2 { get => IsG("cs2"); set => SetG("cs2", value); }
+    public bool GVal { get => IsG("valorant"); set => SetG("valorant", value); }
+    public bool GOther { get => IsG("other"); set => SetG("other", value); }
+    private bool _guided = true; public bool Guided { get => _guided; set { Set(ref _guided, value); OnPropertyChanged(nameof(Simple)); } }
+    public bool Simple { get => !_guided; set { if (value) Guided = false; } }
+    private string _gameTarget;
+
+    private string StageGame => _game?.Id is "fivem" or "gta" ? "fivem" : _game?.Id ?? "other";
+
+    private void BuildGameStages()
+    {
+        GameStages.Clear();
+        for (int i = 1; i <= 3; i++)
+            GameStages.Add(new StageRow { Index = i.ToString(), Title = Loc.T($"bench.st.{StageGame}{i}"), Desc = Loc.T($"bench.st.{StageGame}{i}.d"), Load = Loc.T($"bench.st.{StageGame}{i}.load") });
+        OnPropertyChanged(nameof(GameTip));
+    }
+
+    public string GameTip => Loc.T($"bench.tip.{StageGame}");
+
+    private AuditResult _audit;
+    private string _auditSummary; public string AuditSummary { get => _auditSummary; set => Set(ref _auditSummary, value); }
+    private string _auditLevel = "ok"; public string AuditLevel { get => _auditLevel; set => Set(ref _auditLevel, value); }
+    private bool _hasAudit; public bool HasAudit { get => _hasAudit; set => Set(ref _hasAudit, value); }
+
+    private async Task RefreshAuditAsync()
+    {
+        string id = _game?.Id;
+        var (target, audit) = await Task.Run(() =>
+        {
+            string[] ids = id switch
+            {
+                "fivem" => new[] { "fivem-legacy", "fivem-enhanced" },
+                "gta" => new[] { "gta-legacy", "gta-enhanced" },
+                "cs2" => new[] { "cs2" },
+                "valorant" => new[] { "valorant" },
+                _ => Array.Empty<string>(),
+            };
+            foreach (var x in ids)
+            {
+                var t = GameConfigService.Get(x, false);
+                if (t.HasConfig) return (t, GameSettingsAudit.Audit(t));
+            }
+            return ((GameTarget)null, (AuditResult)null);
+        });
+        if (id != _game?.Id) return;
+        _gameTarget = target?.Id;
+        _audit = audit;
+        AuditItems.Clear();
+        if (audit?.Supported == true) foreach (var i in audit.Items) AuditItems.Add(i);
+        HasAudit = id != "other";
+        AuditSummary = id == "other" ? "" : target == null ? Loc.T("au.nofile") : audit.Summary;
+        AuditLevel = audit == null || !audit.Supported || audit.Items.Count == 0 ? (target == null ? "warn" : "ok") : audit.Heavy > 0 ? "bad" : "warn";
+    }
+
     // ---------------- setări captură ----------------
-    private bool _isAfter; public bool IsAfter { get => _isAfter; set { Set(ref _isAfter, value); OnPropertyChanged(nameof(IsBefore)); } }
+    private bool _isAfter;
+    public bool IsAfter { get => _isAfter; set { Set(ref _isAfter, value); OnPropertyChanged(nameof(IsBefore)); _ = RefreshPreChecksAsync(); } }
     public bool IsBefore { get => !_isAfter; set { if (value) IsAfter = false; } }
     private int _duration = 60;
     public bool D30 { get => _duration == 30; set { if (value) { _duration = 30; OnPropertyChanged(nameof(D60)); OnPropertyChanged(nameof(D90)); } } }
@@ -129,65 +323,144 @@ public sealed class BenchmarkViewModel : ObservableObject
     private string _countdown; public string Countdown { get => _countdown; set => Set(ref _countdown, value); }
 
     // ---------------- comparație ----------------
-    private bool _hasCompare; public bool HasCompare { get => _hasCompare; set => Set(ref _hasCompare, value); }
+    private bool _hasCompare; public bool HasCompare { get => _hasCompare; set { Set(ref _hasCompare, value); System.Windows.Input.CommandManager.InvalidateRequerySuggested(); } }
     private string _compareTitle; public string CompareTitle { get => _compareTitle; set => Set(ref _compareTitle, value); }
     private string _headline; public string Headline { get => _headline; set => Set(ref _headline, value); }
+    private string _bigDelta; public string BigDelta { get => _bigDelta; set => Set(ref _bigDelta, value); }
+    private string _bigLevel = "ok"; public string BigLevel { get => _bigLevel; set => Set(ref _bigLevel, value); }
+    private bool _valid; public bool Valid { get => _valid; set => Set(ref _valid, value); }
+    private string _validText; public string ValidText { get => _validText; set => Set(ref _validText, value); }
+    private bool _hasStageDeltas; public bool HasStageDeltas { get => _hasStageDeltas; set => Set(ref _hasStageDeltas, value); }
+    private bool _hasChanges; public bool HasChanges { get => _hasChanges; set => Set(ref _hasChanges, value); }
     private double[] _beforeSeries; public double[] BeforeSeries { get => _beforeSeries; set => Set(ref _beforeSeries, value); }
     private double[] _afterSeries; public double[] AfterSeries { get => _afterSeries; set => Set(ref _afterSeries, value); }
     private double _seriesMax = 100; public double SeriesMax { get => _seriesMax; set => Set(ref _seriesMax, value); }
     private bool _hasRuns; public bool HasRuns { get => _hasRuns; set => Set(ref _hasRuns, value); }
+
+    private void Save(BenchRun run)
+    {
+        _runs.Insert(0, run);
+        BenchmarkService.Save(_runs);
+        Refresh();
+    }
+
+    /// <summary>După „înainte” urmează firesc optimizarea, apoi „după”.</summary>
+    private void AfterTest(string label)
+    {
+        if (label == "before")
+        {
+            IsAfter = true;
+            if (ConfirmDialog.Show(Loc.T("bench.next.title"), Loc.T("bench.next.msg"), Loc.T("bench.next.go"))) Nav("boost");
+        }
+    }
 
     private async Task RunAsync()
     {
         IsRunning = true;
         _cts = new CancellationTokenSource();
         string label = IsAfter ? "after" : "before";
+        BenchPromptWindow prompt = null;
         try
         {
-            for (int i = 10; i > 0; i--)
+            var cond = await Task.Run(BenchFairness.Capture);
+            string settingsKey = _audit?.Key; int heavy = _audit?.Heavy ?? 0;
+            BenchRun run;
+            if (Guided)
             {
-                Countdown = i.ToString();
-                Status = Loc.T("bench.switch");
-                await Task.Delay(1000, _cts.Token);
+                if (!ConfirmDialog.Show(Loc.F("bench.g.confirm.title", _game.Name), Loc.F("bench.g.confirm.msg", string.Join("\n", GameStages.Select(s => $"{s.Index}. {s.Title}: {s.Desc}")), GuidedSeconds), Loc.T("bench.start"))) return;
+                prompt = new BenchPromptWindow();
+                prompt.Show();
+                var parts = new List<(string, BenchRun)>();
+                for (int i = 0; i < GameStages.Count; i++)
+                {
+                    var st = GameStages[i];
+                    string step = Loc.F("bench.g.step", i + 1, GameStages.Count);
+                    // pregătire: 10 s la prima etapă (treci în joc), 8 s între etape
+                    int prep = i == 0 ? 10 : 8;
+                    for (int s = prep; s > 0; s--)
+                    {
+                        Countdown = s.ToString();
+                        Status = Loc.F("bench.g.prep", st.Title);
+                        prompt.Set(step + " · " + Loc.T("bench.g.getready"), st.Title, st.Desc, s, 0);
+                        await Task.Delay(1000, _cts.Token);
+                    }
+                    Countdown = null;
+                    SystemSounds.Asterisk.Play();
+                    int secs = GuidedSeconds;
+                    var prog = new Progress<double>(p =>
+                    {
+                        Progress = (i + p) / GameStages.Count;
+                        int left = Math.Max(0, (int)Math.Ceiling(secs * (1 - p)));
+                        Status = Loc.F("bench.g.capturing", st.Title, left);
+                        prompt.Set(step + " · " + Loc.T("bench.g.measuring"), st.Title, st.Desc, left, p);
+                    });
+                    var part = await BenchmarkService.CaptureAsync(secs, label, prog, _cts.Token);
+                    if (part == null) { Status = Loc.T("bench.nogame"); Toast.Show(Status, ToastKind.Warning); return; }
+                    if (parts.Count > 0 && part.Game != parts[0].Item2.Game) { Status = Loc.T("bench.g.switched"); Toast.Show(Status, ToastKind.Warning); return; }
+                    parts.Add(($"{StageGame}{i + 1}", part));
+                }
+                SystemSounds.Exclamation.Play();
+                run = BenchmarkService.Merge(parts, label);
             }
-            Countdown = null;
-            SystemSounds.Asterisk.Play();
-            Status = Loc.F("bench.capturing", _duration);
-            var prog = new Progress<double>(p => { Progress = p; Status = Loc.F("bench.capturing", Math.Max(0, (int)Math.Ceiling(_duration * (1 - p)))); });
-            var run = await BenchmarkService.CaptureAsync(_duration, label, prog, _cts.Token);
-            SystemSounds.Exclamation.Play();
+            else
+            {
+                for (int i = 10; i > 0; i--)
+                {
+                    Countdown = i.ToString();
+                    Status = Loc.T("bench.switch");
+                    await Task.Delay(1000, _cts.Token);
+                }
+                Countdown = null;
+                SystemSounds.Asterisk.Play();
+                Status = Loc.F("bench.capturing", _duration);
+                var prog = new Progress<double>(p => { Progress = p; Status = Loc.F("bench.capturing", Math.Max(0, (int)Math.Ceiling(_duration * (1 - p)))); });
+                run = await BenchmarkService.CaptureAsync(_duration, label, prog, _cts.Token);
+                SystemSounds.Exclamation.Play();
+            }
+            prompt?.Close(); prompt = null;
             if (run == null)
             {
                 Status = Loc.T("bench.nogame");
                 Toast.Show(Loc.T("bench.nogame"), ToastKind.Warning);
                 return;
             }
-            _runs.Insert(0, run);
-            BenchmarkService.Save(_runs);
-            Refresh();
+            run.Cond = cond; run.GameId = _gameTarget; run.SettingsKey = settingsKey; run.HeavySettings = heavy;
+            Save(run);
             Status = Loc.F("bench.result", run.Game, run.AvgFps.ToString("0"), run.Low1.ToString("0"));
             Toast.Show(Status, ToastKind.Success);
             ((App)Application.Current).ShowFromTray();
-            if (!IsAfter) IsAfter = true; // următorul pas firesc: optimizezi, apoi testezi „după”
+            AfterTest(label);
         }
         catch (OperationCanceledException) { Status = Loc.T("bench.cancelled"); }
         catch (Exception ex) { Status = Loc.T("bench.failed") + " " + ex.Message; Toast.Show(Status, ToastKind.Error); }
-        finally { IsRunning = false; Countdown = null; Progress = 0; }
+        finally { prompt?.Close(); IsRunning = false; Countdown = null; Progress = 0; }
+    }
+
+    private int _gsec = 30;
+    public int GuidedSeconds => _gsec;
+    public bool G20 { get => _gsec == 20; set { if (value) { _gsec = 20; OnPropertyChanged(nameof(G30)); OnPropertyChanged(nameof(G45)); } } }
+    public bool G30 { get => _gsec == 30; set { if (value) { _gsec = 30; OnPropertyChanged(nameof(G20)); OnPropertyChanged(nameof(G45)); } } }
+    public bool G45 { get => _gsec == 45; set { if (value) { _gsec = 45; OnPropertyChanged(nameof(G20)); OnPropertyChanged(nameof(G30)); } } }
+
+    private static double PctVal(double before, double after, bool lowerIsBetter = false)
+    {
+        if (before <= 0) return 0;
+        double d = (after - before) / before * 100;
+        return lowerIsBetter ? -d : d;
     }
 
     private static string Pct(double before, double after, bool lowerIsBetter = false)
     {
         if (before <= 0) return "—";
-        double d = (after - before) / before * 100;
-        if (lowerIsBetter) d = -d;
+        double d = PctVal(before, after, lowerIsBetter);
         return (d >= 0 ? "+" : "") + d.ToString("0.#") + "%";
     }
 
+    /// <summary>Sub ±3% e zgomot de măsurare (variația normală între două rulări identice).</summary>
     private static string Level(double before, double after, bool lowerIsBetter = false)
     {
-        double d = before > 0 ? (after - before) / before * 100 : 0;
-        if (lowerIsBetter) d = -d;
-        return d >= 2 ? "ok" : d <= -2 ? "bad" : "warn";
+        double d = PctVal(before, after, lowerIsBetter);
+        return d >= 3 ? "ok" : d <= -3 ? "bad" : "warn";
     }
 
     private void Refresh()
@@ -195,14 +468,18 @@ public sealed class BenchmarkViewModel : ObservableObject
         Runs.Clear();
         foreach (var r in _runs) Runs.Add(new BenchRunVM { R = r });
         HasRuns = _runs.Count > 0;
-        var lastScene = _runs.FirstOrDefault(r => r.Game?.StartsWith("CONSTA Bench") == true);
+        var lastScene = _runs.FirstOrDefault(r => r.Mode == "scene" || (r.Mode == null && r.Game?.StartsWith("CONSTA Bench") == true));
         if (lastScene != null) ShowScene(lastScene);
+        BuildFullStages();
+        UpdateSteps();
 
-        // comparația: cel mai recent „după” și cel mai recent „înainte” pentru același joc
+        // comparația: cel mai recent „după” și „înainte”-ul potrivit (același tip de test, același joc)
         var after = _runs.FirstOrDefault(r => r.Label == "after");
-        var before = after == null ? null : _runs.FirstOrDefault(r => r.Label == "before" && r.Game == after.Game && r.When < after.When)
-                                          ?? _runs.FirstOrDefault(r => r.Label == "before" && r.Game == after.Game);
-        Deltas.Clear();
+        var before = after == null ? null
+            : _runs.FirstOrDefault(r => r.Label == "before" && r.Game == after.Game && r.Mode == after.Mode && r.When < after.When)
+              ?? _runs.FirstOrDefault(r => r.Label == "before" && r.Game == after.Game && r.When < after.When);
+        Deltas.Clear(); StageDeltas.Clear(); Fair.Clear(); Changes.Clear();
+        _cmpBefore = before; _cmpAfter = after;
         HasCompare = after != null && before != null;
         if (!HasCompare) return;
 
@@ -212,12 +489,53 @@ public sealed class BenchmarkViewModel : ObservableObject
         Deltas.Add(new BenchDelta { Title = Loc.T("bench.low01"), Before = before.Low01.ToString("0"), After = after.Low01.ToString("0"), Delta = Pct(before.Low01, after.Low01), Level = Level(before.Low01, after.Low01) });
         Deltas.Add(new BenchDelta { Title = Loc.T("bench.ft"), Before = before.AvgFrameTime.ToString("0.0"), After = after.AvgFrameTime.ToString("0.0"), Delta = Pct(before.AvgFrameTime, after.AvgFrameTime, true), Level = Level(before.AvgFrameTime, after.AvgFrameTime, true) });
 
-        double d = before.AvgFps > 0 ? (after.AvgFps - before.AvgFps) / before.AvgFps * 100 : 0;
-        double dl = before.Low1 > 0 ? (after.Low1 - before.Low1) / before.Low1 * 100 : 0;
-        Headline = d >= 2 || dl >= 2 ? Loc.F("bench.headline.up", d.ToString("+0.#;-0.#"), dl.ToString("+0.#;-0.#"))
-                 : d <= -2 ? Loc.T("bench.headline.down") : Loc.T("bench.headline.same");
+        // pe etape
+        double maxFps = Math.Max(1, before.Stages.Concat(after.Stages).Select(s => s.AvgFps).DefaultIfEmpty(1).Max());
+        foreach (var sa in after.Stages)
+        {
+            var sb = before.Stages.FirstOrDefault(s => s.Id == sa.Id);
+            if (sb == null) continue;
+            StageDeltas.Add(new BenchDelta
+            {
+                Title = sa.Title, Before = sb.AvgFps.ToString("0"), After = sa.AvgFps.ToString("0"), Delta = Pct(sb.AvgFps, sa.AvgFps), Level = Level(sb.AvgFps, sa.AvgFps),
+                BeforeFrac = sb.AvgFps / maxFps, AfterFrac = sa.AvgFps / maxFps,
+            });
+        }
+        HasStageDeltas = StageDeltas.Count > 0;
+
+        foreach (var f in BenchFairness.Compare(before, after)) Fair.Add(f);
+        Valid = BenchFairness.Valid(Fair.ToList());
+        ValidText = Loc.T(Valid ? "bench.valid.yes" : "bench.valid.no");
+        foreach (var c in BenchFairness.Changes(before, after)) Changes.Add(c);
+        HasChanges = Changes.Count > 0;
+
+        double d = PctVal(before.AvgFps, after.AvgFps), dl = PctVal(before.Low1, after.Low1);
+        BigDelta = (d >= 0 ? "+" : "") + d.ToString("0") + "%";
+        BigLevel = Level(before.AvgFps, after.AvgFps);
+        Headline = !Valid ? Loc.T("bench.headline.invalid")
+                 : d >= 3 || dl >= 3 ? Loc.F("bench.headline.up", d.ToString("+0.#;-0.#"), dl.ToString("+0.#;-0.#"))
+                 : d <= -3 ? Loc.T("bench.headline.down") : Loc.T("bench.headline.same");
 
         BeforeSeries = before.FpsSeries; AfterSeries = after.FpsSeries;
         SeriesMax = Math.Max(30, Math.Max(before.FpsSeries.DefaultIfEmpty(0).Max(), after.FpsSeries.DefaultIfEmpty(0).Max()) * 1.1);
+    }
+
+    // ---------------- cardul Before & After (imagine) ----------------
+    private void SaveCard()
+    {
+        if (_cmpBefore == null || _cmpAfter == null) return;
+        var d = new Microsoft.Win32.SaveFileDialog
+        {
+            FileName = $"CONSTA Before After {DateTime.Now:yyyy-MM-dd}.png", Filter = "PNG|*.png",
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
+        };
+        if (d.ShowDialog() != true) return;
+        try
+        {
+            BeforeAfterCard.Render(_cmpBefore, _cmpAfter, Valid, d.FileName);
+            Toast.Show(Loc.T("bench.card.saved"), ToastKind.Success);
+            AppConfig.OpenUrl(d.FileName);
+        }
+        catch (Exception ex) { Toast.Show(Loc.T("err.generic") + ex.Message, ToastKind.Error); }
     }
 }

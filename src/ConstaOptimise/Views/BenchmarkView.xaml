@@ -15,6 +15,378 @@
                 <TextBlock Text="{l:T bench.missing}" Style="{StaticResource Body}" Foreground="{StaticResource TextBrush}"/>
             </Border>
 
+            <!-- Before & After: pașii -->
+            <c:GlassCard Padding="28" CornerRadius="24" Margin="0,0,0,16" Tint="{DynamicResource AccentSoftBrush}">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="30"/><ColumnDefinition Width="340"/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <StackPanel.Resources>
+                            <Style x:Key="StepDot" TargetType="Border">
+                                <Setter Property="Width" Value="30"/><Setter Property="Height" Value="30"/><Setter Property="CornerRadius" Value="15"/>
+                                <Setter Property="Background" Value="#1FFFFFFF"/><Setter Property="Margin" Value="0,0,14,0"/><Setter Property="VerticalAlignment" Value="Top"/>
+                            </Style>
+                        </StackPanel.Resources>
+                        <TextBlock Text="{l:T bench.ba.title}" FontSize="22" FontWeight="Bold"/>
+                        <TextBlock Text="{l:T bench.ba.sub}" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,4,0,18"/>
+                        <DockPanel Margin="0,0,0,12">
+                            <Border>
+                                <Border.Style>
+                                    <Style TargetType="Border" BasedOn="{StaticResource StepDot}">
+                                        <Style.Triggers><DataTrigger Binding="{Binding Step1Done}" Value="True"><Setter Property="Background" Value="{DynamicResource AccentBrush}"/></DataTrigger></Style.Triggers>
+                                    </Style>
+                                </Border.Style><TextBlock x:Name="t1" Text="1" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                            <StackPanel><TextBlock Text="{l:T bench.step1}" FontWeight="SemiBold" FontSize="14"/><TextBlock Text="{Binding Step1Text}" Style="{StaticResource Caption}" TextWrapping="Wrap"/></StackPanel>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,12">
+                            <Border>
+                                <Border.Style>
+                                    <Style TargetType="Border" BasedOn="{StaticResource StepDot}">
+                                        <Style.Triggers><DataTrigger Binding="{Binding Step2Done}" Value="True"><Setter Property="Background" Value="{DynamicResource AccentBrush}"/></DataTrigger></Style.Triggers>
+                                    </Style>
+                                </Border.Style><TextBlock x:Name="t2" Text="2" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                            <StackPanel>
+                                <TextBlock Text="{l:T bench.step2}" FontWeight="SemiBold" FontSize="14"/><TextBlock Text="{Binding Step2Text}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                                <Button Style="{StaticResource LinkButton}" Content="{l:T bench.goboost}" Command="{Binding GoBoostCommand}" HorizontalAlignment="Left"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel>
+                            <Border>
+                                <Border.Style>
+                                    <Style TargetType="Border" BasedOn="{StaticResource StepDot}">
+                                        <Style.Triggers><DataTrigger Binding="{Binding Step3Done}" Value="True"><Setter Property="Background" Value="{DynamicResource AccentBrush}"/></DataTrigger></Style.Triggers>
+                                    </Style>
+                                </Border.Style><TextBlock x:Name="t3" Text="3" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                            <StackPanel><TextBlock Text="{l:T bench.step3}" FontWeight="SemiBold" FontSize="14"/><TextBlock Text="{Binding Step3Text}" Style="{StaticResource Caption}" TextWrapping="Wrap"/></StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="{l:T bench.which}" Style="{StaticResource Caption}" Margin="0,0,0,6"/>
+                        <Border Style="{StaticResource SegHost}" HorizontalAlignment="Stretch" Margin="0,0,0,16">
+                            <UniformGrid Columns="2">
+                                <RadioButton Style="{StaticResource SegButton}" Content="{l:T bench.before}" GroupName="bl" IsChecked="{Binding IsBefore}"/>
+                                <RadioButton Style="{StaticResource SegButton}" Content="{l:T bench.after}" GroupName="bl" IsChecked="{Binding IsAfter}"/>
+                            </UniformGrid>
+                        </Border>
+                        <TextBlock Text="{l:T bench.fair.title}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                        <ItemsControl ItemsSource="{Binding PreChecks}" Margin="0,0,0,10">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,0,0,5">
+                                        <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="12" Width="20" Margin="0,2,0,0" VerticalAlignment="Top" Foreground="{Binding Level, Converter={StaticResource LevelBrush}}"/>
+                                        <TextBlock Text="{Binding Text}" Style="{StaticResource Caption}" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{l:T bench.fair.note}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Grid>
+            </c:GlassCard>
+
+            <!-- testul complet pe etape -->
+            <c:GlassCard Padding="28" CornerRadius="24" Margin="0,0,0,16">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,18">
+                        <StackPanel DockPanel.Dock="Right" Width="300" VerticalAlignment="Center">
+                            <StackPanel Visibility="{Binding FullScore, Converter={StaticResource EmptyToCollapsed}}" Margin="0,0,0,12">
+                                <TextBlock Text="{l:T bench.full.score}" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding FullScore}" FontSize="40" FontWeight="Light" Foreground="{DynamicResource AccentTextBrush}"/>
+                                <TextBlock Text="{Binding FullDetail}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Button Style="{StaticResource PrimaryButton}" Height="50" Command="{Binding FullCommand}">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/><TextBlock Text="{l:T bench.full.start}" FontSize="15"/></StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,30,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <Border Style="{StaticResource IconTile}" Margin="0,0,12,0"><TextBlock Text="&#xE9D2;" Style="{StaticResource Icon}" HorizontalAlignment="Center"/></Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{l:T bench.full.name}" FontSize="20" FontWeight="Bold"/>
+                                    <TextBlock Text="{l:T bench.full.tag}" Style="{StaticResource Caption}"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <TextBlock Text="{l:T bench.full.sub}" Style="{StaticResource Body}" FontSize="13.5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding FullStages}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="#0AFFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1" CornerRadius="16" Padding="16,14" Margin="0,0,10,0">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,6">
+                                            <TextBlock Text="{Binding Index}" FontSize="22" FontWeight="Light" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,10,0"/>
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                        <Border Style="{StaticResource Pill}" Background="#14FFFFFF" HorizontalAlignment="Left" Padding="8,1" Margin="0,0,0,8">
+                                            <TextBlock Text="{Binding Load}" FontSize="11" FontWeight="SemiBold"/>
+                                        </Border>
+                                        <TextBlock Text="{Binding Desc}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Result}" FontWeight="SemiBold" Margin="0,8,0,0" Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </c:GlassCard>
+
+            <TextBlock Text="{l:T bench.ingame}" Style="{StaticResource H2}" Margin="2,4,0,12"/>
+
+            <!-- testul din joc -->
+            <c:GlassCard Padding="28" CornerRadius="24">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="30"/><ColumnDefinition Width="300"/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="{l:T bench.g.title}" FontSize="20" FontWeight="Bold"/>
+                        <TextBlock Text="{l:T bench.g.sub}" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,4,0,14"/>
+                        <TextBlock Text="{l:T bench.g.which}" Style="{StaticResource Caption}" Margin="0,0,0,6"/>
+                        <Border Style="{StaticResource SegHost}" HorizontalAlignment="Left" Margin="0,0,0,12">
+                            <UniformGrid Columns="5">
+                                <RadioButton Style="{StaticResource SegButton}" Content="FiveM" GroupName="gg" IsChecked="{Binding GFiveM}" Padding="14,0"/>
+                                <RadioButton Style="{StaticResource SegButton}" Content="GTA V" GroupName="gg" IsChecked="{Binding GGta}" Padding="14,0"/>
+                                <RadioButton Style="{StaticResource SegButton}" Content="CS2" GroupName="gg" IsChecked="{Binding GCs2}" Padding="14,0"/>
+                                <RadioButton Style="{StaticResource SegButton}" Content="VALORANT" GroupName="gg" IsChecked="{Binding GVal}" Padding="14,0"/>
+                                <RadioButton Style="{StaticResource SegButton}" Content="{l:T bench.g.other}" GroupName="gg" IsChecked="{Binding GOther}" Padding="14,0"/>
+                            </UniformGrid>
+                        </Border>
+                        <WrapPanel Margin="0,0,0,14">
+                            <Border Style="{StaticResource SegHost}" Margin="0,0,0,8">
+                                <UniformGrid Columns="2">
+                                    <RadioButton Style="{StaticResource SegButton}" Content="{l:T bench.g.guided}" GroupName="gm" IsChecked="{Binding Guided}" Padding="14,0"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Content="{l:T bench.g.simple}" GroupName="gm" IsChecked="{Binding Simple}" Padding="14,0"/>
+                                </UniformGrid>
+                            </Border>
+                        </WrapPanel>
+
+                        <StackPanel Visibility="{Binding Guided, Converter={StaticResource BoolToVis}}">
+                            <ItemsControl ItemsSource="{Binding GameStages}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,0,0,10">
+                                            <TextBlock Text="{Binding Index}" FontSize="20" FontWeight="Light" Width="26" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Top"/>
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14"/>
+                                                    <Border Style="{StaticResource Pill}" Background="#14FFFFFF" Padding="8,1" Margin="8,0,0,0" VerticalAlignment="Center"><TextBlock Text="{Binding Load}" FontSize="11"/></Border>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Desc}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{Binding GameTip}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,14"/>
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding Simple, Converter={StaticResource BoolToVis}}" Margin="0,0,0,14">
+                            <TextBlock Style="{StaticResource Body}" FontSize="13.5" Margin="0,0,0,6"><Run Text="1." FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/> <Run Text="{l:T bench.s1}"/></TextBlock>
+                            <TextBlock Style="{StaticResource Body}" FontSize="13.5" Margin="0,0,0,6"><Run Text="2." FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/> <Run Text="{l:T bench.s2}"/></TextBlock>
+                            <TextBlock Style="{StaticResource Body}" FontSize="13.5" Margin="0,0,0,6"><Run Text="3." FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/> <Run Text="{l:T bench.s4}"/></TextBlock>
+                        </StackPanel>
+
+                        <!-- setările jocului -->
+                        <Border CornerRadius="14" Padding="14,12" Background="#0FFFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1" Visibility="{Binding HasAudit, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,4">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{l:T fm.check}" Command="{Binding GoCheckCommand}"/>
+                                    <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{Binding AuditLevel, Converter={StaticResource LevelBrush}}"/>
+                                    <TextBlock Text="{l:T au.title}" FontWeight="SemiBold"/>
+                                </DockPanel>
+                                <TextBlock Text="{Binding AuditSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                                <ItemsControl ItemsSource="{Binding AuditItems}" Margin="0,6,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,4,0,2">
+                                                <DockPanel>
+                                                    <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="12" Width="20" Margin="0,2,0,0" VerticalAlignment="Top" Foreground="{Binding Level, Converter={StaticResource LevelBrush}}"/>
+                                                    <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="20,1,0,0"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{l:T au.why}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,0" Opacity="0.85"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <StackPanel Visibility="{Binding Guided, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{l:T bench.g.persecond}" Style="{StaticResource Caption}" Margin="0,0,0,6"/>
+                            <Border Style="{StaticResource SegHost}" HorizontalAlignment="Stretch" Margin="0,0,0,18">
+                                <UniformGrid Columns="3">
+                                    <RadioButton Style="{StaticResource SegButton}" Content="20 s" GroupName="gs" IsChecked="{Binding G20}"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Content="30 s" GroupName="gs" IsChecked="{Binding G30}"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Content="45 s" GroupName="gs" IsChecked="{Binding G45}"/>
+                                </UniformGrid>
+                            </Border>
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding Simple, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{l:T bench.duration}" Style="{StaticResource Caption}" Margin="0,0,0,6"/>
+                            <Border Style="{StaticResource SegHost}" HorizontalAlignment="Stretch" Margin="0,0,0,18">
+                                <UniformGrid Columns="3">
+                                    <RadioButton Style="{StaticResource SegButton}" Content="30 s" GroupName="bd" IsChecked="{Binding D30}"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Content="60 s" GroupName="bd" IsChecked="{Binding D60}"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Content="90 s" GroupName="bd" IsChecked="{Binding D90}"/>
+                                </UniformGrid>
+                            </Border>
+                        </StackPanel>
+                        <Grid>
+                            <Button Style="{StaticResource PrimaryButton}" Height="50" Command="{Binding StartCommand}" Visibility="{Binding IsRunning, Converter={StaticResource InvBoolToVis}}">
+                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/><TextBlock Text="{l:T bench.start}" FontSize="15"/></StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource GlassButton}" Height="50" Content="{l:T common.cancel}" Command="{Binding CancelCommand}" Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"/>
+                        </Grid>
+                        <TextBlock Text="{Binding Countdown}" FontSize="54" FontWeight="Light" HorizontalAlignment="Center" Margin="0,10,0,0"
+                                   Visibility="{Binding Countdown, Converter={StaticResource EmptyToCollapsed}}"/>
+                        <ProgressBar Style="{StaticResource Meter}" Value="{Binding Progress}" Maximum="1" Margin="0,14,0,0" Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"/>
+                        <TextBlock Text="{Binding Status}" Style="{StaticResource Caption}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </c:GlassCard>
+
+            <!-- comparația înainte / după -->
+            <c:GlassCard Margin="0,16,0,0" Padding="28" CornerRadius="24" Visibility="{Binding HasCompare, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,14">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                            <Border Padding="12,4" Margin="0,0,10,0" VerticalAlignment="Center">
+                                <Border.Style>
+                                    <Style TargetType="Border" BasedOn="{StaticResource Pill}">
+                                        <Setter Property="Background" Value="{StaticResource WarningSoftBrush}"/>
+                                        <Style.Triggers><DataTrigger Binding="{Binding Valid}" Value="True"><Setter Property="Background" Value="{StaticResource SuccessSoftBrush}"/></DataTrigger></Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="{Binding ValidText}" FontWeight="SemiBold" FontSize="12">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{StaticResource WarningBrush}"/>
+                                            <Style.Triggers><DataTrigger Binding="{Binding Valid}" Value="True"><Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/></DataTrigger></Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Border>
+                            <Button Style="{StaticResource PrimaryButton}" Content="{l:T bench.card.save}" Command="{Binding SaveCardCommand}"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="{Binding CompareTitle}" Style="{StaticResource H2}"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                <TextBlock Text="{Binding BigDelta}" FontSize="44" FontWeight="Bold" Foreground="{Binding BigLevel, Converter={StaticResource LevelBrush}}" Margin="0,0,14,0"/>
+                                <TextBlock Text="{Binding Headline}" FontSize="14.5" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" MaxWidth="560"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding Deltas}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="#0AFFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1" CornerRadius="16" Padding="16,14" Margin="0,0,10,0">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource Caption}"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                            <TextBlock Text="{Binding Before}" FontSize="16" Foreground="{StaticResource Text3Brush}" VerticalAlignment="Bottom" Margin="0,0,0,4"/>
+                                            <TextBlock Text="  →  " FontSize="14" Foreground="{StaticResource Text3Brush}" VerticalAlignment="Bottom" Margin="0,0,0,5"/>
+                                            <TextBlock Text="{Binding After}" FontSize="30" FontWeight="SemiBold"/>
+                                        </StackPanel>
+                                        <Border Style="{StaticResource Pill}" Background="{Binding Level, Converter={StaticResource LevelSoftBrush}}" HorizontalAlignment="Left" Padding="9,2" Margin="0,6,0,0">
+                                            <TextBlock Text="{Binding Delta}" FontSize="12" FontWeight="Bold" Foreground="{Binding Level, Converter={StaticResource LevelBrush}}"/>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- pe etape -->
+                    <StackPanel Margin="0,22,0,0" Visibility="{Binding HasStageDeltas, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{l:T bench.cmp.stages}" Style="{StaticResource H3}" Margin="0,0,0,10"/>
+                        <ItemsControl ItemsSource="{Binding StageDeltas}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                                        <StackPanel Grid.Column="1">
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}" Width="70" Margin="8,0,0,0"><Run Text="{Binding Before, Mode=OneWay}"/><Run Text=" FPS"/></TextBlock>
+                                                <Grid Height="8">
+                                                    <Border CornerRadius="4" Background="#0FFFFFFF"/>
+                                                    <Border CornerRadius="4" Background="#55FFFFFF" HorizontalAlignment="Left">
+                                                        <Border.Width><MultiBinding Converter="{StaticResource FractionWidth}"><Binding Path="BeforeFrac"/><Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Grid}"/></MultiBinding></Border.Width>
+                                                    </Border>
+                                                </Grid>
+                                            </DockPanel>
+                                            <DockPanel Margin="0,4,0,0">
+                                                <TextBlock DockPanel.Dock="Right" Width="70" Margin="8,0,0,0" FontSize="12" FontWeight="SemiBold"><Run Text="{Binding After, Mode=OneWay}"/><Run Text=" FPS"/></TextBlock>
+                                                <Grid Height="8">
+                                                    <Border CornerRadius="4" Background="#0FFFFFFF"/>
+                                                    <Border CornerRadius="4" Background="{DynamicResource AccentGradient}" HorizontalAlignment="Left">
+                                                        <Border.Width><MultiBinding Converter="{StaticResource FractionWidth}"><Binding Path="AfterFrac"/><Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Grid}"/></MultiBinding></Border.Width>
+                                                    </Border>
+                                                </Grid>
+                                            </DockPanel>
+                                        </StackPanel>
+                                        <Border Grid.Column="2" Style="{StaticResource Pill}" Background="{Binding Level, Converter={StaticResource LevelSoftBrush}}" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="9,2">
+                                            <TextBlock Text="{Binding Delta}" FontSize="12" FontWeight="Bold" Foreground="{Binding Level, Converter={StaticResource LevelBrush}}"/>
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- corect? + ce s-a schimbat -->
+                    <Grid Margin="0,18,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border Background="#0AFFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1" CornerRadius="16" Padding="16,14">
+                            <StackPanel>
+                                <TextBlock Text="{l:T bench.cmp.fair}" Style="{StaticResource H3}" Margin="0,0,0,8"/>
+                                <ItemsControl ItemsSource="{Binding Fair}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,0,0,6">
+                                                <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="12" Width="20" Margin="0,2,0,0" VerticalAlignment="Top" Foreground="{Binding Level, Converter={StaticResource LevelBrush}}"/>
+                                                <TextBlock Text="{Binding Text}" Style="{StaticResource Caption}" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap"/>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Background="#0AFFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1" CornerRadius="16" Padding="16,14">
+                            <StackPanel>
+                                <TextBlock Text="{l:T bench.cmp.changes}" Style="{StaticResource H3}" Margin="0,0,0,8"/>
+                                <TextBlock Text="{l:T bench.cmp.nochanges}" Style="{StaticResource Caption}" TextWrapping="Wrap" Visibility="{Binding HasChanges, Converter={StaticResource InvBoolToVis}}"/>
+                                <ItemsControl ItemsSource="{Binding Changes}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,0,0,5">
+                                                <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="11" Width="20" Margin="0,2,0,0" VerticalAlignment="Top" Foreground="{DynamicResource AccentTextBrush}"/>
+                                                <TextBlock Text="{Binding}" Style="{StaticResource Caption}" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap"/>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <DockPanel Margin="0,20,0,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" Fill="{DynamicResource Accent2Brush}" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="{l:T bench.before}" Style="{StaticResource Caption}" Margin="0,0,14,0"/>
+                            <Ellipse Width="8" Height="8" Fill="{DynamicResource AccentBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="{l:T bench.after}" Style="{StaticResource Caption}"/>
+                        </StackPanel>
+                        <TextBlock Text="{l:T bench.graph}" Style="{StaticResource H3}"/>
+                    </DockPanel>
+                    <Grid Height="170">
+                        <c:Sparkline Values="{Binding BeforeSeries}" Maximum="{Binding SeriesMax}" Secondary="True"/>
+                        <c:Sparkline Values="{Binding AfterSeries}" Maximum="{Binding SeriesMax}"/>
+                    </Grid>
+                </StackPanel>
+            </c:GlassCard>
+
+            <TextBlock Text="{l:T bench.quick}" Style="{StaticResource H2}" Margin="2,24,0,12"/>
             <!-- scena proprie CONSTA Bench -->
             <c:GlassCard Padding="28" CornerRadius="24" Margin="0,0,0,16">
                 <Grid>
@@ -113,97 +485,8 @@
                 </StackPanel>
             </c:GlassCard>
 
-            <TextBlock Text="{l:T bench.ingame}" Style="{StaticResource H2}" Margin="2,4,0,12"/>
-
-            <!-- pașii + captura -->
-            <c:GlassCard Padding="28" CornerRadius="24" Tint="{DynamicResource AccentSoftBrush}">
-                <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="30"/><ColumnDefinition Width="300"/></Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="{l:T bench.how}" FontSize="20" FontWeight="Bold" Margin="0,0,0,14"/>
-                        <StackPanel>
-                            <StackPanel.Resources>
-                                <Style x:Key="Step" TargetType="TextBlock" BasedOn="{StaticResource Body}"><Setter Property="Margin" Value="0,0,0,8"/><Setter Property="FontSize" Value="13.5"/></Style>
-                            </StackPanel.Resources>
-                            <TextBlock Style="{StaticResource Step}"><Run Text="1." FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/> <Run Text="{l:T bench.s1}"/></TextBlock>
-                            <TextBlock Style="{StaticResource Step}"><Run Text="2." FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/> <Run Text="{l:T bench.s2}"/></TextBlock>
-                            <TextBlock Style="{StaticResource Step}"><Run Text="3." FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/> <Run Text="{l:T bench.s3}"/></TextBlock>
-                            <TextBlock Style="{StaticResource Step}"><Run Text="4." FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/> <Run Text="{l:T bench.s4}"/></TextBlock>
-                        </StackPanel>
-                        <Button Style="{StaticResource LinkButton}" Content="{l:T bench.goboost}" Command="{Binding GoBoostCommand}" HorizontalAlignment="Left" Margin="0,4,0,0"/>
-                    </StackPanel>
-
-                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                        <TextBlock Text="{l:T bench.which}" Style="{StaticResource Caption}" Margin="0,0,0,6"/>
-                        <Border Style="{StaticResource SegHost}" HorizontalAlignment="Stretch" Margin="0,0,0,14">
-                            <UniformGrid Columns="2">
-                                <RadioButton Style="{StaticResource SegButton}" Content="{l:T bench.before}" GroupName="bl" IsChecked="{Binding IsBefore}"/>
-                                <RadioButton Style="{StaticResource SegButton}" Content="{l:T bench.after}" GroupName="bl" IsChecked="{Binding IsAfter}"/>
-                            </UniformGrid>
-                        </Border>
-                        <TextBlock Text="{l:T bench.duration}" Style="{StaticResource Caption}" Margin="0,0,0,6"/>
-                        <Border Style="{StaticResource SegHost}" HorizontalAlignment="Stretch" Margin="0,0,0,18">
-                            <UniformGrid Columns="3">
-                                <RadioButton Style="{StaticResource SegButton}" Content="30 s" GroupName="bd" IsChecked="{Binding D30}"/>
-                                <RadioButton Style="{StaticResource SegButton}" Content="60 s" GroupName="bd" IsChecked="{Binding D60}"/>
-                                <RadioButton Style="{StaticResource SegButton}" Content="90 s" GroupName="bd" IsChecked="{Binding D90}"/>
-                            </UniformGrid>
-                        </Border>
-                        <Grid>
-                            <Button Style="{StaticResource PrimaryButton}" Height="50" Command="{Binding StartCommand}" Visibility="{Binding IsRunning, Converter={StaticResource InvBoolToVis}}">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/><TextBlock Text="{l:T bench.start}" FontSize="15"/></StackPanel>
-                            </Button>
-                            <Button Style="{StaticResource GlassButton}" Height="50" Content="{l:T common.cancel}" Command="{Binding CancelCommand}" Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"/>
-                        </Grid>
-                        <TextBlock Text="{Binding Countdown}" FontSize="54" FontWeight="Light" HorizontalAlignment="Center" Margin="0,10,0,0"
-                                   Visibility="{Binding Countdown, Converter={StaticResource EmptyToCollapsed}}"/>
-                        <ProgressBar Style="{StaticResource Meter}" Value="{Binding Progress}" Maximum="1" Margin="0,14,0,0" Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"/>
-                        <TextBlock Text="{Binding Status}" Style="{StaticResource Caption}" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,10,0,0"/>
-                    </StackPanel>
-                </Grid>
-            </c:GlassCard>
-
-            <!-- comparația înainte / după -->
-            <c:GlassCard Margin="0,16,0,0" Visibility="{Binding HasCompare, Converter={StaticResource BoolToVis}}">
-                <StackPanel>
-                    <TextBlock Text="{Binding CompareTitle}" Style="{StaticResource H2}"/>
-                    <TextBlock Text="{Binding Headline}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" Margin="0,4,0,16" TextWrapping="Wrap"/>
-                    <ItemsControl ItemsSource="{Binding Deltas}">
-                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Background="#0AFFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1" CornerRadius="16" Padding="16,14" Margin="0,0,10,0">
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding Title}" Style="{StaticResource Caption}"/>
-                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                            <TextBlock Text="{Binding Before}" FontSize="16" Foreground="{StaticResource Text3Brush}" VerticalAlignment="Bottom" Margin="0,0,0,4"/>
-                                            <TextBlock Text="  →  " FontSize="14" Foreground="{StaticResource Text3Brush}" VerticalAlignment="Bottom" Margin="0,0,0,5"/>
-                                            <TextBlock Text="{Binding After}" FontSize="30" FontWeight="SemiBold"/>
-                                        </StackPanel>
-                                        <Border Style="{StaticResource Pill}" Background="{Binding Level, Converter={StaticResource LevelSoftBrush}}" HorizontalAlignment="Left" Padding="9,2" Margin="0,6,0,0">
-                                            <TextBlock Text="{Binding Delta}" FontSize="12" FontWeight="Bold" Foreground="{Binding Level, Converter={StaticResource LevelBrush}}"/>
-                                        </Border>
-                                    </StackPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <DockPanel Margin="0,20,0,8">
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <Ellipse Width="8" Height="8" Fill="{DynamicResource Accent2Brush}" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="{l:T bench.before}" Style="{StaticResource Caption}" Margin="0,0,14,0"/>
-                            <Ellipse Width="8" Height="8" Fill="{DynamicResource AccentBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/><TextBlock Text="{l:T bench.after}" Style="{StaticResource Caption}"/>
-                        </StackPanel>
-                        <TextBlock Text="{l:T bench.graph}" Style="{StaticResource H3}"/>
-                    </DockPanel>
-                    <Grid Height="170">
-                        <c:Sparkline Values="{Binding BeforeSeries}" Maximum="{Binding SeriesMax}" Secondary="True"/>
-                        <c:Sparkline Values="{Binding AfterSeries}" Maximum="{Binding SeriesMax}"/>
-                    </Grid>
-                </StackPanel>
-            </c:GlassCard>
-
             <!-- toate testele -->
-            <c:GlassCard Margin="0,16,0,0" Visibility="{Binding HasRuns, Converter={StaticResource BoolToVis}}">
+            <c:GlassCard Margin="0,0,0,0" Visibility="{Binding HasRuns, Converter={StaticResource BoolToVis}}">
                 <StackPanel>
                     <TextBlock Text="{l:T bench.runs}" Style="{StaticResource H3}" Margin="0,0,0,10"/>
                     <Grid Margin="0,0,0,6">

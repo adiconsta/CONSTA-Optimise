@@ -174,6 +174,20 @@ public sealed class MainViewModel : ObservableObject
     private bool _updateIsMajor; public bool UpdateIsMajor { get => _updateIsMajor; set => Set(ref _updateIsMajor, value); }
 
     /// <summary>Prima pornire după un update mare: arătăm o dată ce e nou, apoi nu mai apare.</summary>
+    /// <summary>
+    /// Prima intrare în aplicație: propunem testul „înainte”, ca utilizatorul să vadă la final cât a câștigat.
+    /// Apare o singură dată; după aceea rămâne cardul de pe Dashboard.
+    /// </summary>
+    public void ShowFirstBenchPrompt()
+    {
+        var s = Settings.Current;
+        if (s.FirstBenchAsked || AccountService.Current == null) return;
+        s.FirstBenchAsked = true; Settings.Save();
+        if (BenchmarkService.Load().Any(r => r.Label == "before")) return;
+        if (Views.ConfirmDialog.Show(Loc.T("first.bench.title"), Loc.T("first.bench.msg"), Loc.T("first.bench.go")))
+            Navigate("bench");
+    }
+
     public void ShowNotesAfterUpdate()
     {
         var s = Settings.Current;

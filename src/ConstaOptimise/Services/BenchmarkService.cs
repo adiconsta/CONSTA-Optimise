@@ -26,6 +26,30 @@ public sealed class BenchRun
     public int Width { get; set; }
     public int Height { get; set; }
     public string Quality { get; set; }
+    /// <summary>"scene" (scena simplă) | "stages" (test complet pe etape) | "game" (captură în joc) | "gamestages" (test în joc pe etape)</summary>
+    public string Mode { get; set; }
+    /// <summary>Rezultatele pe etape (testul complet sau testul ghidat din joc).</summary>
+    public List<BenchStage> Stages { get; set; } = new();
+    /// <summary>Condițiile în care s-a făcut testul: rezoluție, placă video, driver, plan de energie, temperaturi…</summary>
+    public BenchConditions Cond { get; set; }
+    /// <summary>Jocul ales pentru testul din joc (id din „Verificare jocuri”) și amprenta setărilor lui grafice din momentul testului.</summary>
+    public string GameId { get; set; }
+    public string SettingsKey { get; set; }
+    public int HeavySettings { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore] public List<double> RawFrameTimes { get; set; }
+}
+
+/// <summary>Rezultatul unei etape.</summary>
+public sealed class BenchStage
+{
+    public string Id { get; set; }
+    public double AvgFps { get; set; }
+    public double Low1 { get; set; }
+    public double Low01 { get; set; }
+    public double Seconds { get; set; }
+    public double[] FpsSeries { get; set; } = Array.Empty<double>();
+    public string Title => Loc.T("bench.st." + Id);
+    public int Score => BenchmarkService.StageScore(AvgFps, Low1);
 }
 
 public sealed class LeaderRow
@@ -170,6 +194,8 @@ public static class BenchmarkService
             P99FrameTime = sorted[Math.Min(sorted.Count - 1, (int)(sorted.Count * 0.01))],
             FpsSeries = series.ToArray(),
             FrameTimeSeries = ftSeries.ToArray(),
+            RawFrameTimes = fts,
+            Mode = "game",
         };
     }
 
@@ -197,10 +223,82 @@ public static class BenchmarkService
                 Label = label, Seconds = Math.Round(D("seconds"), 1), Frames = r.GetProperty("frames").GetInt32(),
                 AvgFps = D("avgFps"), Low1 = D("low1"), Low01 = D("low01"), AvgFrameTime = D("avgFrameTime"), P99FrameTime = D("p99FrameTime"),
                 FpsSeries = r.GetProperty("fpsSeries").EnumerateArray().Select(x => x.GetDouble()).ToArray(),
-                Width = r.GetProperty("width").GetInt32(), Height = r.GetProperty("height").GetInt32(), Quality = extreme ? "extreme" : "normal",
+                Width = r.GetProperty("width").GetInt32(), Height = r.GetProperty("height").GetInt32(), Quality = extreme ? "extreme" : "normal", Mode = "scene",
             };
         }
         finally { try { File.Delete(outFile); } catch { } }
+    }
+
+    public const int StageSeconds = 15;
+
+    /// <summary>Testul complet pe 4 etape (ca 3DMark). Null dacă a fost întrerupt (ESC).</summary>
+    public static async Task<BenchRun> RunStagesAsync(string label)
+    {
+        string outFile = Path.Combine(Path.GetTempPath(), $"consta-stages-{Guid.NewGuid():N}.json");
+        var psi = new ProcessStartInfo(ScenePath, $"--out \"{outFile}\" --stages --seconds {StageSeconds}") { UseShellExecute = false };
+        using var p = Process.Start(psi) ?? throw new InvalidOperationException("ConstaBench");
+        await p.WaitForExitAsync();
+        if (!File.Exists(outFile)) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(outFile));
+            var r = doc.RootElement;
+            if (r.TryGetProperty("error", out var err)) { if (err.GetString() == "aborted") return null; throw new InvalidOperationException(err.GetString()); }
+            double D(JsonElement e, string k) => e.GetProperty(k).GetDouble();
+            double[] Ser(JsonElement e) => e.GetProperty("fpsSeries").EnumerateArray().Select(x => x.GetDouble()).ToArray();
+            var run = new BenchRun
+            {
+                Game = Loc.T("bench.full.name"), Label = label, Mode = "stages", Quality = "stages",
+                Seconds = Math.Round(D(r, "seconds"), 1), Frames = r.GetProperty("frames").GetInt32(),
+                AvgFps = D(r, "avgFps"), Low1 = D(r, "low1"), Low01 = D(r, "low01"), AvgFrameTime = D(r, "avgFrameTime"), P99FrameTime = D(r, "p99FrameTime"),
+                FpsSeries = Ser(r), Width = r.GetProperty("width").GetInt32(), Height = r.GetProperty("height").GetInt32(),
+            };
+            foreach (var st in r.GetProperty("stages").EnumerateArray())
+                run.Stages.Add(new BenchStage { Id = st.GetProperty("id").GetString(), AvgFps = D(st, "avgFps"), Low1 = D(st, "low1"), Low01 = D(st, "low01"), Seconds = D(st, "seconds"), FpsSeries = Ser(st) });
+            return run;
+        }
+        finally { try { File.Delete(outFile); } catch { } }
+    }
+
+    /// <summary>Unește etapele din testul ghidat în joc într-un singur rezultat (FPS și 1% low calculate pe toate cadrele).</summary>
+    public static BenchRun Merge(List<(string id, BenchRun run)> parts, string label)
+    {
+        var all = parts.SelectMany(x => x.run.RawFrameTimes ?? new()).ToList();
+        if (all.Count < 30) return null;
+        var sorted = all.OrderByDescending(x => x).ToList();
+        double Low(double pct) => 1000 / sorted.Take(Math.Max(1, (int)Math.Round(sorted.Count * pct))).Average();
+        double total = all.Sum() / 1000;
+        var run = new BenchRun
+        {
+            Game = parts[0].run.Game, Label = label, Mode = "gamestages", Seconds = Math.Round(total, 1), Frames = all.Count,
+            AvgFps = all.Count / total, Low1 = Low(0.01), Low01 = Low(0.001), AvgFrameTime = all.Average(),
+            P99FrameTime = sorted[Math.Min(sorted.Count - 1, (int)(sorted.Count * 0.01))],
+            FpsSeries = parts.SelectMany(x => x.run.FpsSeries).ToArray(),
+            FrameTimeSeries = parts.SelectMany(x => x.run.FrameTimeSeries).ToArray(),
+        };
+        foreach (var (id, r) in parts)
+            run.Stages.Add(new BenchStage { Id = id, AvgFps = r.AvgFps, Low1 = r.Low1, Low01 = r.Low01, Seconds = r.Seconds, FpsSeries = r.FpsSeries });
+        return run;
+    }
+
+    public static int StageScore(double avg, double low1) => (int)Math.Round((avg * 0.7 + low1 * 0.3) * 10);
+
+    /// <summary>Scorul plăcii video: media armonică a etapelor grafice (o etapă slabă trage scorul în jos, ca la 3DMark).</summary>
+    public static int GraphicsScore(BenchRun r)
+    {
+        var g = r.Stages.Where(s => s.Id != "server").Select(s => (double)Math.Max(1, s.Score)).ToList();
+        return g.Count == 0 ? 0 : (int)Math.Round(g.Count / g.Sum(x => 1 / x));
+    }
+
+    public static int CpuScore(BenchRun r) => r.Stages.FirstOrDefault(s => s.Id == "server")?.Score ?? 0;
+
+    /// <summary>Scorul total al testului complet: 75% placa video, 25% procesorul (media armonică ponderată).</summary>
+    public static int TotalScore(BenchRun r)
+    {
+        int g = GraphicsScore(r), c = CpuScore(r);
+        if (g <= 0) return Score(r);
+        if (c <= 0) return g;
+        return (int)Math.Round(1 / (0.75 / g + 0.25 / c));
     }
 
     /// <summary>Trimite scorul în clasamentul online și întoarce poziția față de ceilalți utilizatori.</summary>

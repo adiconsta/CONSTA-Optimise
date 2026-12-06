@@ -39,7 +39,6 @@ public sealed class GameCheckViewModel : ObservableObject, IPageActivated
         {
             if (p is GameTarget t && t.Id is "gta-legacy" or "fivem-legacy") _navigate?.Invoke("fivem");
         });
-        Loc.Changed += () => { foreach (var g in Games) g.RefreshTexts(); OnPropertyChanged(nameof(Summary)); OnPropertyChanged(nameof(GpuText)); };
     }
 
     public AsyncRelayCommand RescanCommand { get; }
