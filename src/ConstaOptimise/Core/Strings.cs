@@ -514,6 +514,8 @@ public static class Strings
         ["lib.close.title"] = ("Închizi automat {0}?", "Close {0} automatically?"),
         ["lib.close.msg"] = ("{0} se va închide singur de fiecare dată când pornește acest joc. Dacă ai lucruri nesalvate în el, le pierzi.", "{0} will close on its own every time this game starts. Any unsaved work in it will be lost."),
         ["lib.close.ok"] = ("Da, închide-l", "Yes, close it"),
+        ["acc.discord"] = ("Conectează Discord", "Connect Discord"),
+        ["acc.discord.tip"] = ("Leagă contul de Discord și primești automat gradul de Susținător pe serverul nostru.", "Link your Discord account to automatically get the Supporter role on our server."),
         ["sens.all"] = ("Toți senzorii ({0})", "All sensors ({0})"),
         ["sens.less"] = ("Restrânge", "Collapse"),
         ["sens.expandall"] = ("Extinde tot", "Expand all"),

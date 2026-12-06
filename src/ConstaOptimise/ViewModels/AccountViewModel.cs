@@ -15,6 +15,7 @@ public sealed class AccountViewModel : ObservableObject, IPageActivated
             ((App)System.Windows.Application.Current).ShowLoginAfterLogout();
         });
         SiteCommand = new RelayCommand(() => AppConfig.OpenUrl(AppConfig.ApiBase + "/account"));
+        DiscordCommand = new RelayCommand(() => AppConfig.OpenUrl(AppConfig.ApiBase + "/account#discord"));
         CheckUpdateCommand = new AsyncRelayCommand(async () =>
         {
             UpdateStatus = Loc.T("upd.checking");
@@ -34,6 +35,7 @@ public sealed class AccountViewModel : ObservableObject, IPageActivated
 
     public AsyncRelayCommand LogoutCommand { get; }
     public RelayCommand SiteCommand { get; }
+    public RelayCommand DiscordCommand { get; }
     public AsyncRelayCommand CheckUpdateCommand { get; }
     public RelayCommand CopyIdCommand { get; }
     public AsyncRelayCommand RefreshCommand { get; }
