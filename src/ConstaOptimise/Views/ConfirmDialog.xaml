@@ -10,7 +10,9 @@
         <Border.Effect><DropShadowEffect BlurRadius="40" ShadowDepth="8" Opacity="0.55" Color="Black"/></Border.Effect>
         <StackPanel Margin="28,26,28,24">
             <TextBlock x:Name="TitleText" FontSize="19" FontWeight="Bold"/>
-            <TextBlock x:Name="MessageText" Style="{StaticResource Body}" FontSize="13.5" Margin="0,10,0,0" Foreground="#C7C7CC"/>
+            <ScrollViewer x:Name="MessageScroll" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
+                <TextBlock x:Name="MessageText" Style="{StaticResource Body}" FontSize="13.5" Foreground="#C7C7CC" TextWrapping="Wrap" Margin="0,0,8,0"/>
+            </ScrollViewer>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
                 <Button x:Name="CancelButton" Style="{StaticResource GlassButton}" Content="{l:T common.cancel}" Click="Cancel_Click" IsCancel="True" Margin="0,0,10,0"/>
                 <Button x:Name="OkButton" Style="{StaticResource PrimaryButton}" Click="Ok_Click" IsDefault="True"/>

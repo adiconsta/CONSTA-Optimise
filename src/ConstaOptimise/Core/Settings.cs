@@ -23,6 +23,9 @@ public sealed class Settings
     /// <summary>Profilul și scenele de dinainte, pe set CONSTA (Recorder / Live): [profil, dir, colecție, fișier].</summary>
     public Dictionary<string, string[]> ObsPrev { get; set; } = new();
     public DateTime? ObsYtVerifiedAt { get; set; }
+    /// <summary>Noutățile unui update mare, arătate o singură dată după instalare.</summary>
+    public string PendingNotesVersion { get; set; }
+    public string PendingNotes { get; set; }
     public string ObsSceneName { get; set; } = "Screen Recorder";
     public bool ObsMic { get; set; } = true;
     public bool ObsGame { get; set; } = true;

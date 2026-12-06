@@ -8,6 +8,35 @@ public sealed class UpdateInfo
 {
     public string Version { get; init; }
     public string Notes { get; init; }
+    /// <summary>Update mare = versiune x.y.0. Reparațiile mici (x.y.1, x.y.2) se instalează fără listă de noutăți.</summary>
+    public bool IsMajor => IsMajorVersion(Version);
+    public static bool IsMajorVersion(string v) => System.Version.TryParse(v, out var x) && x.Build <= 0;
+
+    /// <summary>Noutățile grupate pe secțiuni: Noutăți, Îmbunătățiri, Reparații.</summary>
+    public static string FormatNotes(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return Loc.T("upd.nonotes");
+        var groups = new Dictionary<string, List<string>> { ["new"] = new(), ["imp"] = new(), ["fix"] = new() };
+        foreach (var line in raw.Split('\n'))
+        {
+            var l = line.Trim().TrimStart('-', '•', '*').Trim();
+            if (l.Length < 4) continue;
+            var m = System.Text.RegularExpressions.Regex.Match(l, @"^\[([^\]]{2,14})\]\s*");
+            string k = "imp";
+            if (m.Success)
+            {
+                var tag = m.Groups[1].Value.ToLowerInvariant();
+                k = tag is "nou" or "new" ? "new" : tag.StartsWith("fix") || tag.StartsWith("rem") ? "fix" : "imp";
+                l = l[m.Length..];
+            }
+            if (l.StartsWith("Versiunea ", StringComparison.OrdinalIgnoreCase) && l.Contains(':')) continue; // rândul de versiune nu e o noutate
+            groups[k].Add("•  " + l);
+        }
+        var parts = new List<string>();
+        void Add(string key, string title) { if (groups[key].Count > 0) parts.Add(Loc.T(title) + "\n" + string.Join("\n", groups[key])); }
+        Add("new", "upd.sec.new"); Add("imp", "upd.sec.imp"); Add("fix", "upd.sec.fix");
+        return parts.Count > 0 ? string.Join("\n\n", parts) : Loc.T("upd.nonotes");
+    }
     public long Size { get; init; }
     public string SizeText => Fmt.Bytes(Size);
 }

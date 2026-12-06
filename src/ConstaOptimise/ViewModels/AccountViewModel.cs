@@ -89,7 +89,7 @@ public sealed class SettingsViewModel : ObservableObject
         OpenDataCommand = new RelayCommand(() => AppConfig.OpenUrl(AppConfig.DataDir));
         CheckUpdateCommand = new AsyncRelayCommand(CheckUpdateAsync, () => !IsChecking && !IsUpdating);
         InstallUpdateCommand = new AsyncRelayCommand(InstallUpdateAsync, () => !IsUpdating);
-        ShowUpdateNotesCommand = new RelayCommand(() => Views.ConfirmDialog.Show(Loc.F("upd.whatsnew", Update?.Version), string.IsNullOrWhiteSpace(Update?.Notes) ? Loc.T("upd.nonotes") : Update.Notes, Loc.T("common.ok"), showCancel: false));
+        ShowUpdateNotesCommand = new RelayCommand(() => Views.ConfirmDialog.Show(Loc.F("upd.whatsnew", Update?.Version), UpdateService.FormatNotes(Update?.Notes), Loc.T("common.ok"), showCancel: false));
         UpdateService.Found += u => System.Windows.Application.Current?.Dispatcher.InvokeAsync(() => SetUpdate(u));
         if (UpdateService.Available != null) SetUpdate(UpdateService.Available);
         else _ = CheckUpdateAsync();
@@ -101,8 +101,10 @@ public sealed class SettingsViewModel : ObservableObject
     public RelayCommand ShowUpdateNotesCommand { get; }
     public string CurrentVersion => "v" + AppConfig.VersionText;
 
-    private UpdateInfo _update; public UpdateInfo Update { get => _update; private set { Set(ref _update, value); OnPropertyChanged(nameof(HasUpdate)); OnPropertyChanged(nameof(UpdateStatus)); } }
+    private UpdateInfo _update; public UpdateInfo Update { get => _update; private set { Set(ref _update, value); OnPropertyChanged(nameof(HasUpdate)); OnPropertyChanged(nameof(HasMajorUpdate)); OnPropertyChanged(nameof(UpdateStatus)); } }
     public bool HasUpdate => Update != null;
+    /// <summary>„Ce e nou” apare doar la update-urile mari.</summary>
+    public bool HasMajorUpdate => Update?.IsMajor == true;
     private bool _isChecking; public bool IsChecking { get => _isChecking; set { Set(ref _isChecking, value); OnPropertyChanged(nameof(UpdateStatus)); } }
     private bool _isUpdating; public bool IsUpdating { get => _isUpdating; set => Set(ref _isUpdating, value); }
     private double _updateProgress; public double UpdateProgress { get => _updateProgress; set => Set(ref _updateProgress, value); }

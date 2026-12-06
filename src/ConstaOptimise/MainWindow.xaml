@@ -192,7 +192,7 @@
                     <DockPanel>
                         <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,12,0"/>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <Button Style="{StaticResource LinkButton}" Content="{l:T upd.notes}" Command="{Binding ShowNotesCommand}" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                            <Button Style="{StaticResource LinkButton}" Content="{l:T upd.notes}" Command="{Binding ShowNotesCommand}" VerticalAlignment="Center" Margin="0,0,16,0" Visibility="{Binding UpdateIsMajor, Converter={StaticResource BoolToVis}}"/>
                             <Button Style="{StaticResource AccentButton}" Height="32" Command="{Binding UpdateCommand}" Visibility="{Binding IsDownloading, Converter={StaticResource InvBoolToVis}}">
                                 <Grid>
                                     <TextBlock Text="{l:T upd.install}" Visibility="{Binding IsReady, Converter={StaticResource InvBoolToVis}}"/>

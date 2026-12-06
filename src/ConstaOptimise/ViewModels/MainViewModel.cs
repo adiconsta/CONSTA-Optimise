@@ -170,13 +170,29 @@ public sealed class MainViewModel : ObservableObject
     private bool _updateVisible; public bool UpdateVisible { get => _updateVisible; set => Set(ref _updateVisible, value); }
     private string _updateVersion; public string UpdateVersion { get => _updateVersion; set => Set(ref _updateVersion, value); }
     private string _updateNotes; public string UpdateNotes { get => _updateNotes; set => Set(ref _updateNotes, value); }
+    private bool _updateIsMajor; public bool UpdateIsMajor { get => _updateIsMajor; set => Set(ref _updateIsMajor, value); }
+
+    /// <summary>Prima pornire după un update mare: arătăm o dată ce e nou, apoi nu mai apare.</summary>
+    public void ShowNotesAfterUpdate()
+    {
+        var s = Settings.Current;
+        if (string.IsNullOrEmpty(s.PendingNotesVersion)) return;
+        bool installed = System.Version.TryParse(s.PendingNotesVersion, out var pv) && AppConfig.Version.ToString(3) == pv.ToString(3);
+        if (installed && UpdateService.IsMajorVersion(s.PendingNotesVersion))
+            Views.ConfirmDialog.Show(Loc.F("upd.whatsnew", s.PendingNotesVersion), UpdateService.FormatNotes(s.PendingNotes), Loc.T("common.ok"), showCancel: false);
+        if (installed || AppConfig.Version >= (pv ?? new Version(0, 0)))
+        { s.PendingNotesVersion = null; s.PendingNotes = null; Settings.Save(); }
+    }
     private bool _isUpdating; public bool IsUpdating { get => _isUpdating; set { Set(ref _isUpdating, value); System.Windows.Input.CommandManager.InvalidateRequerySuggested(); } }
     private double _updateProgress; public double UpdateProgress { get => _updateProgress; set { Set(ref _updateProgress, value); if (UpdateState == "downloading") { RefreshBadge(); OnPropertyChanged(nameof(BannerText)); } } }
 
     private void ShowUpdate(UpdateInfo u)
     {
         UpdateVersion = u.Version;
-        UpdateNotes = string.IsNullOrWhiteSpace(u.Notes) ? Loc.T("upd.nonotes") : string.Join("\n", u.Notes.Split('\n').Select(l => "•  " + System.Text.RegularExpressions.Regex.Replace(l.Trim().TrimStart('-', '•', '*').Trim(), @"^\[[^\]]{2,14}\]\s*", "")).Where(l => l.Length > 3));
+        UpdateNotes = UpdateService.FormatNotes(u.Notes);
+        UpdateIsMajor = u.IsMajor;
+        // le păstrăm ca să le arătăm o singură dată după repornire, doar la update-urile mari
+        if (u.IsMajor) { Settings.Current.PendingNotesVersion = u.Version; Settings.Current.PendingNotes = u.Notes; Settings.Save(); }
         UpdateVisible = true;
         if (UpdateService.ReadyPath != null && UpdateService.ReadyVersion == u.Version) { UpdateState = "ready"; return; }
         UpdateState = "available";

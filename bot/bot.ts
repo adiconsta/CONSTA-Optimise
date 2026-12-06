@@ -677,6 +677,8 @@ async function checkRelease() {
   const last = await cfg("lastver");
   await setCfg("lastver", r.version);
   if (!last || last === r.version) return;
+  // anunțăm doar update-urile mari (x.y.0); reparațiile mici (x.y.1, x.y.2) se instalează singure, fără anunț
+  if (!/^\d+\.\d+\.0$/.test(String(r.version))) return;
   const c = await client.channels.fetch(ch).catch(() => null) as TextChannel | null;
   if (!c) return;
   const ping = await cfg("role:pingnews");

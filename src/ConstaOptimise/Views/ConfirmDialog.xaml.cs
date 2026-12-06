@@ -23,6 +23,9 @@ public partial class ConfirmDialog : Window
         var d = new ConfirmDialog();
         d.TitleText.Text = title;
         d.MessageText.Text = message;
+        // textele lungi (ex: noutățile unei versiuni) primesc o fereastră mai lată, cu scroll; butoanele rămân mereu pe ecran
+        if ((message?.Length ?? 0) > 500) d.Width = 640;
+        d.MessageScroll.MaxHeight = Math.Max(200, SystemParameters.WorkArea.Height * 0.62 - 160);
         d.OkButton.Content = okText;
         if (!showCancel) d.CancelButton.Visibility = Visibility.Collapsed;
         var owner = Application.Current?.MainWindow;

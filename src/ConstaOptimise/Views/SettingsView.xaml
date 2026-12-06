@@ -16,7 +16,7 @@
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Style="{StaticResource LinkButton}" Content="{l:T upd.notes}" Command="{Binding ShowUpdateNotesCommand}" Margin="0,0,14,0" VerticalAlignment="Center"
-                                    Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVis}}"/>
+                                    Visibility="{Binding HasMajorUpdate, Converter={StaticResource BoolToVis}}"/>
                             <Button Style="{StaticResource PrimaryButton}" Content="{Binding InstallText}" Command="{Binding InstallUpdateCommand}"
                                     Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVis}}"/>
                             <Button Style="{StaticResource GlassButton}" Content="{l:T upd.check}" Command="{Binding CheckUpdateCommand}"
