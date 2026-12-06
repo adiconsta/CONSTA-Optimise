@@ -101,7 +101,9 @@ public sealed class NetworkViewModel : ObservableObject, IPageActivated, IDispos
 
     private string _isp = "—", _server = "—", _ip = "";
     public string Isp { get => _isp; set => Set(ref _isp, value); }
-    public string Server { get => _server; set => Set(ref _server, value); }
+    public string Server { get => _server; set { Set(ref _server, value); OnPropertyChanged(nameof(HasProvider)); } }
+    /// <summary>Rândul cu furnizorul și serverul apare doar când îi știm.</summary>
+    public bool HasProvider => (!string.IsNullOrEmpty(Isp) && Isp != "—") || (!string.IsNullOrEmpty(Server) && Server != "—");
     public string PublicIp { get => _ip; set => Set(ref _ip, value); }
 
     private bool _hasResult; public bool HasResult { get => _hasResult; set { Set(ref _hasResult, value); OnPropertyChanged(nameof(StartText)); } }
@@ -164,14 +166,14 @@ public sealed class NetworkViewModel : ObservableObject, IPageActivated, IDispos
         // gaming: contează ping-ul, jitter-ul și cât crește ping-ul când cineva descarcă (bufferbloat)
         double bloat = Math.Max(r.PingDownMs, r.PingUpMs) - r.PingMs;
         string g = r.PingMs <= 30 && r.JitterMs <= 8 && bloat < 60 ? "ok" : r.PingMs <= 60 && r.JitterMs <= 20 ? "warn" : "bad";
-        Verdicts.Add(new NetVerdict { Icon = "", Title = Loc.T("net.v.gaming"), Level = g,
+        Verdicts.Add(new NetVerdict { Icon = "", Title = Loc.T("net.v.gaming"), Level = g,
             Text = g == "ok" ? Loc.T("net.v.gaming.ok") : bloat >= 60 ? Loc.F("net.v.gaming.bloat", Ms(bloat)) : Loc.T("net.v.gaming.warn") });
         string s = r.DownloadMbps >= 25 ? "ok" : r.DownloadMbps >= 10 ? "warn" : "bad";
-        Verdicts.Add(new NetVerdict { Icon = "", Title = Loc.T("net.v.stream"), Level = s,
+        Verdicts.Add(new NetVerdict { Icon = "", Title = Loc.T("net.v.stream"), Level = s,
             Text = s == "ok" ? Loc.T("net.v.stream.ok") : s == "warn" ? Loc.T("net.v.stream.warn") : Loc.T("net.v.stream.bad") });
         string v = r.UploadMbps >= 5 && r.PingMs <= 80 ? "ok" : r.UploadMbps >= 2 ? "warn" : "bad";
-        Verdicts.Add(new NetVerdict { Icon = "", Title = Loc.T("net.v.call"), Level = v, Text = v == "ok" ? Loc.T("net.v.call.ok") : Loc.T("net.v.call.warn") });
+        Verdicts.Add(new NetVerdict { Icon = "", Title = Loc.T("net.v.call"), Level = v, Text = v == "ok" ? Loc.T("net.v.call.ok") : Loc.T("net.v.call.warn") });
         string u = r.UploadMbps >= 20 ? "ok" : r.UploadMbps >= 6 ? "warn" : "bad";
-        Verdicts.Add(new NetVerdict { Icon = "", Title = Loc.T("net.v.live"), Level = u, Text = u == "ok" ? Loc.T("net.v.live.ok") : u == "warn" ? Loc.T("net.v.live.warn") : Loc.T("net.v.live.bad") });
+        Verdicts.Add(new NetVerdict { Icon = "", Title = Loc.T("net.v.live"), Level = u, Text = u == "ok" ? Loc.T("net.v.live.ok") : u == "warn" ? Loc.T("net.v.live.warn") : Loc.T("net.v.live.bad") });
     }
 }

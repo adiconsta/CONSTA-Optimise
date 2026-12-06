@@ -44,7 +44,7 @@
                     <TextBlock Style="{StaticResource Body}" Margin="0,4,0,14"><Run Text="{l:T prof.new.sub}"/> <Run Text="{Binding Build, Mode=OneWay}"/></TextBlock>
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Height="44" Content="{l:T prof.save}" Command="{Binding SaveCommand}" Margin="10,0,0,0"/>
-                        <TextBox Style="{StaticResource Field}" Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Style="{StaticResource Field}" Tag="{l:T prof.name.ph}" Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}"/>
                     </DockPanel>
                 </StackPanel>
             </c:GlassCard>

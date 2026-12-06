@@ -25,7 +25,7 @@ public sealed class CleanerViewModel : ObservableObject, IPageActivated
     private double _progress; public double Progress { get => _progress; set => Set(ref _progress, value); }
     private string _status; public string Status { get => _status ?? Loc.T("cl.hint"); set => Set(ref _status, value); }
     private string _total = "0 B"; public string Total { get => _total; set => Set(ref _total, value); }
-    private string _freedTotal = "0 B"; public string FreedTotal { get => _freedTotal; set => Set(ref _freedTotal, value); }
+    private string _freedTotal = "—"; public string FreedTotal { get => _freedTotal; set => Set(ref _freedTotal, value); }
     private bool _scannedOnce;
 
     public void OnActivated() { if (!_scannedOnce && !IsBusy) ScanCommand.Execute(null); }

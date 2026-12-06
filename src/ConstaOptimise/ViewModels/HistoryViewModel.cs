@@ -22,7 +22,7 @@ public sealed class HistoryRow : ObservableObject
             return E.Label;
         }
     }
-    public string Icon => E.Kind == "app" ? "" : E.Value ? "" : "";
+    public string Icon => E.Kind == "app" ? "" : E.Value ? "" : "";
     public string Time => E.When.ToString("HH:mm");
     public string SourceText => Loc.T("hist.src." + E.Source);
     public bool CanUndo => HistoryService.CanUndo(E);

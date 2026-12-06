@@ -14,6 +14,15 @@ public sealed class SensorItemVM : ObservableObject
     public string Unit { get; init; }
 
     private string _value = "—"; public string Value { get => _value; set => Set(ref _value, value); }
+    /// <summary>Ultima valoare citită, nefomatată.</summary>
+    public float? Raw { get; set; }
+    /// <summary>Eticheta din rezumat: la date (GB) spunem ce sunt, nu doar „Date”.</summary>
+    public string Label => RawType != "Data" ? Type
+        : Name.Contains("Written", StringComparison.OrdinalIgnoreCase) ? Loc.T("sens.written")
+        : Name.Contains("Read", StringComparison.OrdinalIgnoreCase) ? Loc.T("sens.read")
+        : Name.Contains("Upload", StringComparison.OrdinalIgnoreCase) ? Loc.T("sens.sent")
+        : Name.Contains("Download", StringComparison.OrdinalIgnoreCase) ? Loc.T("sens.recv")
+        : Name.Contains("Used", StringComparison.OrdinalIgnoreCase) ? Loc.T("sens.used") : Type;
     private string _min = "—"; public string Min { get => _min; set => Set(ref _min, value); }
     private string _max = "—"; public string Max { get => _max; set => Set(ref _max, value); }
 
@@ -21,6 +30,7 @@ public sealed class SensorItemVM : ObservableObject
     {
         if (!v.HasValue) return "—";
         if (Unit == "B/s") return Fmt.Speed(v.Value);
+        if (Unit == "GB" && v.Value >= 1000) return (v.Value / 1000).ToString("0.00", CultureInfo.InvariantCulture) + " TB";
         string num = Unit switch
         {
             "V" => v.Value.ToString("0.000", CultureInfo.InvariantCulture),
@@ -39,6 +49,15 @@ public sealed class SensorGroupVM : ObservableObject
     public ObservableCollection<SensorItemVM> Items { get; } = new();
     /// <summary>Cele mai importante valori, afișate în rezumat când grupul e restrâns.</summary>
     public ObservableCollection<SensorItemVM> Highlights { get; } = new();
+
+    /// <summary>Adaptoarele de rețea nefolosite (VPN oprit, Bluetooth, conexiuni virtuale) sunt ascunse.</summary>
+    private bool _active = true; public bool IsActive { get => _active; set => Set(ref _active, value); }
+    public bool IsNetwork { get; init; }
+    public void UpdateActive()
+    {
+        if (!IsNetwork) return;
+        IsActive = Items.Any(i => (i.RawType == "Data" && i.Raw > 0.01f) || (i.RawType == "Throughput" && i.Raw > 0));
+    }
 
     private bool _expanded; public bool IsExpanded { get => _expanded; set { Set(ref _expanded, value); OnPropertyChanged(nameof(ToggleText)); } }
     public string ToggleText => IsExpanded ? Loc.T("sens.less") : Loc.F("sens.all", Items.Count);
@@ -60,7 +79,8 @@ public sealed class SensorGroupVM : ObservableObject
         Highlights.Clear();
         foreach (var (type, prefer) in Order)
         {
-            var ofType = Items.Where(i => i.RawType == type).ToList();
+            // un senzor de temperatură care arată 0 nu există de fapt (ex: memoria RAM fără senzor): nu-l afișăm în rezumat
+            var ofType = Items.Where(i => i.RawType == type && !(type == "Temperature" && (i.Raw is null or <= 0))).ToList();
             if (ofType.Count == 0) continue;
             var pick = prefer.Select(p => ofType.FirstOrDefault(i => i.Name.Contains(p, StringComparison.OrdinalIgnoreCase))).FirstOrDefault(i => i != null) ?? ofType[0];
             Highlights.Add(pick);
@@ -77,6 +97,9 @@ public sealed class SensorsViewModel : ObservableObject, IDisposable
     public ObservableCollection<SensorGroupVM> Groups { get; } = new();
 
     private int _count; public int Count { get => _count; set => Set(ref _count, value); }
+    private int _hidden; public int Hidden { get => _hidden; set { Set(ref _hidden, value); OnPropertyChanged(nameof(HiddenText)); OnPropertyChanged(nameof(HasHidden)); } }
+    public bool HasHidden => Hidden > 0;
+    public string HiddenText => Loc.F("sens.hidden", Hidden);
 
     public RelayCommand ExpandAllCommand { get; }
     public RelayCommand CollapseAllCommand { get; }
@@ -110,7 +133,7 @@ public sealed class SensorsViewModel : ObservableObject, IDisposable
                 string gKey = r.Hardware + "|" + r.HardwareKind;
                 if (!_groups.TryGetValue(gKey, out var g))
                 {
-                    g = new SensorGroupVM { Title = r.Hardware, Kind = r.HardwareKind, Icon = IconFor(r.HardwareKind) };
+                    g = new SensorGroupVM { Title = r.Hardware, Kind = r.HardwareKind, Icon = IconFor(r.HardwareKind), IsNetwork = r.HardwareKind == Loc.T("Rețea") };
                     _groups[gKey] = g;
                     Groups.Add(g);
                 }
@@ -119,11 +142,14 @@ public sealed class SensorsViewModel : ObservableObject, IDisposable
                 g.Items.Add(item);
                 dirty.Add(g);
             }
+            item.Raw = r.Value;
             item.Value = item.Format(r.Value);
             item.Min = item.Format(r.Min);
             item.Max = item.Format(r.Max);
         }
         foreach (var g in dirty) { g.BuildHighlights(); g.CountChanged(); }
+        foreach (var g in Groups) g.UpdateActive();
+        Hidden = Groups.Count(g => !g.IsActive);
         Count = _items.Count;
     }
 }

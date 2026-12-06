@@ -216,6 +216,8 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
     private double[] _gpuLoadHistory; public double[] GpuLoadHistory { get => _gpuLoadHistory; set => Set(ref _gpuLoadHistory, value); }
 
     public ObservableCollection<DiskUsage> Disks { get; } = new();
+    /// <summary>Discurile ocupă toată lățimea cardului: 2 discuri = 2 coloane, nu 2 din 3.</summary>
+    private int _diskColumns = 3; public int DiskColumns { get => _diskColumns; set => Set(ref _diskColumns, value); }
 
     private int _score = 100; public int Score { get => _score; set => Set(ref _score, value); }
     private string _scoreText = ""; public string ScoreText { get => _scoreText; set => Set(ref _scoreText, value); }
@@ -289,6 +291,7 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable
             if (d.Name.StartsWith(Path.GetPathRoot(Environment.SystemDirectory) ?? "C:", StringComparison.OrdinalIgnoreCase)) sysFree = 100 - pct;
         }
 
+        DiskColumns = Math.Clamp(Disks.Count, 1, 3);
         int score = 100; var tips = new List<string>();
         if (CpuTemp >= 90) { score -= 20; tips.Add(Loc.T("tip.cpuhot")); } else if (CpuTemp >= 80) { score -= 8; tips.Add(Loc.T("tip.cpuwarm")); }
         if (GpuTemp >= 87) { score -= 15; tips.Add(Loc.T("tip.gpuhot")); } else if (GpuTemp >= 80) score -= 5;

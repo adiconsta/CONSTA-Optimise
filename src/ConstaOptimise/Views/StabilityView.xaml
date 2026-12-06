@@ -64,7 +64,12 @@
                                     </Border>
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding WhenText}" Style="{StaticResource Caption}" Margin="12,2,0,0"/>
                                     <StackPanel>
-                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13.5"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13.5"/>
+                                            <Border Style="{StaticResource Pill}" Padding="8,1" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="{Binding Multi, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="{Binding CountText}" FontSize="11.5" FontWeight="SemiBold"/>
+                                            </Border>
+                                        </StackPanel>
                                         <TextBlock Text="{Binding Detail}" Style="{StaticResource Body}" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </DockPanel>

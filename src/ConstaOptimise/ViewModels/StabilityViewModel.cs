@@ -32,7 +32,14 @@ public sealed class StabilityViewModel : ObservableObject, IPageActivated
     {
         IsLoading = true;
         var r = await Task.Run(() => StabilityService.Run());
-        Events.Clear(); foreach (var e in r.Events) Events.Add(e);
+        Events.Clear();
+        // aceeași eroare repetată (ex: 148 de resetări ale driverului video) apare o singură dată, cu numărul de apariții
+        foreach (var g in r.Events.GroupBy(e => (e.Kind, e.Title, e.Detail)).OrderByDescending(g => g.Max(e => e.When)))
+        {
+            var last = g.OrderByDescending(e => e.When).First();
+            Events.Add(g.Count() == 1 ? last : new StabilityEvent { When = last.When, First = g.Min(e => e.When), Count = g.Count(),
+                Kind = last.Kind, Title = last.Title, Detail = last.Detail, Level = last.Level });
+        }
         Advice.Clear(); foreach (var a in r.Advice) Advice.Add(a);
         R = r;
         _loaded = true;

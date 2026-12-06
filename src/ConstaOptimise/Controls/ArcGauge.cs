@@ -53,6 +53,9 @@ public class ArcGauge : FrameworkElement
     public static readonly DependencyProperty LabelProperty = Reg(nameof(Label), "");
     public string Label { get => (string)GetValue(LabelProperty); set => SetValue(LabelProperty, value); }
 
+    /// <summary>Culoare fixă pentru arc (ex: verde/galben/roșu după scor), în locul culorii de accent.</summary>
+    public static readonly DependencyProperty FillProperty = DependencyProperty.Register(nameof(Fill), typeof(Brush), typeof(ArcGauge), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+    public Brush Fill { get => (Brush)GetValue(FillProperty); set => SetValue(FillProperty, value); }
     public static readonly DependencyProperty SubTextProperty = Reg(nameof(SubText), "");
     public string SubText { get => (string)GetValue(SubTextProperty); set => SetValue(SubTextProperty, value); }
 
@@ -115,7 +118,8 @@ public class ArcGauge : FrameworkElement
             if (frac > 0.003)
             {
                 Brush b;
-                if (real >= DangerAt) b = new SolidColorBrush(Danger);
+                if (Fill is SolidColorBrush fc) b = new LinearGradientBrush(fc.Color, Color.FromRgb((byte)Math.Min(255, fc.Color.R + 50), (byte)Math.Min(255, fc.Color.G + 50), (byte)Math.Min(255, fc.Color.B + 50)), new Point(0, 1), new Point(1, 0));
+                else if (real >= DangerAt) b = new SolidColorBrush(Danger);
                 else if (real >= WarnAt) b = new SolidColorBrush(Warn);
                 else
                 {

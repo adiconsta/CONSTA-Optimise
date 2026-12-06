@@ -74,7 +74,7 @@
                         </Border>
 
                         <!-- furnizor / server -->
-                        <UniformGrid Columns="2" Margin="0,0,0,24">
+                        <UniformGrid Columns="2" Margin="0,0,0,24" Visibility="{Binding HasProvider, Converter={StaticResource BoolToVis}}">
                             <DockPanel>
                                 <Border Style="{StaticResource IconTile}" DockPanel.Dock="Left" Margin="0,0,12,0"><TextBlock Text="&#xE77B;" Style="{StaticResource Icon}" HorizontalAlignment="Center"/></Border>
                                 <StackPanel VerticalAlignment="Center">

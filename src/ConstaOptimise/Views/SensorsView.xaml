@@ -13,12 +13,13 @@
                 <StackPanel>
                     <TextBlock Text="{l:T nav.sensors}" Style="{StaticResource Title}"/>
                     <TextBlock Style="{StaticResource Subtitle}" TextWrapping="Wrap"><Run Text="{Binding Count, Mode=OneWay}"/> <Run Text="{l:T sens.sub}"/></TextBlock>
+                    <TextBlock Text="{Binding HiddenText}" Style="{StaticResource Caption}" Margin="0,4,0,0" Visibility="{Binding HasHidden, Converter={StaticResource BoolToVis}}"/>
                 </StackPanel>
             </DockPanel>
             <ItemsControl ItemsSource="{Binding Groups}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <c:GlassCard Margin="0,0,0,14">
+                        <c:GlassCard Margin="0,0,0,14" Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}">
                             <StackPanel>
                                 <!-- antet: click pentru a extinde / restrânge -->
                                 <Button Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Cursor="Hand" Focusable="False">
@@ -46,7 +47,7 @@
                                                     <Border Background="#0FFFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1" CornerRadius="12" Padding="12,6" Margin="0,3,8,3" MinWidth="104">
                                                         <StackPanel>
                                                             <TextBlock Text="{Binding Value}" FontSize="15" FontWeight="SemiBold"/>
-                                                            <TextBlock Text="{Binding Type}" Style="{StaticResource Caption}" ToolTip="{Binding Name}"/>
+                                                            <TextBlock Text="{Binding Label}" Style="{StaticResource Caption}" ToolTip="{Binding Name}"/>
                                                         </StackPanel>
                                                     </Border>
                                                 </DataTemplate>

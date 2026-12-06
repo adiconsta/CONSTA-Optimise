@@ -57,7 +57,7 @@
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Button Command="{Binding DataContext.SelectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Cursor="Hand" Margin="0,0,12,12" Focusable="False">
+                            <Button Command="{Binding DataContext.SelectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Cursor="Hand" Margin="0,0,12,12" Focusable="False" Foreground="{StaticResource TextBrush}">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
                                         <Border x:Name="card" CornerRadius="18" Background="{StaticResource GlassFill}" BorderBrush="{StaticResource GlassRim}" BorderThickness="1" ClipToBounds="True">
@@ -77,7 +77,7 @@
                                                     <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Content="{l:T lib.play}" VerticalAlignment="Center"
                                                             Command="{Binding DataContext.PlayCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
                                                     <StackPanel>
-                                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{StaticResource TextBrush}"/>
                                                         <TextBlock Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"><Run Text="{Binding Source, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding Stats, Mode=OneWay}"/></TextBlock>
                                                     </StackPanel>
                                                 </DockPanel>
@@ -183,7 +183,7 @@
                     <ItemsControl ItemsSource="{Binding Sessions}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Button Command="{Binding DataContext.OpenSessionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Cursor="Hand" Focusable="False">
+                                <Button Command="{Binding DataContext.OpenSessionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Cursor="Hand" Focusable="False" Foreground="{StaticResource TextBrush}">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border x:Name="row" CornerRadius="12" Padding="12,9" Background="Transparent">

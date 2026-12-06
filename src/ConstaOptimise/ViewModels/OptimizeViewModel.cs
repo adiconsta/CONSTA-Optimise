@@ -73,6 +73,9 @@ public sealed class OptimizeViewModel : ObservableObject, IPageActivated
     {
         AppsLoading = true;
         await Task.Run(() => AppxService.Detect(Apps));
+        // aplicațiile care chiar există pe PC apar primele; cele deja lipsă coboară la final, estompate
+        var order = Apps.OrderByDescending(a => a.Installed).ToList();
+        for (int i = 0; i < order.Count; i++) { int from = Apps.IndexOf(order[i]); if (from != i) Apps.Move(from, i); }
         _appsLoaded = true;
         AppsLoading = false;
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();

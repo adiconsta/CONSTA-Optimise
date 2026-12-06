@@ -36,7 +36,7 @@ public sealed class BiosViewModel : ObservableObject, IPageActivated
         Checks.Clear();
         foreach (var c in r.Checks.OrderBy(c => c.Level switch { "bad" => 0, "warn" => 1, "info" => 2, _ => 3 })) Checks.Add(c);
         int issues = r.Checks.Count(c => c.Level is "bad" or "warn");
-        Summary = issues == 0 ? Loc.T("bios.allgood") : Loc.F("bios.issues", issues);
+        Summary = issues == 0 ? Loc.T("bios.allgood") : (issues == 1 ? Loc.T("bios.issue1") : Loc.F("bios.issues", issues));
         _loaded = true;
         IsLoading = false;
     }

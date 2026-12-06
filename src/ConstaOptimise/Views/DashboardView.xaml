@@ -45,7 +45,7 @@
             <c:GlassCard>
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <c:ArcGauge Width="140" Height="140" Value="{Binding D.Score}" Label="{l:T g.score}" Thickness="11" VerticalAlignment="Top"/>
+                    <c:ArcGauge Width="140" Height="140" Value="{Binding D.Score}" Label="{l:T g.score}" Thickness="11" VerticalAlignment="Top" Fill="{Binding D.ScoreBrush}"/>
                     <StackPanel Grid.Column="1" Margin="18,4,0,0">
                         <TextBlock Text="{l:T w.score}" Style="{StaticResource Caption}"/>
                         <TextBlock Text="{Binding D.ScoreText}" FontSize="18" FontWeight="Bold" Foreground="{Binding D.ScoreBrush}" Margin="0,4,0,10" TextWrapping="Wrap"/>
@@ -53,7 +53,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <DockPanel Margin="0,0,0,7">
-                                        <Ellipse Width="5" Height="5" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Top" Margin="0,7,10,0"/>
+                                        <Ellipse Width="5" Height="5" Fill="{Binding DataContext.D.ScoreBrush, RelativeSource={RelativeSource AncestorType=ItemsControl}}" VerticalAlignment="Top" Margin="0,7,10,0"/>
                                         <TextBlock Text="{Binding}" Style="{StaticResource Body}"/>
                                     </DockPanel>
                                 </DataTemplate>
@@ -226,7 +226,7 @@
                 <StackPanel>
                     <TextBlock Text="{l:T w.disks}" Style="{StaticResource H3}" Margin="0,0,0,14"/>
                     <ItemsControl ItemsSource="{Binding D.Disks}">
-                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="{Binding D.DiskColumns}"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel Margin="0,0,26,6">

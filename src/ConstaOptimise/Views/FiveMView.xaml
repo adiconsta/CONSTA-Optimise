@@ -115,7 +115,7 @@
                     <TextBlock Text="{l:T fm.ping.sub}" Style="{StaticResource Body}" Margin="0,4,0,14"/>
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Height="44" Content="{l:T fm.ping.btn}" Command="{Binding PingCommand}" Margin="10,0,0,0"/>
-                        <TextBox Style="{StaticResource Field}" Text="{Binding Server, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Style="{StaticResource Field}" Tag="{l:T fivem.ping.ph}" Text="{Binding Server, UpdateSourceTrigger=PropertyChanged}"/>
                     </DockPanel>
                     <DockPanel Margin="0,16,0,0" Visibility="{Binding HasPing, Converter={StaticResource BoolToVis}}">
                         <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Background="{Binding PingLevel, Converter={StaticResource LevelSoftBrush}}" Padding="12,4" VerticalAlignment="Center">

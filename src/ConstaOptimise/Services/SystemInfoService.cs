@@ -174,7 +174,14 @@ public static class SystemInfoService
             if (P(bios, "ReleaseDate") is string rd) { try { mb.Add("Data BIOS", ManagementDateTimeConverter.ToDateTime(rd).ToString("dd.MM.yyyy")); } catch { } }
         }
         var cs2 = Query("SELECT Manufacturer, Model FROM Win32_ComputerSystem").FirstOrDefault();
-        if (cs2 != null) mb.Add("Sistem", $"{P(cs2, "Manufacturer")} {P(cs2, "Model")}");
+        if (cs2 != null)
+        {
+            // „Chillblast Chillblast The Vantage…”: nu repetăm producătorul dacă modelul începe deja cu el
+            string man = $"{P(cs2, "Manufacturer")}".Trim(), mod = $"{P(cs2, "Model")}".Trim();
+            string sys = mod.StartsWith(man, StringComparison.OrdinalIgnoreCase) || man.Length == 0 ? mod : $"{man} {mod}";
+            if (!string.IsNullOrWhiteSpace(sys) && !sys.Contains("To Be Filled", StringComparison.OrdinalIgnoreCase) && !sys.Contains("System Product Name", StringComparison.OrdinalIgnoreCase))
+                mb.Add("Sistem", sys);
+        }
         sum.Sections.Add(mb);
 
         // ---------- Stocare ----------
@@ -207,10 +214,18 @@ public static class SystemInfoService
 
         // ---------- Audio & monitoare ----------
         var other = new InfoSection { Title = "Periferice", Icon = "" };
-        foreach (var a in Query("SELECT Name FROM Win32_SoundDevice"))
-            other.Add("Audio", P(a, "Name"));
-        foreach (var mon in Query("SELECT Name FROM Win32_DesktopMonitor"))
-            other.Add("Monitor", P(mon, "Name"));
+        // fiecare dispozitiv o singură dată (cu „×2” dacă se repetă), iar eticheta doar pe primul rând din grup
+        void AddGroup(string label, IEnumerable<string> names)
+        {
+            bool first = true;
+            foreach (var g in names.Where(n => !string.IsNullOrWhiteSpace(n)).GroupBy(n => n.Trim()))
+            {
+                other.Add(first ? label : "", g.Count() > 1 ? $"{g.Key}  ×{g.Count()}" : g.Key);
+                first = false;
+            }
+        }
+        AddGroup("Audio", Query("SELECT Name FROM Win32_SoundDevice").Select(a => $"{P(a, "Name")}"));
+        AddGroup("Monitor", Query("SELECT Name FROM Win32_DesktopMonitor").Select(m => $"{P(m, "Name")}"));
         if (other.Items.Count > 0) sum.Sections.Add(other);
 
         return sum;

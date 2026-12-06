@@ -129,7 +129,7 @@ public static class BiosService
             string lvl = atJedec || below ? "warn" : "ok";
             checks.Add(new BiosCheck
             {
-                Id = "xmp", Icon = "", Title = amd ? "EXPO / DOCP" : "XMP",
+                Id = "xmp", Icon = "", Title = amd ? "EXPO / DOCP" : "XMP",
                 Level = lvl,
                 Status = lvl == "ok" ? Loc.F("bios.xmp.ok", conf, ddr) : Loc.F("bios.xmp.bad", conf, ddr),
                 Detail = Loc.T(lvl == "ok" ? "bios.xmp.okd" : "bios.xmp.detail"),
@@ -141,7 +141,7 @@ public static class BiosService
         var rebar = ReBarState();
         checks.Add(new BiosCheck
         {
-            Id = "rebar", Icon = "", Title = amd ? "Resizable BAR / Smart Access Memory" : "Resizable BAR",
+            Id = "rebar", Icon = "", Title = amd ? "Resizable BAR / Smart Access Memory" : "Resizable BAR",
             Level = rebar == true ? "ok" : rebar == false ? "warn" : "info",
             Status = Loc.T(rebar == true ? "bios.rebar.ok" : rebar == false ? "bios.rebar.bad" : "bios.rebar.unknown"),
             Detail = Loc.T(rebar == true ? "bios.rebar.okd" : "bios.rebar.detail"),
@@ -154,7 +154,7 @@ public static class BiosService
         try { using var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State"); secure = (k?.GetValue("UEFISecureBootEnabled") as int?) == 1; } catch { }
         checks.Add(new BiosCheck
         {
-            Id = "uefi", Icon = "", Title = Loc.T("bios.uefi"),
+            Id = "uefi", Icon = "", Title = Loc.T("bios.uefi"),
             Level = uefi ? "ok" : "warn",
             Status = uefi ? Loc.T(secure ? "bios.uefi.ok.sb" : "bios.uefi.ok") : Loc.T("bios.uefi.bad"),
             Detail = Loc.T(uefi ? "bios.uefi.okd" : "bios.uefi.detail"),
@@ -168,7 +168,7 @@ public static class BiosService
             bool okMc = mc >= 0x12B;
             checks.Add(new BiosCheck
             {
-                Id = "microcode", Icon = "", Title = Loc.T("bios.mc"),
+                Id = "microcode", Icon = "", Title = Loc.T("bios.mc"),
                 Level = mc == 0 ? "info" : okMc ? "ok" : "bad",
                 Status = mc == 0 ? Loc.T("bios.mc.unknown") : okMc ? Loc.F("bios.mc.ok", $"0x{mc:X}") : Loc.F("bios.mc.bad", $"0x{mc:X}"),
                 Detail = Loc.T("bios.mc.detail"),
@@ -182,7 +182,7 @@ public static class BiosService
             double years = (DateTime.Now - biosDate.Value).TotalDays / 365.25;
             checks.Add(new BiosCheck
             {
-                Id = "age", Icon = "", Title = Loc.T("bios.age"),
+                Id = "age", Icon = "", Title = Loc.T("bios.age"),
                 Level = years > 2 ? "warn" : "ok",
                 Status = Loc.F(years > 2 ? "bios.age.bad" : "bios.age.ok", biosDate.Value.ToString("dd.MM.yyyy")),
                 Detail = Loc.T("bios.age.detail"),

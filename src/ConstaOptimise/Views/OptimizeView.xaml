@@ -47,6 +47,12 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <c:GlassCard Padding="16,14">
+                                <c:GlassCard.Style>
+                                    <Style TargetType="c:GlassCard">
+                                        <Setter Property="Opacity" Value="1"/>
+                                        <Style.Triggers><DataTrigger Binding="{Binding Installed}" Value="False"><Setter Property="Opacity" Value="0.5"/></DataTrigger></Style.Triggers>
+                                    </Style>
+                                </c:GlassCard.Style>
                                 <DockPanel>
                                     <CheckBox Style="{StaticResource Check}" IsChecked="{Binding IsChecked}" IsEnabled="{Binding Installed}" VerticalAlignment="Center" Margin="0,0,14,0"/>
                                     <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Background="#12FFFFFF">

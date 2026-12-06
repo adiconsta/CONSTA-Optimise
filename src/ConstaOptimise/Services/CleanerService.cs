@@ -30,7 +30,7 @@ public sealed class CleanCategory : ObservableObject
     private bool _scanned;
     public bool Scanned { get => _scanned; set { if (Set(ref _scanned, value)) OnPropertyChanged(nameof(SizeText)); } }
 
-    public string SizeText => !Scanned ? "—" : Size == 0 ? Loc.T("cl.clean") : Loc.F("cl.found", Fmt.Bytes(Size), Count.ToString("N0"));
+    public string SizeText => !Scanned ? "—" : Size == 0 ? Loc.T("cl.clean") : Loc.F("cl.found", Fmt.Bytes(Size), Count.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo(Loc.I.IsEnglish ? "en-GB" : "ro-RO")));
 }
 
 /// <summary>

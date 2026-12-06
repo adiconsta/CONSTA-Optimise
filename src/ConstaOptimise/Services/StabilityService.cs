@@ -12,8 +12,15 @@ public sealed class StabilityEvent
     public string Title { get; init; }
     public string Detail { get; init; }
     public string Level { get; init; }
-    public string Icon => Kind switch { "whea" => "", "bsod" => "", "power" => "", "gpu" => "", _ => "" };
-    public string WhenText => When.ToString("dd.MM.yyyy  HH:mm");
+    public string Icon => Kind switch { "whea" => "", "bsod" => "", "power" => "", "gpu" => "", _ => "" };
+    /// <summary>Câte evenimente identice au fost comasate în acest rând.</summary>
+    public int Count { get; init; } = 1;
+    public DateTime First { get; init; }
+    public string CountText => Count > 1 ? "×" + Count : "";
+    public bool Multi => Count > 1;
+    public string WhenText => Count > 1 && First.Date != When.Date
+        ? First.ToString("dd.MM") + " – " + When.ToString("dd.MM.yyyy")
+        : When.ToString("dd.MM.yyyy  HH:mm");
 }
 
 public sealed class StabilityReport

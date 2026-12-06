@@ -123,8 +123,17 @@
                         </Button>
                     </StackPanel>
 
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <StackPanel>
+                    <!-- meniul se estompează la margini în loc să taie un rând pe jumătate sub butoanele de limbă -->
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,0,8">
+                        <ScrollViewer.OpacityMask>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#00000000" Offset="0"/>
+                                <GradientStop Color="#FF000000" Offset="0.02"/>
+                                <GradientStop Color="#FF000000" Offset="0.93"/>
+                                <GradientStop Color="#00000000" Offset="1"/>
+                            </LinearGradientBrush>
+                        </ScrollViewer.OpacityMask>
+                        <StackPanel Margin="0,4,0,28">
                             <TextBlock Text="{l:T nav.monitor}" Style="{StaticResource Caption}" Margin="12,0,0,6"/>
                             <RadioButton x:Name="NavDashboard" Style="{StaticResource NavButton}" Tag="&#xE80F;" Content="{l:T nav.dashboard}" Command="{Binding NavigateCommand}" CommandParameter="dashboard" IsChecked="True"/>
                             <RadioButton x:Name="NavSensors" Style="{StaticResource NavButton}" Tag="&#xE9D9;" Content="{l:T nav.sensors}" Command="{Binding NavigateCommand}" CommandParameter="sensors"/>
