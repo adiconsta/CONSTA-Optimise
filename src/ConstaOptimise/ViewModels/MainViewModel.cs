@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using ConstaOptimise.Core;
 using ConstaOptimise.Services;
 
@@ -43,6 +44,7 @@ public sealed class MainViewModel : ObservableObject
             ["admin"] = () => new AdminViewModel(),
         };
         NavigateCommand = new RelayCommand(p => Navigate(p as string));
+        NavigateGroupCommand = new RelayCommand(p => NavigateGroup(p as string));
         UpdateCommand = new AsyncRelayCommand(UpdateNowAsync, () => !IsUpdating);
         ShowNotesCommand = new RelayCommand(() => Views.ConfirmDialog.Show(Loc.F("upd.whatsnew", UpdateVersion), UpdateNotes, Loc.T("common.ok"), showCancel: false));
         DismissUpdateCommand = new RelayCommand(() => UpdateVisible = false);
@@ -58,6 +60,62 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public RelayCommand NavigateCommand { get; }
+    public RelayCommand NavigateGroupCommand { get; }
+
+    // ---------------- meniul pe grupuri + taburi ----------------
+    /// <summary>
+    /// Meniul are puține intrări; paginile înrudite apar ca taburi sus, deasupra paginii.
+    /// „Întreținere” apare în meniu doar în modul avansat (paginile rămân accesibile de oriunde).
+    /// </summary>
+    public static readonly (string group, string[] pages)[] Groups =
+    {
+        ("home", new[] { "dashboard" }),
+        ("games", new[] { "library", "gamecheck", "fivem" }),
+        ("optimize", new[] { "boost", "optimize", "startup", "cleaner", "apps" }),
+        ("bench", new[] { "bench" }),
+        ("monitor", new[] { "sensors", "specs", "network" }),
+        ("live", new[] { "live", "obs" }),
+        ("care", new[] { "maintenance", "stability", "bios", "profiles", "tools", "history" }),
+        ("settings", new[] { "settings" }),
+        ("account", new[] { "account" }),
+        ("admin", new[] { "admin" }),
+    };
+
+    public static string GroupOf(string key) => Groups.FirstOrDefault(g => g.pages.Contains(key)).group;
+    private readonly Dictionary<string, string> _lastInGroup = new();
+
+    public ObservableCollection<NavTab> Tabs { get; } = new();
+    private bool _hasTabs; public bool HasTabs { get => _hasTabs; set => Set(ref _hasTabs, value); }
+    private string _currentGroup; public string CurrentGroup { get => _currentGroup; private set => Set(ref _currentGroup, value); }
+
+    public bool Advanced
+    {
+        get => Settings.Current.AdvancedMode;
+        set { Settings.Current.AdvancedMode = value; Settings.Save(); OnPropertyChanged(); }
+    }
+
+    /// <summary>Intră în grup pe pagina folosită ultima dată acolo (sau pe prima).</summary>
+    public void NavigateGroup(string group)
+    {
+        var g = Groups.FirstOrDefault(x => x.group == group);
+        if (g.pages == null) return;
+        Navigate(_lastInGroup.TryGetValue(group, out var last) ? last : g.pages[0]);
+    }
+
+    private void UpdateTabs()
+    {
+        string group = GroupOf(CurrentKey);
+        if (group != null) _lastInGroup[group] = CurrentKey;
+        var pages = Groups.FirstOrDefault(x => x.group == group).pages ?? Array.Empty<string>();
+        if (group != CurrentGroup || Tabs.Count != pages.Length)
+        {
+            Tabs.Clear();
+            foreach (var p in pages) Tabs.Add(new NavTab { Key = p, Title = Loc.T(p == "optimize" ? "nav.windows" : "nav." + p) });
+        }
+        foreach (var t in Tabs) t.IsActive = t.Key == CurrentKey;
+        CurrentGroup = group;
+        HasTabs = Tabs.Count > 1;
+    }
     public AsyncRelayCommand UpdateCommand { get; }
     public RelayCommand ShowNotesCommand { get; }
     public RelayCommand DismissUpdateCommand { get; }
@@ -97,6 +155,7 @@ public sealed class MainViewModel : ObservableObject
         if (key == "admin" && !IsAdmin) return;
         if (!_pages.TryGetValue(key, out var page)) { page = _factories[key](); _pages[key] = page; }
         CurrentKey = key;
+        UpdateTabs();
         CurrentPage = page;
         if (page is IPageActivated a) a.OnActivated();
     }
@@ -109,6 +168,7 @@ public sealed class MainViewModel : ObservableObject
         foreach (var pg in _pages.Values) if (pg is IDisposable d) { try { d.Dispose(); } catch { } }
         _pages.Clear();
         CurrentPage = null;
+        CurrentGroup = null; // titlurile taburilor în limba nouă
         Navigate(CurrentKey ?? "dashboard");
     }
 
@@ -244,4 +304,12 @@ public sealed class MainViewModel : ObservableObject
         if (UpdateState == "ready") { RestartNow(); return; }
         await StartDownloadAsync();
     }
+}
+
+/// <summary>Un tab din banda de sus (o pagină din grupul curent).</summary>
+public sealed class NavTab : ObservableObject
+{
+    public string Key { get; init; }
+    public string Title { get; init; }
+    private bool _isActive; public bool IsActive { get => _isActive; set => Set(ref _isActive, value); }
 }

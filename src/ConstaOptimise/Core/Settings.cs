@@ -59,6 +59,8 @@ public sealed class Settings
     public bool OnboardingDone { get; set; }
     /// <summary>Am propus deja testul „înainte” la prima intrare?</summary>
     public bool FirstBenchAsked { get; set; }
+    /// <summary>Mod avansat: arată în meniu și „Întreținere” (BIOS, stabilitate, profiluri, unelte, istoric).</summary>
+    public bool AdvancedMode { get; set; }
 
     // ---- Game Mode / jocuri ----
     public bool GameModeAuto { get; set; } = true;

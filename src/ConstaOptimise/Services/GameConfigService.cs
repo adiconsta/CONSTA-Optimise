@@ -44,7 +44,19 @@ public sealed class GameTarget : ObservableObject
     private bool _installed; public bool Installed { get => _installed; set { Set(ref _installed, value); Changed(); } }
     private string _configPath; public string ConfigPath { get => _configPath; set { Set(ref _configPath, value); Changed(); } }
     private bool _configManual; public bool ConfigManual { get => _configManual; set { Set(ref _configManual, value); Changed(); } }
-    private List<PreflightItem> _checks = new(); public List<PreflightItem> Checks { get => _checks; set => Set(ref _checks, value); }
+    private List<PreflightItem> _checks = new();
+    public List<PreflightItem> Checks { get => _checks; set { Set(ref _checks, value); OnPropertyChanged(nameof(ChecksSummary)); OnPropertyChanged(nameof(ChecksLevel)); } }
+    /// <summary>Un rând scurt pentru cardul strâns: „Totul e în regulă” sau „2 lucruri de rezolvat”.</summary>
+    public string ChecksSummary
+    {
+        get
+        {
+            int bad = Checks.Count(c => c.Level == "bad"), warn = Checks.Count(c => c.Level == "warn");
+            return Checks.Count == 0 ? "" : bad + warn == 0 ? Loc.T("gc.sum.ok") : Loc.F("gc.sum.issues", bad + warn);
+        }
+    }
+    public string ChecksLevel => Checks.Any(c => c.Level == "bad") ? "bad" : Checks.Any(c => c.Level == "warn") ? "warn" : "ok";
+    private bool _expanded; public bool Expanded { get => _expanded; set => Set(ref _expanded, value); }
     private AuditResult _audit; public AuditResult Audit { get => _audit; set { Set(ref _audit, value); OnPropertyChanged(nameof(HasAudit)); OnPropertyChanged(nameof(AuditSummary)); OnPropertyChanged(nameof(AuditLevel)); } }
     public bool HasAudit => Audit?.Supported == true;
     public string AuditSummary => Audit?.Summary ?? "";

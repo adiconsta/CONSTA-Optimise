@@ -105,6 +105,15 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
     public RelayCommand GoBoostCommand { get; }
     public RelayCommand GoCheckCommand { get; }
     public RelayCommand SaveCardCommand { get; }
+
+    // ---------------- taburile paginii ----------------
+    private string _tab = "ba";
+    public string Tab { get => _tab; set { Set(ref _tab, value); foreach (var n in new[] { nameof(TabBa), nameof(TabFull), nameof(TabGame), nameof(TabMore) }) OnPropertyChanged(n); } }
+    public bool TabBa { get => _tab == "ba"; set { if (value) Tab = "ba"; } }
+    public bool TabFull { get => _tab == "full"; set { if (value) Tab = "full"; } }
+    public bool TabGame { get => _tab == "game"; set { if (value) Tab = "game"; } }
+    public bool TabMore { get => _tab == "more"; set { if (value) Tab = "more"; } }
+    private RelayCommand _tabCommand; public RelayCommand TabCommand => _tabCommand ??= new RelayCommand(p => { if (p is string t) Tab = t; });
     public AsyncRelayCommand SceneCommand { get; }
     public AsyncRelayCommand FullCommand { get; }
 
@@ -214,6 +223,7 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
             run.Cond = cond;
             Save(run);
             ShowScene(run);
+            Tab = "more";
             _ = SubmitAsync(run);
             Status = Loc.F("bench.result", run.Game, run.AvgFps.ToString("0"), run.Low1.ToString("0"));
             Toast.Show(Loc.F("bench.scene.done", BenchmarkService.Score(run)), ToastKind.Success);
@@ -349,6 +359,7 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
     /// <summary>După „înainte” urmează firesc optimizarea, apoi „după”.</summary>
     private void AfterTest(string label)
     {
+        Tab = "ba";
         if (label == "before")
         {
             IsAfter = true;

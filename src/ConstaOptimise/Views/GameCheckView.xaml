@@ -13,7 +13,17 @@
                 <Button DockPanel.Dock="Right" VerticalAlignment="Bottom" Style="{StaticResource PrimaryButton}" Content="{l:T gc.rescan}" Command="{Binding RescanCommand}"/>
                 <StackPanel>
                     <TextBlock Text="{l:T gc.title}" Style="{StaticResource Title}"/>
-                    <TextBlock Text="{l:T gc.sub}" Style="{StaticResource Subtitle}" TextWrapping="Wrap"/>
+                    <DockPanel>
+                        <ToggleButton x:Name="why" DockPanel.Dock="Right" Style="{StaticResource InfoToggle}" Margin="12,0,0,0" VerticalAlignment="Center" ToolTip="{l:T gc.why}"/>
+                        <TextBlock Text="{l:T gc.sub}" Style="{StaticResource Subtitle}" TextWrapping="Wrap"/>
+                    </DockPanel>
+                    <Border Style="{StaticResource Reveal}" Margin="0,10,0,0" Visibility="{Binding IsChecked, ElementName=why, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <TextBlock Text="{l:T gc.why1}" Style="{StaticResource Body}" Margin="0,0,0,6"/>
+                            <TextBlock Text="{l:T gc.why2}" Style="{StaticResource Body}" Margin="0,0,0,6"/>
+                            <TextBlock Text="{l:T gc.why3}" Style="{StaticResource Body}"/>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </DockPanel>
 
@@ -28,7 +38,6 @@
                             <TextBlock Text="{l:T gc.scanning}" Style="{StaticResource Caption}" Margin="12,0,0,0" VerticalAlignment="Center"
                                        Visibility="{Binding Scanning, Converter={StaticResource BoolToVis}}"/>
                         </StackPanel>
-                        <TextBlock Text="{l:T gc.manual.hint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2">
                         <TextBlock Text="{l:T gc.gpu}" Style="{StaticResource Caption}"/>
@@ -75,6 +84,37 @@
                                     </StackPanel>
                                 </DockPanel>
 
+                                <!-- rezumat (cardul strâns) -->
+                                <DockPanel Margin="0,0,0,12">
+                                    <ToggleButton DockPanel.Dock="Right" IsChecked="{Binding Expanded}" Cursor="Hand" Focusable="False">
+                                        <ToggleButton.Template>
+                                            <ControlTemplate TargetType="ToggleButton">
+                                                <Border x:Name="bd" CornerRadius="9" Padding="10,4" Background="#10FFFFFF">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{l:T gc.details}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Text2Brush}"/>
+                                                        <TextBlock x:Name="ar" Text="&#xE70D;" FontFamily="{StaticResource Icons}" FontSize="10" Margin="6,2,0,0" Foreground="{StaticResource Text2Brush}"/>
+                                                    </StackPanel>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Background" Value="#1CFFFFFF"/></Trigger>
+                                                    <Trigger Property="IsChecked" Value="True"><Setter TargetName="ar" Property="Text" Value="&#xE70E;"/></Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </ToggleButton.Template>
+                                    </ToggleButton>
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{Binding ChecksLevel, Converter={StaticResource LevelBrush}}"/>
+                                            <TextBlock Text="{Binding ChecksSummary}" FontSize="13" FontWeight="SemiBold"/>
+                                        </DockPanel>
+                                        <DockPanel Margin="0,4,0,0" Visibility="{Binding HasAudit, Converter={StaticResource BoolToVis}}">
+                                            <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{Binding AuditLevel, Converter={StaticResource LevelBrush}}"/>
+                                            <TextBlock Text="{Binding AuditSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                                        </DockPanel>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <StackPanel Visibility="{Binding Expanded, Converter={StaticResource BoolToVis}}">
                                 <!-- căi -->
                                 <TextBlock Text="{l:T gc.install}" Style="{StaticResource Caption}" FontWeight="SemiBold"/>
                                 <TextBlock Text="{Binding InstallText}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding InstallText}" Margin="0,0,0,8"/>
@@ -102,7 +142,6 @@
                                             <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{Binding AuditLevel, Converter={StaticResource LevelBrush}}"/>
                                             <TextBlock Text="{l:T au.title}" FontWeight="SemiBold" FontSize="13"/>
                                         </DockPanel>
-                                        <TextBlock Text="{Binding AuditSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                                         <ItemsControl ItemsSource="{Binding Audit.Items}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
@@ -119,6 +158,8 @@
                                         </ItemsControl>
                                     </StackPanel>
                                 </Border>
+
+                                </StackPanel>
 
                                 <!-- acțiuni -->
                                 <WrapPanel>
@@ -142,15 +183,6 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <!-- de ce cerem asta -->
-            <c:GlassCard Margin="0,0,16,0">
-                <StackPanel>
-                    <TextBlock Text="{l:T gc.why}" Style="{StaticResource H2}" Margin="0,0,0,10"/>
-                    <TextBlock Text="{l:T gc.why1}" Style="{StaticResource Body}" Margin="0,0,0,6"/>
-                    <TextBlock Text="{l:T gc.why2}" Style="{StaticResource Body}" Margin="0,0,0,6"/>
-                    <TextBlock Text="{l:T gc.why3}" Style="{StaticResource Body}"/>
-                </StackPanel>
-            </c:GlassCard>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

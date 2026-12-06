@@ -134,40 +134,26 @@
                             </LinearGradientBrush>
                         </ScrollViewer.OpacityMask>
                         <StackPanel Margin="0,4,0,28">
-                            <TextBlock Text="{l:T nav.monitor}" Style="{StaticResource Caption}" Margin="12,0,0,6"/>
-                            <RadioButton x:Name="NavDashboard" Style="{StaticResource NavButton}" Tag="&#xE80F;" Content="{l:T nav.dashboard}" Command="{Binding NavigateCommand}" CommandParameter="dashboard" IsChecked="True"/>
-                            <RadioButton x:Name="NavSensors" Style="{StaticResource NavButton}" Tag="&#xE9D9;" Content="{l:T nav.sensors}" Command="{Binding NavigateCommand}" CommandParameter="sensors"/>
-                            <RadioButton x:Name="NavSpecs" Style="{StaticResource NavButton}" Tag="&#xE7F8;" Content="{l:T nav.specs}" Command="{Binding NavigateCommand}" CommandParameter="specs"/>
-                            <RadioButton x:Name="NavNetwork" Style="{StaticResource NavButton}" Tag="&#xE701;" Content="{l:T nav.network}" Command="{Binding NavigateCommand}" CommandParameter="network"/>
+                            <RadioButton x:Name="NavHome" Style="{StaticResource NavButton}" Tag="&#xE80F;" Content="{l:T nav.g.home}" Command="{Binding NavigateGroupCommand}" CommandParameter="home" IsChecked="True"/>
+                            <RadioButton x:Name="NavGames" Style="{StaticResource NavButton}" Tag="&#xE7FC;" Content="{l:T nav.g.games}" Command="{Binding NavigateGroupCommand}" CommandParameter="games"/>
+                            <RadioButton x:Name="NavOpt" Style="{StaticResource NavButton}" Tag="&#xE945;" Content="{l:T nav.g.optimize}" Command="{Binding NavigateGroupCommand}" CommandParameter="optimize"/>
+                            <RadioButton x:Name="NavBench" Style="{StaticResource NavButton}" Tag="&#xE9D2;" Content="{l:T nav.g.bench}" Command="{Binding NavigateGroupCommand}" CommandParameter="bench"/>
+                            <RadioButton x:Name="NavMonitor" Style="{StaticResource NavButton}" Tag="&#xE9D9;" Content="{l:T nav.g.monitor}" Command="{Binding NavigateGroupCommand}" CommandParameter="monitor"/>
+                            <RadioButton x:Name="NavLive" Style="{StaticResource NavButton}" Tag="&#xE93E;" Content="{l:T nav.g.live}" Command="{Binding NavigateGroupCommand}" CommandParameter="live"/>
+                            <RadioButton x:Name="NavCare" Style="{StaticResource NavButton}" Tag="&#xE90F;" Content="{l:T nav.g.care}" Command="{Binding NavigateGroupCommand}" CommandParameter="care"
+                                         Visibility="{Binding Advanced, Converter={StaticResource BoolToVis}}"/>
 
-                            <TextBlock Text="{l:T nav.optimize}" Style="{StaticResource Caption}" Margin="12,18,0,6"/>
-                            <RadioButton x:Name="NavBoost" Style="{StaticResource NavButton}" Tag="&#xE945;" Content="{l:T nav.boost}" Command="{Binding NavigateCommand}" CommandParameter="boost"/>
-                            <RadioButton x:Name="NavLibrary" Style="{StaticResource NavButton}" Tag="&#xE7FC;" Content="{l:T nav.library}" Command="{Binding NavigateCommand}" CommandParameter="library"/>
-                            <RadioButton x:Name="NavFiveM" Style="{StaticResource NavButton}" Tag="&#xE804;" Content="FiveM / GTA V" Command="{Binding NavigateCommand}" CommandParameter="fivem"/>
-                            <RadioButton x:Name="NavGameCheck" Style="{StaticResource NavButton}" Tag="&#xE9D5;" Content="{l:T nav.gamecheck}" Command="{Binding NavigateCommand}" CommandParameter="gamecheck"/>
-                            <RadioButton x:Name="NavBench" Style="{StaticResource NavButton}" Tag="&#xE9D2;" Content="{l:T nav.bench}" Command="{Binding NavigateCommand}" CommandParameter="bench"/>
-                            <RadioButton x:Name="NavOptimize" Style="{StaticResource NavButton}" Tag="&#xE71C;" Content="{l:T nav.windows}" Command="{Binding NavigateCommand}" CommandParameter="optimize"/>
-                            <RadioButton x:Name="NavCleaner" Style="{StaticResource NavButton}" Tag="&#xE74D;" Content="{l:T nav.cleaner}" Command="{Binding NavigateCommand}" CommandParameter="cleaner"/>
-                            <RadioButton x:Name="NavStartup" Style="{StaticResource NavButton}" Tag="&#xE7E8;" Content="{l:T nav.startup}" Command="{Binding NavigateCommand}" CommandParameter="startup"/>
-
-                            <TextBlock Text="{l:T nav.stream}" Style="{StaticResource Caption}" Margin="12,18,0,6"/>
-                            <RadioButton x:Name="NavLive" Style="{StaticResource NavButton}" Tag="&#xE93E;" Content="{l:T nav.live}" Command="{Binding NavigateCommand}" CommandParameter="live"/>
-                            <RadioButton x:Name="NavObs" Style="{StaticResource NavButton}" Tag="&#xE714;" Content="{l:T nav.obs}" Command="{Binding NavigateCommand}" CommandParameter="obs"/>
-
-                            <TextBlock Text="{l:T nav.care}" Style="{StaticResource Caption}" Margin="12,18,0,6"/>
-                            <RadioButton x:Name="NavMaintenance" Style="{StaticResource NavButton}" Tag="&#xE90F;" Content="{l:T nav.maintenance}" Command="{Binding NavigateCommand}" CommandParameter="maintenance"/>
-                            <RadioButton x:Name="NavBios" Style="{StaticResource NavButton}" Tag="&#xE964;" Content="{l:T nav.bios}" Command="{Binding NavigateCommand}" CommandParameter="bios"/>
-                            <RadioButton x:Name="NavStability" Style="{StaticResource NavButton}" Tag="&#xE9F9;" Content="{l:T nav.stability}" Command="{Binding NavigateCommand}" CommandParameter="stability"/>
-                            <RadioButton x:Name="NavApps" Style="{StaticResource NavButton}" Tag="&#xE719;" Content="{l:T nav.apps}" Command="{Binding NavigateCommand}" CommandParameter="apps"/>
-                            <RadioButton x:Name="NavProfiles" Style="{StaticResource NavButton}" Tag="&#xE8F1;" Content="{l:T nav.profiles}" Command="{Binding NavigateCommand}" CommandParameter="profiles"/>
-                            <RadioButton x:Name="NavTools" Style="{StaticResource NavButton}" Tag="&#xE15E;" Content="{l:T nav.tools}" Command="{Binding NavigateCommand}" CommandParameter="tools"/>
-                            <RadioButton x:Name="NavHistory" Style="{StaticResource NavButton}" Tag="&#xE81C;" Content="{l:T nav.history}" Command="{Binding NavigateCommand}" CommandParameter="history"/>
-
-                            <TextBlock Text="{l:T nav.app}" Style="{StaticResource Caption}" Margin="12,18,0,6"/>
-                            <RadioButton x:Name="NavSettings" Style="{StaticResource NavButton}" Tag="&#xE713;" Content="{l:T nav.settings}" Command="{Binding NavigateCommand}" CommandParameter="settings"/>
-                            <RadioButton x:Name="NavAccount" Style="{StaticResource NavButton}" Tag="&#xE77B;" Content="{l:T nav.account}" Command="{Binding NavigateCommand}" CommandParameter="account"/>
-                            <RadioButton x:Name="NavAdmin" Style="{StaticResource NavButton}" Tag="&#xE7EF;" Content="{l:T nav.admin}" Command="{Binding NavigateCommand}" CommandParameter="admin"
+                            <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="12,14,12,10"/>
+                            <RadioButton x:Name="NavSettings" Style="{StaticResource NavButton}" Tag="&#xE713;" Content="{l:T nav.settings}" Command="{Binding NavigateGroupCommand}" CommandParameter="settings"/>
+                            <RadioButton x:Name="NavAccount" Style="{StaticResource NavButton}" Tag="&#xE77B;" Content="{l:T nav.account}" Command="{Binding NavigateGroupCommand}" CommandParameter="account"/>
+                            <RadioButton x:Name="NavAdmin" Style="{StaticResource NavButton}" Tag="&#xE7EF;" Content="{l:T nav.admin}" Command="{Binding NavigateGroupCommand}" CommandParameter="admin"
                                          Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVis}}"/>
+
+                            <!-- modul avansat: arată și Întreținere (BIOS, stabilitate, profiluri, unelte, istoric) -->
+                            <DockPanel Margin="12,14,8,0" ToolTip="{l:T nav.advanced.tip}">
+                                <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Advanced}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{l:T nav.advanced}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+                            </DockPanel>
                         </StackPanel>
                     </ScrollViewer>
                 </DockPanel>
@@ -177,6 +163,7 @@
             <Grid Grid.Column="1">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="46"/>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
@@ -211,7 +198,36 @@
                     </DockPanel>
                 </Border>
 
-                <ContentControl x:Name="PageHost" Grid.Row="2" Content="{Binding CurrentPage}" Focusable="False">
+                <!-- taburile grupului curent (ex. Jocuri: Jocurile mele · Verificare jocuri · FiveM / GTA V) -->
+                <ItemsControl Grid.Row="2" ItemsSource="{Binding Tabs}" Margin="34,0,30,8" Visibility="{Binding HasTabs, Converter={StaticResource BoolToVis}}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Key}" Cursor="Hand" Margin="0,0,6,0" Focusable="False">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="bd" CornerRadius="10" Padding="14,7" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                                            <TextBlock x:Name="tx" Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Text2Brush}"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="bd" Property="Background" Value="#0CFFFFFF"/>
+                                                <Setter TargetName="tx" Property="Foreground" Value="{StaticResource TextBrush}"/>
+                                            </Trigger>
+                                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentGlowBrush}"/>
+                                                <Setter TargetName="tx" Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+                                            </DataTrigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <ContentControl x:Name="PageHost" Grid.Row="3" Content="{Binding CurrentPage}" Focusable="False">
                     <ContentControl.RenderTransform><TranslateTransform/></ContentControl.RenderTransform>
                 </ContentControl>
             </Grid>

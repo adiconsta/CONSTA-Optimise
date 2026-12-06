@@ -52,11 +52,10 @@ public partial class MainWindow : Window
 
     private void SyncNav()
     {
-        RadioButton target = _vm.CurrentKey switch
+        RadioButton target = MainViewModel.GroupOf(_vm.CurrentKey) switch
         {
-            "dashboard" => NavDashboard, "sensors" => NavSensors, "specs" => NavSpecs, "network" => NavNetwork, "bench" => NavBench, "bios" => NavBios, "apps" => NavApps, "obs" => NavObs, "live" => NavLive, "history" => NavHistory, "library" => NavLibrary, "fivem" => NavFiveM, "gamecheck" => NavGameCheck, "stability" => NavStability, "boost" => NavBoost, "optimize" => NavOptimize,
-            "cleaner" => NavCleaner, "startup" => NavStartup, "maintenance" => NavMaintenance, "profiles" => NavProfiles,
-            "tools" => NavTools, "settings" => NavSettings, "account" => NavAccount, "admin" => NavAdmin, _ => null,
+            "home" => NavHome, "games" => NavGames, "optimize" => NavOpt, "bench" => NavBench, "monitor" => NavMonitor, "live" => NavLive,
+            "care" => NavCare, "settings" => NavSettings, "account" => NavAccount, "admin" => NavAdmin, _ => null,
         };
         if (target != null && target.IsChecked != true) target.IsChecked = true;
     }
