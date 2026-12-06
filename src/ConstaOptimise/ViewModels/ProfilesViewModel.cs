@@ -28,7 +28,7 @@ public sealed class ProfilesViewModel : ObservableObject, IPageActivated
             if (p is not ProfileVM v) return;
             if (!ConfirmDialog.Show(Loc.T("prof.apply.title"), Loc.F("prof.apply.msg", v.Name), Loc.T("prof.apply"))) return;
             await SafetyService.EnsureRestorePointAsync();
-            int n = await Task.Run(() => ProfileService.Apply(v.P));
+            int n = await Task.Run(() => { using (HistoryService.Source("profile")) return ProfileService.Apply(v.P); });
             Toast.Show(Loc.F("prof.applied", n), ToastKind.Success);
         });
         DeleteCommand = new RelayCommand(p =>
@@ -42,6 +42,18 @@ public sealed class ProfilesViewModel : ObservableObject, IPageActivated
             if (p is not ProfileVM v) return;
             var d = new SaveFileDialog { FileName = v.Name + ".consta.json", Filter = "CONSTA profile|*.json" };
             if (d.ShowDialog() == true) { ProfileService.Export(v.P, d.FileName); Toast.Show(Loc.T("prof.exported"), ToastKind.Success); }
+        });
+        CloudSaveCommand = new AsyncRelayCommand(async () =>
+        {
+            var (ok, msg) = await CloudBackupService.SaveAsync();
+            Toast.Show(msg, ok ? ToastKind.Success : ToastKind.Error);
+        });
+        CloudRestoreCommand = new AsyncRelayCommand(async () =>
+        {
+            if (!ConfirmDialog.Show(Loc.T("cloud.restore.title"), Loc.T("cloud.restore.msg"), Loc.T("cloud.restore"))) return;
+            var (ok, msg) = await CloudBackupService.RestoreAsync();
+            Toast.Show(msg, ok ? ToastKind.Success : ToastKind.Error);
+            Load();
         });
         ImportCommand = new RelayCommand(() =>
         {
@@ -57,6 +69,8 @@ public sealed class ProfilesViewModel : ObservableObject, IPageActivated
     public RelayCommand DeleteCommand { get; }
     public RelayCommand ExportCommand { get; }
     public RelayCommand ImportCommand { get; }
+    public AsyncRelayCommand CloudSaveCommand { get; }
+    public AsyncRelayCommand CloudRestoreCommand { get; }
 
     private string _newName = ""; public string NewName { get => _newName; set => Set(ref _newName, value); }
     public bool WindowsUpdated => ProfileService.WindowsUpdated;

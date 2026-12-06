@@ -75,7 +75,7 @@ public sealed class BoostViewModel : ObservableObject, IPageActivated
     private async Task BoostAllAsync()
     {
         await SafetyService.EnsureRestorePointAsync();
-        int n = await Task.Run(() => TweakCatalog.ApplyRecommended(TweakCategory.Fps));
+        int n = await Task.Run(() => { using (HistoryService.Source("boost")) return TweakCatalog.ApplyRecommended(TweakCategory.Fps); });
         await Task.Run(BoostService.FlushDns);
         await FreeRamAsync();
         ActiveCount = Tweaks.Count(t => t.IsOn);

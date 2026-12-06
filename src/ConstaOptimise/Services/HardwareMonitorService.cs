@@ -85,13 +85,48 @@ public sealed class HardwareMonitorService : IDisposable
             while (!token.IsCancellationRequested)
             {
                 HwSnapshot snap;
-                try { snap = Read(); }
+                try { lock (_lock) snap = Read(); }
                 catch (Exception ex) { snap = new HwSnapshot { SensorError = ex.Message }; }
                 Last = snap;
                 try { Updated?.Invoke(snap); } catch { /* UI-ul nu trebuie sa opreasca bucla */ }
                 try { await Task.Delay(1000, token); } catch (TaskCanceledException) { break; }
             }
         }, token);
+    }
+
+    /// <summary>Driverul PawnIO e necesar pentru temperatura / consumul procesorului (WinRing0 e blocat de Windows).</summary>
+    public static bool DriverInstalled
+    {
+        get { try { using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\PawnIO"); return k != null; } catch { return false; } }
+    }
+
+    public static string DriverSetupPath => Path.Combine(AppContext.BaseDirectory, "tools", "PawnIO_setup.exe");
+
+    /// <summary>Instalează driverul de senzori și redeschide citirea senzorilor, fără repornirea aplicației.</summary>
+    public async Task<bool> InstallDriverAsync()
+    {
+        if (!File.Exists(DriverSetupPath)) return false;
+        await Task.Run(() =>
+        {
+            using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(DriverSetupPath, "-install -silent") { UseShellExecute = true, Verb = "runas" });
+            p?.WaitForExit(120_000);
+        });
+        if (!DriverInstalled) return false;
+        Reopen();
+        return true;
+    }
+
+    private readonly object _lock = new();
+
+    /// <summary>Închide și redeschide LibreHardwareMonitor (după instalarea driverului).</summary>
+    public void Reopen()
+    {
+        lock (_lock)
+        {
+            try { _computer?.Close(); } catch { }
+            _computer = null; _initError = null;
+            InitComputer();
+        }
     }
 
     private void InitComputer()

@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write   # token OIDC: site-ul verifică semnătura GitHub, fără parole/secrete
 
 jobs:
   build:
@@ -36,6 +37,24 @@ jobs:
           dotnet publish src/ConstaOptimise/ConstaOptimise.csproj -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -o publish/app *>&1 | Tee-Object -FilePath build.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      - name: Componente externe (PresentMon pentru FPS, PawnIO pentru senzorii CPU)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force publish/app/tools | Out-Null
+          New-Item -ItemType Directory -Force installer/redist | Out-Null
+          # PresentMon (Intel, licență MIT): măsoară FPS-ul real și frametime-ul pentru benchmark
+          gh release download -R GameTechDev/PresentMon --pattern "PresentMon-*x64*.exe" -D pm --clobber
+          $pm = Get-ChildItem pm -Filter *.exe | Where-Object { $_.Name -notmatch "Capture|Service|Setup" } | Sort-Object { $_.Name.Length } | Select-Object -First 1
+          if (-not $pm) { throw "PresentMon nu a fost găsit" }
+          Write-Host "PresentMon: $($pm.Name)"
+          Copy-Item $pm.FullName publish/app/tools/PresentMon.exe
+          # PawnIO: driver semnat, compatibil cu Memory Integrity, necesar pentru temperatura/consumul procesorului
+          gh release download -R namazso/PawnIO.Setup --pattern "PawnIO_setup.exe" -D installer/redist --clobber
+          if (-not (Test-Path installer/redist/PawnIO_setup.exe)) { throw "PawnIO_setup.exe lipsește" }
+          Copy-Item installer/redist/PawnIO_setup.exe publish/app/tools/PawnIO_setup.exe
+
       - name: Inno Setup + traducerea în română
         shell: pwsh
         run: |
@@ -57,6 +76,22 @@ jobs:
         with:
           name: CONSTA-Optimise-Setup-${{ steps.ver.outputs.version }}
           path: dist/*.exe
+
+      # Publică automat versiunea pe site (doar dacă e mai nouă decât cea de acolo)
+      - name: Publică pe site
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $exe = Get-ChildItem dist -Filter *.exe | Select-Object -First 1
+          $notes = (git log -1 --pretty=%B) -split "`n" | Where-Object { $_ -match '^\s*[-•*]\s+' } | ForEach-Object { $_.Trim() }
+          if (-not $notes) { $notes = @("- " + (git log -1 --pretty=%s)) }
+          $notes -join "`n" | Out-File -Encoding utf8NoBOM notes.txt
+          $tok = (Invoke-RestMethod -Headers @{ Authorization = "bearer $env:ACTIONS_ID_TOKEN_REQUEST_TOKEN" } -Uri "$env:ACTIONS_ID_TOKEN_REQUEST_URL&audience=consta-optimise").value
+          $res = curl.exe -sS --fail-with-body -X POST -H "Authorization: Bearer $tok" -F "version=$v" -F "notes=<notes.txt" -F "file=@$($exe.FullName)" https://web-production-be439002.up.railway.app/api/ci/release
+          Write-Host $res
+          "site: $res" | Out-File -Append build.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Release GitHub (doar pentru tag-uri v*)
         if: startsWith(github.ref, 'refs/tags/v')

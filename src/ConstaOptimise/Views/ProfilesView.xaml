@@ -21,6 +21,23 @@
                 </DockPanel>
             </Border>
 
+            <!-- backup în cont -->
+            <c:GlassCard Padding="22" Margin="0,0,0,14">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource GlassButton}" Content="{l:T cloud.restore}" Command="{Binding CloudRestoreCommand}" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource PrimaryButton}" Content="{l:T cloud.save}" Command="{Binding CloudSaveCommand}"/>
+                    </StackPanel>
+                    <Border Style="{StaticResource IconTile}" DockPanel.Dock="Left" Margin="0,0,14,0" VerticalAlignment="Center">
+                        <TextBlock Text="&#xE753;" Style="{StaticResource Icon}" HorizontalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                        <TextBlock Text="{l:T cloud.title}" Style="{StaticResource H2}"/>
+                        <TextBlock Text="{l:T cloud.sub}" Style="{StaticResource Body}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+            </c:GlassCard>
+
             <c:GlassCard Padding="22" Tint="{DynamicResource AccentSoftBrush}">
                 <StackPanel>
                     <TextBlock Text="{l:T prof.new}" Style="{StaticResource H2}"/>

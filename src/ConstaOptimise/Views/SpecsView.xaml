@@ -6,6 +6,9 @@
     <ScrollViewer Style="{StaticResource Page}">
         <StackPanel>
             <DockPanel Margin="0,0,0,22">
+                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Command="{Binding CardCommand}" VerticalAlignment="Center" Margin="8,0,0,0">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xEB9F;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/><TextBlock Text="{l:T card.btn}"/></StackPanel>
+                </Button>
                 <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Command="{Binding CopyCommand}" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/><TextBlock Text="{l:T specs.copy}"/></StackPanel>
                 </Button>

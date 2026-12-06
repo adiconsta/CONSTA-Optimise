@@ -133,5 +133,6 @@ public sealed class SettingsViewModel : ObservableObject
 
     public bool IsRomanian { get => !Loc.I.IsEnglish; set { if (value) Loc.I.SetLanguage("ro"); OnPropertyChanged(); OnPropertyChanged(nameof(IsEnglish)); } }
     public bool IsEnglish { get => Loc.I.IsEnglish; set { if (value) Loc.I.SetLanguage("en"); OnPropertyChanged(); OnPropertyChanged(nameof(IsRomanian)); } }
+    public bool AutoUpdate { get => Settings.Current.AutoUpdate; set { Settings.Current.AutoUpdate = value; Settings.Save(); OnPropertyChanged(); } }
     public bool AutoRestore { get => Settings.Current.AutoRestorePoint; set { Settings.Current.AutoRestorePoint = value; Settings.Save(); OnPropertyChanged(); } }
 }

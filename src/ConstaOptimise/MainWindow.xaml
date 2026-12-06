@@ -86,14 +86,18 @@
 
                             <TextBlock Text="{l:T nav.optimize}" Style="{StaticResource Caption}" Margin="12,18,0,6"/>
                             <RadioButton x:Name="NavBoost" Style="{StaticResource NavButton}" Tag="&#xE945;" Content="{l:T nav.boost}" Command="{Binding NavigateCommand}" CommandParameter="boost"/>
+                            <RadioButton x:Name="NavBench" Style="{StaticResource NavButton}" Tag="&#xE9D2;" Content="{l:T nav.bench}" Command="{Binding NavigateCommand}" CommandParameter="bench"/>
                             <RadioButton x:Name="NavOptimize" Style="{StaticResource NavButton}" Tag="&#xE71C;" Content="{l:T nav.windows}" Command="{Binding NavigateCommand}" CommandParameter="optimize"/>
                             <RadioButton x:Name="NavCleaner" Style="{StaticResource NavButton}" Tag="&#xE74D;" Content="{l:T nav.cleaner}" Command="{Binding NavigateCommand}" CommandParameter="cleaner"/>
                             <RadioButton x:Name="NavStartup" Style="{StaticResource NavButton}" Tag="&#xE7E8;" Content="{l:T nav.startup}" Command="{Binding NavigateCommand}" CommandParameter="startup"/>
 
                             <TextBlock Text="{l:T nav.care}" Style="{StaticResource Caption}" Margin="12,18,0,6"/>
                             <RadioButton x:Name="NavMaintenance" Style="{StaticResource NavButton}" Tag="&#xE90F;" Content="{l:T nav.maintenance}" Command="{Binding NavigateCommand}" CommandParameter="maintenance"/>
+                            <RadioButton x:Name="NavBios" Style="{StaticResource NavButton}" Tag="&#xE964;" Content="{l:T nav.bios}" Command="{Binding NavigateCommand}" CommandParameter="bios"/>
+                            <RadioButton x:Name="NavApps" Style="{StaticResource NavButton}" Tag="&#xE719;" Content="{l:T nav.apps}" Command="{Binding NavigateCommand}" CommandParameter="apps"/>
                             <RadioButton x:Name="NavProfiles" Style="{StaticResource NavButton}" Tag="&#xE8F1;" Content="{l:T nav.profiles}" Command="{Binding NavigateCommand}" CommandParameter="profiles"/>
                             <RadioButton x:Name="NavTools" Style="{StaticResource NavButton}" Tag="&#xE15E;" Content="{l:T nav.tools}" Command="{Binding NavigateCommand}" CommandParameter="tools"/>
+                            <RadioButton x:Name="NavHistory" Style="{StaticResource NavButton}" Tag="&#xE81C;" Content="{l:T nav.history}" Command="{Binding NavigateCommand}" CommandParameter="history"/>
 
                             <TextBlock Text="{l:T nav.app}" Style="{StaticResource Caption}" Margin="12,18,0,6"/>
                             <RadioButton x:Name="NavSettings" Style="{StaticResource NavButton}" Tag="&#xE713;" Content="{l:T nav.settings}" Command="{Binding NavigateCommand}" CommandParameter="settings"/>

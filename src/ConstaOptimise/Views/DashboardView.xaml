@@ -275,7 +275,9 @@
                     Visibility="{Binding HasSensorHint, Converter={StaticResource BoolToVis}}">
                 <DockPanel>
                     <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" Foreground="{StaticResource WarningBrush}" Margin="0,0,12,0"/>
-                    <TextBlock Text="{Binding SensorHint}" Style="{StaticResource Body}" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Content="{l:T dash.driver.btn}" Command="{Binding InstallDriverCommand}" Margin="12,0,0,0"
+                            Visibility="{Binding CanInstallDriver, Converter={StaticResource BoolToVis}}"/>
+                    <TextBlock TextWrapping="Wrap" Text="{Binding SensorHint}" Style="{StaticResource Body}" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
                 </DockPanel>
             </Border>
 

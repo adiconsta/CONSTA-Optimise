@@ -58,8 +58,10 @@ public sealed class TweakItem : ObservableObject
         try
         {
             _ = SafetyService.EnsureRestorePointAsync();
+            bool before = _isOn;
             Write(value);
             _isOn = value;
+            if (before != value) HistoryService.RecordTweak(Id, value);
             OnPropertyChanged(nameof(IsOn));
             return true;
         }

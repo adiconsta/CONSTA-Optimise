@@ -40,6 +40,7 @@ public sealed class LevelToBrush : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         string l = value as string;
+        if (l == "info") return Application.Current.FindResource(Soft ? "AccentSoftBrush" : "AccentTextBrush");
         string key = l == "bad" || l == "high" ? "Danger" : l == "warn" || l == "medium" ? "Warning" : "Success";
         return Application.Current.FindResource(key + (Soft ? "SoftBrush" : "Brush"));
     }

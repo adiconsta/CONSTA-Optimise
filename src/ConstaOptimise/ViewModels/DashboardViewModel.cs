@@ -47,10 +47,20 @@ public sealed class DashboardViewModel : ObservableObject
         ("quick", 2), ("system", 2), ("disks", 4),
     };
 
+    public AsyncRelayCommand InstallDriverCommand { get; }
+    private bool _canInstallDriver; public bool CanInstallDriver { get => _canInstallDriver; set => Set(ref _canInstallDriver, value); }
+
     public DashboardViewModel(Action<string> navigate)
     {
         _navigate = navigate;
         GoCleanCommand = new RelayCommand(() => _navigate("cleaner"));
+        InstallDriverCommand = new AsyncRelayCommand(async () =>
+        {
+            Toast.Show(Loc.T("dash.driver.installing"), ToastKind.Info);
+            bool ok = await HardwareMonitorService.Instance.InstallDriverAsync();
+            Toast.Show(Loc.T(ok ? "dash.driver.ok" : "dash.driver.fail"), ok ? ToastKind.Success : ToastKind.Error);
+            if (ok) { SensorHint = null; CanInstallDriver = false; }
+        });
         GoBoostCommand = new RelayCommand(() => _navigate("boost"));
         GoMaintenanceCommand = new RelayCommand(() => _navigate("maintenance"));
         FreeRamCommand = new AsyncRelayCommand(async () =>
@@ -249,8 +259,13 @@ public sealed class DashboardViewModel : ObservableObject
         Uptime = Fmt.Uptime(DateTime.Now - _boot);
 
         if (!s.SensorsAvailable) SensorHint = Loc.T("dash.nosensors") + (string.IsNullOrEmpty(s.SensorError) ? "" : $" ({s.SensorError})");
-        else if (!s.CpuTemp.HasValue && _tick > 3) SensorHint = Loc.T("dash.nocputemp");
-        else SensorHint = null;
+        else if (!s.CpuTemp.HasValue && _tick > 3)
+        {
+            bool drv = HardwareMonitorService.DriverInstalled;
+            CanInstallDriver = !drv && File.Exists(HardwareMonitorService.DriverSetupPath);
+            SensorHint = Loc.T(drv ? "dash.nocputemp" : "dash.nodriver");
+        }
+        else { SensorHint = null; CanInstallDriver = false; }
 
         if (_tick == 1 || _tick % 5 == 0) UpdateDisksAndScore();
     }

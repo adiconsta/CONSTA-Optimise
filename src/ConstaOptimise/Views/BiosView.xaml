@@ -1,0 +1,61 @@
+<UserControl x:Class="ConstaOptimise.Views.BiosView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:ConstaOptimise.Controls"
+             xmlns:l="clr-namespace:ConstaOptimise.Core">
+    <ScrollViewer Style="{StaticResource Page}">
+        <StackPanel MaxWidth="1000" HorizontalAlignment="Left">
+            <DockPanel Margin="0,0,0,22">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+                    <Button Style="{StaticResource GlassButton}" Content="{l:T bios.recheck}" Command="{Binding RefreshCommand}" Margin="0,0,8,0"/>
+                    <Button Style="{StaticResource PrimaryButton}" Content="{l:T bios.restart}" Command="{Binding RestartCommand}"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="{l:T bios.title}" Style="{StaticResource Title}"/>
+                    <TextBlock Text="{l:T bios.sub}" Style="{StaticResource Subtitle}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </DockPanel>
+
+            <c:GlassCard Margin="0,0,0,16" Tint="{DynamicResource AccentSoftBrush}">
+                <DockPanel>
+                    <Border Style="{StaticResource IconTile}" DockPanel.Dock="Left" Margin="0,0,14,0" VerticalAlignment="Center"><TextBlock Text="&#xE964;" Style="{StaticResource Icon}" HorizontalAlignment="Center"/></Border>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Summary}" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock FontSize="15" FontWeight="SemiBold"><Run Text="{Binding Report.Vendor, Mode=OneWay}"/><Run Text="  "/><Run Text="{Binding Report.Board, Mode=OneWay}"/></TextBlock>
+                        <TextBlock Style="{StaticResource Caption}"><Run Text="BIOS "/><Run Text="{Binding Report.BiosVersion, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding Report.BiosDate, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{l:T bios.key}"/><Run Text=" "/><Run Text="{Binding Report.BiosKey, Mode=OneWay}"/></TextBlock>
+                    </StackPanel>
+                </DockPanel>
+            </c:GlassCard>
+
+            <TextBlock Text="{l:T bios.loading}" Style="{StaticResource Body}" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" Margin="2,0,0,12"/>
+
+            <ItemsControl ItemsSource="{Binding Checks}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <c:GlassCard Margin="0,0,0,12">
+                            <StackPanel>
+                                <DockPanel>
+                                    <Border Style="{StaticResource Pill}" DockPanel.Dock="Right" Background="{Binding Level, Converter={StaticResource LevelSoftBrush}}" Padding="10,3" VerticalAlignment="Top">
+                                        <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="SemiBold" Foreground="{Binding Level, Converter={StaticResource LevelBrush}}" MaxWidth="360" TextWrapping="Wrap"/>
+                                    </Border>
+                                    <Border Style="{StaticResource IconTile}" DockPanel.Dock="Left" Margin="0,0,14,0" VerticalAlignment="Top"><TextBlock Text="{Binding Icon}" Style="{StaticResource Icon}" HorizontalAlignment="Center"/></Border>
+                                    <StackPanel Margin="0,0,14,0">
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource H3}"/>
+                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Body}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                                <Border Margin="52,14,0,0" CornerRadius="12" Background="#0DFFFFFF" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1" Padding="16,12"
+                                        Visibility="{Binding HasSteps, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel>
+                                        <TextBlock Text="{l:T bios.steps}" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,0,6"/>
+                                        <TextBlock Text="{Binding Steps}" Style="{StaticResource Body}" Foreground="#D1D1D6" LineHeight="21"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </c:GlassCard>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

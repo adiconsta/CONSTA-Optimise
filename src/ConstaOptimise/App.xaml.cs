@@ -42,6 +42,7 @@ public partial class App : Application
 
     private const string ShowSignalName = @"Local\CONSTA-Optimise-Show";
     private TrayIcon _tray;
+    private bool _autoUpdating;
     public static bool IsExiting { get; private set; }
 
     private void StartShowSignalListener()
@@ -94,9 +95,20 @@ public partial class App : Application
             _tray = new TrayIcon("CONSTA Optimise");
             _tray.Open += ShowFromTray;
             _tray.Exit += ExitApp;
-            UpdateService.Found += u => Dispatcher.InvokeAsync(() =>
+            var started = DateTime.Now;
+            UpdateService.Found += u => Dispatcher.InvokeAsync(async () =>
             {
-                if (MainWindow?.IsVisible != true) _tray?.ShowBalloon("CONSTA Optimise", Loc.F("upd.available", u.Version));
+                bool hidden = MainWindow?.IsVisible != true;
+                // actualizare automată: imediat după pornire sau cât timp aplicația e ascunsă lângă ceas (nu în mijlocul unei sesiuni)
+                if (Settings.Current.AutoUpdate && !_autoUpdating && (hidden || (DateTime.Now - started).TotalSeconds < 90))
+                {
+                    _autoUpdating = true;
+                    Toast.Show(Loc.F("upd.auto", u.Version), ToastKind.Info);
+                    if (hidden) _tray?.ShowBalloon("CONSTA Optimise", Loc.F("upd.auto", u.Version));
+                    string err = await UpdateService.DownloadAndInstallAsync(null);
+                    if (err != null) { _autoUpdating = false; Toast.Show(err, ToastKind.Error); }
+                }
+                else if (hidden) _tray?.ShowBalloon("CONSTA Optimise", Loc.F("upd.available", u.Version));
             });
         }
         var main = new MainWindow();
@@ -112,7 +124,7 @@ public partial class App : Application
         var p = string.IsNullOrEmpty(auto) ? null : ProfileService.List().FirstOrDefault(x => x.Name == auto);
         if (p != null)
         {
-            int n = await Task.Run(() => ProfileService.Apply(p));
+            int n = await Task.Run(() => { using (HistoryService.Source("profile")) return ProfileService.Apply(p); });
             Toast.Show(Loc.F("prof.autoapplied", p.Name, n), ToastKind.Success);
         }
         else Toast.Show(Loc.T("prof.winupdated"), ToastKind.Warning);

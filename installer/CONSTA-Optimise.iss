@@ -6,7 +6,7 @@
 
 #define MyAppName "CONSTA Optimise"
 #ifndef MyAppVersion
-  #define MyAppVersion "2.0.2"
+  #define MyAppVersion "2.1.0"
 #endif
 #define MyAppPublisher "CONSTA"
 #define MyAppExeName "CONSTA-Optimise.exe"
@@ -58,6 +58,8 @@ en.LaunchApp=Launch CONSTA Optimise
 ro.DesktopIcon=Creează o scurtătură pe Desktop
 en.DesktopIcon=Create a desktop shortcut
 ro.Shortcuts=Scurtături:
+ro.InstallDriver=Se instalează driverul pentru senzori (temperatura procesorului)…
+en.InstallDriver=Installing the sensor driver (CPU temperature)…
 en.Shortcuts=Shortcuts:
 
 [Tasks]
@@ -77,9 +79,18 @@ Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
+; driverul de senzori PawnIO (semnat, compatibil cu Memory Integrity): fără el Windows nu permite citirea temperaturii procesorului
+Filename: "{app}\tools\PawnIO_setup.exe"; Parameters: "-install -silent"; StatusMsg: "{cm:InstallDriver}"; Flags: runhidden waituntilterminated; Check: NeedsPawnIO
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent shellexec
 ; după un update silențios (din aplicație), repornim aplicația
 Filename: "{app}\{#MyAppExeName}"; Flags: nowait shellexec; Check: WizardSilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{localappdata}\CONSTA-Optimise"
+
+[Code]
+function NeedsPawnIO: Boolean;
+begin
+  Result := FileExists(ExpandConstant('{app}\tools\PawnIO_setup.exe')) and
+            not RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Services\PawnIO');
+end;

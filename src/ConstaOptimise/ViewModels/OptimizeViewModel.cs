@@ -17,7 +17,7 @@ public sealed class OptimizeViewModel : ObservableObject, IPageActivated
         {
             await SafetyService.EnsureRestorePointAsync();
             var cat = CurrentCategory;
-            int n = await Task.Run(() => TweakCatalog.ApplyRecommended(cat));
+            int n = await Task.Run(() => { using (HistoryService.Source("recommended")) return TweakCatalog.ApplyRecommended(cat); });
             Toast.Show(Loc.F("opt.applied", n), ToastKind.Success);
         }, () => !IsApps);
         RemoveAppsCommand = new AsyncRelayCommand(RemoveAppsAsync, () => Apps.Any(a => a.IsChecked && a.Installed));
@@ -84,6 +84,7 @@ public sealed class OptimizeViewModel : ObservableObject, IPageActivated
         {
             Toast.Show(Loc.F("apps.removing", a.Name), ToastKind.Info);
             await Task.Run(() => AppxService.Remove(a));
+            HistoryService.RecordOther("app", a.Name);
         }
         await DetectAppsAsync();
         Toast.Show(Loc.T("apps.done"), ToastKind.Success);
