@@ -309,6 +309,8 @@ public static class Strings
         ["upd.autosub"] = ("Versiunile noi se instalează singure la pornirea aplicației sau cât timp e ascunsă lângă ceas — niciodată în timp ce te joci.", "New versions install on their own when the app starts or while it's hidden next to the clock — never while you're playing."),
         ["nav.library"] = ("Jocurile mele", "My games"),
         ["nav.gamecheck"] = ("Verificare jocuri", "Game check"),
+        ["lib.info"] = ("Ce face fiecare opțiune?", "What does each option do?"),
+        ["lib.p.adv"] = ("Avansat: programe închise la pornirea jocului", "Advanced: apps closed when the game starts"),
         ["nav.fivem"] = ("FiveM / GTA V", "FiveM / GTA V"),
         ["nav.g.home"] = ("Acasă", "Home"),
         ["nav.g.games"] = ("Jocuri", "Games"),

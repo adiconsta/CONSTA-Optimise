@@ -29,18 +29,22 @@
                             <TextBlock Text="{Binding ActiveText}" FontWeight="SemiBold"/>
                         </StackPanel>
                     </Border>
+                    <DockPanel Margin="0,0,0,12">
+                        <ToggleButton x:Name="gmInfo" DockPanel.Dock="Right" Style="{StaticResource InfoToggle}" ToolTip="{l:T lib.info}"/>
+                        <TextBlock Text="GAME MODE" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"/>
+                    </DockPanel>
                     <UniformGrid Columns="3">
                         <DockPanel Margin="0,0,20,0">
                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding AutoMode}" VerticalAlignment="Center"/>
-                            <StackPanel Margin="0,0,12,0"><TextBlock Text="{l:T lib.auto}" Style="{StaticResource H3}"/><TextBlock Text="{l:T lib.auto.d}" Style="{StaticResource Caption}" TextWrapping="Wrap"/></StackPanel>
+                            <StackPanel Margin="0,0,12,0"><TextBlock Text="{l:T lib.auto}" Style="{StaticResource H3}"/><TextBlock Text="{l:T lib.auto.d}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0" Visibility="{Binding IsChecked, ElementName=gmInfo, Converter={StaticResource BoolToVis}}"/></StackPanel>
                         </DockPanel>
                         <DockPanel Margin="0,0,20,0">
                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Reports}" VerticalAlignment="Center"/>
-                            <StackPanel Margin="0,0,12,0"><TextBlock Text="{l:T lib.reports}" Style="{StaticResource H3}"/><TextBlock Text="{l:T lib.reports.d}" Style="{StaticResource Caption}" TextWrapping="Wrap"/></StackPanel>
+                            <StackPanel Margin="0,0,12,0"><TextBlock Text="{l:T lib.reports}" Style="{StaticResource H3}"/><TextBlock Text="{l:T lib.reports.d}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0" Visibility="{Binding IsChecked, ElementName=gmInfo, Converter={StaticResource BoolToVis}}"/></StackPanel>
                         </DockPanel>
                         <DockPanel>
                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Overlay}" VerticalAlignment="Center"/>
-                            <StackPanel Margin="0,0,12,0"><TextBlock Text="{l:T lib.overlay}" Style="{StaticResource H3}"/><TextBlock Text="{l:T lib.overlay.d}" Style="{StaticResource Caption}" TextWrapping="Wrap"/></StackPanel>
+                            <StackPanel Margin="0,0,12,0"><TextBlock Text="{l:T lib.overlay}" Style="{StaticResource H3}"/><TextBlock Text="{l:T lib.overlay.d}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0" Visibility="{Binding IsChecked, ElementName=gmInfo, Converter={StaticResource BoolToVis}}"/></StackPanel>
                         </DockPanel>
                     </UniformGrid>
                 </StackPanel>
@@ -101,13 +105,28 @@
                         <TextBlock Text="{Binding SelStats}" Style="{StaticResource Caption}" Margin="0,2,0,16" TextWrapping="Wrap"/>
                         <Button Style="{StaticResource GlassButton}" Content="{l:T lib.gofivem}" Command="{Binding GoFiveMCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,16"
                                 Visibility="{Binding Sel.IsFiveM, Converter={StaticResource BoolToVis}}"/>
-                        <TextBlock Text="{l:T lib.profile}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,0,12"/>
-                        <DockPanel Style="{StaticResource OptRow}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding PEnabled}"/><StackPanel><TextBlock Text="{l:T lib.p.enabled}" FontWeight="SemiBold"/><TextBlock Text="{l:T lib.p.enabled.d}" Style="{StaticResource Caption}" TextWrapping="Wrap"/></StackPanel></DockPanel>
-                        <DockPanel Style="{StaticResource OptRow}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding PPower}"/><StackPanel><TextBlock Text="{l:T lib.p.power}" FontWeight="SemiBold"/><TextBlock Text="{l:T lib.p.power.d}" Style="{StaticResource Caption}" TextWrapping="Wrap"/></StackPanel></DockPanel>
-                        <DockPanel Style="{StaticResource OptRow}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding PPriority}"/><StackPanel><TextBlock Text="{l:T lib.p.prio}" FontWeight="SemiBold"/><TextBlock Text="{l:T lib.p.prio.d}" Style="{StaticResource Caption}" TextWrapping="Wrap"/></StackPanel></DockPanel>
-                        <DockPanel Style="{StaticResource OptRow}" IsEnabled="{Binding Hybrid}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding PCores}"/><StackPanel><TextBlock Text="{l:T lib.p.pcores}" FontWeight="SemiBold"/><TextBlock Text="{l:T lib.p.pcores.d}" Style="{StaticResource Caption}" TextWrapping="Wrap"/></StackPanel></DockPanel>
-                        <DockPanel Style="{StaticResource OptRow}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding PRam}"/><StackPanel><TextBlock Text="{l:T lib.p.ram}" FontWeight="SemiBold"/><TextBlock Text="{l:T lib.p.ram.d}" Style="{StaticResource Caption}" TextWrapping="Wrap"/></StackPanel></DockPanel>
-                        <DockPanel Style="{StaticResource OptRow}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding POverlay}"/><StackPanel><TextBlock Text="{l:T lib.p.overlay}" FontWeight="SemiBold"/><TextBlock Text="{l:T lib.p.overlay.d}" Style="{StaticResource Caption}" TextWrapping="Wrap"/></StackPanel></DockPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <ToggleButton x:Name="profInfo" DockPanel.Dock="Right" Style="{StaticResource InfoToggle}" ToolTip="{l:T lib.info}"/>
+                            <TextBlock Text="{l:T lib.profile}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource OptRow}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding PEnabled}"/><StackPanel><TextBlock Text="{l:T lib.p.enabled}" FontWeight="SemiBold"/><TextBlock Text="{l:T lib.p.enabled.d}" Style="{StaticResource Caption}" TextWrapping="Wrap" Visibility="{Binding IsChecked, ElementName=profInfo, Converter={StaticResource BoolToVis}}"/></StackPanel></DockPanel>
+                        <DockPanel Style="{StaticResource OptRow}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding PPower}"/><StackPanel><TextBlock Text="{l:T lib.p.power}" FontWeight="SemiBold"/><TextBlock Text="{l:T lib.p.power.d}" Style="{StaticResource Caption}" TextWrapping="Wrap" Visibility="{Binding IsChecked, ElementName=profInfo, Converter={StaticResource BoolToVis}}"/></StackPanel></DockPanel>
+                        <DockPanel Style="{StaticResource OptRow}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding PPriority}"/><StackPanel><TextBlock Text="{l:T lib.p.prio}" FontWeight="SemiBold"/><TextBlock Text="{l:T lib.p.prio.d}" Style="{StaticResource Caption}" TextWrapping="Wrap" Visibility="{Binding IsChecked, ElementName=profInfo, Converter={StaticResource BoolToVis}}"/></StackPanel></DockPanel>
+                        <DockPanel Style="{StaticResource OptRow}" IsEnabled="{Binding Hybrid}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding PCores}"/><StackPanel><TextBlock Text="{l:T lib.p.pcores}" FontWeight="SemiBold"/><TextBlock Text="{l:T lib.p.pcores.d}" Style="{StaticResource Caption}" TextWrapping="Wrap" Visibility="{Binding IsChecked, ElementName=profInfo, Converter={StaticResource BoolToVis}}"/></StackPanel></DockPanel>
+                        <DockPanel Style="{StaticResource OptRow}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding PRam}"/><StackPanel><TextBlock Text="{l:T lib.p.ram}" FontWeight="SemiBold"/><TextBlock Text="{l:T lib.p.ram.d}" Style="{StaticResource Caption}" TextWrapping="Wrap" Visibility="{Binding IsChecked, ElementName=profInfo, Converter={StaticResource BoolToVis}}"/></StackPanel></DockPanel>
+                        <DockPanel Style="{StaticResource OptRow}"><CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding POverlay}"/><StackPanel><TextBlock Text="{l:T lib.p.overlay}" FontWeight="SemiBold"/><TextBlock Text="{l:T lib.p.overlay.d}" Style="{StaticResource Caption}" TextWrapping="Wrap" Visibility="{Binding IsChecked, ElementName=profInfo, Converter={StaticResource BoolToVis}}"/></StackPanel></DockPanel>
+                        <ToggleButton x:Name="profAdv" Cursor="Hand" Focusable="False" Margin="0,6,0,8" HorizontalAlignment="Left">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <StackPanel Orientation="Horizontal" Background="Transparent">
+                                        <TextBlock Text="{l:T lib.p.adv}" FontWeight="SemiBold" Foreground="{StaticResource Text2Brush}"/>
+                                        <TextBlock x:Name="ar" Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10" Margin="8,3,0,0" Foreground="{StaticResource Text2Brush}"/>
+                                    </StackPanel>
+                                    <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="ar" Property="Text" Value="&#xE70E;"/></Trigger></ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+                        <StackPanel Visibility="{Binding IsChecked, ElementName=profAdv, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="{l:T lib.p.close}" FontWeight="SemiBold" Margin="0,4,0,2"/>
                         <TextBlock Text="{l:T lib.p.close.d}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8"/>
                         <ItemsControl ItemsSource="{Binding CloseApps}">
@@ -129,6 +148,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        </StackPanel>
                         <Button Style="{StaticResource LinkButton}" Content="{l:T lib.remove}" HorizontalAlignment="Left" Margin="0,10,0,0"
                                 Visibility="{Binding Sel.IsCustom, Converter={StaticResource BoolToVis}}"
                                 Command="{Binding RemoveCommand}" CommandParameter="{Binding Sel}"/>
