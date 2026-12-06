@@ -18,6 +18,13 @@ public sealed class ObsOptions
     public string Quality { get; init; } = "auto";
 }
 
+/// <summary>Un set separat în OBS: profil (setări) + colecție de scene. Înregistrarea și live-ul au fiecare setul lor.</summary>
+public sealed record ObsTarget(string Profile, string ProfileDir, string Collection, string CollectionFile)
+{
+    public static readonly ObsTarget Recorder = new("CONSTA Recorder", "CONSTA_Recorder", "CONSTA Recorder", "CONSTA_Recorder");
+    public static readonly ObsTarget Live = new("CONSTA Live", "CONSTA_Live", "CONSTA Live", "CONSTA_Live");
+}
+
 /// <summary>Setările calculate pentru PC-ul și internetul omului.</summary>
 public sealed class ObsPlan
 {
@@ -33,14 +40,9 @@ public sealed class ObsPlan
 /// </summary>
 public static class ObsService
 {
-    public const string ProfileName = "CONSTA Recorder";
-    public const string ProfileDir = "CONSTA_Recorder";
-    public const string CollectionName = "CONSTA Recorder";
-    public const string CollectionFile = "CONSTA_Recorder";
-
     public static string ConfigDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "obs-studio");
-    private static string ProfilePath => Path.Combine(ConfigDir, "basic", "profiles", ProfileDir);
-    private static string ScenePath => Path.Combine(ConfigDir, "basic", "scenes", CollectionFile + ".json");
+    private static string ProfilePath(ObsTarget t) => Path.Combine(ConfigDir, "basic", "profiles", t.ProfileDir);
+    internal static string ScenePath(ObsTarget t) => Path.Combine(ConfigDir, "basic", "scenes", t.CollectionFile + ".json");
 
     // ---------------- detectare ----------------
 
@@ -71,7 +73,8 @@ public static class ObsService
     }
 
     public static bool IsRunning => Process.GetProcessesByName("obs64").Length > 0;
-    public static bool IsConfigured => File.Exists(ScenePath) && Directory.Exists(ProfilePath);
+    public static bool IsConfigured => IsConfiguredFor(ObsTarget.Recorder);
+    public static bool IsConfiguredFor(ObsTarget t) => File.Exists(ScenePath(t)) && Directory.Exists(ProfilePath(t));
 
     /// <summary>Închide OBS frumos (ca și cum ai apăsa X), ca să-și salveze singur ce avea deschis.</summary>
     public static async Task<bool> CloseAsync()
@@ -90,7 +93,10 @@ public static class ObsService
 
     // ---------------- calitate ----------------
 
-    public static ObsPlan Plan(ObsOptions o, string gpuName, double? uploadMbps, int screenW, int screenH)
+    public static ObsPlan Plan(ObsOptions o, string gpuName, double? uploadMbps, int screenW, int screenH) => Plan(o.Quality, 12000, gpuName, uploadMbps, screenW, screenH);
+
+    /// <summary>Rezoluție, FPS, bitrate și encoder; <paramref name="maxKbps"/> = limita platformei (Kick 8.000, YouTube ~12.000).</summary>
+    public static ObsPlan Plan(string quality, int maxKbps, string gpuName, double? uploadMbps, int screenW, int screenH)
     {
         string g = (gpuName ?? "").ToUpperInvariant();
         var p = new ObsPlan { BaseW = Math.Max(1280, screenW), BaseH = Math.Max(720, screenH) };
@@ -100,13 +106,13 @@ public static class ObsService
             g.Contains("INTEL") || g.Contains("ARC") ? ("qsv", "Intel QuickSync") : ("x264", "x264 (procesor)");
 
         double up = uploadMbps is > 0 ? uploadMbps.Value : 10;               // fără test: presupunem o conexiune obișnuită
-        int kbps = (int)Math.Round(Math.Min(12000, up * 1000 * 0.65) / 500) * 500; // 35% marjă, ca să nu se piardă bucăți
+        int kbps = (int)Math.Round(Math.Min(maxKbps, up * 1000 * 0.65) / 500) * 500; // 35% marjă, ca să nu se piardă bucăți
         kbps = Math.Max(2500, kbps);
 
         bool hw = p.Encoder != "x264";
-        int target = o.Quality switch { "1080" => 1080, "720" => 720, _ => kbps >= 7500 && hw ? 1080 : 720 };
-        p.Fps = o.Quality == "auto" && kbps < 3500 ? 30 : 60;
-        if (o.Quality == "1080") kbps = Math.Max(kbps, 6000);
+        int target = quality switch { "1080" => 1080, "720" => 720, _ => kbps >= 7500 && hw ? 1080 : 720 };
+        p.Fps = quality == "auto" && kbps < 3500 ? 30 : 60;
+        if (quality == "1080") kbps = Math.Min(maxKbps, Math.Max(kbps, 6000));
 
         // păstrăm forma ecranului (16:9, 16:10, ultrawide), cu laturi pare
         double ratio = (double)p.BaseW / p.BaseH;
@@ -118,65 +124,85 @@ public static class ObsService
 
     // ---------------- configurare ----------------
 
+    /// <summary>Înregistrare: o scenă, YouTube ca destinație.</summary>
+    public static void Configure(ObsOptions o, ObsPlan p) =>
+        Write(ObsTarget.Recorder, p, Service("youtube"), Collection(o, p));
+
     /// <summary>Scrie profilul, colecția de scene și le face active. OBS trebuie să fie închis.</summary>
-    public static void Configure(ObsOptions o, ObsPlan p)
+    internal static void Write(ObsTarget t, ObsPlan p, JsonObject service, JsonObject collection, string extraIni = null)
     {
         if (IsRunning) throw new InvalidOperationException("OBS rulează");
-        Directory.CreateDirectory(ProfilePath);
-        Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
-        Backup(ScenePath);
-        Backup(Path.Combine(ProfilePath, "basic.ini"));
+        collection["name"] = t.Collection;
+        Directory.CreateDirectory(ProfilePath(t));
+        Directory.CreateDirectory(Path.GetDirectoryName(ScenePath(t)));
+        Backup(ScenePath(t));
+        Backup(Path.Combine(ProfilePath(t), "basic.ini"));
+        File.WriteAllText(Path.Combine(ProfilePath(t), "basic.ini"), ProfileIni(t, p) + (extraIni == null ? "" : "\n" + extraIni), new UTF8Encoding(false));
+        File.WriteAllText(Path.Combine(ProfilePath(t), "service.json"), service.ToJsonString(), new UTF8Encoding(false));
+        File.WriteAllText(ScenePath(t), collection.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
+        MakeActive(t);
+    }
 
-        File.WriteAllText(Path.Combine(ProfilePath, "basic.ini"), ProfileIni(p), new UTF8Encoding(false));
-        // YouTube prin RTMPS: omul apasă „Connect Account” în OBS; cheia de stream nu o atingem noi
-        var service = new JsonObject
+    /// <summary>Destinația: YouTube (omul apasă „Connect Account”) sau Custom (Kick: omul lipește singur adresa și cheia în OBS).</summary>
+    internal static JsonObject Service(string platform) => platform == "youtube"
+        ? new JsonObject { ["type"] = "rtmp_common", ["settings"] = new JsonObject { ["service"] = "YouTube - RTMPS", ["server"] = "rtmps://a.rtmps.youtube.com:443/live2", ["protocol"] = "RTMPS", ["bwtest"] = false } }
+        : new JsonObject { ["type"] = "rtmp_custom", ["settings"] = new JsonObject { ["server"] = "", ["key"] = "", ["use_auth"] = false, ["bwtest"] = false } };
+
+    public static void Undo() => Undo(ObsTarget.Recorder);
+
+    /// <summary>Profilul pe care OBS îl deschide data viitoare.</summary>
+    public static string ActiveProfile() => UserInis().Select(f => IniGet(f, "Basic", "Profile")).FirstOrDefault(v => v != null);
+
+    /// <summary>
+    /// Doar dacă omul a lipit o cheie de stream în profilul de live (pentru Kick). Valoarea cheii nu e citită în aplicație,
+    /// nu e afișată și nu pleacă nicăieri: verificăm numai că nu e goală.
+    /// </summary>
+    public static bool HasStreamKey(ObsTarget t)
+    {
+        try
         {
-            ["type"] = "rtmp_common",
-            ["settings"] = new JsonObject { ["service"] = "YouTube - RTMPS", ["server"] = "rtmps://a.rtmps.youtube.com:443/live2", ["protocol"] = "RTMPS", ["bwtest"] = false },
-        };
-        File.WriteAllText(Path.Combine(ProfilePath, "service.json"), service.ToJsonString(), new UTF8Encoding(false));
-        File.WriteAllText(ScenePath, Collection(o, p).ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), new UTF8Encoding(false));
-
-        MakeActive();
+            var f = Path.Combine(ProfilePath(t), "service.json");
+            if (!File.Exists(f)) return false;
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(f));
+            return doc.RootElement.TryGetProperty("settings", out var st) && st.TryGetProperty("key", out var k) && k.GetString()?.Length > 0;
+        }
+        catch { return false; }
     }
 
     /// <summary>Pune înapoi profilul și scenele pe care le folosea omul și șterge ce am creat.</summary>
-    public static void Undo()
+    public static void Undo(ObsTarget t)
     {
         if (IsRunning) throw new InvalidOperationException("OBS rulează");
-        var s = Settings.Current;
-        foreach (var ini in UserInis())
-        {
-            if (s.ObsPrevProfile != null) { IniSet(ini, "Basic", "Profile", s.ObsPrevProfile); IniSet(ini, "Basic", "ProfileDir", s.ObsPrevProfileDir); }
-            if (s.ObsPrevCollection != null) { IniSet(ini, "Basic", "SceneCollection", s.ObsPrevCollection); IniSet(ini, "Basic", "SceneCollectionFile", s.ObsPrevCollectionFile); }
-        }
-        try { Directory.Delete(ProfilePath, true); } catch { }
-        try { File.Delete(ScenePath); } catch { }
-        s.ObsPrevProfile = s.ObsPrevProfileDir = s.ObsPrevCollection = s.ObsPrevCollectionFile = null;
+        if (Settings.Current.ObsPrev.TryGetValue(t.ProfileDir, out var prev) && prev?.Length == 4)
+            foreach (var ini in UserInis())
+            {
+                if (prev[0] != null) { IniSet(ini, "Basic", "Profile", prev[0]); IniSet(ini, "Basic", "ProfileDir", prev[1]); }
+                if (prev[2] != null) { IniSet(ini, "Basic", "SceneCollection", prev[2]); IniSet(ini, "Basic", "SceneCollectionFile", prev[3]); }
+            }
+        try { Directory.Delete(ProfilePath(t), true); } catch { }
+        try { File.Delete(ScenePath(t)); } catch { }
+        Settings.Current.ObsPrev.Remove(t.ProfileDir);
         Settings.Save();
     }
 
-    private static void MakeActive()
+    private static void MakeActive(ObsTarget t)
     {
-        var s = Settings.Current;
         var inis = UserInis().ToList();
         if (inis.Count == 0) { Directory.CreateDirectory(ConfigDir); inis.Add(Path.Combine(ConfigDir, "user.ini")); }
         foreach (var ini in inis)
         {
-            // ținem minte ce avea înainte, o singură dată (ca „Anulează” să-l ducă exact unde era)
-            if (s.ObsPrevProfile == null)
+            // ținem minte ce avea înainte, o singură dată (ca „Anulează” să-l ducă exact unde era);
+            // profilurile CONSTA nu contează ca „înainte”
+            if (!Settings.Current.ObsPrev.ContainsKey(t.ProfileDir))
             {
                 var prof = IniGet(ini, "Basic", "Profile");
-                if (prof != null && prof != ProfileName)
-                {
-                    s.ObsPrevProfile = prof; s.ObsPrevProfileDir = IniGet(ini, "Basic", "ProfileDir") ?? prof;
-                    s.ObsPrevCollection = IniGet(ini, "Basic", "SceneCollection"); s.ObsPrevCollectionFile = IniGet(ini, "Basic", "SceneCollectionFile");
-                }
+                if (prof != null && !prof.StartsWith("CONSTA "))
+                    Settings.Current.ObsPrev[t.ProfileDir] = new[] { prof, IniGet(ini, "Basic", "ProfileDir") ?? prof, IniGet(ini, "Basic", "SceneCollection"), IniGet(ini, "Basic", "SceneCollectionFile") };
             }
-            IniSet(ini, "Basic", "Profile", ProfileName);
-            IniSet(ini, "Basic", "ProfileDir", ProfileDir);
-            IniSet(ini, "Basic", "SceneCollection", CollectionName);
-            IniSet(ini, "Basic", "SceneCollectionFile", CollectionFile);
+            IniSet(ini, "Basic", "Profile", t.Profile);
+            IniSet(ini, "Basic", "ProfileDir", t.ProfileDir);
+            IniSet(ini, "Basic", "SceneCollection", t.Collection);
+            IniSet(ini, "Basic", "SceneCollectionFile", t.CollectionFile);
         }
         Settings.Save();
     }
@@ -190,11 +216,11 @@ public static class ObsService
         if (File.Exists(file)) try { File.Copy(file, file + ".bak", true); } catch { }
     }
 
-    private static string ProfileIni(ObsPlan p)
+    private static string ProfileIni(ObsTarget t, ObsPlan p)
     {
         string videos = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
         var sb = new StringBuilder();
-        sb.AppendLine("[General]").AppendLine("Name=" + ProfileName).AppendLine();
+        sb.AppendLine("[General]").AppendLine("Name=" + t.Profile).AppendLine();
         sb.AppendLine("[Video]")
           .AppendLine($"BaseCX={p.BaseW}").AppendLine($"BaseCY={p.BaseH}")
           .AppendLine($"OutputCX={p.OutW}").AppendLine($"OutputCY={p.OutH}")
@@ -259,7 +285,7 @@ public static class ObsService
 
         return new JsonObject
         {
-            ["name"] = CollectionName,
+            ["name"] = ObsTarget.Recorder.Collection,
             ["current_scene"] = scene, ["current_program_scene"] = scene,
             ["scene_order"] = new JsonArray(new JsonObject { ["name"] = scene }),
             ["sources"] = sources,
@@ -270,7 +296,7 @@ public static class ObsService
         };
     }
 
-    private static JsonArray MicFilters() => new(
+    internal static JsonArray MicFilters() => new(
         Filter("noise_suppress_filter_v2", "Reducere zgomot", new JsonObject { ["method"] = "rnnoise" }),
         Filter("noise_gate_filter", "Noise gate", new JsonObject { ["open_threshold"] = -26.0, ["close_threshold"] = -32.0, ["attack_time"] = 25, ["hold_time"] = 200, ["release_time"] = 150 }),
         Filter("compressor_filter", "Compresor", new JsonObject { ["ratio"] = 4.0, ["threshold"] = -18.0, ["attack_time"] = 6, ["release_time"] = 60, ["output_gain"] = 3.0 }),
@@ -282,7 +308,7 @@ public static class ObsService
         ["enabled"] = true, ["settings"] = settings, ["mixers"] = 0, ["flags"] = 0, ["volume"] = 1.0, ["muted"] = false,
     };
 
-    private static JsonObject Source(string kind, string name, JsonObject settings, bool muted = false, bool audio = true, JsonArray filters = null)
+    internal static JsonObject Source(string kind, string name, JsonObject settings, bool muted = false, bool audio = true, JsonArray filters = null)
     {
         var s = new JsonObject
         {
@@ -297,7 +323,7 @@ public static class ObsService
         return s;
     }
 
-    private static JsonObject Vec(double x, double y) => new() { ["x"] = x, ["y"] = y };
+    internal static JsonObject Vec(double x, double y) => new() { ["x"] = x, ["y"] = y };
 
     // ---------------- INI (păstrează restul fișierului neatins) ----------------
 

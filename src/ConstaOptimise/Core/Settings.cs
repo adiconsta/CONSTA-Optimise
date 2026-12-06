@@ -20,10 +20,8 @@ public sealed class Settings
     public string SeasonalServer { get; set; }
     public string DiscordName { get; set; }
     // OBS – înregistrare pe YouTube
-    public string ObsPrevProfile { get; set; }
-    public string ObsPrevProfileDir { get; set; }
-    public string ObsPrevCollection { get; set; }
-    public string ObsPrevCollectionFile { get; set; }
+    /// <summary>Profilul și scenele de dinainte, pe set CONSTA (Recorder / Live): [profil, dir, colecție, fișier].</summary>
+    public Dictionary<string, string[]> ObsPrev { get; set; } = new();
     public DateTime? ObsYtVerifiedAt { get; set; }
     public string ObsSceneName { get; set; } = "Screen Recorder";
     public bool ObsMic { get; set; } = true;
@@ -32,6 +30,21 @@ public sealed class Settings
     public bool ObsSystem { get; set; }
     public string ObsQuality { get; set; } = "auto";
     public double? LastUploadMbps { get; set; }
+    // Livestream
+    public string LivePlatform { get; set; } = "kick";
+    public string LiveChannel { get; set; }
+    public string LiveTheme { get; set; } = "neon";
+    public string LiveGame { get; set; } = "Grand Theft Auto V";
+    public bool LiveMic { get; set; } = true;
+    public bool LiveGameAudio { get; set; } = true;
+    public bool LiveDiscord { get; set; } = true;
+    public bool LiveMusic { get; set; } = true;
+    public bool LiveSystem { get; set; }
+    public string LiveQuality { get; set; } = "auto";
+    public string LiveMicId { get; set; }
+    public string LiveOutputId { get; set; }
+    public string LiveCamId { get; set; }
+    public List<string> LiveScenes { get; set; } = new() { "starting", "game", "chatting", "brb", "ending" };
     public bool SeasonalOff { get; set; }
     public bool OnboardingDone { get; set; }
 

@@ -25,6 +25,7 @@ public sealed class MainViewModel : ObservableObject
             ["bios"] = () => new BiosViewModel(),
             ["apps"] = () => new AppsViewModel(),
             ["obs"] = () => new ObsViewModel(),
+            ["live"] = () => new LiveViewModel(),
             ["history"] = () => new HistoryViewModel(),
             ["library"] = () => new LibraryViewModel(),
             ["fivem"] = () => new FiveMViewModel(),

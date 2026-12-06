@@ -141,6 +141,7 @@
                             <RadioButton x:Name="NavStartup" Style="{StaticResource NavButton}" Tag="&#xE7E8;" Content="{l:T nav.startup}" Command="{Binding NavigateCommand}" CommandParameter="startup"/>
 
                             <TextBlock Text="{l:T nav.stream}" Style="{StaticResource Caption}" Margin="12,18,0,6"/>
+                            <RadioButton x:Name="NavLive" Style="{StaticResource NavButton}" Tag="&#xE93E;" Content="{l:T nav.live}" Command="{Binding NavigateCommand}" CommandParameter="live"/>
                             <RadioButton x:Name="NavObs" Style="{StaticResource NavButton}" Tag="&#xE714;" Content="{l:T nav.obs}" Command="{Binding NavigateCommand}" CommandParameter="obs"/>
 
                             <TextBlock Text="{l:T nav.care}" Style="{StaticResource Caption}" Margin="12,18,0,6"/>
