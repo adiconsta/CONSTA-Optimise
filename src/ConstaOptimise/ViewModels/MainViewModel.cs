@@ -178,8 +178,8 @@ public sealed class MainViewModel : ObservableObject
         var s = Settings.Current;
         if (string.IsNullOrEmpty(s.PendingNotesVersion)) return;
         bool installed = System.Version.TryParse(s.PendingNotesVersion, out var pv) && AppConfig.Version.ToString(3) == pv.ToString(3);
-        if (installed && UpdateService.IsMajorVersion(s.PendingNotesVersion))
-            Views.ConfirmDialog.Show(Loc.F("upd.whatsnew", s.PendingNotesVersion), UpdateService.FormatNotes(s.PendingNotes), Loc.T("common.ok"), showCancel: false);
+        if (installed && UpdateInfo.IsMajorVersion(s.PendingNotesVersion))
+            Views.ConfirmDialog.Show(Loc.F("upd.whatsnew", s.PendingNotesVersion), UpdateInfo.FormatNotes(s.PendingNotes), Loc.T("common.ok"), showCancel: false);
         if (installed || AppConfig.Version >= (pv ?? new Version(0, 0)))
         { s.PendingNotesVersion = null; s.PendingNotes = null; Settings.Save(); }
     }
@@ -189,7 +189,7 @@ public sealed class MainViewModel : ObservableObject
     private void ShowUpdate(UpdateInfo u)
     {
         UpdateVersion = u.Version;
-        UpdateNotes = UpdateService.FormatNotes(u.Notes);
+        UpdateNotes = UpdateInfo.FormatNotes(u.Notes);
         UpdateIsMajor = u.IsMajor;
         // le păstrăm ca să le arătăm o singură dată după repornire, doar la update-urile mari
         if (u.IsMajor) { Settings.Current.PendingNotesVersion = u.Version; Settings.Current.PendingNotes = u.Notes; Settings.Save(); }

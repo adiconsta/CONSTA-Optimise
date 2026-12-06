@@ -89,7 +89,7 @@ public sealed class SettingsViewModel : ObservableObject
         OpenDataCommand = new RelayCommand(() => AppConfig.OpenUrl(AppConfig.DataDir));
         CheckUpdateCommand = new AsyncRelayCommand(CheckUpdateAsync, () => !IsChecking && !IsUpdating);
         InstallUpdateCommand = new AsyncRelayCommand(InstallUpdateAsync, () => !IsUpdating);
-        ShowUpdateNotesCommand = new RelayCommand(() => Views.ConfirmDialog.Show(Loc.F("upd.whatsnew", Update?.Version), UpdateService.FormatNotes(Update?.Notes), Loc.T("common.ok"), showCancel: false));
+        ShowUpdateNotesCommand = new RelayCommand(() => Views.ConfirmDialog.Show(Loc.F("upd.whatsnew", Update?.Version), UpdateInfo.FormatNotes(Update?.Notes), Loc.T("common.ok"), showCancel: false));
         UpdateService.Found += u => System.Windows.Application.Current?.Dispatcher.InvokeAsync(() => SetUpdate(u));
         if (UpdateService.Available != null) SetUpdate(UpdateService.Available);
         else _ = CheckUpdateAsync();
