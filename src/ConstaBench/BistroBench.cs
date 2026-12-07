@@ -46,6 +46,10 @@ internal static unsafe class BistroBench
         public Vector3 AmbSky, AmbGround, Fog; public float FogDensity, Exposure, Emissive;
         public int ShadowSize, Pcf, Msaa, Lights; public bool Normals; public int Aniso;
         public float PathFrom, PathTo;
+        /// <summary>Traseul etapei (puncte pe stradă); camera privește înainte pe traseu, sau spre Focus dacă e dat.</summary>
+        public Vector3[] Path; public Vector3? Focus;
+        /// <summary>Rotire în jurul unui punct (piața): centru, rază, înălțime, unghi de start și de final (grade).</summary>
+        public Vector4? Orbit; public Vector2 OrbitAngles;
     }
 
     private static Settings Day(string id, float a, float b) => new()
@@ -68,9 +72,17 @@ internal static unsafe class BistroBench
         night.ShadowSize = 4096; night.Pcf = 2; night.Normals = true; night.Aniso = 16; night.Msaa = 4; night.Lights = 64; night.Emissive = 6f; night.Exposure = 1.6f;
         var server = Day("server", 0.75f, 1.00f);
         server.Cpu = true; server.Normals = true; server.Aniso = 4; server.SunDir = Vector3.Normalize(new(0.5f, 0.7f, -0.3f));
+        // traseele, alese pe harta de sus a scenei (metri)
+        drive.Path = new Vector3[] { new(24.8f, 3.0f, -61.0f), new(21.7f, 2.7f, -49.5f), new(17.7f, 2.5f, -38.8f), new(12.5f, 2.5f, -32.0f), new(6.2f, 2.7f, -28.5f) };
+        city.Path = new Vector3[] { new(17.7f, 3.4f, -40.0f), new(9.0f, 3.0f, -30.5f), new(1.5f, 3.2f, -22.0f), new(-4.5f, 3.6f, -13.0f), new(-9.2f, 3.4f, -5.5f) };
+        night.Path = new Vector3[] { new(-11.5f, 2.3f, -9.0f), new(-13.0f, 2.0f, -1.0f), new(-12.0f, 1.9f, 6.5f), new(-7.5f, 2.0f, 11.5f) };
+        night.Focus = new Vector3(2.0f, 1.6f, 1.5f);
+        server.Orbit = new Vector4(71.5f, 39.3f, 17f, 6.5f); server.OrbitAngles = new Vector2(100, 250);
+        server.Focus = new Vector3(71.5f, 1.5f, 39.3f);
+        foreach (var x in new[] { drive, city, night, server }) { x.PathFrom = 0; x.PathTo = 1; }
         if (staged) return new() { drive, city, night, server };
-        if (extreme) { night.Id = "single"; night.Msaa = 8; night.PathFrom = 0; night.PathTo = 1; return new() { night }; }
-        city.Id = "single"; city.PathFrom = 0; city.PathTo = 1; return new() { city };
+        if (extreme) { night.Id = "single"; night.Msaa = 8; return new() { night }; }
+        city.Id = "single"; return new() { city };
     }
 
     // ---------------- Win32 (fereastra pe tot ecranul) ----------------
@@ -379,39 +391,40 @@ internal static unsafe class BistroBench
     }
 
     // ---------------- camera: zbor pe stradă ----------------
-    private static List<(Vector3 pos, Vector3 look)> _path;
     private static (Vector3 eye, float half) _mapView;
-    private static void BuildPath()
-    {
-        // traseul pornește din camera originală a scenei și merge înainte pe stradă, cu viraje line și schimbări de înălțime
-        var f = Vector3.Normalize(new Vector3(_camDir0.X, 0, _camDir0.Z));
-        var right = Vector3.Normalize(Vector3.Cross(f, Vector3.UnitY));
-        Vector3 P(float fwd, float side, float up) => _cam0 + f * fwd + right * side + Vector3.UnitY * up;
-        _path = new()
-        {
-            (P(0, 0, 0), P(30, -2, -1)),
-            (P(12, 1.5f, -0.6f), P(40, 4, -1.2f)),
-            (P(26, -1, 0.4f), P(50, -6, -0.5f)),
-            (P(40, 2, 2.5f), P(70, 0, -2)),
-            (P(55, 0, 1.0f), P(80, 8, -1)),
-            (P(70, -2, 0f), P(95, -4, -1)),
-            (P(86, 1, 3f), P(110, 0, -2)),
-            (P(100, 0, 6f), P(60, 0, -4)),
-        };
-    }
+    private static Settings _camStage;
+
     private static Vector3 CatmullRom(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
     {
         float t2 = t * t, t3 = t2 * t;
         return 0.5f * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
     }
+    private static Vector3 OnPath(Vector3[] p, float u)
+    {
+        u = Math.Clamp(u, 0, 1);
+        float x = u * (p.Length - 1); int i = Math.Min((int)x, p.Length - 2); float t = x - i;
+        Vector3 G(int k) => p[Math.Clamp(k, 0, p.Length - 1)];
+        return CatmullRom(G(i - 1), G(i), G(i + 1), G(i + 2), t);
+    }
     private static (Vector3 pos, Vector3 look) CameraAt(float u)
     {
-        u = Math.Clamp(u, 0, 0.9999f);
-        float x = u * (_path.Count - 1); int i = (int)x; float t = x - i;
-        (Vector3, Vector3) G(int k) => _path[Math.Clamp(k, 0, _path.Count - 1)];
-        // ușurare la capete
-        t = t * t * (3 - 2 * t) * 0.35f + t * 0.65f;
-        return (CatmullRom(G(i - 1).Item1, G(i).Item1, G(i + 1).Item1, G(i + 2).Item1, t), CatmullRom(G(i - 1).Item2, G(i).Item2, G(i + 1).Item2, G(i + 2).Item2, t));
+        var st = _camStage;
+        u = u * u * (3 - 2 * u) * 0.3f + u * 0.7f; // pornire și oprire line
+        if (st?.Orbit is Vector4 o)
+        {
+            float a = (st.OrbitAngles.X + (st.OrbitAngles.Y - st.OrbitAngles.X) * u) * MathF.PI / 180;
+            var pos = new Vector3(o.X + MathF.Cos(a) * o.Z, o.W, o.Y + MathF.Sin(a) * o.Z);
+            return (pos, st.Focus ?? new Vector3(o.X, 1.5f, o.Y));
+        }
+        if (st?.Path != null)
+        {
+            var pos = OnPath(st.Path, u);
+            if (st.Focus is Vector3 f) return (pos, f);
+            var ahead = OnPath(st.Path, Math.Min(1, u + 0.12f));
+            var dir = ahead - pos; if (dir.LengthSquared() < 1e-4f) dir = st.Path[^1] - st.Path[^2];
+            return (pos, pos + Vector3.Normalize(new Vector3(dir.X, 0, dir.Z)) * 10 + new Vector3(0, -0.8f, 0));
+        }
+        return (_cam0, _cam0 + _camDir0 * 10);
     }
 
     // ---------------- etapa CPU: obiecte care se mișcă pe stradă ----------------
@@ -420,6 +433,7 @@ internal static unsafe class BistroBench
     private const int Crowd = 900, Neighbors = 48;
     private static float[] _px, _pz, _vx, _vz, _rot; private static int[] _pk, _nb;
     private static float _groundY;
+    private const float PlazaX = 71.5f, PlazaZ = 39.3f;
 
     private static void BuildCrowd()
     {
@@ -441,11 +455,11 @@ internal static unsafe class BistroBench
         _groundY = _props.Count > 0 ? _props.Select(p => p.Center.Y).OrderBy(y => y).ElementAt(_props.Count / 3) : _cam0.Y - 1.7f;
         var rng = new Random(1234);
         _px = new float[Crowd]; _pz = new float[Crowd]; _vx = new float[Crowd]; _vz = new float[Crowd]; _rot = new float[Crowd]; _pk = new int[Crowd];
-        var f = Vector3.Normalize(new Vector3(_camDir0.X, 0, _camDir0.Z)); var right = Vector3.Normalize(Vector3.Cross(f, Vector3.UnitY));
         for (int k = 0; k < Crowd; k++)
         {
-            var c = _cam0 + f * (rng.NextSingle() * 110 - 5) + right * (rng.NextSingle() * 14 - 7);
-            _px[k] = c.X; _pz[k] = c.Z;
+            // în piața rotundă, în jurul copacului (fără partea dinspre clădirile din est)
+            float ang = (rng.NextSingle() * 240 + 60) * MathF.PI / 180, rad = 9 + rng.NextSingle() * 15;
+            _px[k] = PlazaX + MathF.Cos(ang) * rad; _pz[k] = PlazaZ + MathF.Sin(ang) * rad;
             float sp = 0.6f + rng.NextSingle() * 2.2f, a = rng.NextSingle() * MathF.Tau;
             _vx[k] = MathF.Cos(a) * sp; _vz[k] = MathF.Sin(a) * sp; _rot[k] = a;
             _pk[k] = _props.Count == 0 ? 0 : rng.Next(_props.Count);
@@ -477,11 +491,17 @@ internal static unsafe class BistroBench
         for (int k = 0; k < Crowd; k++)
         {
             float nx = _px[k] + _vx[k] * dt, nz = _pz[k] + _vz[k] * dt;
-            var rel = new Vector3(nx, 0, nz) - new Vector3(_cam0.X, 0, _cam0.Z);
-            float along = Vector3.Dot(rel, f), side = Vector3.Dot(rel, right);
-            if (along < -5 || along > 105) { _vx[k] = -_vx[k]; _vz[k] = -_vz[k]; }
-            if (side < -7 || side > 7) { var v = new Vector3(_vx[k], 0, _vz[k]); v -= 2 * Vector3.Dot(v, right) * right; _vx[k] = v.X; _vz[k] = v.Z; }
-            _px[k] = _px[k] + _vx[k] * dt; _pz[k] = _pz[k] + _vz[k] * dt;
+            float dx = nx - PlazaX, dz = nz - PlazaZ, r = MathF.Sqrt(dx * dx + dz * dz), ang = MathF.Atan2(dz, dx) * 180 / MathF.PI;
+            bool east = ang > -60 && ang < 60;
+            if (r < 8 || r > 25 || east)
+            {
+                // întoarce-te spre interiorul pieței
+                var n = new Vector2(dx, dz) / Math.Max(r, 0.01f); var v = new Vector2(_vx[k], _vz[k]);
+                v = r < 8 ? Vector2.Reflect(v, -n) : Vector2.Reflect(v, n);
+                if (east) v = new Vector2(-MathF.Abs(v.X), v.Y);
+                _vx[k] = v.X; _vz[k] = v.Y;
+            }
+            _px[k] += _vx[k] * dt; _pz[k] += _vz[k] * dt;
             _rot[k] = MathF.Atan2(_vz[k], _vx[k]);
         }
     }
@@ -544,6 +564,7 @@ internal static unsafe class BistroBench
     private static int RenderFrame(Settings st, Targets tgt, float u, float time, float fps, float progress, float fade, int stageNo, ID3D11RenderTargetView finalRtv, ID3D11Texture2D finalTex)
     {
         int draws = 0;
+        _camStage = st;
         var (cam, look) = CameraAt(u);
         float aspect = (float)tgt.W / tgt.H;
         var view = Matrix4x4.CreateLookAt(cam, look, Vector3.UnitY);
@@ -705,7 +726,6 @@ internal static unsafe class BistroBench
         CreatePipeline();
         LoadScene(sceneDir);
         BuildOrder();
-        BuildPath();
         BuildCrowd();
     }
 
@@ -832,10 +852,17 @@ internal static unsafe class BistroBench
         var top = Day("top", 0, 1); top.FogDensity = 0; top.ShadowSize = 2048; top.Pcf = 1; top.SunDir = Vector3.Normalize(new(0.3f, 0.9f, 0.2f));
         float cx = (_sceneMin.X + _sceneMax.X) / 2, cz = (_sceneMin.Z + _sceneMax.Z) / 2, half = Math.Max(_sceneMax.X - _sceneMin.X, _sceneMax.Z - _sceneMin.Z) / 2 + 2;
         _mapView = (new Vector3(cx, _sceneMax.Y + 50, cz), half);
+        top.Path = null; top.Orbit = null;
         RenderFrame(top, map, 0, 10, 0, 0, 0, 0, map.Rtv, map.Color);
         var marks = new List<(Vector3 p, uint rgb)> { (_cam0, 0xFF0000) };
-        for (int k = 0; k < _path.Count; k++) { marks.Add((_path[k].pos, 0x00FF00)); marks.Add((_path[k].look, 0x0088FF)); }
-        for (float uu = 0; uu < 1; uu += 0.01f) marks.Add((CameraAt(uu).pos, 0xFFFF00));
+        uint[] colors = { 0xFFFF00, 0xFF8800, 0x00FFFF, 0xFF00FF };
+        for (int si2 = 0; si2 < stages.Count; si2++)
+        {
+            _camStage = stages[si2];
+            for (float uu = 0; uu <= 1; uu += 0.02f) marks.Add((CameraAt(uu).pos, colors[si2]));
+            marks.Add((CameraAt(0.5f).look, 0x0000FF));
+        }
+        for (int k = 0; k < Crowd; k += 3) marks.Add((new Vector3(_px[k], 0, _pz[k]), 0xFF2222));
         SavePng(map.Color, M, M, Path.Combine(outDir, "map.png"), marks, p => ((p.X - (cx - half)) / (2 * half) * M, (p.Z - (cz - half)) / (2 * half) * M));
         Log(outDir, $"harta: x {cx - half:0.0}..{cx + half:0.0}, z {cz - half:0.0}..{cz + half:0.0} pe {M}px; cam0 {_cam0}, dir {_camDir0}");
         return 0;
