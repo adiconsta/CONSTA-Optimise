@@ -32,6 +32,8 @@ public sealed class BenchDelta
     /// <summary>Lățimea relativă a barelor (0..1) pentru etape.</summary>
     public double BeforeFrac { get; init; }
     public double AfterFrac { get; init; }
+    /// <summary>Diferența în procente (pozitiv = mai bine).</summary>
+    public double Value { get; init; }
 }
 
 /// <summary>O etapă a testului complet, cu descrierea și ultimul rezultat.</summary>
@@ -610,7 +612,7 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
             StageDeltas.Add(new BenchDelta
             {
                 Title = sa.Title, Before = sb.AvgFps.ToString("0"), After = sa.AvgFps.ToString("0"), Delta = Pct(sb.AvgFps, sa.AvgFps), Level = Level(sb.AvgFps, sa.AvgFps),
-                BeforeFrac = sb.AvgFps / maxFps, AfterFrac = sa.AvgFps / maxFps,
+                BeforeFrac = sb.AvgFps / maxFps, AfterFrac = sa.AvgFps / maxFps, Value = PctVal(sb.AvgFps, sa.AvgFps),
             });
         }
         HasStageDeltas = StageDeltas.Count > 0;
@@ -624,8 +626,11 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
         double d = PctVal(before.AvgFps, after.AvgFps), dl = PctVal(before.Low1, after.Low1);
         BigDelta = (d >= 0 ? "+" : "") + d.ToString("0") + "%";
         BigLevel = Level(before.AvgFps, after.AvgFps);
+        // la scădere: spunem exact la ce etapă, nu un mesaj general
+        var worst = StageDeltas.Select(x => (x, v: x.Value)).OrderBy(x => x.v).FirstOrDefault();
         Headline = !Valid ? Loc.T("bench.headline.invalid")
                  : d >= 3 || dl >= 3 ? Loc.F("bench.headline.up", d.ToString("+0.#;-0.#"), dl.ToString("+0.#;-0.#"))
+                 : d <= -3 && worst.x != null && worst.v <= -3 ? Loc.F("bench.headline.down.stage", worst.x.Title, worst.x.Delta)
                  : d <= -3 ? Loc.T("bench.headline.down") : Loc.T("bench.headline.same");
 
         BeforeSeries = before.FpsSeries; AfterSeries = after.FpsSeries;

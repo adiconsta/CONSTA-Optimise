@@ -75,16 +75,15 @@ public static class BoostAbTest
                 try { BoostService.FreeRam(); res.Applied.Add(Loc.T("gm.did.ram")); } catch { }
             });
             res.Applied.Add(Loc.T("boost.ab.prio"));
-            if (CpuTopology.IsHybrid && CpuTopology.PCoreMask != 0) res.Applied.Add(Loc.T("gm.did.pcores"));
             res.Applied.Add(Loc.T("boost.ab.timer"));
             await Task.Delay(2500);
             var cond2 = await Task.Run(BenchFairness.Capture);
             stage(2, Loc.T("boost.ab.run2"));
             res.With = await BenchmarkService.RunStagesAsync("after", preset, GameName, p =>
             {
-                // ce face Game Mode pentru un joc pornit
+                // prioritate ridicată, ca la Game Mode. Nucleele NU le restrângem: etapa de procesor folosește toate nucleele,
+                // iar limitarea la nucleele de performanță ar tăia din putere (ajută doar jocurile care stau pe un singur nucleu)
                 try { p.PriorityClass = ProcessPriorityClass.High; } catch { }
-                try { if (CpuTopology.IsHybrid && CpuTopology.PCoreMask != 0) p.ProcessorAffinity = new IntPtr(CpuTopology.PCoreMask); } catch { }
             }, true);
             if (res.With == null) return null;
             res.With.Cond = cond2;

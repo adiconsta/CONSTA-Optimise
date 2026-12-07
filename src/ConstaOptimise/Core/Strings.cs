@@ -500,6 +500,7 @@ public static class Strings
         ["bench.preset.auto"] = ("Ecranul tău: {0} · Placa video: {1}. Ales automat: nivelul {2}, scena desenată la {3}, ca la 3DMark (la fel pe orice monitor, ca scorurile să se poată compara).", "Your screen: {0} · Graphics card: {1}. Picked automatically: {2} level, scene rendered at {3}, like 3DMark (the same on any monitor, so scores can be compared)."),
         ["bench.preset.manual"] = ("Ecranul tău: {0} · Placa video: {1}. Ales de tine: nivelul {2}, scena desenată la {3}.", "Your screen: {0} · Graphics card: {1}. Your choice: {2} level, scene rendered at {3}."),
         ["bf.c.preset"] = ("Testele au rulat pe niveluri diferite (rezoluții diferite). Refă testul pe același nivel.", "The tests ran at different levels (different resolutions). Redo the test at the same level."),
+        ["bench.headline.down.stage"] = ("Rezultat mai mic la etapa „{0}” ({1}); celelalte etape sunt la fel. Refă testul cu versiunea nouă a aplicației.", "Lower result at the \"{0}\" stage ({1}); the other stages are the same. Run the test again with the new app version."),
         ["bench.tab.ba"] = ("Before & After", "Before & After"),
         ["bench.tab.full"] = ("Test complet", "Full test"),
         ["bench.tab.game"] = ("Test în joc", "In-game test"),
