@@ -185,6 +185,8 @@ public static class BenchFairness
             Add("bad", "bf.c.mode");
         else if (before.Mode == "stages" && (before.Scene ?? "proc") != (after.Scene ?? "proc"))
             Add("bad", "bf.c.scene");
+        else if (before.Mode == "stages" && (before.Preset ?? "") != (after.Preset ?? ""))
+            Add("bad", "bf.c.preset");
         else Add("ok", "bf.c.samemode");
 
         if (b == null || a == null) { Add("warn", "bf.c.old"); return l; }
@@ -227,6 +229,8 @@ public static class BenchFairness
     public static List<string> Changes(BenchRun before, BenchRun after)
     {
         var l = new List<string>();
+        // testul FPS Boost automat: lista exactă a ce a aplicat la a doua etapă
+        if (after.BoostApplied is { Count: > 0 }) return after.BoostApplied.ToList();
         foreach (var e in HistoryService.All.Where(e => e.When > before.When && e.When < after.When && !e.Undone && e.Source != "undo").Reverse())
         {
             string t = e.Kind == "tweak" ? Loc.F(e.Value ? "hist.on" : "hist.off", Loc.T($"tw.{e.TweakId}.n"))

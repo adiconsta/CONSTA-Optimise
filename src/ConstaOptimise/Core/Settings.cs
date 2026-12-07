@@ -61,6 +61,8 @@ public sealed class Settings
     public bool FirstBenchAsked { get; set; }
     /// <summary>Mod avansat: arată în meniu și „Întreținere” (BIOS, stabilitate, profiluri, unelte, istoric).</summary>
     public bool AdvancedMode { get; set; }
+    /// <summary>Nivelul testului complet: "auto" (după placa video), "1080p", "1440p" sau "4k".</summary>
+    public string BenchPreset { get; set; } = "auto";
 
     // ---- Game Mode / jocuri ----
     public bool GameModeAuto { get; set; } = true;

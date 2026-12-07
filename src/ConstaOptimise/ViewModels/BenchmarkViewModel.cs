@@ -89,6 +89,13 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
         GoBoostCommand = new RelayCommand(() => Nav("boost"));
         GoCheckCommand = new RelayCommand(() => Nav("gamecheck"));
         SaveCardCommand = new RelayCommand(SaveCard, () => HasCompare);
+        BoostCommand = new AsyncRelayCommand(RunBoostAsync, () => !IsRunning && BenchmarkService.SceneAvailable);
+        _ = Task.Run(() => { var c = BenchFairness.Capture(); var g = GameConfigService.Gpu(); return (c, g); }).ContinueWith(t =>
+        {
+            if (t.IsFaulted) return;
+            _screen = (t.Result.c.Width, t.Result.c.Height); _gpuName = t.Result.g?.Name;
+            OnPropertyChanged(nameof(PresetText));
+        }, TaskScheduler.FromCurrentSynchronizationContext());
         _game = GameChoices[0];
         BuildFullStages();
         BuildGameStages();
@@ -105,6 +112,48 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
     public RelayCommand GoBoostCommand { get; }
     public RelayCommand GoCheckCommand { get; }
     public RelayCommand SaveCardCommand { get; }
+    public AsyncRelayCommand BoostCommand { get; }
+
+    // ---------------- nivelul testului (ca la 3DMark: rezoluție fixă, aleasă după placa video) ----------------
+    private (int w, int h) _screen; private string _gpuName;
+    public BenchPreset AutoPreset => BenchPreset.Auto(_gpuName);
+    public BenchPreset Preset => Settings.Current.BenchPreset is "1080p" or "1440p" or "4k" ? BenchPreset.ById(Settings.Current.BenchPreset) : AutoPreset;
+    private void SetPreset(string id, bool on)
+    {
+        if (!on) return;
+        Settings.Current.BenchPreset = id; Settings.Save();
+        foreach (var n in new[] { nameof(PAuto), nameof(P1080), nameof(P1440), nameof(P4K), nameof(PresetText) }) OnPropertyChanged(n);
+    }
+    public bool PAuto { get => Settings.Current.BenchPreset is not ("1080p" or "1440p" or "4k"); set => SetPreset("auto", value); }
+    public bool P1080 { get => Settings.Current.BenchPreset == "1080p"; set => SetPreset("1080p", value); }
+    public bool P1440 { get => Settings.Current.BenchPreset == "1440p"; set => SetPreset("1440p", value); }
+    public bool P4K { get => Settings.Current.BenchPreset == "4k"; set => SetPreset("4k", value); }
+    public string PresetText => Loc.F(PAuto ? "bench.preset.auto" : "bench.preset.manual",
+        _screen.w > 0 ? $"{_screen.w}×{_screen.h}" : "—", _gpuName ?? "—", Preset.Title, $"{Preset.W}×{Preset.H}");
+
+    // ---------------- testul FPS Boost automat (2 etape) ----------------
+    private async Task RunBoostAsync()
+    {
+        await EnsureSceneAsync();
+        if (!await HandleHeavyAsync(false)) return;
+        if (!ConfirmDialog.Show(Loc.T("boost.ab.title"), Loc.F("boost.ab.msg", Preset.Title, $"{Preset.W}×{Preset.H}", BenchmarkService.StageSeconds * 8 + 30), Loc.T("boost.ab.go"))) return;
+        IsRunning = true;
+        try
+        {
+            var res = await BoostAbTest.RunAsync(Preset, (n, text) => Status = Loc.F("boost.ab.stage", n) + " · " + text);
+            ((App)Application.Current).ShowFromTray();
+            if (res == null) { Status = Loc.T("bench.cancelled"); return; }
+            _runs.Insert(0, res.Without);
+            _runs.Insert(0, res.With);
+            BenchmarkService.Save(_runs);
+            Refresh();
+            Tab = "ba";
+            Status = Headline;
+            Toast.Show(Loc.F("boost.ab.done", BigDelta), ToastKind.Success);
+        }
+        catch (Exception ex) { Status = Loc.T("bench.failed") + " " + ex.Message; Toast.Show(Status, ToastKind.Error); }
+        finally { IsRunning = false; }
+    }
 
     // ---------------- taburile paginii ----------------
     private string _tab = "ba";
@@ -135,13 +184,13 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
 
     private void UpdateSteps()
     {
-        var before = _runs.FirstOrDefault(r => r.Label == "before" && r.Mode is "stages" or "gamestages" or "game");
-        var after = before == null ? null : _runs.FirstOrDefault(r => r.Label == "after" && r.Mode == before.Mode && r.Game == before.Game && r.When > before.When);
-        int changes = before == null ? 0 : HistoryService.All.Count(e => e.When > before.When && !e.Undone);
-        Step1Text = before == null ? Loc.T("bench.step1.todo") : Loc.F("bench.step1.done", before.When.ToString("dd.MM HH:mm"), before.AvgFps.ToString("0"));
-        Step2Text = before == null ? Loc.T("bench.step2.wait") : changes == 0 ? Loc.T("bench.step2.todo") : Loc.F("bench.step2.done", changes);
-        Step3Text = after == null ? Loc.T("bench.step3.todo") : Loc.F("bench.step3.done", after.AvgFps.ToString("0"));
-        StepNow = before == null ? 1 : after != null ? 4 : changes == 0 ? 2 : 3;
+        // testul FPS Boost automat: perechea cea mai recentă (fără / cu)
+        var with = _runs.FirstOrDefault(r => r.Game == BoostAbTest.GameName && r.Label == "after");
+        var without = with == null ? null : _runs.FirstOrDefault(r => r.Game == BoostAbTest.GameName && r.Label == "before" && r.When < with.When);
+        Step1Text = without == null ? Loc.T("bench.step1.todo") : Loc.F("bench.step1.done", without.When.ToString("dd.MM HH:mm"), without.AvgFps.ToString("0"));
+        Step2Text = with == null ? Loc.T("bench.step2.todo") : Loc.F("bench.step2.done", with.AvgFps.ToString("0"), with.BoostApplied?.Count ?? 0);
+        Step3Text = with == null || without == null ? Loc.T("bench.step3.todo") : Loc.F("bench.step3.done", without.AvgFps > 0 ? ((with.AvgFps - without.AvgFps) / without.AvgFps * 100).ToString("+0.#;-0.#") : "0");
+        StepNow = with != null && without != null ? 4 : 1;
     }
 
     private async Task RefreshPreChecksAsync()
@@ -237,7 +286,7 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
         try
         {
             Status = Loc.T("bench.full.running");
-            var run = await BenchmarkService.RunStagesAsync(label);
+            var run = await BenchmarkService.RunStagesAsync(label, Preset);
             ((App)Application.Current).ShowFromTray();
             if (run == null) { Status = Loc.T("bench.cancelled"); return; }
             run.Cond = cond;

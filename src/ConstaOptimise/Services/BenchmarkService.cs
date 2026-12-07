@@ -30,6 +30,10 @@ public sealed class BenchRun
     public string Mode { get; set; }
     /// <summary>Scena testului complet: "bistro" (strada 3D) sau "proc" (scena procedurală de rezervă).</summary>
     public string Scene { get; set; }
+    /// <summary>Nivelul testului complet (1080p / 1440p / 4k).</summary>
+    public string Preset { get; set; }
+    /// <summary>Ce a aplicat FPS Boost la a doua etapă a testului automat.</summary>
+    public List<string> BoostApplied { get; set; }
     /// <summary>Rezultatele pe etape (testul complet sau testul ghidat din joc).</summary>
     public List<BenchStage> Stages { get; set; } = new();
     /// <summary>Condițiile în care s-a făcut testul: rezoluție, placă video, driver, plan de energie, temperaturi…</summary>
@@ -234,12 +238,14 @@ public static class BenchmarkService
     public const int StageSeconds = 15;
 
     /// <summary>Testul complet pe 4 etape (ca 3DMark). Null dacă a fost întrerupt (ESC).</summary>
-    public static async Task<BenchRun> RunStagesAsync(string label)
+    public static async Task<BenchRun> RunStagesAsync(string label, BenchPreset preset = null, string game = null, Action<Process> onStart = null, bool timer = false)
     {
         string outFile = Path.Combine(Path.GetTempPath(), $"consta-stages-{Guid.NewGuid():N}.json");
         string scene = BenchSceneService.Ready ? $" --scene \"{BenchSceneService.Dir}\"" : "";
-        var psi = new ProcessStartInfo(ScenePath, $"--out \"{outFile}\" --stages --seconds {StageSeconds}{scene}") { UseShellExecute = false };
+        string render = preset != null && BenchSceneService.Ready ? $" --render {preset.Render}" : "";
+        var psi = new ProcessStartInfo(ScenePath, $"--out \"{outFile}\" --stages --seconds {StageSeconds}{scene}{render}{(timer ? " --timer" : "")}") { UseShellExecute = false };
         using var p = Process.Start(psi) ?? throw new InvalidOperationException("ConstaBench");
+        try { onStart?.Invoke(p); } catch { }
         await p.WaitForExitAsync();
         if (!File.Exists(outFile)) return null;
         try
@@ -251,8 +257,9 @@ public static class BenchmarkService
             double[] Ser(JsonElement e) => e.GetProperty("fpsSeries").EnumerateArray().Select(x => x.GetDouble()).ToArray();
             var run = new BenchRun
             {
-                Game = Loc.T("bench.full.name"), Label = label, Mode = "stages", Quality = "stages",
+                Game = game ?? Loc.T("bench.full.name"), Label = label, Mode = "stages", Quality = "stages",
                 Scene = r.TryGetProperty("scene", out var sc) ? sc.GetString() : "proc",
+                Preset = preset != null && BenchSceneService.Ready ? preset.Id : null,
                 Seconds = Math.Round(D(r, "seconds"), 1), Frames = r.GetProperty("frames").GetInt32(),
                 AvgFps = D(r, "avgFps"), Low1 = D(r, "low1"), Low01 = D(r, "low01"), AvgFrameTime = D(r, "avgFrameTime"), P99FrameTime = D(r, "p99FrameTime"),
                 FpsSeries = Ser(r), Width = r.GetProperty("width").GetInt32(), Height = r.GetProperty("height").GetInt32(),

@@ -27,7 +27,7 @@ internal static unsafe class BistroBench
     private struct FrameCB
     {
         public Matrix4x4 ViewProj, InvViewProj, ShadowVP;
-        public Vector4 CamPos_Time, SunDir_Int, SunCol_Night, AmbSky_Fog, AmbGround_Shadow, Res_Stage_Fps, Prog_Fade_Lights_Exp, Opts, FogCol, PostA, PostB;
+        public Vector4 CamPos_Time, SunDir_Int, SunCol_Night, AmbSky_Fog, AmbGround_Shadow, Res_Stage_Fps, Prog_Fade_Lights_Exp, Opts, FogCol, PostA, PostB, Screen;
     }
     [StructLayout(LayoutKind.Sequential)] private struct ObjCB { public Matrix4x4 World; public Vector4 Tint; }
     [StructLayout(LayoutKind.Sequential)] private struct MatCB { public Vector4 Flags, Kind; }
@@ -128,7 +128,9 @@ internal static unsafe class BistroBench
     private static ID3D11Buffer _vb, _ib, _frameCb, _objCb, _matCb, _lightCb;
     private static ID3D11InputLayout _layout;
     private static ID3D11VertexShader _vs, _vsShadow, _vsFull;
-    private static ID3D11PixelShader _ps, _psGlass, _psShadowAlpha, _psSky, _psHud, _psPost;
+    private static ID3D11PixelShader _ps, _psGlass, _psShadowAlpha, _psSky, _psHud, _psPost, _psBlit;
+    private static ID3D11SamplerState _sampLinear;
+    private static FrameCB _lastFrame;
     private static ID3D11RasterizerState _rsBack, _rsNone, _rsShadow, _rsShadowNone;
     private static ID3D11DepthStencilState _dsWrite, _dsRead, _dsOff;
     private static ID3D11BlendState _bsOpaque, _bsAlpha;
@@ -150,6 +152,7 @@ internal static unsafe class BistroBench
         int seconds = int.TryParse(Arg(args, "--seconds"), out var s) ? Math.Clamp(s, staged ? 8 : 10, 300) : staged ? 15 : 60;
         bool extreme = string.Equals(Arg(args, "--quality"), "extreme", StringComparison.OrdinalIgnoreCase);
         bool warp = args.Contains("--warp");
+        _render = Arg(args, "--render"); _timer = args.Contains("--timer");
         try { return shots != null ? Shots(sceneDir, shots, warp, Arg(args, "--size") ?? "1280x720") : Bench(sceneDir, outFile, seconds, extreme, staged); }
         catch (Exception ex)
         {
@@ -311,6 +314,12 @@ internal static unsafe class BistroBench
         _psSky = _dev.CreatePixelShader(C("PSSky", "ps_5_0"));
         _psHud = _dev.CreatePixelShader(C("PSHud", "ps_5_0"));
         _psPost = _dev.CreatePixelShader(C("PSPost", "ps_5_0"));
+        _psBlit = _dev.CreatePixelShader(C("PSBlit", "ps_5_0"));
+        _sampLinear = _dev.CreateSamplerState(new SamplerDescription
+        {
+            Filter = Filter.MinMagMipLinear, AddressU = TextureAddressMode.Clamp, AddressV = TextureAddressMode.Clamp, AddressW = TextureAddressMode.Clamp,
+            ComparisonFunc = ComparisonFunction.Never, MaxLOD = float.MaxValue,
+        });
         _layout = _dev.CreateInputLayout(new[]
         {
             new InputElementDescription("POSITION", 0, Format.R32G32B32_Float, 0, 0),
@@ -389,6 +398,19 @@ internal static unsafe class BistroBench
         if (!_targets.TryGetValue((w, h, samples), out var t)) _targets[(w, h, samples)] = t = MakeTargets(w, h, samples);
         return t;
     }
+    private sealed class PostT { public ID3D11Texture2D Tex; public ID3D11RenderTargetView Rtv; public ID3D11ShaderResourceView Srv; }
+    private static readonly Dictionary<(int, int), PostT> _post = new();
+    private static PostT PostTarget(int w, int h)
+    {
+        if (_post.TryGetValue((w, h), out var p)) return p;
+        var tex = _dev.CreateTexture2D(new Texture2DDescription
+        {
+            Width = (uint)w, Height = (uint)h, MipLevels = 1, ArraySize = 1, Format = Format.B8G8R8A8_UNorm,
+            SampleDescription = new SampleDescription(1, 0), Usage = ResourceUsage.Default, BindFlags = BindFlags.RenderTarget | BindFlags.ShaderResource,
+        });
+        return _post[(w, h)] = new PostT { Tex = tex, Rtv = _dev.CreateRenderTargetView(tex), Srv = _dev.CreateShaderResourceView(tex) };
+    }
+
     /// <summary>Imaginea finală (fereastra sau o textură pentru capturi).</summary>
     private sealed class Final { public ID3D11Texture2D Tex; public ID3D11RenderTargetView Rtv; }
     private static Final MakeFinal(int w, int h, ID3D11Texture2D external = null)
@@ -592,8 +614,10 @@ internal static unsafe class BistroBench
     }
 
     /// <summary>Desenează un cadru complet în ținta dată. Întoarce numărul de apeluri de desen.</summary>
-    private static int RenderFrame(Settings st, int w, int h, float u, float time, float fps, float progress, float fade, int stageNo, ID3D11RenderTargetView finalRtv)
+    private static int RenderFrame(Settings st, int w, int h, float u, float time, float fps, float progress, float fade, int stageNo, Final screen, int sw = 0, int sh = 0)
     {
+        if (sw == 0) { sw = w; sh = h; }
+        var postT = PostTarget(w, h);
         var sceneT = TargetsFor(w, h, 1);
         var tgt = st.Msaa > 1 ? TargetsFor(w, h, st.Msaa) : sceneT;
         int draws = 0;
@@ -638,6 +662,7 @@ internal static unsafe class BistroBench
             FogCol = new Vector4(st.Fog, 1),
             PostA = new Vector4(st.AoSamples, st.VolSteps, st.BloomTaps, st.VolIntensity),
             PostB = new Vector4(st.AoRadius, st.BloomThreshold, st.BloomTaps > 0 ? st.BloomIntensity : 0, tgt.Samples > 1 ? 1 : 0),
+            Screen = new Vector4(sw, sh, 0, 0),
         };
         Upload(_frameCb, fcb);
         Upload(_objCb, new ObjCB { World = Matrix4x4.Identity, Tint = Vector4.One });
@@ -748,7 +773,7 @@ internal static unsafe class BistroBench
 
         // 3) MSAA → imaginea scenei; post-procesare (SSAO, raze volumetrice, bloom) → imaginea finală; apoi afișajul
         if (tgt.Samples > 1) _ctx.ResolveSubresource(sceneT.Color, 0, tgt.Color, 0, Format.B8G8R8A8_UNorm);
-        _ctx.OMSetRenderTargets(finalRtv, (ID3D11DepthStencilView)null);
+        _ctx.OMSetRenderTargets(postT.Rtv, (ID3D11DepthStencilView)null);
         _ctx.OMSetDepthStencilState(_dsOff);
         _ctx.OMSetBlendState(_bsOpaque);
         _ctx.RSSetState(_rsNone);
@@ -758,6 +783,14 @@ internal static unsafe class BistroBench
         _ctx.VSSetShader(_vsFull); _ctx.PSSetShader(_psPost);
         _ctx.Draw(3, 0); draws++;
         for (uint k = 4; k <= 7; k++) _ctx.PSSetShaderResource(k, null);
+        // imaginea de test → ecran (scalată dacă rezoluția testului diferă de a ecranului), apoi afișajul
+        _ctx.OMSetRenderTargets(screen.Rtv, (ID3D11DepthStencilView)null);
+        _ctx.RSSetViewport(new Viewport(sw, sh));
+        _ctx.PSSetSampler(2, _sampLinear);
+        _ctx.PSSetShaderResource(5, postT.Srv);
+        _ctx.PSSetShader(_psBlit);
+        _ctx.Draw(3, 0); draws++;
+        _ctx.PSSetShaderResource(5, null);
         _ctx.OMSetBlendState(_bsAlpha);
         _ctx.PSSetShader(_psHud);
         _ctx.Draw(3, 0); draws++;
@@ -775,10 +808,18 @@ internal static unsafe class BistroBench
     }
 
     // ---------------- testul ----------------
+    [DllImport("winmm.dll")] private static extern uint timeBeginPeriod(uint p);
+    [DllImport("winmm.dll")] private static extern uint timeEndPeriod(uint p);
+    private static string _render; private static bool _timer;
+
     private static int Bench(string sceneDir, string outFile, int seconds, bool extreme, bool staged)
     {
         SetProcessDpiAwarenessContext(new IntPtr(-4));
         int w = GetSystemMetrics(0), h = GetSystemMetrics(1);
+        // rezoluția testului (nivelul ales: 1920×1080 / 2560×1440 / 3840×2160); implicit cea a ecranului
+        int rw = w, rh = h;
+        if (_render != null && _render.Split('x') is { Length: 2 } rp && int.TryParse(rp[0], out var a) && int.TryParse(rp[1], out var b) && a >= 640 && b >= 360) { rw = a; rh = b; }
+        if (_timer) timeBeginPeriod(1);
         _proc = WndProc;
         IntPtr inst = GetModuleHandle(null);
         var wc = new WNDCLASSEX
@@ -830,7 +871,7 @@ internal static unsafe class BistroBench
                 float u = st.PathFrom + (st.PathTo - st.PathFrom) * (float)Math.Clamp(el / (warm + seconds), 0, 1);
                 float fade = staged ? (float)Math.Max(Math.Clamp(1 - el / 0.6, 0, 1), Math.Clamp((el - (warm + seconds - 0.4)) / 0.4, 0, 1)) : 0;
                 if (st.Cpu) SimulateCrowd((float)Math.Min(0.05, now - last));
-                RenderFrame(st, w, h, u, (float)now, (float)fpsShown, prog, fade, staged ? si + 1 : 0, direct.Rtv);
+                RenderFrame(st, rw, rh, u, (float)now, (float)fpsShown, prog, fade, staged ? si + 1 : 0, direct, w, h);
                 swap.Present(0, tearing ? PresentFlags.AllowTearing : PresentFlags.None);
                 double tt = clock.Elapsed.TotalSeconds;
                 if (tt - start > warm && last - start > warm) ft.Add((tt - last) * 1000.0);
@@ -846,13 +887,14 @@ internal static unsafe class BistroBench
         }
         ShowCursor(true);
         _ctx.ClearState();
+        if (_timer) timeEndPeriod(1);
 
         if (_aborted || all.Count < 30) { File.WriteAllText(outFile, JsonSerializer.Serialize(new { error = "aborted" })); return 1; }
         var (aAvg, aL1, aL01, aFt, aP99, aSer) = Stats(all);
         File.WriteAllText(outFile, JsonSerializer.Serialize(new
         {
             frames = all.Count, seconds = all.Sum() / 1000.0, avgFps = aAvg, low1 = aL1, low01 = aL01, avgFrameTime = aFt, p99FrameTime = aP99,
-            width = w, height = h, quality = staged ? "stages" : extreme ? "extreme" : "normal", tearing, fpsSeries = aSer, stages = results, scene = "bistro",
+            width = rw, height = rh, screenWidth = w, screenHeight = h, quality = staged ? "stages" : extreme ? "extreme" : "normal", tearing, fpsSeries = aSer, stages = results, scene = "bistro",
         }));
         return 0;
     }
@@ -883,7 +925,7 @@ internal static unsafe class BistroBench
             if (st.Cpu) for (int k = 0; k < 20; k++) SimulateCrowd(0.05f);
             float u = st.PathFrom + (st.PathTo - st.PathFrom) * 0.5f;
             sw.Restart();
-            int draws = RenderFrame(st, w, h, u, 10, 0, 0.5f, 0, si + 1, final.Rtv);
+            int draws = RenderFrame(st, w, h, u, 10, 0, 0.5f, 0, si + 1, final);
             _ctx.Flush();
             SavePng(final.Tex, w, h, Path.Combine(outDir, $"stage{si + 1}-{st.Id}.png"));
             Log(outDir, $"etapa {si + 1} ({st.Id}): {draws} apeluri de desen, {sw.Elapsed.TotalSeconds:0.0}s");
@@ -895,7 +937,7 @@ internal static unsafe class BistroBench
         float cx = (_sceneMin.X + _sceneMax.X) / 2, cz = (_sceneMin.Z + _sceneMax.Z) / 2, half = Math.Max(_sceneMax.X - _sceneMin.X, _sceneMax.Z - _sceneMin.Z) / 2 + 2;
         _mapView = (new Vector3(cx, _sceneMax.Y + 50, cz), half);
         top.Path = null; top.Orbit = null;
-        RenderFrame(top, M, M, 0, 10, 0, 0, 0, 0, map.Rtv);
+        RenderFrame(top, M, M, 0, 10, 0, 0, 0, 0, map);
         var marks = new List<(Vector3 p, uint rgb)> { (_cam0, 0xFF0000) };
         uint[] colors = { 0xFFFF00, 0xFF8800, 0x00FFFF, 0xFF00FF };
         for (int si2 = 0; si2 < stages.Count; si2++)

@@ -17,6 +17,7 @@ cbuffer Frame : register(b0)
     float4 FogCol;
     float4 PostA;             // eșantioane AO, pași volumetrici, eșantioane bloom, intensitate volumetrică
     float4 PostB;             // raza AO, prag bloom, intensitate bloom, MSAA (adâncimea e multisample)
+    float4 Screen;            // rezoluția ecranului (afișajul și scalarea imaginii de test)
 };
 
 cbuffer Obj : register(b1)
@@ -47,6 +48,7 @@ Texture2D<float> TDepth : register(t6);
 Texture2DMS<float> TDepthMS : register(t7);
 SamplerState SWrap : register(s0);
 SamplerComparisonState SShadow : register(s1);
+SamplerState SLinear : register(s2);
 
 static const float PI = 3.14159265;
 static const int STAGES = 4;
@@ -260,7 +262,7 @@ float sevenSeg(float2 p, int m)
 
 float4 PSHud(FOut i) : SV_Target
 {
-    float2 res = Res_Stage_Fps.xy, px = i.uv * res;
+    float2 res = Screen.xy, px = i.uv * res;
     float stage = Res_Stage_Fps.z;
     float4 o = float4(0, 0, 0, 0);
     // progresul etapei
@@ -421,4 +423,10 @@ float4 PSPost(FOut i) : SV_Target
     }
     col += add * (1 - Prog_Fade_Lights_Exp.y);
     return float4(saturate(col), 1);
+}
+
+// imaginea de test (la rezoluția nivelului ales) scalată pe ecran
+float4 PSBlit(FOut i) : SV_Target
+{
+    return float4(TScene.SampleLevel(SLinear, i.uv, 0).rgb, 1);
 }
