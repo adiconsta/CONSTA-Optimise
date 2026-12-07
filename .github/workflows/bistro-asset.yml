@@ -1,18 +1,39 @@
-name: Bistro asset (proba descarcare)
+name: Bistro asset (conversie scena benchmark)
 on:
   push:
     branches: [asset-bistro]
+    paths: ["tools/bistro/**", ".github/workflows/bistro-asset.yml", "src/ConstaBench/**"]
 jobs:
-  probe:
+  convert:
     runs-on: ubuntu-latest
     steps:
-      - name: Descarca si listeaza
+      - uses: actions/checkout@v4
+      - name: Scena Bistro (din cache sau de la NVIDIA)
+        uses: actions/cache@v4
+        with:
+          path: bistro.zip
+          key: bistro-v5_2
+      - name: Descarca scena daca lipseste
+        run: test -f bistro.zip || curl -sL -A "Mozilla/5.0" https://developer.nvidia.com/bistro -o bistro.zip
+      - name: Blender (fara interfata)
+        uses: actions/cache@v4
+        with:
+          path: blender
+          key: blender-4.2.3
+      - name: Descarca Blender daca lipseste
         run: |
-          curl -sL -A "Mozilla/5.0" https://developer.nvidia.com/bistro -o bistro.zip
-          unzip -l bistro.zip | awk 'NR>3 {print $4}' | sed -n 's/.*\.\([A-Za-z0-9]*\)$/\1/p' | sort | uniq -c | sort -rn
-          echo --- mari
-          unzip -l bistro.zip | sort -k1 -n -r | head -25
-          echo --- foldere
-          unzip -l bistro.zip | awk 'NR>3 {print $4}' | cut -d/ -f1-2 | sort -u | head -40
-          mkdir x && cd x && unzip -q ../bistro.zip '*.pyscene' '*.fscene' '*.txt' '*.md' 2>/dev/null || true
-          find . -type f | head; for f in $(find . -name '*.pyscene' -o -name '*.fscene' | head -3); do echo "=== $f"; head -c 6000 "$f"; done
+          if [ ! -x blender/blender ]; then
+            curl -sL https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz -o b.tar.xz
+            mkdir blender && tar -xf b.tar.xz -C blender --strip-components=1 && rm b.tar.xz
+          fi
+          sudo apt-get install -y -qq libxi6 libxkbcommon0 libsm6 libgl1 libegl1 >/dev/null 2>&1 || true
+      - name: Converteste FBX
+        run: |
+          mkdir -p src && unzip -q -o bistro.zip 'Bistro_v5_2/BistroExterior.fbx' -d src
+          ./blender/blender -b --factory-startup -P tools/bistro/export_blender.py -- src/Bistro_v5_2/BistroExterior.fbx out 2>&1 | grep -vE "^(Read|Info|Warning: .*image|.*Saved)" | tail -60
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bistro-geo
+          path: out/
+          retention-days: 5
