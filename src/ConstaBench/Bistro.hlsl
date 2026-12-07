@@ -15,6 +15,8 @@ cbuffer Frame : register(b0)
     float4 Prog_Fade_Lights_Exp; // progres, fade, câte lumini, expunere
     float4 Opts;              // normale pornite, texel umbră, raza PCF, emisiv
     float4 FogCol;
+    float4 PostA;             // eșantioane AO, pași volumetrici, eșantioane bloom, intensitate volumetrică
+    float4 PostB;             // raza AO, prag bloom, intensitate bloom, MSAA (adâncimea e multisample)
 };
 
 cbuffer Obj : register(b1)
@@ -40,6 +42,9 @@ Texture2D TNorm : register(t1);
 Texture2D TSpec : register(t2);
 Texture2D TEmis : register(t3);
 Texture2D<float> TShadow : register(t4);
+Texture2D TScene : register(t5);
+Texture2D<float> TDepth : register(t6);
+Texture2DMS<float> TDepthMS : register(t7);
 SamplerState SWrap : register(s0);
 SamplerComparisonState SShadow : register(s1);
 
@@ -307,4 +312,113 @@ float4 PSHud(FOut i) : SV_Target
     }
     clip(o.a - 0.01);
     return o;
+}
+
+// ---------------- post-procesare: umbră ambientală (SSAO), raze de lumină volumetrice, bloom ----------------
+float hash21(float2 p) { float3 p3 = frac(float3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return frac((p3.x + p3.y) * p3.z); }
+
+float depthAt(int2 px)
+{
+    px = clamp(px, int2(0, 0), int2(Res_Stage_Fps.xy) - 1);
+    return PostB.w > 0.5 ? TDepthMS.Load(px, 0) : TDepth.Load(int3(px, 0));
+}
+float3 worldAt(int2 px, float d)
+{
+    float2 ndc = float2((px.x + 0.5) / Res_Stage_Fps.x * 2 - 1, 1 - (px.y + 0.5) / Res_Stage_Fps.y * 2);
+    float4 w = mul(float4(ndc, d, 1), InvViewProj);
+    return w.xyz / w.w;
+}
+float shadowVis(float3 p)
+{
+    if (AmbGround_Shadow.w < 0.5) return 1.0;
+    float4 sp = mul(float4(p, 1), ShadowVP);
+    float3 uvz = sp.xyz / sp.w;
+    float2 uv = uvz.xy * float2(0.5, -0.5) + 0.5;
+    if (any(uv < 0) || any(uv > 1) || uvz.z > 1) return 1.0;
+    return TShadow.SampleCmpLevelZero(SShadow, uv, uvz.z - 0.001);
+}
+
+float4 PSPost(FOut i) : SV_Target
+{
+    int2 px = int2(i.pos.xy);
+    float3 col = TScene.Load(int3(px, 0)).rgb;
+    float d = depthAt(px);
+    bool sky = d >= 0.99999;
+    float3 cam = CamPos_Time.xyz;
+    float3 wp = worldAt(px, d);
+    float rnd = hash21(float2(px) + frac(CamPos_Time.w) * 17.0);
+    float3 add = 0;
+
+    // umbră ambientală: câte puncte din jurul pixelului sunt acoperite de geometrie
+    int aoN = (int)PostA.x;
+    if (!sky && aoN > 0)
+    {
+        float3 wx = worldAt(px + int2(1, 0), depthAt(px + int2(1, 0)));
+        float3 wy = worldAt(px + int2(0, 1), depthAt(px + int2(0, 1)));
+        float3 n = normalize(cross(wy - wp, wx - wp));
+        if (dot(n, cam - wp) < 0) n = -n;
+        float R = PostB.x, occ = 0;
+        [loop] for (int k = 0; k < aoN; k++)
+        {
+            float t = (k + rnd) / aoN;
+            float phi = (k + rnd * 7.0) * 2.39996, z = 1 - 2 * frac(t * 0.618 + rnd);
+            float rr = sqrt(saturate(1 - z * z));
+            float3 dir = float3(cos(phi) * rr, z, sin(phi) * rr);
+            if (dot(dir, n) < 0) dir = -dir;
+            float3 sp = wp + (dir * lerp(0.15, 1.0, t * t) + n * 0.03) * R;
+            float4 c = mul(float4(sp, 1), ViewProj);
+            float2 uv = c.xy / c.w * float2(0.5, -0.5) + 0.5;
+            if (any(uv < 0) || any(uv > 1)) continue;
+            int2 spx = int2(uv * Res_Stage_Fps.xy);
+            float3 scene = worldAt(spx, depthAt(spx));
+            float ds = length(sp - cam), dsc = length(scene - cam);
+            if (dsc < ds - 0.03) occ += saturate(R / max(length(scene - wp), 1e-3));
+        }
+        col *= 1 - saturate(occ / aoN) * 0.75;
+    }
+
+    // raze volumetrice: ziua soarele prin ceață (cu umbre), noaptea lumina felinarelor în aer
+    int vs = (int)PostA.y;
+    if (vs > 0)
+    {
+        float3 end = sky ? cam + normalize(wp - cam) * 90 : wp;
+        float3 rd = normalize(end - cam);
+        float L = min(length(end - cam), 90), stepLen = L / vs;
+        float cosT = dot(rd, SunDir_Int.xyz), g = 0.55;
+        float phase = (1 - g * g) / (4 * PI * pow(1 + g * g - 2 * g * cosT, 1.5));
+        float3 sum = 0;
+        int lc = (int)Prog_Fade_Lights_Exp.z;
+        [loop] for (int k = 0; k < vs; k++)
+        {
+            float3 p = cam + rd * (k + rnd) * stepLen;
+            float3 s = SunCol_Night.rgb * SunDir_Int.w * shadowVis(p) * phase;
+            [loop] for (int l = 0; l < lc; l++)
+            {
+                float3 dl = LPos[l].xyz - p;
+                float d2 = dot(dl, dl);
+                if (d2 < 25) s += LCol[l].rgb * LCol[l].w * 0.08 / (d2 + 0.6);
+            }
+            sum += s * stepLen;
+        }
+        add += sum * PostA.w * 0.02;
+    }
+
+    // bloom: strălucirea luminilor puternice
+    int bt = PostB.z > 0 ? (int)PostA.z : 0;
+    if (bt > 0)
+    {
+        float radius = Res_Stage_Fps.y * 0.02, wsum = 0;
+        float3 acc = 0;
+        [loop] for (int k = 0; k < bt; k++)
+        {
+            float a = (k + rnd) * 2.39996, r = radius * sqrt((k + 0.5) / bt);
+            int2 q = clamp(px + int2(cos(a) * r, sin(a) * r), int2(0, 0), int2(Res_Stage_Fps.xy) - 1);
+            float3 c = TScene.Load(int3(q, 0)).rgb;
+            float b = max(0, max(c.r, max(c.g, c.b)) - PostB.y);
+            acc += c * b; wsum += 1;
+        }
+        add += acc / wsum * PostB.z;
+    }
+    col += add * (1 - Prog_Fade_Lights_Exp.y);
+    return float4(saturate(col), 1);
 }

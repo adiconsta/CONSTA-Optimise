@@ -27,7 +27,7 @@ internal static unsafe class BistroBench
     private struct FrameCB
     {
         public Matrix4x4 ViewProj, InvViewProj, ShadowVP;
-        public Vector4 CamPos_Time, SunDir_Int, SunCol_Night, AmbSky_Fog, AmbGround_Shadow, Res_Stage_Fps, Prog_Fade_Lights_Exp, Opts, FogCol;
+        public Vector4 CamPos_Time, SunDir_Int, SunCol_Night, AmbSky_Fog, AmbGround_Shadow, Res_Stage_Fps, Prog_Fade_Lights_Exp, Opts, FogCol, PostA, PostB;
     }
     [StructLayout(LayoutKind.Sequential)] private struct ObjCB { public Matrix4x4 World; public Vector4 Tint; }
     [StructLayout(LayoutKind.Sequential)] private struct MatCB { public Vector4 Flags, Kind; }
@@ -45,6 +45,8 @@ internal static unsafe class BistroBench
         public Vector3 SunDir; public float SunInt; public Vector3 SunCol; public float Night;
         public Vector3 AmbSky, AmbGround, Fog; public float FogDensity, Exposure, Emissive;
         public int ShadowSize, Pcf, Msaa, Lights; public bool Normals; public int Aniso;
+        // post-procesare (încărcarea plăcii video crește cu rezoluția, ca în jocurile moderne)
+        public int AoSamples, VolSteps, BloomTaps; public float AoRadius = 0.6f, VolIntensity = 0.4f, BloomThreshold = 0.82f, BloomIntensity = 0.6f;
         public float PathFrom, PathTo;
         /// <summary>Traseul etapei (puncte pe stradă); camera privește înainte pe traseu, sau spre Focus dacă e dat.</summary>
         public Vector3[] Path; public Vector3? Focus;
@@ -62,16 +64,20 @@ internal static unsafe class BistroBench
     private static List<Settings> StageList(bool staged, bool extreme)
     {
         var drive = Day("drive", 0.00f, 0.25f);
+        drive.ShadowSize = 2048; drive.Pcf = 1; drive.Normals = true; drive.Aniso = 4; drive.AoSamples = 8; drive.BloomTaps = 8;
         var city = Day("city", 0.25f, 0.50f);
         city.SunDir = Vector3.Normalize(new(-0.65f, 0.38f, 0.45f)); city.SunCol = new(1.0f, 0.78f, 0.55f); city.SunInt = 3.0f;
         city.AmbSky = new(0.18f, 0.20f, 0.28f); city.Fog = new(0.78f, 0.66f, 0.55f); city.FogDensity = 0.003f;
-        city.ShadowSize = 2048; city.Pcf = 1; city.Normals = true; city.Aniso = 8; city.Exposure = 0.85f;
+        city.ShadowSize = 4096; city.Pcf = 2; city.Normals = true; city.Aniso = 16; city.Exposure = 0.85f;
+        city.AoSamples = 16; city.AoRadius = 0.7f; city.VolSteps = 24; city.VolIntensity = 0.35f; city.BloomTaps = 16;
         var night = Day("night", 0.50f, 0.75f);
         night.SunDir = Vector3.Normalize(new(-0.4f, 0.55f, 0.6f)); night.SunCol = new(0.45f, 0.55f, 0.85f); night.SunInt = 0.35f; night.Night = 1;
         night.AmbSky = new(0.020f, 0.026f, 0.050f); night.AmbGround = new(0.015f, 0.012f, 0.010f); night.Fog = new(0.035f, 0.035f, 0.05f); night.FogDensity = 0.010f;
         night.ShadowSize = 4096; night.Pcf = 2; night.Normals = true; night.Aniso = 16; night.Msaa = 4; night.Lights = 64; night.Emissive = 6f; night.Exposure = 1.6f;
+        night.AoSamples = 16; night.VolSteps = 32; night.VolIntensity = 1.0f; night.BloomTaps = 24; night.BloomThreshold = 0.7f; night.BloomIntensity = 1.0f;
         var server = Day("server", 0.75f, 1.00f);
         server.Cpu = true; server.Normals = true; server.Aniso = 4; server.SunDir = Vector3.Normalize(new(0.5f, 0.7f, -0.3f));
+        server.ShadowSize = 2048; server.Pcf = 1; server.AoSamples = 8; server.BloomTaps = 8;
         // traseele, alese pe harta de sus a scenei (metri)
         drive.Path = new Vector3[] { new(25.6f, 3.0f, -61.0f), new(23.0f, 2.7f, -50.0f), new(20.0f, 2.5f, -43.0f), new(15.0f, 2.5f, -35.5f), new(9.5f, 2.7f, -29.5f) };
         city.Path = new Vector3[] { new(17.7f, 3.4f, -40.0f), new(9.0f, 3.0f, -30.5f), new(1.5f, 3.2f, -22.0f), new(-4.5f, 3.6f, -13.0f), new(-9.2f, 3.4f, -5.5f) };
@@ -122,7 +128,7 @@ internal static unsafe class BistroBench
     private static ID3D11Buffer _vb, _ib, _frameCb, _objCb, _matCb, _lightCb;
     private static ID3D11InputLayout _layout;
     private static ID3D11VertexShader _vs, _vsShadow, _vsFull;
-    private static ID3D11PixelShader _ps, _psGlass, _psShadowAlpha, _psSky, _psHud;
+    private static ID3D11PixelShader _ps, _psGlass, _psShadowAlpha, _psSky, _psHud, _psPost;
     private static ID3D11RasterizerState _rsBack, _rsNone, _rsShadow, _rsShadowNone;
     private static ID3D11DepthStencilState _dsWrite, _dsRead, _dsOff;
     private static ID3D11BlendState _bsOpaque, _bsAlpha;
@@ -304,6 +310,7 @@ internal static unsafe class BistroBench
         _psShadowAlpha = _dev.CreatePixelShader(C("PSShadowAlpha", "ps_5_0"));
         _psSky = _dev.CreatePixelShader(C("PSSky", "ps_5_0"));
         _psHud = _dev.CreatePixelShader(C("PSHud", "ps_5_0"));
+        _psPost = _dev.CreatePixelShader(C("PSPost", "ps_5_0"));
         _layout = _dev.CreateInputLayout(new[]
         {
             new InputElementDescription("POSITION", 0, Format.R32G32B32_Float, 0, 0),
@@ -354,24 +361,44 @@ internal static unsafe class BistroBench
     {
         public int W, H, Samples;
         public ID3D11Texture2D Color, Depth; public ID3D11RenderTargetView Rtv; public ID3D11DepthStencilView Dsv;
+        public ID3D11ShaderResourceView ColorSrv, DepthSrv;
     }
-    private static Targets MakeTargets(int w, int h, int samples, ID3D11Texture2D external = null)
+    private static Targets MakeTargets(int w, int h, int samples)
     {
         var t = new Targets { W = w, H = h, Samples = samples };
-        if (external != null) t.Color = external;
-        else t.Color = _dev.CreateTexture2D(new Texture2DDescription
+        t.Color = _dev.CreateTexture2D(new Texture2DDescription
         {
             Width = (uint)w, Height = (uint)h, MipLevels = 1, ArraySize = 1, Format = Format.B8G8R8A8_UNorm,
-            SampleDescription = new SampleDescription((uint)samples, 0), Usage = ResourceUsage.Default, BindFlags = BindFlags.RenderTarget,
+            SampleDescription = new SampleDescription((uint)samples, 0), Usage = ResourceUsage.Default,
+            BindFlags = samples > 1 ? BindFlags.RenderTarget : BindFlags.RenderTarget | BindFlags.ShaderResource,
         });
         t.Rtv = _dev.CreateRenderTargetView(t.Color);
+        if (samples == 1) t.ColorSrv = _dev.CreateShaderResourceView(t.Color);
         t.Depth = _dev.CreateTexture2D(new Texture2DDescription
         {
-            Width = (uint)w, Height = (uint)h, MipLevels = 1, ArraySize = 1, Format = Format.D32_Float,
-            SampleDescription = new SampleDescription((uint)samples, 0), Usage = ResourceUsage.Default, BindFlags = BindFlags.DepthStencil,
+            Width = (uint)w, Height = (uint)h, MipLevels = 1, ArraySize = 1, Format = Format.R32_Typeless,
+            SampleDescription = new SampleDescription((uint)samples, 0), Usage = ResourceUsage.Default, BindFlags = BindFlags.DepthStencil | BindFlags.ShaderResource,
         });
-        t.Dsv = _dev.CreateDepthStencilView(t.Depth);
+        t.Dsv = _dev.CreateDepthStencilView(t.Depth, new DepthStencilViewDescription(samples > 1 ? DepthStencilViewDimension.Texture2DMultisampled : DepthStencilViewDimension.Texture2D, Format.D32_Float));
+        t.DepthSrv = _dev.CreateShaderResourceView(t.Depth, new ShaderResourceViewDescription(samples > 1 ? ShaderResourceViewDimension.Texture2DMultisampled : ShaderResourceViewDimension.Texture2D, Format.R32_Float, 0, 1));
         return t;
+    }
+    private static readonly Dictionary<(int, int, int), Targets> _targets = new();
+    private static Targets TargetsFor(int w, int h, int samples)
+    {
+        if (!_targets.TryGetValue((w, h, samples), out var t)) _targets[(w, h, samples)] = t = MakeTargets(w, h, samples);
+        return t;
+    }
+    /// <summary>Imaginea finală (fereastra sau o textură pentru capturi).</summary>
+    private sealed class Final { public ID3D11Texture2D Tex; public ID3D11RenderTargetView Rtv; }
+    private static Final MakeFinal(int w, int h, ID3D11Texture2D external = null)
+    {
+        var tex = external ?? _dev.CreateTexture2D(new Texture2DDescription
+        {
+            Width = (uint)w, Height = (uint)h, MipLevels = 1, ArraySize = 1, Format = Format.B8G8R8A8_UNorm,
+            SampleDescription = new SampleDescription(1, 0), Usage = ResourceUsage.Default, BindFlags = BindFlags.RenderTarget,
+        });
+        return new Final { Tex = tex, Rtv = _dev.CreateRenderTargetView(tex) };
     }
 
     private sealed class ShadowMap { public int Size; public ID3D11Texture2D Tex; public ID3D11DepthStencilView Dsv; public ID3D11ShaderResourceView Srv; }
@@ -431,7 +458,7 @@ internal static unsafe class BistroBench
     private sealed class Prop { public int Obj; public Vector3 Center; public List<int> Subs = new(); }
     private static readonly List<Prop> _props = new();
     // scuterele din sensul giratoriu (vizibile) + „entitățile serverului” (calcule pe toate nucleele, ca scripturile unui server plin)
-    private const int Crowd = 140, Entities = 24000, Neighbors = 32;
+    private const int Crowd = 420, Entities = 72000, Neighbors = 32;
     private static float[] _px, _pz, _ang, _rad, _spd, _rot; private static int[] _pk;
     private static float[] _ex, _ez, _evx, _evz; private static int[] _nb;
     private static float _groundY;
@@ -461,7 +488,7 @@ internal static unsafe class BistroBench
         for (int k = 0; k < Crowd; k++)
         {
             _ang[k] = rng.NextSingle() * MathF.Tau;
-            _rad[k] = 9.6f + (k % 4) * 1.1f;                 // 4 benzi
+            _rad[k] = 9.4f + (k % 5) * 0.95f;                // 5 benzi
             _spd[k] = 3.5f + rng.NextSingle() * 2.5f;        // m/s
             _pk[k] = _props.Count == 0 ? 0 : rng.Next(_props.Count);
         }
@@ -565,8 +592,10 @@ internal static unsafe class BistroBench
     }
 
     /// <summary>Desenează un cadru complet în ținta dată. Întoarce numărul de apeluri de desen.</summary>
-    private static int RenderFrame(Settings st, Targets tgt, float u, float time, float fps, float progress, float fade, int stageNo, ID3D11RenderTargetView finalRtv, ID3D11Texture2D finalTex)
+    private static int RenderFrame(Settings st, int w, int h, float u, float time, float fps, float progress, float fade, int stageNo, ID3D11RenderTargetView finalRtv)
     {
+        var sceneT = TargetsFor(w, h, 1);
+        var tgt = st.Msaa > 1 ? TargetsFor(w, h, st.Msaa) : sceneT;
         int draws = 0;
         _camStage = st;
         var (cam, look) = CameraAt(u);
@@ -607,6 +636,8 @@ internal static unsafe class BistroBench
             Prog_Fade_Lights_Exp = new Vector4(progress, fade, Math.Min(st.Lights, _lampPos.Count), st.Exposure),
             Opts = new Vector4(st.Normals ? 1 : 0, st.ShadowSize > 0 ? 1f / st.ShadowSize : 0, st.Pcf, st.Emissive),
             FogCol = new Vector4(st.Fog, 1),
+            PostA = new Vector4(st.AoSamples, st.VolSteps, st.BloomTaps, st.VolIntensity),
+            PostB = new Vector4(st.AoRadius, st.BloomThreshold, st.BloomTaps > 0 ? st.BloomIntensity : 0, tgt.Samples > 1 ? 1 : 0),
         };
         Upload(_frameCb, fcb);
         Upload(_objCb, new ObjCB { World = Matrix4x4.Identity, Tint = Vector4.One });
@@ -658,6 +689,7 @@ internal static unsafe class BistroBench
         }
 
         // 2) scena
+        for (uint k = 5; k <= 7; k++) _ctx.PSSetShaderResource(k, null);
         _ctx.OMSetRenderTargets(tgt.Rtv, tgt.Dsv);
         _ctx.ClearDepthStencilView(tgt.Dsv, DepthStencilClearFlags.Depth, 1, 0);
         _ctx.RSSetViewport(new Viewport(tgt.W, tgt.H));
@@ -714,11 +746,20 @@ internal static unsafe class BistroBench
         }
         _ctx.PSSetShaderResource(4, null);
 
-        // 3) MSAA → imaginea finală, apoi afișajul (FPS, etape, progres)
-        if (tgt.Samples > 1) _ctx.ResolveSubresource(finalTex, 0, tgt.Color, 0, Format.B8G8R8A8_UNorm);
+        // 3) MSAA → imaginea scenei; post-procesare (SSAO, raze volumetrice, bloom) → imaginea finală; apoi afișajul
+        if (tgt.Samples > 1) _ctx.ResolveSubresource(sceneT.Color, 0, tgt.Color, 0, Format.B8G8R8A8_UNorm);
         _ctx.OMSetRenderTargets(finalRtv, (ID3D11DepthStencilView)null);
         _ctx.OMSetDepthStencilState(_dsOff);
-        _ctx.VSSetShader(_vsFull); _ctx.PSSetShader(_psHud);
+        _ctx.OMSetBlendState(_bsOpaque);
+        _ctx.RSSetState(_rsNone);
+        _ctx.PSSetShaderResource(4, sm?.Srv);
+        _ctx.PSSetShaderResource(5, sceneT.ColorSrv);
+        if (tgt.Samples > 1) _ctx.PSSetShaderResource(7, tgt.DepthSrv); else _ctx.PSSetShaderResource(6, tgt.DepthSrv);
+        _ctx.VSSetShader(_vsFull); _ctx.PSSetShader(_psPost);
+        _ctx.Draw(3, 0); draws++;
+        for (uint k = 4; k <= 7; k++) _ctx.PSSetShaderResource(k, null);
+        _ctx.OMSetBlendState(_bsAlpha);
+        _ctx.PSSetShader(_psHud);
         _ctx.Draw(3, 0); draws++;
         _ctx.OMSetBlendState(_bsOpaque);
         return draws;
@@ -761,8 +802,7 @@ internal static unsafe class BistroBench
         });
         factory.MakeWindowAssociation(hwnd, WindowAssociationFlags.IgnoreAltEnter);
         var back = swap.GetBuffer<ID3D11Texture2D>(0);
-        var direct = MakeTargets(w, h, 1, back);
-        var msaa = new Dictionary<int, Targets>();
+        var direct = MakeFinal(w, h, back);
 
         var stages = StageList(staged, extreme);
         const double warmup = 3.0, stageWarm = 2.0;
@@ -774,7 +814,6 @@ internal static unsafe class BistroBench
         for (int si = 0; si < stages.Count && !_quit; si++)
         {
             var st = stages[si];
-            var tgt = st.Msaa > 1 ? (msaa.TryGetValue(st.Msaa, out var t) ? t : msaa[st.Msaa] = MakeTargets(w, h, st.Msaa)) : direct;
             double warm = si == 0 ? warmup : stageWarm;
             double start = clock.Elapsed.TotalSeconds, last = start, fpsMark = start; int fpsFrames = 0;
             var ft = new List<double>(seconds * 300);
@@ -791,7 +830,7 @@ internal static unsafe class BistroBench
                 float u = st.PathFrom + (st.PathTo - st.PathFrom) * (float)Math.Clamp(el / (warm + seconds), 0, 1);
                 float fade = staged ? (float)Math.Max(Math.Clamp(1 - el / 0.6, 0, 1), Math.Clamp((el - (warm + seconds - 0.4)) / 0.4, 0, 1)) : 0;
                 if (st.Cpu) SimulateCrowd((float)Math.Min(0.05, now - last));
-                RenderFrame(st, tgt, u, (float)now, (float)fpsShown, prog, fade, staged ? si + 1 : 0, direct.Rtv, back);
+                RenderFrame(st, w, h, u, (float)now, (float)fpsShown, prog, fade, staged ? si + 1 : 0, direct.Rtv);
                 swap.Present(0, tearing ? PresentFlags.AllowTearing : PresentFlags.None);
                 double tt = clock.Elapsed.TotalSeconds;
                 if (tt - start > warm && last - start > warm) ft.Add((tt - last) * 1000.0);
@@ -836,28 +875,27 @@ internal static unsafe class BistroBench
         var sw = Stopwatch.StartNew();
         Init(sceneDir, warp);
         Log(outDir, $"scena incarcata in {sw.Elapsed.TotalSeconds:0.0}s: {_subs.Count} bucati, {_mats.Count} materiale, {_lampPos.Count} lampi, {_props.Count} tipuri de obiecte ({string.Join(", ", _props.Select(p => _objNames[p.Obj]))}), sol {_groundY:0.00}");
-        var final = MakeTargets(w, h, 1);
+        var final = MakeFinal(w, h);
         var stages = StageList(true, false);
         for (int si = 0; si < stages.Count; si++)
         {
             var st = stages[si];
-            var tgt = st.Msaa > 1 ? MakeTargets(w, h, st.Msaa) : final;
             if (st.Cpu) for (int k = 0; k < 20; k++) SimulateCrowd(0.05f);
             float u = st.PathFrom + (st.PathTo - st.PathFrom) * 0.5f;
             sw.Restart();
-            int draws = RenderFrame(st, tgt, u, 10, 0, 0.5f, 0, si + 1, final.Rtv, final.Color);
+            int draws = RenderFrame(st, w, h, u, 10, 0, 0.5f, 0, si + 1, final.Rtv);
             _ctx.Flush();
-            SavePng(final.Color, w, h, Path.Combine(outDir, $"stage{si + 1}-{st.Id}.png"));
+            SavePng(final.Tex, w, h, Path.Combine(outDir, $"stage{si + 1}-{st.Id}.png"));
             Log(outDir, $"etapa {si + 1} ({st.Id}): {draws} apeluri de desen, {sw.Elapsed.TotalSeconds:0.0}s");
         }
         // hartă văzută de sus (ortografică, cu limitele scenei): x spre dreapta, z în jos; punctele traseului desenate peste
         int M = 1400;
-        var map = MakeTargets(M, M, 1);
+        var map = MakeFinal(M, M);
         var top = Day("top", 0, 1); top.FogDensity = 0; top.ShadowSize = 2048; top.Pcf = 1; top.SunDir = Vector3.Normalize(new(0.3f, 0.9f, 0.2f));
         float cx = (_sceneMin.X + _sceneMax.X) / 2, cz = (_sceneMin.Z + _sceneMax.Z) / 2, half = Math.Max(_sceneMax.X - _sceneMin.X, _sceneMax.Z - _sceneMin.Z) / 2 + 2;
         _mapView = (new Vector3(cx, _sceneMax.Y + 50, cz), half);
         top.Path = null; top.Orbit = null;
-        RenderFrame(top, map, 0, 10, 0, 0, 0, 0, map.Rtv, map.Color);
+        RenderFrame(top, M, M, 0, 10, 0, 0, 0, 0, map.Rtv);
         var marks = new List<(Vector3 p, uint rgb)> { (_cam0, 0xFF0000) };
         uint[] colors = { 0xFFFF00, 0xFF8800, 0x00FFFF, 0xFF00FF };
         for (int si2 = 0; si2 < stages.Count; si2++)
@@ -867,7 +905,7 @@ internal static unsafe class BistroBench
             marks.Add((CameraAt(0.5f).look, 0x0000FF));
         }
         for (int k = 0; k < Crowd; k++) marks.Add((new Vector3(_px[k], 0, _pz[k]), 0xFF2222));
-        SavePng(map.Color, M, M, Path.Combine(outDir, "map.png"), marks, p => ((p.X - (cx - half)) / (2 * half) * M, (p.Z - (cz - half)) / (2 * half) * M));
+        SavePng(map.Tex, M, M, Path.Combine(outDir, "map.png"), marks, p => ((p.X - (cx - half)) / (2 * half) * M, (p.Z - (cz - half)) / (2 * half) * M));
         Log(outDir, $"harta: x {cx - half:0.0}..{cx + half:0.0}, z {cz - half:0.0}..{cz + half:0.0} pe {M}px; cam0 {_cam0}, dir {_camDir0}");
         return 0;
     }
