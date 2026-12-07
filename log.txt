@@ -1,0 +1,6 @@
+scena incarcata in 0.9s: 1591 bucati, 132 materiale, 83 lampi, 1 tipuri de obiecte (Bistro_Research_Exterior__lod0_Vespa_3937), sol 0.37
+etapa 1 (drive): 2669 apeluri de desen, 2.3s
+etapa 2 (city): 2140 apeluri de desen, 3.1s
+etapa 3 (night): 2283 apeluri de desen, 10.3s
+etapa 4 (server): 2401 apeluri de desen, 5.1s
+harta: x -69.8..118.6, z -89.9..98.5 pe 1400px; cam0 <24.822851, 3.1605468, -61.648144>, dir <-0.31841794, -0.05823221, 0.9461602>
