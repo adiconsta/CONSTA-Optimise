@@ -55,7 +55,7 @@ internal static unsafe class BistroBench
     private static Settings Day(string id, float a, float b) => new()
     {
         Id = id, SunDir = Vector3.Normalize(new(0.35f, 0.85f, 0.25f)), SunInt = 3.2f, SunCol = new(1.0f, 0.96f, 0.9f), Night = 0,
-        AmbSky = new(0.20f, 0.25f, 0.34f), AmbGround = new(0.12f, 0.11f, 0.10f), Fog = new(0.62f, 0.70f, 0.80f), FogDensity = 0.0022f, Exposure = 0.78f, Emissive = 0.5f,
+        AmbSky = new(0.15f, 0.19f, 0.27f), AmbGround = new(0.09f, 0.08f, 0.07f), Fog = new(0.62f, 0.70f, 0.80f), FogDensity = 0.0018f, Exposure = 0.72f, Emissive = 0.5f,
         ShadowSize = 0, Pcf = 0, Msaa = 1, Lights = 0, Normals = false, Aniso = 2, PathFrom = a, PathTo = b,
     };
 
@@ -73,7 +73,7 @@ internal static unsafe class BistroBench
         var server = Day("server", 0.75f, 1.00f);
         server.Cpu = true; server.Normals = true; server.Aniso = 4; server.SunDir = Vector3.Normalize(new(0.5f, 0.7f, -0.3f));
         // traseele, alese pe harta de sus a scenei (metri)
-        drive.Path = new Vector3[] { new(24.8f, 3.0f, -61.0f), new(21.7f, 2.7f, -49.5f), new(17.7f, 2.5f, -38.8f), new(12.5f, 2.5f, -32.0f), new(6.2f, 2.7f, -28.5f) };
+        drive.Path = new Vector3[] { new(25.6f, 3.0f, -61.0f), new(23.4f, 2.7f, -49.5f), new(19.4f, 2.5f, -39.5f), new(14.0f, 2.5f, -32.5f), new(7.5f, 2.7f, -28.0f) };
         city.Path = new Vector3[] { new(17.7f, 3.4f, -40.0f), new(9.0f, 3.0f, -30.5f), new(1.5f, 3.2f, -22.0f), new(-4.5f, 3.6f, -13.0f), new(-9.2f, 3.4f, -5.5f) };
         night.Path = new Vector3[] { new(-11.5f, 2.3f, -9.0f), new(-13.0f, 2.0f, -1.0f), new(-12.0f, 1.9f, 6.5f), new(-7.5f, 2.0f, 11.5f) };
         night.Focus = new Vector3(2.0f, 1.6f, 1.5f);
@@ -430,79 +430,83 @@ internal static unsafe class BistroBench
     // ---------------- etapa CPU: obiecte care se mișcă pe stradă ----------------
     private sealed class Prop { public int Obj; public Vector3 Center; public List<int> Subs = new(); }
     private static readonly List<Prop> _props = new();
-    private const int Crowd = 900, Neighbors = 48;
-    private static float[] _px, _pz, _vx, _vz, _rot; private static int[] _pk, _nb;
+    // scuterele din sensul giratoriu (vizibile) + „entitățile serverului” (calcule pe toate nucleele, ca scripturile unui server plin)
+    private const int Crowd = 200, Entities = 24000, Neighbors = 32;
+    private static float[] _px, _pz, _ang, _rad, _spd, _rot; private static int[] _pk;
+    private static float[] _ex, _ez, _evx, _evz; private static int[] _nb;
     private static float _groundY;
     private const float PlazaX = 71.5f, PlazaZ = 39.3f;
 
     private static void BuildCrowd()
     {
-        var byObj = _subs.Select((s, i) => (s, i)).GroupBy(x => x.s.Obj);
-        foreach (var grp in byObj)
+        foreach (var pattern in new[] { "vespa", "bike|bicycle|scooter|moto" })
         {
-            string name = _objNames[grp.Key];
-            if (!Regex.IsMatch(name, "vespa|chair|table|bench|trash|bin|barrel|crate|bike|bicycle|planter|pot|sign|stool|umbrella", RegexOptions.IgnoreCase)) continue;
-            var mn = new Vector3(float.MaxValue); var mx = new Vector3(float.MinValue);
-            foreach (var (s, _) in grp) { mn = Vector3.Min(mn, s.Min); mx = Vector3.Max(mx, s.Max); }
-            var size = mx - mn;
-            if (size.Length() > 4.5f || size.Length() < 0.3f) continue;
-            var p = new Prop { Obj = grp.Key, Center = new Vector3((mn.X + mx.X) / 2, mn.Y, (mn.Z + mx.Z) / 2) };
-            p.Subs.AddRange(grp.Select(x => x.i));
-            _props.Add(p);
-            if (_props.Count >= 24) break;
+            foreach (var grp in _subs.Select((s, i) => (s, i)).GroupBy(x => x.s.Obj))
+            {
+                if (!Regex.IsMatch(_objNames[grp.Key], pattern, RegexOptions.IgnoreCase)) continue;
+                var mn = new Vector3(float.MaxValue); var mx = new Vector3(float.MinValue);
+                foreach (var (s, _) in grp) { mn = Vector3.Min(mn, s.Min); mx = Vector3.Max(mx, s.Max); }
+                var size = mx - mn;
+                if (size.Length() > 4.5f || size.Length() < 0.5f) continue;
+                var p = new Prop { Obj = grp.Key, Center = new Vector3((mn.X + mx.X) / 2, mn.Y, (mn.Z + mx.Z) / 2) };
+                p.Subs.AddRange(grp.Select(x => x.i));
+                _props.Add(p);
+                if (_props.Count >= 6) break;
+            }
+            if (_props.Count > 0) break;
         }
-        // solul străzii: cel mai jos punct al obiectelor mici, aproape de cameră
-        _groundY = _props.Count > 0 ? _props.Select(p => p.Center.Y).OrderBy(y => y).ElementAt(_props.Count / 3) : _cam0.Y - 1.7f;
+        _groundY = 0.37f;
         var rng = new Random(1234);
-        _px = new float[Crowd]; _pz = new float[Crowd]; _vx = new float[Crowd]; _vz = new float[Crowd]; _rot = new float[Crowd]; _pk = new int[Crowd];
+        _px = new float[Crowd]; _pz = new float[Crowd]; _ang = new float[Crowd]; _rad = new float[Crowd]; _spd = new float[Crowd]; _rot = new float[Crowd]; _pk = new int[Crowd];
         for (int k = 0; k < Crowd; k++)
         {
-            // în piața rotundă, în jurul copacului (fără partea dinspre clădirile din est)
-            float ang = (rng.NextSingle() * 240 + 60) * MathF.PI / 180, rad = 9 + rng.NextSingle() * 15;
-            _px[k] = PlazaX + MathF.Cos(ang) * rad; _pz[k] = PlazaZ + MathF.Sin(ang) * rad;
-            float sp = 0.6f + rng.NextSingle() * 2.2f, a = rng.NextSingle() * MathF.Tau;
-            _vx[k] = MathF.Cos(a) * sp; _vz[k] = MathF.Sin(a) * sp; _rot[k] = a;
+            _ang[k] = rng.NextSingle() * MathF.Tau;
+            _rad[k] = 9.6f + (k % 4) * 1.1f;                 // 4 benzi
+            _spd[k] = 3.5f + rng.NextSingle() * 2.5f;        // m/s
             _pk[k] = _props.Count == 0 ? 0 : rng.Next(_props.Count);
         }
-        _nb = new int[Crowd * Neighbors];
-        for (int k = 0; k < _nb.Length; k++) _nb[k] = rng.Next(Crowd);
+        _ex = new float[Entities]; _ez = new float[Entities]; _evx = new float[Entities]; _evz = new float[Entities];
+        for (int k = 0; k < Entities; k++) { _ex[k] = rng.NextSingle() * 200; _ez[k] = rng.NextSingle() * 200; _evx[k] = rng.NextSingle() - 0.5f; _evz[k] = rng.NextSingle() - 0.5f; }
+        _nb = new int[Entities * Neighbors];
+        for (int k = 0; k < _nb.Length; k++) _nb[k] = rng.Next(Entities);
+        SimulateCrowd(0);
     }
 
     private static void SimulateCrowd(float dt)
     {
-        var f = Vector3.Normalize(new Vector3(_camDir0.X, 0, _camDir0.Z)); var right = Vector3.Normalize(Vector3.Cross(f, Vector3.UnitY));
-        // „scripturile serverului”: fiecare obiect se ferește de vecini (pe toate nucleele)
-        Parallel.For(0, Crowd, k =>
+        // 1) „scripturile serverului”: fiecare entitate își calculează vecinii (pe toate nucleele)
+        Parallel.For(0, Entities / 256, chunk =>
         {
-            float fx = 0, fz = 0; int b0 = k * Neighbors;
-            for (int j = 0; j < Neighbors; j++)
+            for (int k = chunk * 256; k < (chunk + 1) * 256; k++)
             {
-                int o = _nb[b0 + j];
-                float dx = _px[o] - _px[k], dz = _pz[o] - _pz[k];
-                float d2 = dx * dx + dz * dz + 0.01f, inv = 1f / MathF.Sqrt(d2);
-                float s = MathF.Sin(d2 * 0.7f) * 0.15f * inv;
-                fx -= dx * s; fz -= dz * s;
+                float fx = 0, fz = 0; int b0 = k * Neighbors;
+                for (int j = 0; j < Neighbors; j++)
+                {
+                    int o = _nb[b0 + j];
+                    float dx = _ex[o] - _ex[k], dz = _ez[o] - _ez[k];
+                    float d2 = dx * dx + dz * dz + 0.01f, inv = 1f / MathF.Sqrt(d2);
+                    float f = MathF.Sin(d2 * 0.05f) * inv * 0.01f;
+                    fx -= dx * f; fz -= dz * f;
+                }
+                _evx[k] = (_evx[k] + fx) * 0.99f; _evz[k] = (_evz[k] + fz) * 0.99f;
+                _ex[k] = (_ex[k] + _evx[k] * dt + 200) % 200; _ez[k] = (_ez[k] + _evz[k] * dt + 200) % 200;
             }
-            float nvx = _vx[k] + fx * dt, nvz = _vz[k] + fz * dt;
-            float sp = MathF.Sqrt(nvx * nvx + nvz * nvz);
-            if (sp > 3f) { nvx *= 3f / sp; nvz *= 3f / sp; }
-            _vx[k] = nvx; _vz[k] = nvz;
         });
+        // 2) scuterele: încetinesc când au pe cineva în față pe aceeași bandă
         for (int k = 0; k < Crowd; k++)
         {
-            float nx = _px[k] + _vx[k] * dt, nz = _pz[k] + _vz[k] * dt;
-            float dx = nx - PlazaX, dz = nz - PlazaZ, r = MathF.Sqrt(dx * dx + dz * dz), ang = MathF.Atan2(dz, dx) * 180 / MathF.PI;
-            bool east = ang > -60 && ang < 60;
-            if (r < 8 || r > 25 || east)
+            float gap = float.MaxValue;
+            for (int j = 0; j < Crowd; j++)
             {
-                // întoarce-te spre interiorul pieței
-                var n = new Vector2(dx, dz) / Math.Max(r, 0.01f); var v = new Vector2(_vx[k], _vz[k]);
-                v = r < 8 ? Vector2.Reflect(v, -n) : Vector2.Reflect(v, n);
-                if (east) v = new Vector2(-MathF.Abs(v.X), v.Y);
-                _vx[k] = v.X; _vz[k] = v.Y;
+                if (j == k || Math.Abs(_rad[j] - _rad[k]) > 0.5f) continue;
+                float d = (_ang[j] - _ang[k]) * _rad[k]; d = (d % (MathF.Tau * _rad[k]) + MathF.Tau * _rad[k]) % (MathF.Tau * _rad[k]);
+                if (d > 0 && d < gap) gap = d;
             }
-            _px[k] += _vx[k] * dt; _pz[k] += _vz[k] * dt;
-            _rot[k] = MathF.Atan2(_vz[k], _vx[k]);
+            float v = gap < 2.2f ? _spd[k] * 0.3f : gap < 4f ? _spd[k] * 0.7f : _spd[k];
+            _ang[k] += v * dt / _rad[k];
+            _px[k] = PlazaX + MathF.Cos(_ang[k]) * _rad[k];
+            _pz[k] = PlazaZ + MathF.Sin(_ang[k]) * _rad[k];
+            _rot[k] = _ang[k] + MathF.PI / 2; // tangent la cerc
         }
     }
 
@@ -831,7 +835,7 @@ internal static unsafe class BistroBench
         var parts = size.Split('x'); int w = int.Parse(parts[0]), h = int.Parse(parts[1]);
         var sw = Stopwatch.StartNew();
         Init(sceneDir, warp);
-        Log(outDir, $"scena incarcata in {sw.Elapsed.TotalSeconds:0.0}s: {_subs.Count} bucati, {_mats.Count} materiale, {_lampPos.Count} lampi, {_props.Count} tipuri de obiecte, sol {_groundY:0.00}");
+        Log(outDir, $"scena incarcata in {sw.Elapsed.TotalSeconds:0.0}s: {_subs.Count} bucati, {_mats.Count} materiale, {_lampPos.Count} lampi, {_props.Count} tipuri de obiecte ({string.Join(", ", _props.Select(p => _objNames[p.Obj]))}), sol {_groundY:0.00}");
         var final = MakeTargets(w, h, 1);
         var stages = StageList(true, false);
         for (int si = 0; si < stages.Count; si++)
@@ -862,7 +866,7 @@ internal static unsafe class BistroBench
             for (float uu = 0; uu <= 1; uu += 0.02f) marks.Add((CameraAt(uu).pos, colors[si2]));
             marks.Add((CameraAt(0.5f).look, 0x0000FF));
         }
-        for (int k = 0; k < Crowd; k += 3) marks.Add((new Vector3(_px[k], 0, _pz[k]), 0xFF2222));
+        for (int k = 0; k < Crowd; k++) marks.Add((new Vector3(_px[k], 0, _pz[k]), 0xFF2222));
         SavePng(map.Color, M, M, Path.Combine(outDir, "map.png"), marks, p => ((p.X - (cx - half)) / (2 * half) * M, (p.Z - (cz - half)) / (2 * half) * M));
         Log(outDir, $"harta: x {cx - half:0.0}..{cx + half:0.0}, z {cz - half:0.0}..{cz + half:0.0} pe {M}px; cam0 {_cam0}, dir {_camDir0}");
         return 0;
