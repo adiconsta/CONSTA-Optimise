@@ -247,6 +247,16 @@ public static class BenchmarkService
     /// <param name="warmup">Secunde de încălzire nemăsurate înainte de prima etapă (0 = doar încălzirea scurtă obișnuită).</param>
     public static async Task<BenchRun> RunStagesAsync(string label, BenchPreset preset = null, string game = null, Action<Process> onStart = null, int warmup = 0)
     {
+        // plafonul de FPS NVIDIA (pentru G-Sync) ar limita și scena de test: îl ridicăm pe durata testului și îl punem la loc
+        uint? cap = null;
+        try { if (Settings.Current.FpsCapSaved || TweakCatalog.All.Any(t => t.Id == "fpscap")) { cap = await Task.Run(() => NvidiaDrs.GetGlobal(NvidiaDrs.FRL_FPS_ID)); if (cap > 0) await Task.Run(() => NvidiaDrs.SetGlobal(NvidiaDrs.FRL_FPS_ID, null)); } }
+        catch { cap = null; }
+        try { return await RunStagesCoreAsync(label, preset, game, onStart, warmup); }
+        finally { if (cap > 0) { try { await Task.Run(() => NvidiaDrs.SetGlobal(NvidiaDrs.FRL_FPS_ID, cap)); } catch { } } }
+    }
+
+    private static async Task<BenchRun> RunStagesCoreAsync(string label, BenchPreset preset, string game, Action<Process> onStart, int warmup)
+    {
         string outFile = Path.Combine(Path.GetTempPath(), $"consta-stages-{Guid.NewGuid():N}.json");
         string scene = BenchSceneService.Ready ? $" --scene \"{BenchSceneService.Dir}\"" : "";
         string render = preset != null && BenchSceneService.Ready ? $" --render {preset.Render}" : "";

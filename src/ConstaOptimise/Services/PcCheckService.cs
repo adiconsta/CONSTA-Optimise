@@ -288,13 +288,34 @@ public static class PcCheckService
         if (g != null && g.Nvidia)
             list.Add(new PcCheckItem { Id = "reflex", Level = "info", Title = Loc.T("pc.reflex.t"), Text = Loc.T("pc.reflex.d") });
         if (SystemProfile.ApoEligible)
-            list.Add(new PcCheckItem
-            {
-                Id = "apo", Level = "info", Title = Loc.T("pc.apo.t"), Text = Loc.T("pc.apo.d"), Gain = Loc.T("pc.apo.g"),
-                FixLabel = Loc.T("pc.apo.fix"), Fix = () => { Open("https://www.intel.com/content/www/us/en/support/articles/000095419.html"); return Task.FromResult(false); },
-            });
+        {
+            // APO rulează singur, ca parte din driverul Intel DTT (Intel); fără DTT activ în BIOS + driver, nu rulează deloc
+            if (DttInstalled())
+                list.Add(Ok("apo", Loc.T("pc.apo.ok")));
+            else
+                list.Add(new PcCheckItem
+                {
+                    Id = "apo", Level = "warn", Title = Loc.T("pc.apo.t"), Text = Loc.T("pc.apo.d"), Gain = Loc.T("pc.apo.g"),
+                    FixLabel = Loc.T("pc.apo.fix"), Fix = () => { Open("https://www.intel.com/content/www/us/en/support/articles/000095419.html"); return Task.FromResult(false); },
+                });
+        }
         if (SystemProfile.NeedsCoreParking)
             list.Add(new PcCheckItem { Id = "x3d", Level = "info", Title = Loc.T("pc.x3d.t"), Text = Loc.T("pc.x3d.d") });
+    }
+
+    /// <summary>Intel Dynamic Tuning Technology (Intel DTT / IPF): serviciul lui există și pornește (APO rulează în el).</summary>
+    public static bool DttInstalled()
+    {
+        foreach (var name in new[] { "ipf_uf", "esif_uf", "ipfsvc" })
+        {
+            try
+            {
+                using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\" + name);
+                if (k != null && k.GetValue("Start") is int start && start <= 3) return true;
+            }
+            catch { }
+        }
+        return Directory.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Intel", "Application Performance Optimizer"));
     }
 
     private static void Open(string url)

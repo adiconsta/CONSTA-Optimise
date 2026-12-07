@@ -94,7 +94,7 @@ public sealed class TweakItem : ObservableObject
 public static class TweakCatalog
 {
     private static List<TweakItem> _all;
-    public static List<TweakItem> All => _all ??= Build();
+    public static List<TweakItem> All => _all ??= Build().Where(t => t.Id != "fpscap" || SystemProfile.Gpus().Any(g => g.Nvidia)).ToList();
     public static IEnumerable<TweakItem> In(TweakCategory c) => All.Where(t => t.Category == c);
 
     public static void RefreshAll() { foreach (var t in All) t.Refresh(); }
@@ -213,6 +213,27 @@ public static class TweakCatalog
             Id = "winopt", Category = TweakCategory.Fps, Icon = "", Risk = "low", Recommended = SystemProfile.IsWin11, Win11Only = true,
             Read = () => DxGlobal().TryGetValue("SwapEffectUpgradeEnable", out var v) && v == "1",
             Write = on => { var d = DxGlobal(); d["SwapEffectUpgradeEnable"] = on ? "1" : "0"; DxGlobal(d); },
+        },
+        // NVIDIA „Max Frame Rate” puțin sub frecvența monitorului: cu G-Sync, cea mai mică latență fără tearing (Blur Busters, NVIDIA Reflex folosește aceeași formulă)
+        new TweakItem
+        {
+            Id = "fpscap", Category = TweakCategory.Fps, Icon = "\ue916", Risk = "low", Recommended = false,
+            Read = () => { try { return NvidiaDrs.GetGlobal(NvidiaDrs.FRL_FPS_ID) == (uint)NvidiaDrs.CapFor(NvidiaDrs.RefreshRate()); } catch { return false; } },
+            Write = on =>
+            {
+                var st = Settings.Current;
+                if (on)
+                {
+                    var prev = NvidiaDrs.GetGlobal(NvidiaDrs.FRL_FPS_ID);
+                    if (prev != (uint)NvidiaDrs.CapFor(NvidiaDrs.RefreshRate())) { st.FpsCapPrev = prev; st.FpsCapSaved = true; Settings.Save(); }
+                    NvidiaDrs.SetGlobal(NvidiaDrs.FRL_FPS_ID, (uint)NvidiaDrs.CapFor(NvidiaDrs.RefreshRate()));
+                }
+                else
+                {
+                    NvidiaDrs.SetGlobal(NvidiaDrs.FRL_FPS_ID, st.FpsCapSaved ? st.FpsCapPrev : null);
+                    st.FpsCapSaved = false; st.FpsCapPrev = null; Settings.Save();
+                }
+            },
         },
         // Windows 11: cererile de timer ale jocurilor se aplică din nou pe tot sistemul (ca în Windows 10 1909); Game Mode cere 1 ms cât rulează jocul
         Reg("globaltimer", TweakCategory.Fps, "", "low", false, M(@"SYSTEM\CurrentControlSet\Control\Session Manager\kernel", "GlobalTimerResolutionRequests", 1, null)).With(restart: true, win11: true),

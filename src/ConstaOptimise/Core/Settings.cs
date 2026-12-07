@@ -61,6 +61,9 @@ public sealed class Settings
     public bool FirstBenchAsked { get; set; }
     /// <summary>Testul cu repornire în desfășurare: „înainte” făcut, optimizările aplicate, se așteaptă restartul.</summary>
     public RestartTestState RestartTest { get; set; }
+    /// <summary>„Max Frame Rate” NVIDIA de dinainte de plafonul pus de aplicație (ca să-l putem pune la loc).</summary>
+    public uint? FpsCapPrev { get; set; }
+    public bool FpsCapSaved { get; set; }
     /// <summary>Mod avansat: arată în meniu și „Întreținere” (BIOS, stabilitate, profiluri, unelte, istoric).</summary>
     public bool AdvancedMode { get; set; }
     /// <summary>Nivelul testului complet: "auto" (după placa video), "1080p", "1440p" sau "4k".</summary>
