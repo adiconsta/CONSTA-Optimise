@@ -149,6 +149,7 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
         var c = await Task.Run(BenchFairness.Capture);
         var before = _runs.FirstOrDefault(r => r.Label == "before" && r.Cond != null);
         PreChecks.Clear();
+        OnPropertyChanged(nameof(PreChecks));
         foreach (var x in BenchFairness.PreTest(c, IsAfter ? before : null)) PreChecks.Add(x);
     }
 
@@ -177,9 +178,33 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
     private string _fullScore; public string FullScore { get => _fullScore; set => Set(ref _fullScore, value); }
     private string _fullDetail; public string FullDetail { get => _fullDetail; set => Set(ref _fullDetail, value); }
 
+    /// <summary>
+    /// Înainte de test: jocurile pornite trebuie închise (altfel testul măsoară ce rămâne după joc),
+    /// iar Discord, browserele și restul e bine să fie închise. Le închidem doar dacă utilizatorul apasă butonul.
+    /// </summary>
+    private async Task<bool> HandleHeavyAsync(bool inGame)
+    {
+        var heavy = await Task.Run(BenchFairness.FindHeavy);
+        if (inGame) heavy = heavy.Where(h => !h.IsGame).ToList(); // la testul din joc, jocul rămâne pornit
+        if (heavy.Count == 0) return true;
+        string list = string.Join("\n", heavy.Select(h => "• " + h.Name + (h.IsGame ? "  (" + Loc.T("bench.heavy.game") + ")" : "")));
+        bool hasGame = heavy.Any(h => h.IsGame);
+        string msg = Loc.F(hasGame ? "bench.heavy.msg.game" : "bench.heavy.msg", list);
+        if (ConfirmDialog.Show(Loc.T("bench.heavy.title"), msg, Loc.T("bench.heavy.close")))
+        {
+            Status = Loc.T("bench.heavy.closing");
+            await BenchFairness.CloseAsync(heavy);
+            return true;
+        }
+        // fără joc pornit se poate testa și așa (rezultatul notează ce era deschis); cu joc pornit, nu
+        if (hasGame) { Toast.Show(Loc.T("bench.heavy.need"), ToastKind.Warning); return false; }
+        return true;
+    }
+
     private async Task RunFullAsync()
     {
         string label = IsAfter ? "after" : "before";
+        if (!await HandleHeavyAsync(false)) return;
         var cond = await Task.Run(BenchFairness.Capture);
         var before = _runs.FirstOrDefault(r => r.Mode == "stages" && r.Label == "before");
         var pre = BenchFairness.PreTest(cond, label == "after" ? before : null);
@@ -210,6 +235,7 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
 
     private async Task RunSceneAsync()
     {
+        if (!await HandleHeavyAsync(false)) return;
         if (!ConfirmDialog.Show(Loc.T("bench.scene.confirm.title"), Loc.F("bench.scene.confirm.msg", _duration, Loc.T(Extreme ? "bench.q.extreme" : "bench.q.normal"), Loc.T(IsAfter ? "bench.after" : "bench.before")), Loc.T("bench.scene.start"))) return;
         IsRunning = true;
         string label = IsAfter ? "after" : "before";
@@ -375,6 +401,7 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
         BenchPromptWindow prompt = null;
         try
         {
+            if (!await HandleHeavyAsync(true)) return;
             var cond = await Task.Run(BenchFairness.Capture);
             string settingsKey = _audit?.Key; int heavy = _audit?.Heavy ?? 0;
             BenchRun run;

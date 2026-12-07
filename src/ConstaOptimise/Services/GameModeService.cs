@@ -77,6 +77,8 @@ public sealed class GameModeService
     public event Action<double, double, double> LiveFps;
 
     public GameEntry ActiveGame { get; private set; }
+    /// <summary>Procesul jocului pornit acum (0 dacă nu rulează niciunul).</summary>
+    public int ActivePid => ActiveGame == null ? 0 : _activePid;
     private int _activePid;
     private string _prevPlan;
     private CancellationTokenSource _cts;

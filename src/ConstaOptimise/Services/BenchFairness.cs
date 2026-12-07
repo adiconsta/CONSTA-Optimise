@@ -24,6 +24,16 @@ public sealed class BenchConditions
     public float? CpuTemp { get; set; }
     public float? GpuTemp { get; set; }
     public string AppVersion { get; set; }
+    /// <summary>Programele grele pornite în momentul testului (jocuri, Discord, browsere…).</summary>
+    public List<string> HeavyApps { get; set; } = new();
+}
+
+/// <summary>Un program care consumă placa video sau procesorul și strică rezultatul testului.</summary>
+public sealed class HeavyApp
+{
+    public string Name { get; init; }
+    public bool IsGame { get; init; }
+    public List<int> Pids { get; init; } = new();
 }
 
 /// <summary>Un rând din verificarea „comparația e corectă?”.</summary>
@@ -37,6 +47,61 @@ public sealed class FairItem
 
 public static class BenchFairness
 {
+    // numele proceselor → numele afișat; jocurile trebuie închise neapărat, restul e recomandat
+    private static readonly (string pattern, string name, bool game)[] Heavy =
+    {
+        (@"^FiveM", "FiveM", true), (@"^GTA5(_Enhanced)?$", "GTA V", true), (@"^cs2$", "Counter-Strike 2", true),
+        (@"^VALORANT(-Win64-Shipping)?$", "VALORANT", true), (@"^FortniteClient", "Fortnite", true), (@"^r5apex", "Apex Legends", true),
+        (@"^Discord$", "Discord", false), (@"^chrome$", "Google Chrome", false), (@"^msedge$", "Microsoft Edge", false),
+        (@"^firefox$", "Firefox", false), (@"^opera(_gx)?$", "Opera", false), (@"^brave$", "Brave", false),
+        (@"^Spotify$", "Spotify", false), (@"^obs(64|32)?$", "OBS", false), (@"^wallpaper(32|64)$", "Wallpaper Engine", false),
+        (@"^EpicGamesLauncher$", "Epic Games", false), (@"^RiotClientServices$", "Riot Client", false), (@"^Medal$", "Medal", false),
+        (@"^steamwebhelper$", "Steam", false), (@"^Teams$|^ms-teams$", "Teams", false),
+    };
+
+    /// <summary>Ce programe grele sunt pornite acum (fără CONSTA și fără serviciile Windows).</summary>
+    public static List<HeavyApp> FindHeavy()
+    {
+        var map = new Dictionary<string, HeavyApp>();
+        foreach (var p in Process.GetProcesses())
+        {
+            try
+            {
+                foreach (var (pat, name, game) in Heavy)
+                {
+                    if (!Regex.IsMatch(p.ProcessName, pat, RegexOptions.IgnoreCase)) continue;
+                    if (!map.TryGetValue(name, out var h)) map[name] = h = new HeavyApp { Name = name, IsGame = game };
+                    h.Pids.Add(p.Id);
+                    break;
+                }
+            }
+            catch { }
+            finally { p.Dispose(); }
+        }
+        // jocul pornit detectat de Game Mode, chiar dacă nu e în listă
+        var g = GameModeService.Instance.ActiveGame;
+        int gpid = GameModeService.Instance.ActivePid;
+        if (g != null && gpid > 0 && !map.Values.Any(x => x.IsGame))
+            map[g.Name] = new HeavyApp { Name = g.Name, IsGame = true, Pids = { gpid } };
+        return map.Values.OrderByDescending(x => x.IsGame).ThenBy(x => x.Name).ToList();
+    }
+
+    /// <summary>Închide programele: întâi frumos (ca la X), apoi forțat după câteva secunde dacă nu s-au închis.</summary>
+    public static async Task CloseAsync(IEnumerable<HeavyApp> apps)
+    {
+        var procs = new List<Process>();
+        foreach (var a in apps)
+            foreach (var id in a.Pids)
+                try { var p = Process.GetProcessById(id); procs.Add(p); try { p.CloseMainWindow(); } catch { } } catch { }
+        for (int i = 0; i < 30 && procs.Any(p => { try { return !p.HasExited; } catch { return false; } }); i++) await Task.Delay(100);
+        foreach (var p in procs)
+        {
+            try { if (!p.HasExited) p.Kill(entireProcessTree: true); } catch { }
+            p.Dispose();
+        }
+        await Task.Delay(1500); // lasă placa video și procesorul să se liniștească
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     private struct SYSTEM_POWER_STATUS { public byte ACLineStatus, BatteryFlag, BatteryLifePercent, SystemStatusFlag; public int BatteryLifeTime, BatteryFullLifeTime; }
     [DllImport("kernel32.dll")] private static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS s);
@@ -78,6 +143,7 @@ public static class BenchFairness
         catch { }
         try { if (GetSystemPowerStatus(out var ps)) c.OnBattery = ps.ACLineStatus == 0; } catch { }
         try { c.Processes = Process.GetProcesses().Length; } catch { }
+        try { c.HeavyApps = FindHeavy().Select(x => x.Name).ToList(); } catch { }
         var hw = HardwareMonitorService.Instance.Last;
         if (hw != null)
         {
@@ -96,6 +162,8 @@ public static class BenchFairness
         void Add(string lvl, string key, params object[] a) => l.Add(new FairItem { Level = lvl, Text = a.Length == 0 ? Loc.T(key) : Loc.F(key, a) });
         if (c.OnBattery) Add("bad", "bf.pre.battery");
         else Add("ok", "bf.pre.ac");
+        if (c.HeavyApps.Count > 0) Add("bad", "bf.pre.heavy", string.Join(", ", c.HeavyApps));
+        else Add("ok", "bf.pre.noheavy");
         if (c.GpuTemp is > 75 || c.CpuTemp is > 85) Add("warn", "bf.pre.hot");
         else Add("ok", "bf.pre.cool");
         if (before?.Cond != null)
@@ -103,7 +171,6 @@ public static class BenchFairness
             if (before.Cond.Width != c.Width || before.Cond.Height != c.Height) Add("bad", "bf.pre.res", before.Cond.Width, before.Cond.Height, c.Width, c.Height);
             else Add("ok", "bf.pre.sameres", c.Width, c.Height);
         }
-        Add("ok", "bf.pre.close");
         return l;
     }
 
@@ -128,6 +195,13 @@ public static class BenchFairness
         else Add("ok", "bf.c.samegpu");
 
         if (b.OnBattery || a.OnBattery) Add("bad", "bf.c.battery");
+
+        // programe grele pornite doar la unul dintre teste: diferența vine (și) din ele, nu doar din optimizări
+        var bh = b.HeavyApps ?? new(); var ah = a.HeavyApps ?? new();
+        var onlyBefore = bh.Except(ah).ToList(); var onlyAfter = ah.Except(bh).ToList();
+        if (onlyBefore.Count > 0) Add("warn", "bf.c.heavy.before", string.Join(", ", onlyBefore));
+        if (onlyAfter.Count > 0) Add("warn", "bf.c.heavy.after", string.Join(", ", onlyAfter));
+        if (onlyBefore.Count == 0 && onlyAfter.Count == 0) Add("ok", bh.Count == 0 ? "bf.c.noheavy" : "bf.c.sameheavy");
 
         if (b.GpuTemp is float bt && a.GpuTemp is float at && Math.Abs(bt - at) >= 15) Add("warn", "bf.c.temp", bt.ToString("0"), at.ToString("0"));
 
