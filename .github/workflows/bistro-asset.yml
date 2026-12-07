@@ -83,3 +83,41 @@ jobs:
             Write-Host "$($f.Name): $res"
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
+
+  preview:
+    needs: textures
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "8.0.x" }
+      - uses: actions/download-artifact@v4
+        with: { name: bistro-scene, path: scene }
+      - name: Verifica shaderele (fxc)
+        shell: pwsh
+        run: |
+          $fxc = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\fxc.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          foreach ($e in @(@("VS","vs_5_0"),@("VSShadow","vs_5_0"),@("VSFull","vs_5_0"),@("PS","ps_5_0"),@("PSGlass","ps_5_0"),@("PSShadowAlpha","ps_5_0"),@("PSSky","ps_5_0"),@("PSHud","ps_5_0"))) {
+            & $fxc.FullName /nologo /T $e[1] /E $e[0] /Fo "$env:RUNNER_TEMP\$($e[0]).cso" src/ConstaBench/Bistro.hlsl
+            if ($LASTEXITCODE -ne 0) { throw "Shader: $($e[0])" }
+          }
+      - name: Compileaza ConstaBench
+        run: dotnet publish src/ConstaBench/ConstaBench.csproj -c Release -o bench --self-contained false
+      - name: Capturi (WARP, fara placa video)
+        shell: pwsh
+        run: |
+          $p = Start-Process bench/ConstaBench.exe -ArgumentList "--scene scene --shots shots --warp --size 1280x720" -PassThru -Wait
+          Write-Host "cod iesire: $($p.ExitCode)"
+          Get-Content shots/log.txt -ErrorAction SilentlyContinue
+          Get-ChildItem shots
+      - name: Pune capturile pe ramura bench-shots
+        shell: pwsh
+        run: |
+          git config user.name "consta-ci"; git config user.email "ci@consta.local"
+          git fetch origin bench-shots 2>$null
+          git checkout --orphan shots-tmp
+          git rm -rf --cached . > $null
+          Copy-Item shots/* . -Force
+          git add *.png log.txt
+          git commit -m "capturi $env:GITHUB_SHA" > $null
+          git push -f origin shots-tmp:bench-shots

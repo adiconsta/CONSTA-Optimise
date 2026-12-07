@@ -66,6 +66,10 @@ internal static unsafe class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        // scena Bistro (dacă pachetul e descărcat): motorul nou; altfel scena procedurală de rezervă
+        string scene = Arg(args, "--scene");
+        if (scene != null && File.Exists(Path.Combine(scene, "geometry.bin"))) return BistroBench.Run(args, scene);
+
         string outFile = Arg(args, "--out") ?? Path.Combine(Path.GetTempPath(), "consta-bench.json");
         bool staged = args.Contains("--stages");
         int seconds = int.TryParse(Arg(args, "--seconds"), out var s) ? Math.Clamp(s, staged ? 8 : 10, 300) : staged ? 15 : 60;

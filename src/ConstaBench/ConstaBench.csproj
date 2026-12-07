@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Scene.hlsl" />
+    <EmbeddedResource Include="Bistro.hlsl" />
   </ItemGroup>
 
 </Project>
