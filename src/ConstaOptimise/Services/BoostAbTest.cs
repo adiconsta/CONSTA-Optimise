@@ -150,7 +150,9 @@ public static class BoostAbTest
         }
         var run = new BenchRun
         {
-            Game = x.Game, Label = label, Mode = x.Mode, Quality = x.Quality, Scene = x.Scene, Preset = x.Preset, When = y.When,
+            Game = x.Game, Label = label, Mode = x.Mode, Quality = x.Quality, Scene = x.Scene, Preset = x.Preset,
+            // „înainte” = momentul primei rulări fără FPS Boost, „după” = al ultimei rulări cu FPS Boost (ordinea rămâne logică în listă)
+            When = label == "before" ? x.When : y.When,
             Seconds = Math.Round(x.Seconds + y.Seconds, 1), Frames = x.Frames + y.Frames,
             AvgFps = M(x.AvgFps, y.AvgFps), Low1 = M(x.Low1, y.Low1), Low01 = M(x.Low01, y.Low01),
             AvgFrameTime = M(x.AvgFrameTime, y.AvgFrameTime), P99FrameTime = M(x.P99FrameTime, y.P99FrameTime),

@@ -599,7 +599,11 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
 
         // comparația: cel mai recent „după” și „înainte”-ul potrivit (același tip de test, același joc)
         var after = _runs.FirstOrDefault(r => r.Label == "after");
+        // testul FPS Boost automat (fără, cu, cu, fără): „înainte”-ul e perechea lui din același test, cea mai apropiată în timp
+        // (rularea „fără” se face și ultima, deci poate fi mai nouă decât „cu”)
         var before = after == null ? null
+            : after.Repeats >= 2
+              ? _runs.Where(r => r.Label == "before" && r.Game == after.Game && r.Repeats >= 2).OrderBy(r => Math.Abs((r.When - after.When).Ticks)).FirstOrDefault()
             : _runs.FirstOrDefault(r => r.Label == "before" && r.Game == after.Game && r.Mode == after.Mode && r.When < after.When)
               ?? _runs.FirstOrDefault(r => r.Label == "before" && r.Game == after.Game && r.When < after.When);
         Deltas.Clear(); StageDeltas.Clear(); Fair.Clear(); Changes.Clear();
