@@ -171,7 +171,7 @@ async function login(uid: string) {
 }
 /** Verifică un token OIDC emis de GitHub Actions pentru repo-ul aplicației (ramura main). Fără secrete partajate. */
 let jwks: { at: number; keys: any[] } | null = null;
-async function githubOidcOk(tok: string): Promise<boolean> {
+async function githubOidcOk(tok: string, ref = "refs/heads/main"): Promise<boolean> {
   try {
     const [h64, p64, s64] = tok.split(".");
     if (!s64) return false;
@@ -185,7 +185,20 @@ async function githubOidcOk(tok: string): Promise<boolean> {
     const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, Buffer.from(s64, "base64url"), new TextEncoder().encode(h64 + "." + p64));
     const repo = (E.CI_REPO || "adiconsta/CONSTA-Optimise").toLowerCase();
     return valid && pl.iss === "https://token.actions.githubusercontent.com" && pl.aud === "consta-optimise"
-      && String(pl.repository).toLowerCase() === repo && pl.ref === "refs/heads/main" && pl.exp * 1000 > Date.now();
+      && String(pl.repository).toLowerCase() === repo && pl.ref === ref && pl.exp * 1000 > Date.now();
+  } catch { return false; }
+}
+
+/**
+ * Pachetele mari ale aplicației (ex. scena 3D a benchmark-ului) sunt construite de GitHub Actions dintr-o ramură dedicată
+ * (asset-*), nu din main: acceptăm tokenul OIDC al repo-ului și din ramurile acelea, doar pentru încărcarea pachetelor.
+ */
+async function githubOidcAssetOk(tok: string): Promise<boolean> {
+  try {
+    const pl = JSON.parse(Buffer.from(tok.split(".")[1] || "", "base64url").toString());
+    if (!/^refs\/heads\/(main|asset-[a-z0-9-]+)$/.test(String(pl.ref))) return false;
+    // aceeași verificare de semnătură ca la release, cu ramura acceptată
+    return await githubOidcOk(tok, String(pl.ref));
   } catch { return false; }
 }
 
@@ -1017,6 +1030,18 @@ async function api(r: Request, url: URL, srv: any): Promise<Response> {
     }
     return json({ error: "not found" }, 404);
   }
+  // pachetele mari (scena benchmark-ului): încărcate pe bucăți din GitHub Actions
+  if (p === "/api/ci/asset" && r.method === "POST") {
+    const tok = (r.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    const okToken = !!E.CI_TOKEN && tok.length >= 20 && sha(tok) === sha(E.CI_TOKEN);
+    if (!okToken && !(await githubOidcAssetOk(tok))) return json({ error: "forbidden" }, 403);
+    const form = await r.formData();
+    const name = String(form.get("name") || ""), file = form.get("file") as File | null;
+    if (!/^[a-z0-9-]+\/[a-z0-9._-]+$/.test(name) || !file || !file.size) return json({ error: "bad request" }, 400);
+    await store.put("assets/" + name, await file.arrayBuffer());
+    await audit("github-actions", "asset", `${name} ${file.size}`);
+    return json({ ok: true, name, size: file.size });
+  }
   if (p === "/api/ci/release" && r.method === "POST") {
     const tok = (r.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const okToken = !!E.CI_TOKEN && tok.length >= 20 && sha(tok) === sha(E.CI_TOKEN);
@@ -1376,6 +1401,13 @@ async function handle(r: Request, url: URL, srv: any): Promise<Response> {
         if (!/^posts\/[a-z0-9]+\/[a-z0-9]+\.(png|jpg|webp|gif)$/.test(key)) return new Response("not found", { status: 404 });
         if (!s3) return new Response(Bun.file(`./uploads/${key}`), { headers: { "cache-control": "public, max-age=86400" } });
         return new Response(null, { status: 302, headers: { Location: store.url(key), "cache-control": "public, max-age=600" } });
+      }
+      // pachetele publice ale aplicației (scena 3D a benchmark-ului, licență CC BY 4.0): link temporar din bucket
+      if (url.pathname.startsWith("/assets/")) {
+        const key = "assets/" + decodeURIComponent(url.pathname.slice(8));
+        if (!/^assets\/[a-z0-9-]+\/[a-z0-9._-]+$/.test(key)) return new Response("not found", { status: 404 });
+        if (!s3) { const f = Bun.file(`./uploads/${key}`); return (await f.exists()) ? new Response(f) : new Response("not found", { status: 404 }); }
+        return new Response(null, { status: 302, headers: { Location: store.url(key), "cache-control": "no-store" } });
       }
       if (url.pathname.startsWith("/_files/") && !s3) return new Response(Bun.file(`./uploads/${decodeURIComponent(url.pathname.slice(8))}`));
       if (url.pathname.startsWith("/api/")) return await api(r, url, srv);
