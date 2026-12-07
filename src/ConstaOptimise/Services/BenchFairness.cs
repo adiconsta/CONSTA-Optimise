@@ -183,6 +183,8 @@ public static class BenchFairness
 
         if (before.Mode != after.Mode || (before.Mode == "stages" && before.Stages.Count != after.Stages.Count))
             Add("bad", "bf.c.mode");
+        else if (before.Mode == "stages" && (before.Scene ?? "proc") != (after.Scene ?? "proc"))
+            Add("bad", "bf.c.scene");
         else Add("ok", "bf.c.samemode");
 
         if (b == null || a == null) { Add("warn", "bf.c.old"); return l; }

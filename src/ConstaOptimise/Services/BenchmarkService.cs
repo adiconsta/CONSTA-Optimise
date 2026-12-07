@@ -28,6 +28,8 @@ public sealed class BenchRun
     public string Quality { get; set; }
     /// <summary>"scene" (scena simplă) | "stages" (test complet pe etape) | "game" (captură în joc) | "gamestages" (test în joc pe etape)</summary>
     public string Mode { get; set; }
+    /// <summary>Scena testului complet: "bistro" (strada 3D) sau "proc" (scena procedurală de rezervă).</summary>
+    public string Scene { get; set; }
     /// <summary>Rezultatele pe etape (testul complet sau testul ghidat din joc).</summary>
     public List<BenchStage> Stages { get; set; } = new();
     /// <summary>Condițiile în care s-a făcut testul: rezoluție, placă video, driver, plan de energie, temperaturi…</summary>
@@ -235,7 +237,8 @@ public static class BenchmarkService
     public static async Task<BenchRun> RunStagesAsync(string label)
     {
         string outFile = Path.Combine(Path.GetTempPath(), $"consta-stages-{Guid.NewGuid():N}.json");
-        var psi = new ProcessStartInfo(ScenePath, $"--out \"{outFile}\" --stages --seconds {StageSeconds}") { UseShellExecute = false };
+        string scene = BenchSceneService.Ready ? $" --scene \"{BenchSceneService.Dir}\"" : "";
+        var psi = new ProcessStartInfo(ScenePath, $"--out \"{outFile}\" --stages --seconds {StageSeconds}{scene}") { UseShellExecute = false };
         using var p = Process.Start(psi) ?? throw new InvalidOperationException("ConstaBench");
         await p.WaitForExitAsync();
         if (!File.Exists(outFile)) return null;
@@ -249,6 +252,7 @@ public static class BenchmarkService
             var run = new BenchRun
             {
                 Game = Loc.T("bench.full.name"), Label = label, Mode = "stages", Quality = "stages",
+                Scene = r.TryGetProperty("scene", out var sc) ? sc.GetString() : "proc",
                 Seconds = Math.Round(D(r, "seconds"), 1), Frames = r.GetProperty("frames").GetInt32(),
                 AvgFps = D(r, "avgFps"), Low1 = D(r, "low1"), Low01 = D(r, "low01"), AvgFrameTime = D(r, "avgFrameTime"), P99FrameTime = D(r, "p99FrameTime"),
                 FpsSeries = Ser(r), Width = r.GetProperty("width").GetInt32(), Height = r.GetProperty("height").GetInt32(),

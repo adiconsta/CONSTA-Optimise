@@ -201,9 +201,32 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
         return true;
     }
 
+    private bool _downloading; public bool Downloading { get => _downloading; set => Set(ref _downloading, value); }
+    private double _dlProgress; public double DlProgress { get => _dlProgress; set => Set(ref _dlProgress, value); }
+    public string SceneCredit => BenchSceneService.Credit;
+
+    /// <summary>Scena 3D (Bistro) se descarcă o singură dată; fără ea testul folosește scena de rezervă.</summary>
+    private async Task EnsureSceneAsync()
+    {
+        if (BenchSceneService.Ready) return;
+        long size = await BenchSceneService.SizeAsync();
+        if (size <= 0) return; // site-ul nu răspunde: rămâne scena de rezervă
+        if (!ConfirmDialog.Show(Loc.T("bench.scene.dl.title"), Loc.F("bench.scene.dl.msg", (size / 1048576.0).ToString("0")), Loc.T("bench.scene.dl.go"))) return;
+        Downloading = true;
+        try
+        {
+            var prog = new Progress<double>(p => { DlProgress = p; Status = Loc.F("bench.scene.dl.progress", (p * 100).ToString("0")); });
+            await BenchSceneService.DownloadAsync(prog, CancellationToken.None);
+            Toast.Show(Loc.T("bench.scene.dl.done"), ToastKind.Success);
+        }
+        catch (Exception ex) { Toast.Show(Loc.T("bench.scene.dl.fail") + " " + ex.Message, ToastKind.Warning); }
+        finally { Downloading = false; DlProgress = 0; }
+    }
+
     private async Task RunFullAsync()
     {
         string label = IsAfter ? "after" : "before";
+        await EnsureSceneAsync();
         if (!await HandleHeavyAsync(false)) return;
         var cond = await Task.Run(BenchFairness.Capture);
         var before = _runs.FirstOrDefault(r => r.Mode == "stages" && r.Label == "before");

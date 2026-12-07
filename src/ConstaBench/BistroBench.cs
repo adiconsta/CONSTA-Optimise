@@ -73,7 +73,7 @@ internal static unsafe class BistroBench
         var server = Day("server", 0.75f, 1.00f);
         server.Cpu = true; server.Normals = true; server.Aniso = 4; server.SunDir = Vector3.Normalize(new(0.5f, 0.7f, -0.3f));
         // traseele, alese pe harta de sus a scenei (metri)
-        drive.Path = new Vector3[] { new(25.6f, 3.0f, -61.0f), new(23.4f, 2.7f, -49.5f), new(19.4f, 2.5f, -39.5f), new(14.0f, 2.5f, -32.5f), new(7.5f, 2.7f, -28.0f) };
+        drive.Path = new Vector3[] { new(25.6f, 3.0f, -61.0f), new(23.0f, 2.7f, -50.0f), new(20.0f, 2.5f, -43.0f), new(15.0f, 2.5f, -35.5f), new(9.5f, 2.7f, -29.5f) };
         city.Path = new Vector3[] { new(17.7f, 3.4f, -40.0f), new(9.0f, 3.0f, -30.5f), new(1.5f, 3.2f, -22.0f), new(-4.5f, 3.6f, -13.0f), new(-9.2f, 3.4f, -5.5f) };
         night.Path = new Vector3[] { new(-11.5f, 2.3f, -9.0f), new(-13.0f, 2.0f, -1.0f), new(-12.0f, 1.9f, 6.5f), new(-7.5f, 2.0f, 11.5f) };
         night.Focus = new Vector3(2.0f, 1.6f, 1.5f);
@@ -431,7 +431,7 @@ internal static unsafe class BistroBench
     private sealed class Prop { public int Obj; public Vector3 Center; public List<int> Subs = new(); }
     private static readonly List<Prop> _props = new();
     // scuterele din sensul giratoriu (vizibile) + „entitățile serverului” (calcule pe toate nucleele, ca scripturile unui server plin)
-    private const int Crowd = 200, Entities = 24000, Neighbors = 32;
+    private const int Crowd = 140, Entities = 24000, Neighbors = 32;
     private static float[] _px, _pz, _ang, _rad, _spd, _rot; private static int[] _pk;
     private static float[] _ex, _ez, _evx, _evz; private static int[] _nb;
     private static float _groundY;
