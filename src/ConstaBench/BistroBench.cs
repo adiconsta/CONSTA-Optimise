@@ -835,7 +835,7 @@ internal static unsafe class BistroBench
         using var staging = _dev.CreateTexture2D(new Texture2DDescription
         {
             Width = (uint)w, Height = (uint)h, MipLevels = 1, ArraySize = 1, Format = Format.B8G8R8A8_UNorm,
-            SampleDescription = new SampleDescription(1, 0), Usage = ResourceUsage.Staging, CpuAccessFlags = CpuAccessFlags.Read,
+            SampleDescription = new SampleDescription(1, 0), Usage = ResourceUsage.Staging, CPUAccessFlags = CpuAccessFlags.Read,
         });
         _ctx.CopyResource(staging, tex);
         var m = _ctx.Map(staging, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
