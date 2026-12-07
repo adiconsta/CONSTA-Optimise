@@ -1,0 +1,14 @@
+name: Bistro asset (proba descarcare)
+on:
+  push:
+    branches: [asset-bistro]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Unde duce linkul de descarcare
+        run: |
+          curl -sIL -A "Mozilla/5.0" https://developer.nvidia.com/bistro | grep -iE "^(HTTP|location|content-length|content-type)" || true
+          echo ---
+          curl -sL -A "Mozilla/5.0" https://developer.nvidia.com/bistro -o page.html; ls -la page.html; grep -oiE 'https?://[^"'"'"' ]+\.(zip|7z)' page.html | sort -u | head -20 || true
+          grep -oiE 'href="[^"]*(download|bistro)[^"]*"' page.html | sort -u | head -30 || true
