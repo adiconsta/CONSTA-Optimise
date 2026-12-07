@@ -95,6 +95,7 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
         SaveCardCommand = new RelayCommand(SaveCard, () => HasCompare);
         BoostCommand = new AsyncRelayCommand(RunBoostAsync, () => !IsRunning && BenchmarkService.SceneAvailable);
         RestartTestCommand = new AsyncRelayCommand(StartRestartTestAsync, () => !IsRunning && BenchmarkService.SceneAvailable);
+        GameAbCommand = new AsyncRelayCommand(RunGameAbAsync, () => !IsRunning);
         _ = Task.Run(() => { var c = BenchFairness.Capture(); var g = GameConfigService.Gpu(); return (c, g); }).ContinueWith(t =>
         {
             if (t.IsFaulted) return;
@@ -158,6 +159,98 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
         }
         catch (Exception ex) { Status = Loc.T("bench.failed") + " " + ex.Message; Toast.Show(Status, ToastKind.Error); }
         finally { IsRunning = false; }
+    }
+
+    // ---------------- testul FPS Boost în joc (A-B-B-A, în aceeași sesiune) ----------------
+    // Înainte / după în sesiuni diferite înseamnă alți jucători, altă oră, alt loc: zgomot mare. Aici stai în același loc,
+    // iar aplicația oprește și pornește FPS Boost singură: fără, cu, cu, fără, câte 20 s. Condițiile sunt aceleași, doar FPS Boost diferă.
+    public AsyncRelayCommand GameAbCommand { get; }
+    private const int AbSegment = 20, AbSettle = 4;
+
+    private async Task RunGameAbAsync()
+    {
+        if (!ConfirmDialog.Show(Loc.T("gab.title"), Loc.F("gab.msg", AbSegment, (AbSegment + AbSettle) * 4 / 60 + 1), Loc.T("bench.start"))) return;
+        IsRunning = true;
+        _cts = new CancellationTokenSource();
+        BenchPromptWindow prompt = null;
+        var power = BoostService.CapturePower();
+        var gm = GameModeService.Instance;
+        System.Diagnostics.Process game = null;
+        System.Diagnostics.ProcessPriorityClass? prio0 = null;
+        BackgroundGuard guard = null;
+        try
+        {
+            prompt = new BenchPromptWindow();
+            prompt.Show();
+            for (int s = 10; s > 0; s--)
+            {
+                Countdown = s.ToString(); Status = Loc.T("gab.prep");
+                prompt.Set(Loc.T("gab.title"), Loc.T("gab.stand"), Loc.T("gab.stand.d"), s, 0);
+                await Task.Delay(1000, _cts.Token);
+            }
+            Countdown = null;
+            // jocul: cel urmărit de Game Mode sau fereastra din față
+            int pid = gm.ActivePid;
+            if (pid == 0) { Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), out uint fp); pid = (int)fp; }
+            try { game = System.Diagnostics.Process.GetProcessById(pid); prio0 = game.PriorityClass; } catch { }
+            if (game == null || game.ProcessName.StartsWith("ConstaOptimise", StringComparison.OrdinalIgnoreCase)) { Toast.Show(Loc.T("bench.nogame"), ToastKind.Warning); return; }
+
+            void State(bool boost)
+            {
+                try { BoostService.SetPerformancePlan(boost); } catch { }
+                try { game.PriorityClass = boost ? System.Diagnostics.ProcessPriorityClass.AboveNormal : System.Diagnostics.ProcessPriorityClass.Normal; } catch { }
+                gm.SetGuardPaused(!boost);
+                guard?.Dispose(); guard = null;
+                // dacă Game Mode nu urmărește jocul, paznicul îl pornim noi
+                if (boost && gm.ActiveGame == null) { guard = new BackgroundGuard(game.Id, game.ProcessName, null); guard.Start(); }
+            }
+
+            var order = new[] { false, true, true, false };
+            var runs = new List<BenchRun>();
+            for (int i = 0; i < order.Length; i++)
+            {
+                bool boost = order[i];
+                string step = Loc.F("gab.step", i + 1, order.Length), what = Loc.T(boost ? "gab.on" : "gab.off");
+                State(boost);
+                for (int s = AbSettle; s > 0; s--) { prompt.Set(step, what, Loc.T("gab.stand.d"), s, 0); Status = step + " · " + what; await Task.Delay(1000, _cts.Token); }
+                int idx = i;
+                var prog = new Progress<double>(p => { Progress = (idx + p) / order.Length; prompt.Set(step + " · " + Loc.T("bench.g.measuring"), what, Loc.T("gab.stand.d"), Math.Max(0, (int)Math.Ceiling(AbSegment * (1 - p))), p); });
+                var r = await BenchmarkService.CaptureAsync(AbSegment, boost ? "after" : "before", prog, _cts.Token);
+                if (r == null) { Status = Loc.T("bench.nogame"); Toast.Show(Status, ToastKind.Warning); return; }
+                if (runs.Count > 0 && r.Game != runs[0].Game) { Status = Loc.T("bench.g.switched"); Toast.Show(Status, ToastKind.Warning); return; }
+                runs.Add(r);
+            }
+            SystemSounds.Exclamation.Play();
+            prompt.Close(); prompt = null;
+            var before = BoostAbTest.Average(runs[0], runs[3], "before");
+            var after = BoostAbTest.Average(runs[1], runs[2], "after");
+            string name = runs[0].Game + " · " + Loc.T("gab.tag");
+            before.Game = after.Game = name; before.Mode = after.Mode = "game";
+            before.When = runs[0].When; after.When = runs[2].When;
+            var cond = await Task.Run(BenchFairness.Capture);
+            before.Cond = after.Cond = cond;
+            after.BoostApplied = new List<string> { TweakCatalog.All.First(t => t.Id == "power").Name, Loc.T("boost.ab.prio"), Loc.T("gm.did.guard") };
+            _runs.Insert(0, before);
+            _runs.Insert(0, after);
+            BenchmarkService.Save(_runs);
+            Refresh();
+            Tab = "ba";
+            Status = Headline;
+            ((App)Application.Current).ShowFromTray();
+        }
+        catch (OperationCanceledException) { Status = Loc.T("bench.cancelled"); }
+        catch (Exception ex) { Status = Loc.T("bench.failed") + " " + ex.Message; Toast.Show(Status, ToastKind.Error); }
+        finally
+        {
+            prompt?.Close();
+            guard?.Dispose();
+            // totul revine cum era: planul, prioritatea jocului, paznicul Game Mode
+            try { BoostService.RestorePower(power); } catch { }
+            try { if (game != null && prio0.HasValue && !game.HasExited) game.PriorityClass = prio0.Value; } catch { }
+            gm.SetGuardPaused(false);
+            game?.Dispose();
+            IsRunning = false;
+        }
     }
 
     // ---------------- testul cu repornire ----------------

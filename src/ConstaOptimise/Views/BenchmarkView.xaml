@@ -322,6 +322,18 @@
 
             </StackPanel>
             <StackPanel Visibility="{Binding TabGame, Converter={StaticResource BoolToVis}}">
+            <!-- testul FPS Boost în joc: A-B-B-A în aceeași sesiune -->
+            <c:GlassCard Padding="24" CornerRadius="24" Margin="0,0,0,18">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Height="44" VerticalAlignment="Center" Margin="20,0,0,0" Command="{Binding GameAbCommand}">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="13" Margin="0,0,10,0" VerticalAlignment="Center"/><TextBlock Text="{l:T gab.btn}"/></StackPanel>
+                    </Button>
+                    <StackPanel>
+                        <TextBlock Text="{l:T gab.title}" FontSize="18" FontWeight="Bold"/>
+                        <TextBlock Text="{l:T gab.sub}" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+            </c:GlassCard>
             <!-- testul din joc -->
             <c:GlassCard Padding="28" CornerRadius="24">
                 <Grid>

@@ -67,7 +67,7 @@ public sealed class GameCheckViewModel : ObservableObject, IPageActivated
     {
         if (t == null) return;
         // VALORANT: Riot nu spune oficial nimic despre editarea fișierului de setări; îi spunem clar utilizatorului
-        if (t.Id == "valorant" && !ConfirmDialog.Show(Loc.T("gp.val.title"), Loc.T("gp.val.msg"), Loc.T("gp.val.go"))) return;
+        if (t.Id == "valorant" && !Views.ConfirmDialog.Show(Loc.T("gp.val.title"), Loc.T("gp.val.msg"), Loc.T("gp.val.go"))) return;
         try
         {
             int n = await Task.Run(() => GamePresetService.Apply(t, preset));

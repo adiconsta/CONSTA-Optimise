@@ -82,6 +82,21 @@ public sealed class GameModeService
     private int _activePid;
     private BoostService.PowerState _prevPower;
     private BackgroundGuard _guard;
+    private (int pid, string name, string dir) _guardArgs;
+    private bool _guardPaused;
+
+    /// <summary>Testul FPS Boost în joc oprește temporar paznicul de fundal pentru segmentele „fără FPS Boost”.</summary>
+    public void SetGuardPaused(bool paused)
+    {
+        if (paused == _guardPaused || ActiveGame == null) return;
+        _guardPaused = paused;
+        if (paused) { _guard?.Dispose(); _guard = null; }
+        else if (GameLibraryService.ProfileFor(ActiveGame.Id).BgGuard && _guardArgs.pid != 0)
+        {
+            _guard = new BackgroundGuard(_guardArgs.pid, _guardArgs.name, _guardArgs.dir);
+            _guard.Start();
+        }
+    }
     private CancellationTokenSource _cts;
     private readonly Dictionary<int, string> _paths = new();
     private Recorder _rec;
@@ -161,6 +176,7 @@ public sealed class GameModeService
             foreach (var app in prof.CloseApps)
                 if (BoostService.KillByName(app) > 0) done.Add(Loc.F("gm.did.closed", app));
             if (prof.FreeRam) { try { if (BoostService.SmartRam()) done.Add(Loc.T("gm.did.ram")); } catch { } }
+            _guardArgs = (pid, processName, dir ?? g.InstallDir);
             if (prof.BgGuard)
             {
                 _guard = new BackgroundGuard(pid, processName, dir ?? g.InstallDir);
@@ -188,7 +204,7 @@ public sealed class GameModeService
             BoostService.RestorePower(_prevPower);
             _prevPower = null;
         }
-        _guard?.Dispose(); _guard = null;
+        _guard?.Dispose(); _guard = null; _guardPaused = false; _guardArgs = default;
         BoostService.HoldTimer(false);
         SessionReport report = null;
         if (_rec != null)
