@@ -175,8 +175,24 @@
                                             Visibility="{Binding IsManual, Converter={StaticResource BoolToVis}}"/>
                                     <Button Style="{StaticResource LinkButton}" Content="{l:T gc.presets}" Margin="0,0,0,8" VerticalAlignment="Center"
                                             Command="{Binding DataContext.PresetsCommand, ElementName=Root}" CommandParameter="{Binding}"
-                                            Visibility="{Binding PresetsReady, Converter={StaticResource BoolToVis}}"/>
+                                            Visibility="{Binding HasLegacyPresets, Converter={StaticResource BoolToVis}}"/>
                                 </WrapPanel>
+                                <!-- presetări aplicate direct în fișierul jocului (Enhanced, CS2, VALORANT) -->
+                                <StackPanel Margin="0,6,0,0" Visibility="{Binding HasDirectPresets, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{l:T gp.title}" Style="{StaticResource H3}"/>
+                                    <TextBlock Text="{l:T gp.sub}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,10"/>
+                                    <WrapPanel>
+                                        <Button Style="{StaticResource SmallButton}" Content="{l:T gp.p.competitive}" Margin="0,0,8,8" ToolTip="{l:T gp.p.competitive.d}"
+                                                Command="{Binding DataContext.PresetCompCommand, ElementName=Root}" CommandParameter="{Binding}"/>
+                                        <Button Style="{StaticResource SmallButton}" Content="{l:T gp.p.balanced}" Margin="0,0,8,8" ToolTip="{l:T gp.p.balanced.d}"
+                                                Command="{Binding DataContext.PresetBalCommand, ElementName=Root}" CommandParameter="{Binding}"/>
+                                        <Button Style="{StaticResource SmallButton}" Content="{l:T gp.p.quality}" Margin="0,0,8,8" ToolTip="{l:T gp.p.quality.d}"
+                                                Command="{Binding DataContext.PresetQualCommand, ElementName=Root}" CommandParameter="{Binding}"/>
+                                        <Button Style="{StaticResource LinkButton}" Content="{l:T gp.restore}" Margin="4,0,0,8" VerticalAlignment="Center"
+                                                Command="{Binding DataContext.PresetRestoreCommand, ElementName=Root}" CommandParameter="{Binding}"
+                                                Visibility="{Binding HasPresetBackup, Converter={StaticResource BoolToVis}}"/>
+                                    </WrapPanel>
+                                </StackPanel>
                             </StackPanel>
                         </c:GlassCard>
                     </DataTemplate>

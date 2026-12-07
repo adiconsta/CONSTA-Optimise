@@ -59,6 +59,8 @@ public sealed class Settings
     public bool OnboardingDone { get; set; }
     /// <summary>Am propus deja testul „înainte” la prima intrare?</summary>
     public bool FirstBenchAsked { get; set; }
+    /// <summary>Testul cu repornire în desfășurare: „înainte” făcut, optimizările aplicate, se așteaptă restartul.</summary>
+    public RestartTestState RestartTest { get; set; }
     /// <summary>Mod avansat: arată în meniu și „Întreținere” (BIOS, stabilitate, profiluri, unelte, istoric).</summary>
     public bool AdvancedMode { get; set; }
     /// <summary>Nivelul testului complet: "auto" (după placa video), "1080p", "1440p" sau "4k".</summary>
@@ -94,4 +96,13 @@ public sealed class Settings
     {
         try { File.WriteAllText(FilePath, JsonSerializer.Serialize(Current, new JsonSerializerOptions { WriteIndented = true })); } catch { }
     }
+}
+
+public sealed class RestartTestState
+{
+    public DateTime Started { get; set; }
+    public string Preset { get; set; }
+    public List<string> Applied { get; set; } = new();
+    /// <summary>Starea de dinainte a fiecărei optimizări aplicate (ca s-o putem pune la loc).</summary>
+    public Dictionary<string, bool> Saved { get; set; } = new();
 }

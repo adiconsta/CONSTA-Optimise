@@ -18,7 +18,7 @@ public partial class ConfirmDialog : Window
         };
     }
 
-    public static bool Show(string title, string message, string okText, bool showCancel = true)
+    public static bool Show(string title, string message, string okText, bool showCancel = true, string cancelText = null)
     {
         var d = new ConfirmDialog();
         d.TitleText.Text = title;
@@ -28,6 +28,7 @@ public partial class ConfirmDialog : Window
         d.MessageScroll.MaxHeight = Math.Max(200, SystemParameters.WorkArea.Height * 0.62 - 160);
         d.OkButton.Content = okText;
         if (!showCancel) d.CancelButton.Visibility = Visibility.Collapsed;
+        if (cancelText != null) d.CancelButton.Content = cancelText;
         var owner = Application.Current?.MainWindow;
         if (owner != null && owner.IsVisible && owner != d) d.Owner = owner; else d.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         return d.ShowDialog() == true;

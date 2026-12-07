@@ -41,7 +41,7 @@ public partial class MainWindow : Window
             MaxButton.Content = WindowState == WindowState.Maximized ? "" : "";
         };
         Loaded += (_, _) => AnimatePage();
-        ContentRendered += async (_, _) => { await Task.Delay(1200); var mvm = DataContext as ConstaOptimise.ViewModels.MainViewModel; mvm?.ShowNotesAfterUpdate(); await Task.Delay(400); mvm?.ShowFirstBenchPrompt(); };
+        ContentRendered += async (_, _) => { await Task.Delay(1200); var mvm = DataContext as ConstaOptimise.ViewModels.MainViewModel; mvm?.ShowNotesAfterUpdate(); await Task.Delay(400); if (ConstaOptimise.Services.RestartTest.Pending && ConstaOptimise.Services.RestartTest.Rebooted) mvm?.ShowRestartTestPrompt(); else mvm?.ShowFirstBenchPrompt(); };
     }
 
     private void OnVmChanged(object sender, PropertyChangedEventArgs e)

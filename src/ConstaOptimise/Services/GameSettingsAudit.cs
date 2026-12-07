@@ -43,6 +43,7 @@ public static class GameSettingsAudit
             return t.Id switch
             {
                 "gta-legacy" or "fivem-legacy" => Gta(t.ConfigPath),
+                "gta-enhanced" or "fivem-enhanced" => GtaEnhanced(t.ConfigPath),
                 "cs2" => Cs2(t.ConfigPath),
                 "valorant" => Valorant(t.ConfigPath),
                 _ => new AuditResult { Supported = false },
@@ -87,6 +88,37 @@ public static class GameSettingsAudit
 
         var keys = new[] { "MSAA", "TXAA_Enabled", "ReflectionMSAA", "GrassQuality", "Shadow_SoftShadows", "ShadowQuality", "UltraShadows_Enabled", "Shadow_LongShadows", "PostFX",
                            "ReflectionQuality", "MaxLodScale", "LodScale", "HdStreamingInFlight", "TextureQuality", "ShaderQuality", "SSAO", "WaterQuality", "ParticleQuality", "CityDensity" };
+        var parts = keys.Select(k => k + "=" + S(g, k)).Append("VSync=" + S(v, "VSync")).Append("W=" + S(v, "ScreenWidth")).Append("H=" + S(v, "ScreenHeight"));
+        return new AuditResult { Supported = true, Items = l, Key = Hash(parts) };
+    }
+
+    // ---------------- GTA V Enhanced / FiveM Enhanced ----------------
+    private static AuditResult GtaEnhanced(string file)
+    {
+        var root = XDocument.Load(file).Root;
+        var g = root?.Element("graphics");
+        var v = root?.Element("video");
+        if (g == null) return new AuditResult { Supported = false };
+        string S(XElement p, string k) => p?.Element(k)?.Attribute("value")?.Value;
+        int I(XElement p, string k) => int.TryParse(S(p, k), out var x) ? x : 0;
+        double F(XElement p, string k) => double.TryParse(S(p, k), NumberStyles.Float, CultureInfo.InvariantCulture, out var x) ? x : 0;
+        bool B(XElement p, string k) => string.Equals(S(p, k), "true", StringComparison.OrdinalIgnoreCase);
+        // fișier de tip Legacy ales la Enhanced: analiza Legacy
+        if (g.Element("Raytracing_Enabled") == null && g.Element("MSAA") != null) return Gta(file);
+
+        var l = new List<AuditItem>();
+        bool rt = B(g, "Raytracing_Enabled");
+        if (rt && B(g, "RTIndirectDiffuse_Enabled")) l.Add(Item("bad", "au.gtae.rtgi"));
+        if (rt && (B(g, "RTReflection_Enabled") || B(g, "RTShadows_Enabled") || B(g, "RTAmbientOcclusion_Enabled"))) l.Add(Item("warn", "au.gtae.rt"));
+        if (I(g, "GrassQuality") >= 3) l.Add(Item("bad", "au.gta.grass"));
+        if (I(g, "Shadow_SoftShadows") >= 4) l.Add(Item("bad", "au.gta.pcss"));
+        if (B(g, "UltraShadows_Enabled") || B(g, "Shadow_LongShadows")) l.Add(Item("warn", "au.gta.longshadow"));
+        if (F(g, "MaxLodScale") > 0.05) l.Add(Item("bad", "au.gta.extdist"));
+        if (F(g, "MotionBlurStrength") > 0.01) l.Add(Item("warn", "au.gta.blur"));
+        if (I(v, "VSync") > 0) l.Add(Item("warn", "au.vsync"));
+
+        var keys = new[] { "Raytracing_Enabled", "RTIndirectDiffuse_Enabled", "RTReflection_Enabled", "RTShadows_Enabled", "RTAmbientOcclusion_Enabled", "GrassQuality", "Shadow_SoftShadows",
+                           "ShadowQuality", "UltraShadows_Enabled", "Shadow_LongShadows", "PostFX", "ReflectionQuality", "MaxLodScale", "TextureQuality", "ShaderQuality", "dlssQuality", "fsr3Quality", "ResScalingType", "SamplingMode" };
         var parts = keys.Select(k => k + "=" + S(g, k)).Append("VSync=" + S(v, "VSync")).Append("W=" + S(v, "ScreenWidth")).Append("H=" + S(v, "ScreenHeight"));
         return new AuditResult { Supported = true, Items = l, Key = Hash(parts) };
     }

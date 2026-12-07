@@ -74,6 +74,7 @@
                             </Button>
                             <Button Style="{StaticResource GlassButton}" Height="44" Content="{l:T bench.tab.game.go}" Command="{Binding TabCommand}" CommandParameter="game"/>
                         </StackPanel>
+                        <Button Style="{StaticResource LinkButton}" Content="{l:T rt.btn}" Command="{Binding RestartTestCommand}" HorizontalAlignment="Left" Margin="44,12,0,0" ToolTip="{l:T rt.btn.d}"/>
                         <TextBlock Text="{Binding Status}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="44,10,0,0" Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"/>
                         <StackPanel Margin="44,10,0,0" Visibility="{Binding Downloading, Converter={StaticResource BoolToVis}}">
                             <ProgressBar Style="{StaticResource Meter}" Value="{Binding DlProgress}" Maximum="1"/>

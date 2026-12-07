@@ -39,6 +39,17 @@ public sealed class GameCheckViewModel : ObservableObject, IPageActivated
         {
             if (p is GameTarget t && t.Id is "gta-legacy" or "fivem-legacy") _navigate?.Invoke("fivem");
         });
+        PresetCompCommand = new AsyncRelayCommand(p => ApplyPresetAsync(p as GameTarget, "competitive"));
+        PresetBalCommand = new AsyncRelayCommand(p => ApplyPresetAsync(p as GameTarget, "balanced"));
+        PresetQualCommand = new AsyncRelayCommand(p => ApplyPresetAsync(p as GameTarget, "quality"));
+        PresetRestoreCommand = new AsyncRelayCommand(async p =>
+        {
+            if (p is not GameTarget t) return;
+            try { if (await Task.Run(() => GamePresetService.Restore(t))) Toast.Show(Loc.T("gp.restored"), ToastKind.Success); }
+            catch (InvalidOperationException ex) { Toast.Show(ex.Message, ToastKind.Warning); }
+            catch (Exception ex) { Toast.Show(Loc.T("err.generic") + ex.Message, ToastKind.Error); }
+            await RecheckAsync(t); t.RefreshPresets();
+        });
     }
 
     public AsyncRelayCommand RescanCommand { get; }
@@ -47,6 +58,31 @@ public sealed class GameCheckViewModel : ObservableObject, IPageActivated
     public RelayCommand ResetCommand { get; }
     public RelayCommand OpenFolderCommand { get; }
     public RelayCommand PresetsCommand { get; }
+    public AsyncRelayCommand PresetCompCommand { get; }
+    public AsyncRelayCommand PresetBalCommand { get; }
+    public AsyncRelayCommand PresetQualCommand { get; }
+    public AsyncRelayCommand PresetRestoreCommand { get; }
+
+    private async Task ApplyPresetAsync(GameTarget t, string preset)
+    {
+        if (t == null) return;
+        // VALORANT: Riot nu spune oficial nimic despre editarea fișierului de setări; îi spunem clar utilizatorului
+        if (t.Id == "valorant" && !ConfirmDialog.Show(Loc.T("gp.val.title"), Loc.T("gp.val.msg"), Loc.T("gp.val.go"))) return;
+        try
+        {
+            int n = await Task.Run(() => GamePresetService.Apply(t, preset));
+            string label = Loc.T("gp.p." + preset);
+            Toast.Show(n == 0 ? Loc.F("gp.same", label) : Loc.F("gp.done", label, n), n == 0 ? ToastKind.Info : ToastKind.Success);
+            // upscalerul (DLSS / FSR) și Frame Generation se aleg din meniul jocului: îi spunem ce să aleagă pe placa lui
+            var gpu = Gpu ?? await Task.Run(GameConfigService.Gpu);
+            if (t.Id is "gta-enhanced" or "fivem-enhanced")
+                Toast.Show(Loc.T(gpu?.DlssFrameGen == true ? "gp.tip.fg" : gpu?.Dlss == true ? "gp.tip.dlss" : "gp.tip.fsr"), ToastKind.Info);
+        }
+        catch (InvalidOperationException ex) { Toast.Show(ex.Message, ToastKind.Warning); }
+        catch (Exception ex) { Toast.Show(Loc.T("err.generic") + ex.Message, ToastKind.Error); }
+        await RecheckAsync(t);
+        t.RefreshPresets();
+    }
 
     private bool _scanning; public bool Scanning { get => _scanning; set { Set(ref _scanning, value); System.Windows.Input.CommandManager.InvalidateRequerySuggested(); } }
 

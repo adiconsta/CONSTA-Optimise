@@ -73,10 +73,15 @@ public sealed class GameTarget : ObservableObject
     public string ConfigText => HasConfig ? ConfigPath : Loc.F("gc.config.where", ConfigHint);
     public string InstallText => HasInstall ? InstallDir : Loc.T(Installed ? "gc.install.unknown" : "gc.install.none");
     public string PresetsText => Loc.T(PresetsReady ? "gc.presets.ready" : "gc.presets.soon");
+    /// <summary>Presetările se aplică direct de aici (Enhanced, CS2, VALORANT); Legacy le are în pagina FiveM.</summary>
+    public bool HasDirectPresets => GamePresetService.Supports(Id) && HasConfig;
+    public bool HasLegacyPresets => PresetsReady && !GamePresetService.Supports(Id);
+    public bool HasPresetBackup => GamePresetService.HasBackup(this);
+    public void RefreshPresets() { OnPropertyChanged(nameof(HasDirectPresets)); OnPropertyChanged(nameof(HasPresetBackup)); }
 
     private void Changed()
     {
-        foreach (var p in new[] { nameof(HasConfig), nameof(HasInstall), nameof(IsManual), nameof(Level), nameof(StatusText), nameof(ConfigText), nameof(InstallText) })
+        foreach (var p in new[] { nameof(HasConfig), nameof(HasInstall), nameof(IsManual), nameof(Level), nameof(StatusText), nameof(ConfigText), nameof(InstallText), nameof(HasDirectPresets), nameof(HasPresetBackup) })
             OnPropertyChanged(p);
     }
 
@@ -168,7 +173,7 @@ public static class GameConfigService
         {
             Id = id, Name = "GTA V", Variant = "Enhanced", Initial = "V", ConfigFileName = "settings.xml",
             ConfigHint = @"Documents\Rockstar Games\GTAV Enhanced\settings.xml", ExeNames = new[] { "GTA5_Enhanced.exe" },
-            ProcessPattern = @"^GTA5_Enhanced$",
+            ProcessPattern = @"^GTA5_Enhanced$", PresetsReady = true,
         },
         "fivem-legacy" => new GameTarget
         {
@@ -180,20 +185,20 @@ public static class GameConfigService
         {
             Id = id, Name = "FiveM", Variant = "Enhanced", Initial = "F", ConfigFileName = "*.xml",
             ConfigHint = @"%APPDATA%\FiveM", ExeNames = new[] { "FiveM.exe" },
-            ProcessPattern = @"^FiveM",
+            ProcessPattern = @"^FiveM", PresetsReady = true,
         },
         "cs2" => new GameTarget
         {
             Id = id, Name = "Counter-Strike 2", Initial = "CS", ConfigFileName = "cs2_video.txt",
             ConfigHint = @"Steam\userdata\<ID>\730\local\cfg\cs2_video.txt", ExeNames = new[] { @"game\bin\win64\cs2.exe" },
-            ProcessPattern = @"^cs2$",
+            ProcessPattern = @"^cs2$", PresetsReady = true,
         },
         "valorant" => new GameTarget
         {
             Id = id, Name = "VALORANT", Initial = "VA", ConfigFileName = "GameUserSettings.ini",
             ConfigHint = @"%LOCALAPPDATA%\VALORANT\Saved\Config\<cont>\Windows\GameUserSettings.ini",
             ExeNames = new[] { @"live\VALORANT.exe", "VALORANT.exe" },
-            ProcessPattern = @"^VALORANT(-Win64-Shipping)?$",
+            ProcessPattern = @"^VALORANT(-Win64-Shipping)?$", PresetsReady = true,
         },
         _ => throw new ArgumentException(id),
     };

@@ -94,6 +94,7 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
         GoCheckCommand = new RelayCommand(() => Nav("gamecheck"));
         SaveCardCommand = new RelayCommand(SaveCard, () => HasCompare);
         BoostCommand = new AsyncRelayCommand(RunBoostAsync, () => !IsRunning && BenchmarkService.SceneAvailable);
+        RestartTestCommand = new AsyncRelayCommand(StartRestartTestAsync, () => !IsRunning && BenchmarkService.SceneAvailable);
         _ = Task.Run(() => { var c = BenchFairness.Capture(); var g = GameConfigService.Gpu(); return (c, g); }).ContinueWith(t =>
         {
             if (t.IsFaulted) return;
@@ -154,6 +155,73 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
             Tab = "ba";
             Status = Headline;
             Toast.Show(Loc.F("boost.ab.done", BigDelta), ToastKind.Success);
+        }
+        catch (Exception ex) { Status = Loc.T("bench.failed") + " " + ex.Message; Toast.Show(Status, ToastKind.Error); }
+        finally { IsRunning = false; }
+    }
+
+    // ---------------- testul cu repornire ----------------
+    public AsyncRelayCommand RestartTestCommand { get; }
+
+    private async Task StartRestartTestAsync()
+    {
+        if (RestartTest.Pending)
+        {
+            // un test început și neterminat: îl continuăm (după restart) sau îl anulăm
+            if (RestartTest.Rebooted) { await ContinueRestartTestAsync(); return; }
+            if (ConfirmDialog.Show(Loc.T("rt.title"), Loc.T("rt.pending"), Loc.T("rt.restart.now"))) RestartPc();
+            return;
+        }
+        bool vbs = await Task.Run(PcCheckService.VbsRunning)
+                   && ConfirmDialog.Show(Loc.T("rt.vbs.title"), Loc.T("rt.vbs.msg"), Loc.T("rt.vbs.yes"));
+        var list = RestartTest.Candidates(vbs);
+        if (list.Count == 0) { Toast.Show(Loc.T("rt.none"), ToastKind.Info); return; }
+        await EnsureSceneAsync();
+        if (!await HandleHeavyAsync(false)) return;
+        string names = string.Join("\n", list.Select(t => "• " + t.Name));
+        if (!ConfirmDialog.Show(Loc.T("rt.title"), Loc.F("rt.msg", names, Preset.Title, $"{Preset.W}×{Preset.H}"), Loc.T("rt.go"))) return;
+        IsRunning = true;
+        try
+        {
+            var before = await RestartTest.StartAsync(Preset, list, (n, text) => Status = Loc.F("rt.stage", n) + " · " + text);
+            ((App)Application.Current).ShowFromTray();
+            if (before == null) { Status = Loc.T("bench.cancelled"); return; }
+            _runs.Insert(0, before);
+            BenchmarkService.Save(_runs);
+            Refresh();
+            Status = Loc.T("rt.ready");
+            if (ConfirmDialog.Show(Loc.T("rt.title"), Loc.T("rt.ready.msg"), Loc.T("rt.restart.now"))) RestartPc();
+        }
+        catch (Exception ex) { Status = Loc.T("bench.failed") + " " + ex.Message; Toast.Show(Status, ToastKind.Error); }
+        finally { IsRunning = false; }
+    }
+
+    private static void RestartPc()
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("shutdown", "/r /t 5") { CreateNoWindow = true, UseShellExecute = false }); } catch { }
+    }
+
+    /// <summary>După restart: rulează „după”, arată comparația și întreabă dacă păstrăm optimizările.</summary>
+    public async Task ContinueRestartTestAsync()
+    {
+        if (!RestartTest.Pending || IsRunning) return;
+        await EnsureSceneAsync();
+        if (!await HandleHeavyAsync(false)) return;
+        var preset = BenchPreset.ById(RestartTest.State.Preset);
+        if (!ConfirmDialog.Show(Loc.T("rt.title"), Loc.F("rt.cont.msg", preset.Title), Loc.T("rt.go"))) return;
+        IsRunning = true;
+        try
+        {
+            var after = await RestartTest.FinishAsync(preset, (n, text) => Status = Loc.F("rt.stage", n) + " · " + text);
+            ((App)Application.Current).ShowFromTray();
+            if (after == null) { Status = Loc.T("bench.cancelled"); return; }
+            _runs.Insert(0, after);
+            BenchmarkService.Save(_runs);
+            Refresh();
+            Tab = "ba";
+            Status = Headline;
+            if (ConfirmDialog.Show(Loc.T("rt.keep.title"), Loc.F("rt.keep.msg", BigDelta), Loc.T("rt.keep.yes"), cancelText: Loc.T("rt.keep.no"))) RestartTest.Keep();
+            else { await Task.Run(RestartTest.Revert); Toast.Show(Loc.T("rt.reverted"), ToastKind.Info); }
         }
         catch (Exception ex) { Status = Loc.T("bench.failed") + " " + ex.Message; Toast.Show(Status, ToastKind.Error); }
         finally { IsRunning = false; }

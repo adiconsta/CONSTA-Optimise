@@ -248,6 +248,17 @@ public sealed class MainViewModel : ObservableObject
             Navigate("bench");
     }
 
+    /// <summary>După restart, dacă testul cu repornire așteaptă partea a doua: îl continuăm din pagina Benchmark.</summary>
+    public async void ShowRestartTestPrompt()
+    {
+        if (!RestartTest.Pending || !RestartTest.Rebooted || AccountService.Current == null) return;
+        Navigate("bench");
+        if (_pages.TryGetValue("bench", out var p) && p is BenchmarkViewModel b)
+        {
+            try { await b.ContinueRestartTestAsync(); } catch { }
+        }
+    }
+
     public void ShowNotesAfterUpdate()
     {
         var s = Settings.Current;

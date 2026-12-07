@@ -188,13 +188,23 @@ public static class PcCheckService
     }
 
     // ---------------- Memory Integrity (VBS / HVCI) ----------------
-    private static void Vbs(List<PcCheckItem> list)
+    /// <summary>Memory Integrity (HVCI) rulează acum?</summary>
+    public static bool VbsRunning()
     {
-        bool running = false;
-        using (var s = new ManagementObjectSearcher(@"root\Microsoft\Windows\DeviceGuard", "SELECT SecurityServicesRunning FROM Win32_DeviceGuard"))
+        try
+        {
+            using var s = new ManagementObjectSearcher(@"root\Microsoft\Windows\DeviceGuard", "SELECT SecurityServicesRunning FROM Win32_DeviceGuard");
             foreach (ManagementObject o in s.Get())
                 using (o)
-                    if (o["SecurityServicesRunning"] is uint[] r && r.Contains(2u)) running = true;
+                    if (o["SecurityServicesRunning"] is uint[] r && r.Contains(2u)) return true;
+        }
+        catch { }
+        return false;
+    }
+
+    private static void Vbs(List<PcCheckItem> list)
+    {
+        bool running = VbsRunning();
         if (!running) { list.Add(Ok("vbs", Loc.T("pc.vbs.ok"))); return; }
         var t = TweakCatalog.All.First(x => x.Id == "vbs");
         list.Add(new PcCheckItem

@@ -136,7 +136,7 @@ public static class BoostAbTest
     }
 
     /// <summary>Media a două rulări identice + marja de eroare (cât diferă între ele, în procente).</summary>
-    private static BenchRun Average(BenchRun x, BenchRun y, string label)
+    internal static BenchRun Average(BenchRun x, BenchRun y, string label)
     {
         static double M(double a, double b) => (a + b) / 2;
         static double Noise(double a, double b) => a + b > 0 ? Math.Abs(a - b) / ((a + b) / 2) * 100 : 0;
