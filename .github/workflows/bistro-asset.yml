@@ -3,6 +3,11 @@ on:
   push:
     branches: [asset-bistro]
     paths: ["tools/bistro/**", ".github/workflows/bistro-asset.yml", "src/ConstaBench/**"]
+permissions:
+  contents: write
+  id-token: write
+env:
+  PACK_VERSION: bistro-v1
 jobs:
   convert:
     runs-on: ubuntu-latest
@@ -37,3 +42,44 @@ jobs:
           name: bistro-geo
           path: out/
           retention-days: 5
+
+  textures:
+    needs: convert
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scena Bistro (din cache)
+        uses: actions/cache@v4
+        with:
+          path: bistro.zip
+          key: bistro-win-v5_2
+      - name: Descarca scena daca lipseste
+        shell: pwsh
+        run: if (-not (Test-Path bistro.zip)) { curl.exe -sL -A "Mozilla/5.0" https://developer.nvidia.com/bistro -o bistro.zip }
+      - uses: actions/download-artifact@v4
+        with: { name: bistro-geo, path: scene }
+      - name: Texturi (texconv)
+        shell: pwsh
+        run: |
+          Expand-Archive bistro.zip -DestinationPath src -Force
+          curl.exe -sL https://github.com/microsoft/DirectXTex/releases/latest/download/texconv.exe -o texconv.exe
+          python -m pip install -q pillow
+          python tools/bistro/textures.py src/Bistro_v5_2/Textures scene/scene.json texconv.exe scene/textures
+      - name: Pachet
+        shell: pwsh
+        run: python tools/bistro/pack.py scene pack $env:PACK_VERSION
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bistro-scene
+          path: scene/
+          retention-days: 5
+      - name: Urca pe site
+        shell: pwsh
+        run: |
+          $tok = (Invoke-RestMethod -Headers @{ Authorization = "bearer $env:ACTIONS_ID_TOKEN_REQUEST_TOKEN" } -Uri "$env:ACTIONS_ID_TOKEN_REQUEST_URL&audience=consta-optimise").value
+          $files = @(Get-ChildItem pack -Filter part*.bin | Sort-Object Name) + @(Get-Item pack/manifest.json)
+          foreach ($f in $files) {
+            $res = curl.exe -sS --fail-with-body -X POST -H "Authorization: Bearer $tok" -F "name=$env:PACK_VERSION/$($f.Name)" -F "file=@$($f.FullName)" https://web-production-be439002.up.railway.app/api/ci/asset
+            Write-Host "$($f.Name): $res"
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
