@@ -203,14 +203,14 @@ async function githubOidcAssetOk(tok: string): Promise<boolean> {
 }
 
 /** Salvează o versiune (din consola admin sau din GitHub Actions). */
-async function saveRelease(ver: string, notes: string, buf: ArrayBuffer, publish: boolean, actor: string) {
+async function saveRelease(ver: string, notes: string, buf: ArrayBuffer, publish: boolean, actor: string, silent = false) {
   const key = `CONSTA-Optimise-Setup-${ver}.exe`;
   await store.put(key, buf);
   const [ex] = await db`SELECT id FROM releases WHERE version = ${ver}`;
   const row = { version: ver, notes, file_key: key, size: buf.byteLength, sha256: new Bun.CryptoHasher("sha256").update(buf).digest("hex"), published: publish ? 1 : 0, created: now() };
   if (ex) await db`UPDATE releases SET ${db(row)} WHERE id = ${ex.id}`; else await db`INSERT INTO releases ${db({ id: rid(6), ...row })}`;
   await audit(actor, "release", ver);
-  if (publish) announceRelease(ver, notes).catch(() => {});
+  if (publish && !silent) announceRelease(ver, notes).catch(() => {});
 }
 
 /** Anunță versiunea nouă pe canalul de Discord (webhook), dacă e configurat. */
@@ -984,7 +984,9 @@ async function api(r: Request, url: URL, srv: any): Promise<Response> {
   if (p === "/api/app/latest") {
     const rel = await latest();
     const theme = await getTheme();
-    return json(rel ? { version: rel.version, notes: rel.notes || "", size: num(rel.size), sha256: rel.sha256, date: num(rel.created), theme } : { version: null, theme });
+    let silent = false;
+    if (rel) { try { const [s] = await db`SELECT v FROM app_settings WHERE k = ${"silent:" + rel.version}`; silent = s?.v === "1"; } catch {} }
+    return json(rel ? { version: rel.version, notes: rel.notes || "", size: num(rel.size), sha256: rel.sha256, date: num(rel.created), theme, silent } : { version: null, theme });
   }
   if (p === "/api/app/public-key") return json({ key: PUB_B64 });
   // ---- publicare automată din GitHub Actions (după fiecare build reușit cu versiune nouă) ----
@@ -1051,7 +1053,10 @@ async function api(r: Request, url: URL, srv: any): Promise<Response> {
     if (!/^\d+\.\d+\.\d+$/.test(ver) || !file || !file.size) return json({ error: "bad request" }, 400);
     const cur = await latest();
     if (cur && verCmp(ver, cur.version) <= 0) return json({ ok: true, skipped: true, current: cur.version });
-    await saveRelease(ver, String(form.get("notes") || "").slice(0, 4000), await file.arrayBuffer(), true, "github-actions");
+    // versiune „fără anunț pe Discord”: o ținem minte, ca nici webhook-ul, nici botul să nu posteze
+    const silent = String(form.get("silent") || "") === "1";
+    if (silent) { await db`DELETE FROM app_settings WHERE k = ${"silent:" + ver}`; await db`INSERT INTO app_settings ${db({ k: "silent:" + ver, v: "1" })}`; }
+    await saveRelease(ver, String(form.get("notes") || "").slice(0, 4000), await file.arrayBuffer(), true, "github-actions", silent);
     return json({ ok: true, published: ver });
   }
   if (r.method !== "POST") return json({ error: "method" }, 405);

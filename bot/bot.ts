@@ -702,6 +702,8 @@ async function checkRelease() {
   if (!r?.version) return;
   const last = await cfg("lastver");
   await setCfg("lastver", r.version);
+  // versiune publicată fără anunț pe Discord: doar o notăm
+  if (r.silent) { await setCfg("lastpatch", r.version); return; }
   // update-urile mici (x.y.1, x.y.2) primesc un anunț scurt de patch, fără ping, ca lumea să știe să actualizeze
   if (!/^\d+\.\d+\.0$/.test(String(r.version))) {
     if ((await cfg("lastpatch")) === r.version) return;

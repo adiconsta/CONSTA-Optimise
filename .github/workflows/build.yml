@@ -114,7 +114,9 @@ jobs:
           if (-not $notes) { $notes = @("- " + (git log -1 --pretty=%s)) }
           $notes -join "`n" | Out-File -Encoding utf8NoBOM notes.txt
           $tok = (Invoke-RestMethod -Headers @{ Authorization = "bearer $env:ACTIONS_ID_TOKEN_REQUEST_TOKEN" } -Uri "$env:ACTIONS_ID_TOKEN_REQUEST_URL&audience=consta-optimise").value
-          $res = curl.exe -sS --fail-with-body -X POST -H "Authorization: Bearer $tok" -F "version=$v" -F "notes=<notes.txt" -F "file=@$($exe.FullName)" https://web-production-be439002.up.railway.app/api/ci/release
+          # [fara-discord] în commit-ul de versiune: se publică în aplicație, fără anunț pe Discord
+          $silent = if ((git log -1 --pretty=%B) -match '\[fara-discord\]') { "1" } else { "0" }
+          $res = curl.exe -sS --fail-with-body -X POST -H "Authorization: Bearer $tok" -F "version=$v" -F "silent=$silent" -F "notes=<notes.txt" -F "file=@$($exe.FullName)" https://web-production-be439002.up.railway.app/api/ci/release
           Write-Host $res
           "site: $res" | Out-File -Append build.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
