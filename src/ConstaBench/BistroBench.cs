@@ -51,7 +51,7 @@ internal static unsafe class BistroBench
     private static Settings Day(string id, float a, float b) => new()
     {
         Id = id, SunDir = Vector3.Normalize(new(0.35f, 0.85f, 0.25f)), SunInt = 3.2f, SunCol = new(1.0f, 0.96f, 0.9f), Night = 0,
-        AmbSky = new(0.32f, 0.40f, 0.52f), AmbGround = new(0.20f, 0.18f, 0.16f), Fog = new(0.70f, 0.77f, 0.85f), FogDensity = 0.004f, Exposure = 1.0f, Emissive = 0.5f,
+        AmbSky = new(0.20f, 0.25f, 0.34f), AmbGround = new(0.12f, 0.11f, 0.10f), Fog = new(0.62f, 0.70f, 0.80f), FogDensity = 0.0022f, Exposure = 0.78f, Emissive = 0.5f,
         ShadowSize = 0, Pcf = 0, Msaa = 1, Lights = 0, Normals = false, Aniso = 2, PathFrom = a, PathTo = b,
     };
 
@@ -60,8 +60,8 @@ internal static unsafe class BistroBench
         var drive = Day("drive", 0.00f, 0.25f);
         var city = Day("city", 0.25f, 0.50f);
         city.SunDir = Vector3.Normalize(new(-0.65f, 0.38f, 0.45f)); city.SunCol = new(1.0f, 0.78f, 0.55f); city.SunInt = 3.0f;
-        city.AmbSky = new(0.28f, 0.32f, 0.42f); city.Fog = new(0.80f, 0.70f, 0.60f); city.FogDensity = 0.006f;
-        city.ShadowSize = 2048; city.Pcf = 1; city.Normals = true; city.Aniso = 8; city.Exposure = 1.05f;
+        city.AmbSky = new(0.18f, 0.20f, 0.28f); city.Fog = new(0.78f, 0.66f, 0.55f); city.FogDensity = 0.003f;
+        city.ShadowSize = 2048; city.Pcf = 1; city.Normals = true; city.Aniso = 8; city.Exposure = 0.85f;
         var night = Day("night", 0.50f, 0.75f);
         night.SunDir = Vector3.Normalize(new(-0.4f, 0.55f, 0.6f)); night.SunCol = new(0.45f, 0.55f, 0.85f); night.SunInt = 0.35f; night.Night = 1;
         night.AmbSky = new(0.020f, 0.026f, 0.050f); night.AmbGround = new(0.015f, 0.012f, 0.010f); night.Fog = new(0.035f, 0.035f, 0.05f); night.FogDensity = 0.010f;
@@ -380,6 +380,7 @@ internal static unsafe class BistroBench
 
     // ---------------- camera: zbor pe stradă ----------------
     private static List<(Vector3 pos, Vector3 look)> _path;
+    private static (Vector3 eye, float half) _mapView;
     private static void BuildPath()
     {
         // traseul pornește din camera originală a scenei și merge înainte pe stradă, cu viraje line și schimbări de înălțime
@@ -547,6 +548,12 @@ internal static unsafe class BistroBench
         float aspect = (float)tgt.W / tgt.H;
         var view = Matrix4x4.CreateLookAt(cam, look, Vector3.UnitY);
         var proj = Matrix4x4.CreatePerspectiveFieldOfView(0.95f, aspect, 0.1f, 450f);
+        if (_mapView.half > 0)
+        {
+            cam = _mapView.eye; look = cam - Vector3.UnitY;
+            view = Matrix4x4.CreateLookAt(cam, look, -Vector3.UnitZ);
+            proj = Matrix4x4.CreateOrthographicOffCenter(-_mapView.half, _mapView.half, -_mapView.half, _mapView.half, 1, 200);
+        }
         var vp = view * proj;
         Matrix4x4.Invert(vp, out var ivp);
         ExtractPlanes(vp);
@@ -819,18 +826,24 @@ internal static unsafe class BistroBench
             SavePng(final.Color, w, h, Path.Combine(outDir, $"stage{si + 1}-{st.Id}.png"));
             Log(outDir, $"etapa {si + 1} ({st.Id}): {draws} apeluri de desen, {sw.Elapsed.TotalSeconds:0.0}s");
         }
-        // vedere de sus, ca să se vadă traseul camerei pe hartă
-        var top = Day("top", 0, 1);
-        var c = (_sceneMin + _sceneMax) / 2;
-        _path = new() { (new Vector3(c.X, _sceneMax.Y + 120, c.Z + 0.01f), new Vector3(c.X, 0, c.Z)), (new Vector3(c.X, _sceneMax.Y + 120, c.Z + 0.01f), new Vector3(c.X, 0, c.Z)) };
-        RenderFrame(top, final, 0.5f, 10, 0, 0, 0, 0, final.Rtv, final.Color);
-        SavePng(final.Color, w, h, Path.Combine(outDir, "top.png"));
+        // hartă văzută de sus (ortografică, cu limitele scenei): x spre dreapta, z în jos; punctele traseului desenate peste
+        int M = 1400;
+        var map = MakeTargets(M, M, 1);
+        var top = Day("top", 0, 1); top.FogDensity = 0; top.ShadowSize = 2048; top.Pcf = 1; top.SunDir = Vector3.Normalize(new(0.3f, 0.9f, 0.2f));
+        float cx = (_sceneMin.X + _sceneMax.X) / 2, cz = (_sceneMin.Z + _sceneMax.Z) / 2, half = Math.Max(_sceneMax.X - _sceneMin.X, _sceneMax.Z - _sceneMin.Z) / 2 + 2;
+        _mapView = (new Vector3(cx, _sceneMax.Y + 50, cz), half);
+        RenderFrame(top, map, 0, 10, 0, 0, 0, 0, map.Rtv, map.Color);
+        var marks = new List<(Vector3 p, uint rgb)> { (_cam0, 0xFF0000) };
+        for (int k = 0; k < _path.Count; k++) { marks.Add((_path[k].pos, 0x00FF00)); marks.Add((_path[k].look, 0x0088FF)); }
+        for (float uu = 0; uu < 1; uu += 0.01f) marks.Add((CameraAt(uu).pos, 0xFFFF00));
+        SavePng(map.Color, M, M, Path.Combine(outDir, "map.png"), marks, p => ((p.X - (cx - half)) / (2 * half) * M, (p.Z - (cz - half)) / (2 * half) * M));
+        Log(outDir, $"harta: x {cx - half:0.0}..{cx + half:0.0}, z {cz - half:0.0}..{cz + half:0.0} pe {M}px; cam0 {_cam0}, dir {_camDir0}");
         return 0;
     }
 
     private static void Log(string dir, string line) { File.AppendAllText(Path.Combine(dir, "log.txt"), line + Environment.NewLine); }
 
-    private static void SavePng(ID3D11Texture2D tex, int w, int h, string path)
+    private static void SavePng(ID3D11Texture2D tex, int w, int h, string path, List<(Vector3 p, uint rgb)> marks = null, Func<Vector3, (float x, float y)> proj = null)
     {
         using var staging = _dev.CreateTexture2D(new Texture2DDescription
         {
@@ -847,6 +860,18 @@ internal static unsafe class BistroBench
             for (int x = 0; x < w; x++) { raw[o++] = row[x * 4 + 2]; raw[o++] = row[x * 4 + 1]; raw[o++] = row[x * 4]; }
         }
         _ctx.Unmap(staging, 0);
+        if (marks != null)
+            foreach (var (mp, rgb) in marks)
+            {
+                var (mx, my) = proj(mp);
+                for (int dy = -4; dy <= 4; dy++) for (int dx = -4; dx <= 4; dx++)
+                {
+                    int x = (int)mx + dx, y = (int)my + dy;
+                    if (x < 0 || y < 0 || x >= w || y >= h) continue;
+                    int o = y * (w * 3 + 1) + 1 + x * 3;
+                    raw[o] = (byte)(rgb >> 16); raw[o + 1] = (byte)(rgb >> 8); raw[o + 2] = (byte)rgb;
+                }
+            }
         using var fs = File.Create(path);
         void Chunk(string type, byte[] data)
         {
