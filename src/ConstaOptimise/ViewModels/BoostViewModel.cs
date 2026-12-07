@@ -9,6 +9,9 @@ public sealed class BoostViewModel : ObservableObject, IPageActivated
 {
     public ObservableCollection<TweakItem> Tweaks { get; } = new(TweakCatalog.In(TweakCategory.Fps));
     public ObservableCollection<ProcessItem> Processes { get; } = new();
+    /// <summary>„Verificare PC”: problemele care costă FPS real (de rezolvat primele) și ce e deja în regulă.</summary>
+    public ObservableCollection<PcCheckItem> PcIssues { get; } = new();
+    public ObservableCollection<PcCheckItem> PcOk { get; } = new();
 
     public BoostViewModel()
     {
@@ -16,6 +19,15 @@ public sealed class BoostViewModel : ObservableObject, IPageActivated
         FreeRamCommand = new AsyncRelayCommand(FreeRamAsync);
         FlushDnsCommand = new AsyncRelayCommand(async () => { await Task.Run(BoostService.FlushDns); Toast.Show(Loc.T("boost.dnsdone"), ToastKind.Success); });
         RefreshCommand = new AsyncRelayCommand(LoadProcessesAsync);
+        PcRefreshCommand = new AsyncRelayCommand(LoadPcChecksAsync);
+        PcFixCommand = new AsyncRelayCommand(async p =>
+        {
+            if (p is not PcCheckItem item || item.Fix == null) return;
+            bool fixedIt = false;
+            try { fixedIt = await item.Fix(); } catch (Exception ex) { Toast.Show(Loc.T("err.generic") + ex.Message, ToastKind.Error); }
+            if (fixedIt) Toast.Show(Loc.F("pc.fixed", item.Title), ToastKind.Success);
+            await RefreshAsync();
+        });
         KillCommand = new AsyncRelayCommand(async p =>
         {
             if (p is not ProcessItem item) return;
@@ -31,6 +43,13 @@ public sealed class BoostViewModel : ObservableObject, IPageActivated
     public AsyncRelayCommand FlushDnsCommand { get; }
     public AsyncRelayCommand RefreshCommand { get; }
     public AsyncRelayCommand KillCommand { get; }
+    public AsyncRelayCommand PcRefreshCommand { get; }
+    public AsyncRelayCommand PcFixCommand { get; }
+
+    private string _pcSummary; public string PcSummary { get => _pcSummary ?? Loc.T("pc.checking"); set => Set(ref _pcSummary, value); }
+    private bool _pcAllOk; public bool PcAllOk { get => _pcAllOk; set => Set(ref _pcAllOk, value); }
+    private bool _showOk; public bool ShowOk { get => _showOk; set => Set(ref _showOk, value); }
+    public string PcOkText => Loc.F("pc.oklist", PcOk.Count);
 
     private string _ramResult; public string RamResult { get => _ramResult ?? Loc.T("boost.ram.desc"); set => Set(ref _ramResult, value); }
     private int _activeCount; public int ActiveCount { get => _activeCount; set { Set(ref _activeCount, value); OnPropertyChanged(nameof(ActiveText)); } }
@@ -53,7 +72,19 @@ public sealed class BoostViewModel : ObservableObject, IPageActivated
             _hooked = true;
             foreach (var t in Tweaks) t.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(TweakItem.IsOn)) ActiveCount = Tweaks.Count(x => x.IsOn); };
         }
+        await LoadPcChecksAsync();
         await LoadProcessesAsync();
+    }
+
+    private async Task LoadPcChecksAsync()
+    {
+        var list = await Task.Run(PcCheckService.Run);
+        PcIssues.Clear(); PcOk.Clear();
+        foreach (var x in list) (x.IsOk ? PcOk : PcIssues).Add(x);
+        int bad = list.Count(x => x.Level == "bad"), warn = list.Count(x => x.Level == "warn");
+        PcAllOk = bad + warn == 0;
+        PcSummary = PcAllOk ? Loc.T("pc.sum.ok") : Loc.F("pc.sum.issues", bad + warn);
+        OnPropertyChanged(nameof(PcOkText));
     }
 
     private async Task LoadProcessesAsync()
@@ -80,8 +111,9 @@ public sealed class BoostViewModel : ObservableObject, IPageActivated
         await SafetyService.EnsureRestorePointAsync();
         int n = await Task.Run(() => { using (HistoryService.Source("boost")) return TweakCatalog.ApplyRecommended(TweakCategory.Fps); });
         await Task.Run(BoostService.FlushDns);
-        await FreeRamAsync();
+        await Task.Run(BoostService.SmartRam);
         ActiveCount = Tweaks.Count(t => t.IsOn);
         Toast.Show(Loc.F("boost.done", n), ToastKind.Success);
+        await LoadPcChecksAsync();
     }
 }

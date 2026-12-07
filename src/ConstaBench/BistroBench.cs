@@ -153,6 +153,7 @@ internal static unsafe class BistroBench
         bool extreme = string.Equals(Arg(args, "--quality"), "extreme", StringComparison.OrdinalIgnoreCase);
         bool warp = args.Contains("--warp");
         _render = Arg(args, "--render"); _timer = args.Contains("--timer");
+        _warmup = int.TryParse(Arg(args, "--warmup"), out var wu) ? Math.Clamp(wu, 0, 120) : 0;
         try { return shots != null ? Shots(sceneDir, shots, warp, Arg(args, "--size") ?? "1280x720") : Bench(sceneDir, outFile, seconds, extreme, staged); }
         catch (Exception ex)
         {
@@ -810,7 +811,7 @@ internal static unsafe class BistroBench
     // ---------------- testul ----------------
     [DllImport("winmm.dll")] private static extern uint timeBeginPeriod(uint p);
     [DllImport("winmm.dll")] private static extern uint timeEndPeriod(uint p);
-    private static string _render; private static bool _timer;
+    private static string _render; private static bool _timer; private static int _warmup;
 
     private static int Bench(string sceneDir, string outFile, int seconds, bool extreme, bool staged)
     {
@@ -846,7 +847,8 @@ internal static unsafe class BistroBench
         var direct = MakeFinal(w, h, back);
 
         var stages = StageList(staged, extreme);
-        const double warmup = 3.0, stageWarm = 2.0;
+        // încălzire: 3 s de obicei; la testul FPS Boost, mai lungă (placa video ajunge la temperatura de lucru înainte de măsurare)
+        double warmup = Math.Max(3.0, _warmup), stageWarm = 2.0;
         var all = new List<double>(seconds * 300 * stages.Count);
         var results = new List<object>();
         var clock = Stopwatch.StartNew();
@@ -867,8 +869,11 @@ internal static unsafe class BistroBench
                 if (now - fpsMark >= 0.25) { fpsShown = fpsFrames / (now - fpsMark); fpsFrames = 0; fpsMark = now; }
                 fpsFrames++;
                 float prog = (float)Math.Clamp((el - warm) / seconds, 0, 1);
-                // camera merge pe traseu și în încălzire (aceeași mișcare de fiecare dată)
-                float u = st.PathFrom + (st.PathTo - st.PathFrom) * (float)Math.Clamp(el / (warm + seconds), 0, 1);
+                // camera merge pe traseu și în încălzire (aceeași mișcare de fiecare dată). Încălzirea lungă de la testul FPS Boost
+                // parcurge traseul în buclă, apoi partea măsurată e exact aceeași ca la o rulare normală (rezultate comparabile)
+                double baseWarm = si == 0 ? 3.0 : stageWarm, extra = warm - baseWarm, ep = el - extra;
+                if (ep < 0) ep = el % (baseWarm + seconds);
+                float u = st.PathFrom + (st.PathTo - st.PathFrom) * (float)Math.Clamp(ep / (baseWarm + seconds), 0, 1);
                 float fade = staged ? (float)Math.Max(Math.Clamp(1 - el / 0.6, 0, 1), Math.Clamp((el - (warm + seconds - 0.4)) / 0.4, 0, 1)) : 0;
                 if (st.Cpu) SimulateCrowd((float)Math.Min(0.05, now - last));
                 RenderFrame(st, rw, rh, u, (float)now, (float)fpsShown, prog, fade, staged ? si + 1 : 0, direct, w, h);

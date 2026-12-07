@@ -34,6 +34,8 @@ public sealed class BenchDelta
     public double AfterFrac { get; init; }
     /// <summary>Diferența în procente (pozitiv = mai bine).</summary>
     public double Value { get; init; }
+    /// <summary>Pragul de zgomot pentru această etapă (%).</summary>
+    public double Threshold { get; init; } = 3;
 }
 
 /// <summary>O etapă a testului complet, cu descrierea și ultimul rezultat.</summary>
@@ -138,7 +140,7 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
     {
         await EnsureSceneAsync();
         if (!await HandleHeavyAsync(false)) return;
-        if (!ConfirmDialog.Show(Loc.T("boost.ab.title"), Loc.F("boost.ab.msg", Preset.Title, $"{Preset.W}×{Preset.H}", BenchmarkService.StageSeconds * 8 + 30), Loc.T("boost.ab.go"))) return;
+        if (!ConfirmDialog.Show(Loc.T("boost.ab.title"), Loc.F("boost.ab.msg", Preset.Title, $"{Preset.W}×{Preset.H}", Math.Round(BoostAbTest.EstimatedSeconds / 60.0)), Loc.T("boost.ab.go"))) return;
         IsRunning = true;
         try
         {
@@ -439,6 +441,8 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
     private string _compareTitle; public string CompareTitle { get => _compareTitle; set => Set(ref _compareTitle, value); }
     private string _headline; public string Headline { get => _headline; set => Set(ref _headline, value); }
     private string _bigDelta; public string BigDelta { get => _bigDelta; set => Set(ref _bigDelta, value); }
+    private bool _isMeasured; public bool IsMeasured { get => _isMeasured; set => Set(ref _isMeasured, value); }
+    private string _noiseText; public string NoiseText { get => _noiseText; set => Set(ref _noiseText, value); }
     private string _bigLevel = "ok"; public string BigLevel { get => _bigLevel; set => Set(ref _bigLevel, value); }
     private bool _valid; public bool Valid { get => _valid; set => Set(ref _valid, value); }
     private string _validText; public string ValidText { get => _validText; set => Set(ref _validText, value); }
@@ -570,11 +574,17 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
         return (d >= 0 ? "+" : "") + d.ToString("0.#") + "%";
     }
 
-    /// <summary>Sub ±3% e zgomot de măsurare (variația normală între două rulări identice).</summary>
-    private static string Level(double before, double after, bool lowerIsBetter = false)
+    /// <summary>
+    /// Pragul de zgomot: sub el, diferența e variația normală dintre două rulări identice, nu un efect real.
+    /// La testul FPS Boost (A-B-B-A) îl măsurăm (cât au diferit rulările identice între ele); altfel ±3%.
+    /// </summary>
+    private double _thr = 3;
+    private static double Thr(double? a, double? b) => Math.Max(2, Math.Max(a ?? 0, b ?? 0) * 1.5);
+
+    private string Level(double before, double after, bool lowerIsBetter = false, double? thr = null)
     {
-        double d = PctVal(before, after, lowerIsBetter);
-        return d >= 3 ? "ok" : d <= -3 ? "bad" : "warn";
+        double d = PctVal(before, after, lowerIsBetter), t = thr ?? _thr;
+        return d >= t ? "ok" : d <= -t ? "bad" : "warn";
     }
 
     private void Refresh()
@@ -598,9 +608,12 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
         if (!HasCompare) return;
 
         CompareTitle = Loc.F("bench.compare.title", after.Game);
+        bool measured = before.Repeats >= 2 && after.Repeats >= 2;
+        _thr = measured ? Thr(before.NoisePct, after.NoisePct) : 3;
+        double thrLow = measured ? Thr(before.Low1NoisePct, after.Low1NoisePct) : 3;
         Deltas.Add(new BenchDelta { Title = Loc.T("bench.avg"), Before = before.AvgFps.ToString("0"), After = after.AvgFps.ToString("0"), Delta = Pct(before.AvgFps, after.AvgFps), Level = Level(before.AvgFps, after.AvgFps) });
-        Deltas.Add(new BenchDelta { Title = Loc.T("bench.low1"), Before = before.Low1.ToString("0"), After = after.Low1.ToString("0"), Delta = Pct(before.Low1, after.Low1), Level = Level(before.Low1, after.Low1) });
-        Deltas.Add(new BenchDelta { Title = Loc.T("bench.low01"), Before = before.Low01.ToString("0"), After = after.Low01.ToString("0"), Delta = Pct(before.Low01, after.Low01), Level = Level(before.Low01, after.Low01) });
+        Deltas.Add(new BenchDelta { Title = Loc.T("bench.low1"), Before = before.Low1.ToString("0"), After = after.Low1.ToString("0"), Delta = Pct(before.Low1, after.Low1), Level = Level(before.Low1, after.Low1, false, thrLow) });
+        Deltas.Add(new BenchDelta { Title = Loc.T("bench.low01"), Before = before.Low01.ToString("0"), After = after.Low01.ToString("0"), Delta = Pct(before.Low01, after.Low01), Level = Level(before.Low01, after.Low01, false, Math.Max(thrLow, 5)) });
         Deltas.Add(new BenchDelta { Title = Loc.T("bench.ft"), Before = before.AvgFrameTime.ToString("0.0"), After = after.AvgFrameTime.ToString("0.0"), Delta = Pct(before.AvgFrameTime, after.AvgFrameTime, true), Level = Level(before.AvgFrameTime, after.AvgFrameTime, true) });
 
         // pe etape
@@ -611,7 +624,8 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
             if (sb == null) continue;
             StageDeltas.Add(new BenchDelta
             {
-                Title = sa.Title, Before = sb.AvgFps.ToString("0"), After = sa.AvgFps.ToString("0"), Delta = Pct(sb.AvgFps, sa.AvgFps), Level = Level(sb.AvgFps, sa.AvgFps),
+                Title = sa.Title, Before = sb.AvgFps.ToString("0"), After = sa.AvgFps.ToString("0"), Delta = Pct(sb.AvgFps, sa.AvgFps),
+                Level = Level(sb.AvgFps, sa.AvgFps, false, measured ? Thr(sb.NoisePct, sa.NoisePct) : null), Threshold = measured ? Thr(sb.NoisePct, sa.NoisePct) : 3,
                 BeforeFrac = sb.AvgFps / maxFps, AfterFrac = sa.AvgFps / maxFps, Value = PctVal(sb.AvgFps, sa.AvgFps),
             });
         }
@@ -627,11 +641,22 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
         BigDelta = (d >= 0 ? "+" : "") + d.ToString("0") + "%";
         BigLevel = Level(before.AvgFps, after.AvgFps);
         // la scădere: spunem exact la ce etapă, nu un mesaj general
-        var worst = StageDeltas.Select(x => (x, v: x.Value)).OrderBy(x => x.v).FirstOrDefault();
-        Headline = !Valid ? Loc.T("bench.headline.invalid")
-                 : d >= 3 || dl >= 3 ? Loc.F("bench.headline.up", d.ToString("+0.#;-0.#"), dl.ToString("+0.#;-0.#"))
-                 : d <= -3 && worst.x != null && worst.v <= -3 ? Loc.F("bench.headline.down.stage", worst.x.Title, worst.x.Delta)
-                 : d <= -3 ? Loc.T("bench.headline.down") : Loc.T("bench.headline.same");
+        var worst = StageDeltas.Where(x => x.Value <= -x.Threshold).OrderBy(x => x.Value).FirstOrDefault();
+        var best = StageDeltas.Where(x => x.Value >= x.Threshold).OrderByDescending(x => x.Value).FirstOrDefault();
+        string noise = "±" + _thr.ToString("0.#") + "%";
+        if (!Valid) Headline = Loc.T("bench.headline.invalid");
+        else if (measured)
+            Headline = d >= _thr || dl >= thrLow ? Loc.F("bench.headline.up.m", d.ToString("+0.#;-0.#"), dl.ToString("+0.#;-0.#"), noise)
+                     : best != null ? Loc.F("bench.headline.up.stage", best.Title, best.Delta, noise)
+                     : worst != null ? Loc.F("bench.headline.down.stage.m", worst.Title, worst.Delta, noise)
+                     : d <= -_thr ? Loc.T("bench.headline.down") : Loc.F("bench.headline.same.m", noise);
+        else
+            Headline = d >= 3 || dl >= 3 ? Loc.F("bench.headline.up", d.ToString("+0.#;-0.#"), dl.ToString("+0.#;-0.#"))
+                     : worst != null ? Loc.F("bench.headline.down.stage", worst.Title, worst.Delta)
+                     : d <= -3 ? Loc.T("bench.headline.down") : Loc.T("bench.headline.same");
+        // în marja de eroare: cifra mare nu arată ±1% ca pe o pierdere sau un câștig
+        if (measured && Math.Abs(d) < _thr) { BigDelta = "≈0%"; BigLevel = "warn"; }
+        IsMeasured = measured; NoiseText = measured ? Loc.F("bench.noise", noise) : null;
 
         BeforeSeries = before.FpsSeries; AfterSeries = after.FpsSeries;
         SeriesMax = Math.Max(30, Math.Max(before.FpsSeries.DefaultIfEmpty(0).Max(), after.FpsSeries.DefaultIfEmpty(0).Max()) * 1.1);

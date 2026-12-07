@@ -130,6 +130,7 @@ public sealed class LibraryViewModel : ObservableObject, IPageActivated
     public bool PPriority { get => _prof?.HighPriority ?? true; set { if (_prof == null) return; _prof.HighPriority = value; Save(); OnPropertyChanged(); } }
     public bool PCores { get => _prof?.PCoresOnly ?? false; set { if (_prof == null) return; _prof.PCoresOnly = value; Save(); OnPropertyChanged(); } }
     public bool PRam { get => _prof?.FreeRam ?? true; set { if (_prof == null) return; _prof.FreeRam = value; Save(); OnPropertyChanged(); } }
+    public bool PGuard { get => _prof?.BgGuard ?? true; set { if (_prof == null) return; _prof.BgGuard = value; Save(); OnPropertyChanged(); } }
     public bool POverlay { get => _prof?.Overlay ?? true; set { if (_prof == null) return; _prof.Overlay = value; Save(); OnPropertyChanged(); if (!_loadingProfile) (System.Windows.Application.Current as App)?.SyncOverlay(); } }
     private string _selStats; public string SelStats { get => _selStats; set => Set(ref _selStats, value); }
 
@@ -184,7 +185,7 @@ public sealed class LibraryViewModel : ObservableObject, IPageActivated
         CloseApps.Clear();
         foreach (var (proc, name) in CloseCandidates)
             CloseApps.Add(new CloseAppOption { Process = proc, Name = name, On = _prof.CloseApps.Contains(proc, StringComparer.OrdinalIgnoreCase), Changed = Save });
-        foreach (var n in new[] { nameof(PEnabled), nameof(PPower), nameof(PPriority), nameof(PCores), nameof(PRam), nameof(POverlay) }) OnPropertyChanged(n);
+        foreach (var n in new[] { nameof(PEnabled), nameof(PPower), nameof(PPriority), nameof(PCores), nameof(PRam), nameof(PGuard), nameof(POverlay) }) OnPropertyChanged(n);
         var mine = SessionStore.All().Where(s => s.GameId == g.G.Id).ToList();
         SelStats = mine.Count == 0 ? Loc.T("lib.nosessions") : Loc.F("lib.selstats", mine.Count, Fmt.Hours(mine.Sum(s => s.Minutes)),
             mine.Where(s => s.HasFps).Select(s => s.AvgFps).DefaultIfEmpty(0).Average().ToString("0"));

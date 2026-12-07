@@ -43,6 +43,10 @@ public sealed class BenchRun
     public string SettingsKey { get; set; }
     public int HeavySettings { get; set; }
     [System.Text.Json.Serialization.JsonIgnore] public List<double> RawFrameTimes { get; set; }
+    /// <summary>Testul FPS Boost: rezultatul e media a două rulări identice; marja de eroare = cât au diferit între ele (%).</summary>
+    public double? NoisePct { get; set; }
+    public double? Low1NoisePct { get; set; }
+    public int Repeats { get; set; } = 1;
 }
 
 /// <summary>Rezultatul unei etape.</summary>
@@ -54,6 +58,8 @@ public sealed class BenchStage
     public double Low01 { get; set; }
     public double Seconds { get; set; }
     public double[] FpsSeries { get; set; } = Array.Empty<double>();
+    /// <summary>Marja de eroare a etapei (%), când rezultatul e media a două rulări.</summary>
+    public double? NoisePct { get; set; }
     public string Title => Loc.T("bench.st." + Id);
     public int Score => BenchmarkService.StageScore(AvgFps, Low1);
 }
@@ -238,12 +244,13 @@ public static class BenchmarkService
     public const int StageSeconds = 15;
 
     /// <summary>Testul complet pe 4 etape (ca 3DMark). Null dacă a fost întrerupt (ESC).</summary>
-    public static async Task<BenchRun> RunStagesAsync(string label, BenchPreset preset = null, string game = null, Action<Process> onStart = null, bool timer = false)
+    /// <param name="warmup">Secunde de încălzire nemăsurate înainte de prima etapă (0 = doar încălzirea scurtă obișnuită).</param>
+    public static async Task<BenchRun> RunStagesAsync(string label, BenchPreset preset = null, string game = null, Action<Process> onStart = null, int warmup = 0)
     {
         string outFile = Path.Combine(Path.GetTempPath(), $"consta-stages-{Guid.NewGuid():N}.json");
         string scene = BenchSceneService.Ready ? $" --scene \"{BenchSceneService.Dir}\"" : "";
         string render = preset != null && BenchSceneService.Ready ? $" --render {preset.Render}" : "";
-        var psi = new ProcessStartInfo(ScenePath, $"--out \"{outFile}\" --stages --seconds {StageSeconds}{scene}{render}{(timer ? " --timer" : "")}") { UseShellExecute = false };
+        var psi = new ProcessStartInfo(ScenePath, $"--out \"{outFile}\" --stages --seconds {StageSeconds}{scene}{render}{(warmup > 0 ? $" --warmup {warmup}" : "")}") { UseShellExecute = false };
         using var p = Process.Start(psi) ?? throw new InvalidOperationException("ConstaBench");
         try { onStart?.Invoke(p); } catch { }
         await p.WaitForExitAsync();

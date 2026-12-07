@@ -24,6 +24,8 @@ public sealed class GameProfile
     /// <summary>Pe procesoarele hibride (Intel 12–14 gen, Core Ultra): jocul rulează doar pe nucleele de performanță.</summary>
     public bool PCoresOnly { get; set; }
     public bool FreeRam { get; set; } = true;
+    /// <summary>Temperează programele din fundal care mănâncă procesor cât timp rulează jocul (Sub normal + Efficiency mode).</summary>
+    public bool BgGuard { get; set; } = true;
     public bool Overlay { get; set; } = true;
     /// <summary>Procese închise la pornirea jocului (nume fără .exe).</summary>
     public List<string> CloseApps { get; set; } = new();

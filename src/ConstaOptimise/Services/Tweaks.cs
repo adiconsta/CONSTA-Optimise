@@ -155,6 +155,34 @@ public static class TweakCatalog
     private const string Cdm = @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager";
     private const string Games = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games";
     private const string SysProf = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile";
+    private const string Hvci = @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity";
+    private const string DxPrefs = @"Software\Microsoft\DirectX\UserGpuPreferences";
+
+    /// <summary>Setările globale DirectX din Windows („Optimizări pentru jocurile în fereastră” etc.), ca listă cheie=valoare.</summary>
+    private static Dictionary<string, string> DxGlobal()
+    {
+        var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var part in (Get(RegistryHive.CurrentUser, DxPrefs, "DirectXUserGlobalSettings") as string ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            int i = part.IndexOf('=');
+            if (i > 0) d[part[..i].Trim()] = part[(i + 1)..].Trim();
+        }
+        return d;
+    }
+
+    private static void DxGlobal(Dictionary<string, string> d) =>
+        Put(RegistryHive.CurrentUser, DxPrefs, "DirectXUserGlobalSettings", string.Concat(d.Select(kv => $"{kv.Key}={kv.Value};")));
+
+    /// <summary>Pe laptopurile cu două plăci video: jocul pornește pe placa dedicată („Performanță ridicată” din Setări → Grafică).</summary>
+    public static bool SetHighPerfGpu(string exePath)
+    {
+        if (string.IsNullOrEmpty(exePath)) return false;
+        try { Put(RegistryHive.CurrentUser, DxPrefs, exePath, "GpuPreference=2;"); return true; } catch { return false; }
+    }
+
+    public static bool HasHighPerfGpu(string exePath) =>
+        !string.IsNullOrEmpty(exePath) && (Get(RegistryHive.CurrentUser, DxPrefs, exePath) as string ?? "").Contains("GpuPreference=2", StringComparison.OrdinalIgnoreCase);
+
     private const string ClassicMenu = @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";
 
     private static List<TweakItem> Build() => new()
@@ -169,14 +197,41 @@ public static class TweakCatalog
         Reg("gamedvr", TweakCategory.Fps, "", "low", true,
             U(@"System\GameConfigStore", "GameDVR_Enabled", 0, 1),
             U(@"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 0, 1)),
-        Reg("mmcss", TweakCategory.Fps, "", "low", true,
-            M(Games, "GPU Priority", 8, 8), M(Games, "Priority", 6, 2), M(Games, "Scheduling Category", "High", "Medium"),
+        // efect mic: ajută doar jocurile care se înscriu singure în categoria „Games” a Windows (MMCSS); de aceea nu e în „recomandate”
+        Reg("mmcss", TweakCategory.Fps, "", "low", false,
+            M(Games, "Priority", 6, 2), M(Games, "Scheduling Category", "High", "Medium"),
             M(Games, "SFIO Priority", "High", "Normal"), M(SysProf, "SystemResponsiveness", 10, 20),
             M(SysProf, "NetworkThrottlingIndex", unchecked((int)0xFFFFFFFF), 10)),
         Reg("mouse", TweakCategory.Fps, "", "low", false,
             U(@"Control Panel\Mouse", "MouseSpeed", "0", "1"), U(@"Control Panel\Mouse", "MouseThreshold1", "0", "6"), U(@"Control Panel\Mouse", "MouseThreshold2", "0", "10"))
             .With(after: on => Native.SystemParametersInfo(Native.SPI_SETMOUSE, 0, on ? new[] { 0, 0, 0 } : new[] { 6, 10, 1 }, Native.SPIF_UPDATEINIFILE | Native.SPIF_SENDCHANGE)),
-        Reg("hags", TweakCategory.Fps, "", "low", false, M(@"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode", 2, 1)).With(restart: true),
+        // recomandat pe RTX 40 / 50: DLSS Frame Generation nu pornește fără el
+        Reg("hags", TweakCategory.Fps, "", "low", SystemProfile.HasFrameGenGpu, M(@"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode", 2, 1)).With(restart: true),
+        // Windows 11: jocurile DirectX 10/11 în fereastră / fereastră fără margini (ex. FiveM) trec pe modelul modern „flip”: latență mai mică, VRR, Auto HDR
+        new TweakItem
+        {
+            Id = "winopt", Category = TweakCategory.Fps, Icon = "", Risk = "low", Recommended = SystemProfile.IsWin11, Win11Only = true,
+            Read = () => DxGlobal().TryGetValue("SwapEffectUpgradeEnable", out var v) && v == "1",
+            Write = on => { var d = DxGlobal(); d["SwapEffectUpgradeEnable"] = on ? "1" : "0"; DxGlobal(d); },
+        },
+        // Windows 11: cererile de timer ale jocurilor se aplică din nou pe tot sistemul (ca în Windows 10 1909); Game Mode cere 1 ms cât rulează jocul
+        Reg("globaltimer", TweakCategory.Fps, "", "low", false, M(@"SYSTEM\CurrentControlSet\Control\Session Manager\kernel", "GlobalTimerResolutionRequests", 1, null)).With(restart: true, win11: true),
+        // Memory Integrity (HVCI) oprit: Microsoft o recomandă jucătorilor care vor performanță maximă, dar scade securitatea. Oprit implicit, risc mare.
+        new TweakItem
+        {
+            Id = "vbs", Category = TweakCategory.Fps, Icon = "", Risk = "high", Recommended = false, NeedsRestart = true,
+            Read = () => Get(RegistryHive.LocalMachine, Hvci, "Enabled") is int v && v == 0,
+            Write = on =>
+            {
+                if (on) Put(RegistryHive.LocalMachine, Hvci, "Enabled", 0);
+                else
+                {
+                    // repornirea o face Securitate Windows, care verifică întâi compatibilitatea driverelor
+                    Put(RegistryHive.LocalMachine, Hvci, "Enabled", null);
+                    try { Process.Start(new ProcessStartInfo("windowsdefender://coreisolation/") { UseShellExecute = true }); } catch { }
+                }
+            },
+        },
         Reg("bgapps", TweakCategory.Fps, "", "low", true,
             U(@"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 1, 0),
             U(@"Software\Microsoft\Windows\CurrentVersion\Search", "BackgroundAppGlobalToggle", 0, 1)),

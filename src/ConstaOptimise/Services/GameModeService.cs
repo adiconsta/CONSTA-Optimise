@@ -80,7 +80,8 @@ public sealed class GameModeService
     /// <summary>Procesul jocului pornit acum (0 dacă nu rulează niciunul).</summary>
     public int ActivePid => ActiveGame == null ? 0 : _activePid;
     private int _activePid;
-    private string _prevPlan;
+    private BoostService.PowerState _prevPower;
+    private BackgroundGuard _guard;
     private CancellationTokenSource _cts;
     private readonly Dictionary<int, string> _paths = new();
     private Recorder _rec;
@@ -144,19 +145,30 @@ public sealed class GameModeService
         {
             if (prof.PowerPlan && !BoostService.IsPerformancePlan())
             {
-                _prevPlan = BoostService.ActivePlan();
+                _prevPower = BoostService.CapturePower();
                 try { BoostService.SetPerformancePlan(true); done.Add(Loc.T("gm.did.plan")); } catch { }
             }
+            string dir = null;
             try
             {
                 using var p = Process.GetProcessById(pid);
-                if (prof.HighPriority) { p.PriorityClass = ProcessPriorityClass.High; done.Add(Loc.T("gm.did.prio")); }
+                // „Peste normal”, nu „High”: High concurează cu Windows-ul (desktopul, sunetul, mouse-ul) și poate scădea FPS-ul
+                if (prof.HighPriority && p.PriorityClass == ProcessPriorityClass.Normal) { p.PriorityClass = ProcessPriorityClass.AboveNormal; done.Add(Loc.T("gm.did.prio")); }
                 if (prof.PCoresOnly && CpuTopology.IsHybrid && CpuTopology.PCoreMask != 0) { p.ProcessorAffinity = new IntPtr(CpuTopology.PCoreMask); done.Add(Loc.T("gm.did.pcores")); }
+                try { dir = Path.GetDirectoryName(p.MainModule?.FileName); } catch { }
             }
             catch { /* unele anti-cheat-uri nu permit schimbarea priorității */ }
             foreach (var app in prof.CloseApps)
                 if (BoostService.KillByName(app) > 0) done.Add(Loc.F("gm.did.closed", app));
-            if (prof.FreeRam) { try { BoostService.FreeRam(); done.Add(Loc.T("gm.did.ram")); } catch { } }
+            if (prof.FreeRam) { try { if (BoostService.SmartRam()) done.Add(Loc.T("gm.did.ram")); } catch { } }
+            if (prof.BgGuard)
+            {
+                _guard = new BackgroundGuard(pid, processName, dir ?? g.InstallDir);
+                _guard.Start();
+                done.Add(Loc.T("gm.did.guard"));
+            }
+            // timer de 1 ms pentru tot sistemul (are efect doar cu GlobalTimerResolutionRequests pe Windows 11)
+            if (BoostService.GlobalTimerEnabled()) { BoostService.HoldTimer(true); done.Add(Loc.T("gm.did.timer")); }
             HistoryService.RecordOther("gamemode", Loc.F("gm.hist.start", g.Name, done.Count == 0 ? "—" : string.Join(", ", done)));
         }
         if (Settings.Current.SessionReports || prof.Overlay)
@@ -171,11 +183,13 @@ public sealed class GameModeService
     {
         var g = ActiveGame;
         ActiveGame = null;
-        if (_prevPlan != null)
+        if (_prevPower != null)
         {
-            BoostService.Run("powercfg", "/setactive " + _prevPlan);
-            _prevPlan = null;
+            BoostService.RestorePower(_prevPower);
+            _prevPower = null;
         }
+        _guard?.Dispose(); _guard = null;
+        BoostService.HoldTimer(false);
         SessionReport report = null;
         if (_rec != null)
         {
