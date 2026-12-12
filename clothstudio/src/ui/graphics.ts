@@ -32,9 +32,15 @@ const DFM: GraphicInfo[] = ([
 const BSE: GraphicInfo[] = [
   ['bse-lei-busola', 'Lei și busolă'], ['bse-craniu-capitan', 'Craniu căpitan'], ['bse-kraken', 'Kraken'], ['bse-lup-dacic', 'Lup dacic'],
   ['bse-craniu-marinar', 'Craniu marinar'], ['bse-monograma', 'Monogramă cu coroană'], ['bse-gotic', 'BSE gotic'], ['bse-coroana-guler', 'Coroană guler'],
+  ['bse-sarpe-trident', 'Șarpe și trident'], ['bse-corabie-furtuna', 'Corabie în furtună'], ['bse-craniu-trabuc', 'Craniu cu trabuc'],
+  ['bse-masca-craniu', 'Falcă de craniu (mască)'], ['bse-bandana', 'Bandana BSE'], ['bse-gotic-2', 'BSE gotic (mare)'],
+  ['bse-citat-puterea', 'Puterea nu se vede, se simte'], ['bse-name-tape', 'Name tape vestă'],
   ['bse-rocker-umar', 'Rocker umăr'], ['bse-banner-revolvere', 'Banner cu revolvere'], ['bse-lant-trandafiri', 'Lanț cu trandafiri (mânecă)'], ['bse-valuri-vertical', 'Valuri BSE (mânecă)'],
 ].map(([n, label]) => ({ src: `graphics/${n}.webp`, label, group: 'bse' as const, full: true }));
 BSE.push({ src: 'graphics/bse-model-monograma.webp', label: 'Model monogramă (toată haina)', group: 'bse', full: true, tile: true });
+BSE.push({ src: 'graphics/bse-model-valuri.webp', label: 'Model valuri și ancore', group: 'bse', full: true, tile: true });
+BSE.push({ src: 'graphics/bse-model-baroc.webp', label: 'Model baroc BSE', group: 'bse', full: true, tile: true });
+BSE.push({ src: 'graphics/bse-model-camo.webp', label: 'Camuflaj marin', group: 'bse', full: true, tile: true });
 BSE.push({ src: 'graphics/bse-model-ancore.webp', label: 'Model ancore și valuri (toată haina)', group: 'bse', tile: true });
 
 export const GRAPHICS: GraphicInfo[] = [...BSE, ...GAME_ICONS, ...DFM];
