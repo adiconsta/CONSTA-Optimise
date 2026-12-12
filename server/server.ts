@@ -274,6 +274,14 @@ async function latest() {
   return rows.sort((a: any, b: any) => verCmp(b.version, a.version))[0] || null;
 }
 
+/**
+ * Canalul de update doar pentru administratori (build-urile de test, ex. Cloth Studio de pe ramura cloth-studio).
+ * Nu stă în tabela releases: nu apare pe site, la „Noutăți”, în /api/app/latest și nu se anunță pe Discord.
+ */
+async function adminRelease(): Promise<{ version: string; notes: string; file_key: string; size: number; sha256: string; created: number } | null> {
+  try { const [r] = await db`SELECT v FROM app_settings WHERE k = 'admin_release'`; return r?.v ? JSON.parse(String(r.v)) : null; } catch { return null; }
+}
+
 // ---------------- HTML ----------------
 const I: Record<string, string> = {
   video: '<rect x="2" y="6" width="14" height="12" rx="3"/><path d="m16 10 6-3v10l-6-3"/>',
@@ -1059,6 +1067,24 @@ async function api(r: Request, url: URL, srv: any): Promise<Response> {
     await saveRelease(ver, String(form.get("notes") || "").slice(0, 4000), await file.arrayBuffer(), true, "github-actions", silent);
     return json({ ok: true, published: ver });
   }
+  // build de test pentru administratori: doar din ramura cloth-studio, doar pe canalul admin
+  if (p === "/api/ci/admin-release" && r.method === "POST") {
+    const tok = (r.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    if (!(await githubOidcOk(tok, "refs/heads/cloth-studio"))) return json({ error: "forbidden" }, 403);
+    const form = await r.formData();
+    const ver = String(form.get("version") || ""), file = form.get("file") as File | null;
+    if (!/^\d+\.\d+\.\d+$/.test(ver) || !file || !file.size) return json({ error: "bad request" }, 400);
+    const buf = await file.arrayBuffer();
+    const key = `admin/CONSTA-Optimise-Admin-${ver}.exe`;
+    await store.put(key, buf);
+    const prev = await adminRelease();
+    const info = { version: ver, notes: String(form.get("notes") || "").slice(0, 4000), file_key: key, size: buf.byteLength, sha256: new Bun.CryptoHasher("sha256").update(buf).digest("hex"), created: now() };
+    await db`DELETE FROM app_settings WHERE k = 'admin_release'`;
+    await db`INSERT INTO app_settings ${db({ k: "admin_release", v: JSON.stringify(info) })}`;
+    if (prev && prev.file_key !== key) await store.del(prev.file_key);
+    await audit("github-actions", "admin-release", ver);
+    return json({ ok: true, admin: ver });
+  }
   if (r.method !== "POST") return json({ error: "method" }, 405);
   let b: any = {}; try { b = await r.json(); } catch {}
   const machine = String(b.machineId || "").slice(0, 40), mname = String(b.machineName || "PC").slice(0, 60), ver = String(b.version || "").slice(0, 20);
@@ -1087,6 +1113,15 @@ async function api(r: Request, url: URL, srv: any): Promise<Response> {
   const dv = await bearerDevice(r, b);
   if (!dv) return json({ error: "auth", message: t("Sesiune expirată. Autentifică-te din nou.") }, 401);
   const { d, u } = dv;
+
+  // ---- canalul de update al administratorilor (vezi adminRelease) ----
+  if (p === "/api/app/admin-latest" || p === "/api/app/admin-download") {
+    if (u.role !== "admin") return json({ error: "forbidden" }, 403);
+    const rel = await adminRelease();
+    if (!rel) return json({ version: null });
+    if (p === "/api/app/admin-latest") return json({ version: rel.version, notes: rel.notes, size: rel.size, sha256: rel.sha256, date: rel.created });
+    return json({ url: store.url(rel.file_key), version: rel.version, sha256: rel.sha256, size: rel.size });
+  }
 
   if (p === "/api/app/refresh") {
     if (machine && machine !== d.machine) return json({ error: "auth", message: t("Sesiune invalidă pe acest PC.") }, 401);
