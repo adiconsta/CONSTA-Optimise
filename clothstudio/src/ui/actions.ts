@@ -138,8 +138,9 @@ export function addSticker(type: ShapeType, color = '#e8c341') {
 
 export function addPatternLayer(type: PatternType = 'camo') {
   const info = patternInfo(type);
-  const l = makeLayer('pattern', { name: info.label, pattern: { type, colors: [...info.colors], detail: 0.5, seed: Math.floor(Math.random() * 1000) } });
+  const l = makeLayer('pattern', { name: info.label, pattern: { type, colors: [...info.colors], detail: 0.5, seed: Math.floor(Math.random() * 1000), text: type === 'monogram' ? 'CS' : undefined } });
   if (!info.tile) l.whole = { ...l.whole, mode: 'stretch' };
+  if (info.premium) { l.whole = { ...l.whole, tile: 45 }; l.shading = 0.6; }
   st().addLayer(l);
 }
 

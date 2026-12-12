@@ -302,3 +302,12 @@ select option { background: #072029; }
 .thumb-wait { width: 100%; aspect-ratio: 1; border-radius: 8px; background: linear-gradient(110deg, rgba(255,255,255,0.03) 30%, rgba(95,210,228,0.12) 50%, rgba(255,255,255,0.03) 70%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 .garment-card.gta img { object-fit: contain; background: radial-gradient(circle at 50% 40%, rgba(95, 210, 228, 0.12), rgba(0, 0, 0, 0.35)); }
+
+.check { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); color: var(--muted); font-size: 12px; cursor: pointer; user-select: none; }
+.check input { display: none; }
+.check .box { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--line-2); display: grid; place-items: center; color: transparent; }
+.check.on { color: var(--text); border-color: var(--line-2); background: rgba(47, 211, 224, 0.1); }
+.check.on .box { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.premium-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.premium-grid button { display: flex; flex-direction: column; gap: 4px; padding: 5px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(201, 164, 92, 0.35); font-size: 10.5px; color: #e9d7ad; }
+.premium-grid button:hover { border-color: #c9a45c; box-shadow: 0 0 14px rgba(201, 164, 92, 0.25); }

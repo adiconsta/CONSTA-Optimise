@@ -28,9 +28,17 @@ export type Placement = 'sticker' | 'whole' | 'uv';
 export type ShapeType = 'rect' | 'rounded' | 'circle' | 'star' | 'stripes' | 'chevron' | 'diamond'
   | 'crown' | 'skull' | 'flame' | 'bolt' | 'dollar' | 'spade' | 'heart' | 'cross' | 'crosshair' | 'wings';
 
-export type PatternType = 'camo' | 'digital' | 'tiger' | 'bandana' | 'flames' | 'tiedye' | 'checker' | 'gradient' | 'carbon' | 'leopard';
+export type PatternType = 'camo' | 'digital' | 'tiger' | 'bandana' | 'flames' | 'tiedye' | 'checker' | 'gradient' | 'carbon' | 'leopard'
+  | 'royal' | 'marble' | 'regalstripes' | 'damask' | 'monogram' | 'snake' | 'croc';
 
-export interface PatternParams { type: PatternType; colors: string[]; detail: number /* 0..1 */; seed: number }
+export interface PatternParams {
+  type: PatternType;
+  colors: string[];
+  detail: number; // 0..1
+  seed: number;
+  /** pentru monogram: inițialele repetate */
+  text?: string;
+}
 
 export interface PaintParams { size: number; hardness: number; color: string; erase: boolean }
 

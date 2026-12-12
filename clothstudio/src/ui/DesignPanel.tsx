@@ -38,6 +38,18 @@ export function DesignPanel() {
         <button className="btn ghost small" onClick={() => addMcPatch()}><Icon name="shape" size={14} /> Petec moto club pe spate (3 piese)</button>
       </Section>
 
+      <Section icon="crown" title="Țesături premium" subtitle="Regal, marmură aurie, damasc, monogram, croco…" defaultOpen>
+        <div className="premium-grid">
+          {PATTERNS.filter((p) => p.premium).map((p) => (
+            <button key={p.type} onClick={() => addPatternLayer(p.type)} title={p.label}>
+              <Thumb kind="pattern" type={p.type} />
+              <span>{p.label}</span>
+            </button>
+          ))}
+        </div>
+        <p className="help">Se pun pe toată haina și se repetă fără cusătură. Din stratul selectat schimbi culorile (de ex. auriu → argintiu), mărimea și varianta.</p>
+      </Section>
+
       <Section icon="palette" title="Culoare" subtitle={base ? base.color.toUpperCase() : 'Culoarea originală'}>
         <ColorField value={base?.color ?? '#1b1e24'} onChange={setBaseColor} />
         <Swatches value={base?.color ?? ''} onChange={setBaseColor} />
@@ -61,7 +73,7 @@ export function DesignPanel() {
         </div>
         <div className="field-label">Modele pe toată haina</div>
         <div className="pattern-grid">
-          {PATTERNS.map((p) => (
+          {PATTERNS.filter((p) => !p.premium).map((p) => (
             <button key={p.type} onClick={() => addPatternLayer(p.type)} title={p.label}>
               <Thumb kind="pattern" type={p.type} />
               <span>{p.label}</span>

@@ -1,10 +1,11 @@
 // Modele generate (fără imagini de pe internet): camuflaj, digital, tigru, leopard, bandana,
 // flăcări, tie-dye, carouri, gradient, carbon. Cele marcate „tile” se repetă fără cusătură.
 import type { PatternParams, PatternType } from '../state/types';
+import { premiumCanvas } from './premium';
 
 const SIZE = 512;
 
-export interface PatternInfo { type: PatternType; label: string; colors: string[]; tile: boolean }
+export interface PatternInfo { type: PatternType; label: string; colors: string[]; tile: boolean; premium?: boolean }
 
 export const PATTERNS: PatternInfo[] = [
   { type: 'camo', label: 'Camuflaj', colors: ['#3d4a2c', '#6b6b3a', '#2a2219', '#a39468'], tile: true },
@@ -17,6 +18,14 @@ export const PATTERNS: PatternInfo[] = [
   { type: 'checker', label: 'Carouri', colors: ['#111111', '#f2f2f2', '#111111', '#f2f2f2'], tile: true },
   { type: 'gradient', label: 'Degradeu', colors: ['#111111', '#6a1b9a', '#111111', '#6a1b9a'], tile: false },
   { type: 'carbon', label: 'Carbon', colors: ['#1a1a1a', '#3a3a3a', '#1a1a1a', '#3a3a3a'], tile: true },
+  // țesături premium (culori: fundal, auriu, închis, deschis)
+  { type: 'royal', label: 'Regal', colors: ['#0d1424', '#c9a45c', '#070b14', '#2a3550'], tile: true, premium: true },
+  { type: 'marble', label: 'Marmură aurie', colors: ['#0b1220', '#c9a45c', '#070b14', '#2b3a5c'], tile: true, premium: true },
+  { type: 'regalstripes', label: 'Dungi regale', colors: ['#0d1424', '#c9a45c', '#05080f', '#2a3550'], tile: true, premium: true },
+  { type: 'damask', label: 'Damasc', colors: ['#141018', '#c9a45c', '#0a080c', '#5a4a6a'], tile: true, premium: true },
+  { type: 'monogram', label: 'Monogram', colors: ['#1a120c', '#c9a45c', '#0c0806', '#3a2a1c'], tile: true, premium: true },
+  { type: 'snake', label: 'Piele de șarpe', colors: ['#2b2a24', '#c9a45c', '#0e0d0a', '#8a8470'], tile: true, premium: true },
+  { type: 'croc', label: 'Croco', colors: ['#1d140e', '#c9a45c', '#080503', '#5a3a26'], tile: true, premium: true },
 ];
 
 export const patternInfo = (t: PatternType) => PATTERNS.find((p) => p.type === t)!;
@@ -61,6 +70,7 @@ export function patternCanvas(p: PatternParams): HTMLCanvasElement {
   const img = ctx.createImageData(SIZE, SIZE);
   const d = img.data;
   const put = (i: number, c: [number, number, number]) => { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; };
+  if (premiumCanvas(p, ctx)) return cv;
   const n1 = makeNoise(p.seed), n2 = makeNoise(p.seed + 17), n3 = makeNoise(p.seed + 41);
 
   const pixels = (fn: (u: number, v: number) => [number, number, number]) => {

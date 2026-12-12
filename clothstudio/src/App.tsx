@@ -152,7 +152,11 @@ export function App() {
                 </button>
               ))}
             </div>
-            <button className={`pill ${showBody ? 'on' : ''}`} onClick={toggleBody}><Icon name="body" size={14} /> Corp</button>
+            <label className={`check ${showBody ? 'on' : ''}`} title="Arată sau ascunde pedul de sub haină">
+              <input type="checkbox" checked={showBody} onChange={toggleBody} />
+              <span className="box"><Icon name="check" size={12} /></span>
+              Arată pedul
+            </label>
             <div className="cams">
               {cams.map((c) => <button key={c.key} onClick={() => setCamera(c.key)}>{c.label}</button>)}
             </div>

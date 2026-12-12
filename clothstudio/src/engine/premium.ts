@@ -1,0 +1,307 @@
+// Țesături premium, desenate de la zero (fără imagini de pe internet, fără mărci):
+// regal (rețea aurie cu coroane și crini), marmură aurie, dungi regale, damasc, monogram, piele de șarpe, croco.
+// Toate se repetă fără cusătură pe 512 px.
+import type { PatternParams } from '../state/types';
+
+const S = 512;
+
+type RGB = [number, number, number];
+const hex = (c: string): RGB => { const n = parseInt(c.replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const css = (c: RGB, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+function rng(seed: number) {
+  let s = (seed * 2654435761) >>> 0 || 1;
+  return () => ((s = (s ^ (s << 13)) >>> 0, s = (s ^ (s >>> 17)) >>> 0, s = (s ^ (s << 5)) >>> 0) / 4294967296);
+}
+
+/** zgomot care se închide pe margini */
+function noise(seed: number) {
+  const r = rng(seed);
+  const t = new Float32Array(256 * 256).map(() => r());
+  const sm = (x: number) => x * x * (3 - 2 * x);
+  const at = (x: number, y: number, p: number) => t[((((y % p) + p) % p) * 256) + (((x % p) + p) % p)];
+  const v = (u: number, w: number, p: number) => {
+    const x = u * p, y = w * p, xi = Math.floor(x), yi = Math.floor(y), fx = sm(x - xi), fy = sm(y - yi);
+    const a = at(xi, yi, p), b = at(xi + 1, yi, p), c = at(xi, yi + 1, p), d = at(xi + 1, yi + 1, p);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  };
+  return (u: number, w: number, p: number, oct = 5) => { let s = 0, a = 0.5, tot = 0, q = p; for (let i = 0; i < oct; i++) { s += v(u, w, q) * a; tot += a; a *= 0.5; q *= 2; } return s / tot; };
+}
+
+/** fundal de țesătură: culoare cu fir fin (granulație) */
+function fabricBase(ctx: CanvasRenderingContext2D, base: RGB, seed: number, amount = 0.08) {
+  const img = ctx.createImageData(S, S);
+  const n = noise(seed);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S;
+    const grain = (n(u, v, 64, 2) - 0.5) * 2 * amount + Math.sin((x + y) * 1.3) * amount * 0.25;
+    const i = (y * S + x) * 4;
+    img.data[i] = base[0] * (1 + grain); img.data[i + 1] = base[1] * (1 + grain); img.data[i + 2] = base[2] * (1 + grain); img.data[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+/** auriu „metalic”: degradeu deschis → închis */
+function goldFill(ctx: CanvasRenderingContext2D, gold: RGB, y0: number, y1: number) {
+  const g = ctx.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, css(mix(gold, [255, 250, 225], 0.45)));
+  g.addColorStop(0.5, css(gold));
+  g.addColorStop(1, css(mix(gold, [40, 25, 5], 0.45)));
+  return g;
+}
+
+function crown(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, fill: string | CanvasGradient) {
+  ctx.save(); ctx.translate(x, y); ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.moveTo(-0.5 * s, 0.3 * s); ctx.lineTo(-0.55 * s, -0.25 * s); ctx.lineTo(-0.25 * s, 0.02 * s); ctx.lineTo(0, -0.38 * s);
+  ctx.lineTo(0.25 * s, 0.02 * s); ctx.lineTo(0.55 * s, -0.25 * s); ctx.lineTo(0.5 * s, 0.3 * s); ctx.closePath();
+  ctx.fill();
+  ctx.fillRect(-0.52 * s, 0.34 * s, 1.04 * s, 0.13 * s);
+  for (const [px, py] of [[-0.55, -0.3], [0, -0.45], [0.55, -0.3]]) { ctx.beginPath(); ctx.arc(px * s, py * s, 0.07 * s, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
+}
+
+/** crin heraldic stilizat (simbol vechi, liber de drepturi), desenat simetric */
+function fleur(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, fill: string | CanvasGradient) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.fillStyle = fill;
+  // petala din mijloc (lance)
+  ctx.beginPath();
+  ctx.moveTo(0, -0.62);
+  ctx.bezierCurveTo(0.2, -0.42, 0.2, -0.12, 0.07, 0.08);
+  ctx.lineTo(-0.07, 0.08);
+  ctx.bezierCurveTo(-0.2, -0.12, -0.2, -0.42, 0, -0.62);
+  ctx.fill();
+  // petalele laterale: ies în afară și se întorc în jos ca niște cârlige
+  for (const side of [-1, 1]) {
+    ctx.save(); ctx.scale(side, 1);
+    ctx.beginPath();
+    ctx.moveTo(0.08, 0.06);
+    ctx.bezierCurveTo(0.22, -0.28, 0.62, -0.34, 0.58, -0.02);
+    ctx.bezierCurveTo(0.56, 0.14, 0.4, 0.18, 0.36, 0.06);
+    ctx.bezierCurveTo(0.46, 0.06, 0.48, -0.1, 0.38, -0.12);
+    ctx.bezierCurveTo(0.26, -0.12, 0.2, 0.02, 0.16, 0.12);
+    ctx.closePath();
+    ctx.fill();
+    // picioarele de jos
+    ctx.beginPath();
+    ctx.moveTo(0.05, 0.22); ctx.bezierCurveTo(0.18, 0.28, 0.24, 0.42, 0.14, 0.52); ctx.bezierCurveTo(0.12, 0.42, 0.08, 0.34, 0.02, 0.3);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  // banda care le leagă
+  ctx.beginPath(); ctx.roundRect(-0.3, 0.1, 0.6, 0.11, 0.04); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-0.05, 0.21); ctx.lineTo(0.05, 0.21); ctx.lineTo(0, 0.4); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function star4(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, fill: string | CanvasGradient) {
+  ctx.save(); ctx.translate(x, y); ctx.fillStyle = fill;
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) { const r = i % 2 ? s * 0.28 : s; const a = (i * Math.PI) / 4 - Math.PI / 2; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+/** desenează ceva de 9 ori (cu decalaj de o placă), ca motivele de la margine să se închidă perfect */
+function tiled(draw: (ox: number, oy: number) => void) {
+  for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) draw(ox, oy);
+}
+
+function marbleInto(ctx: CanvasRenderingContext2D, x0: number, w: number, a: RGB, b: RGB, vein: RGB, seed: number, detail: number) {
+  const img = ctx.getImageData(x0, 0, w, S);
+  const n1 = noise(seed), n2 = noise(seed + 9), n3 = noise(seed + 23);
+  const f = 2 + Math.round(detail * 2);
+  const veinHi = mix(vein, [255, 248, 225], 0.35), veinLo = mix(vein, [40, 25, 5], 0.35);
+  for (let y = 0; y < S; y++) for (let x = 0; x < w; x++) {
+    const u = (x0 + x) / S, v = y / S;
+    // deformare de domeniu: curgerea „lichidă” a marmurei
+    const wu = n1(u, v, f) * 1.6, wv = n2(u, v, f) * 1.6;
+    const m = n3(u + wu * 0.25, v + wv * 0.25, f + 1);
+    const flow = Math.sin((u * 2 + v + wu + wv) * Math.PI * 2) * 0.5 + 0.5;
+    // fundal: albastru închis cu valuri mai deschise
+    let c = mix(a, b, Math.pow(flow, 2.2) * 0.9 + (m - 0.5) * 0.3);
+    // vene aurii: unde câmpul trece prin 0.5, cu grosime variabilă
+    const d = Math.abs(m - 0.5);
+    const width = 0.012 + n2(v, u, 3) * 0.035;
+    if (d < width) {
+      const t = 1 - d / width;
+      c = mix(c, t > 0.6 ? veinHi : vein, Math.min(1, t * 1.6));
+    } else if (d < width * 2.2) c = mix(c, veinLo, (1 - (d - width) / (width * 1.2)) * 0.35);
+    // „râuri” mari de aur, ca în marmura de lux
+    const river = Math.abs(Math.sin((v * 1 + u * 1 + wu * 0.7) * Math.PI * 2));
+    if (river < 0.05) c = mix(c, veinHi, (1 - river / 0.05) * 0.9);
+    const i = (y * w + x) * 4;
+    img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255;
+  }
+  ctx.putImageData(img, x0, 0);
+}
+
+export function premiumCanvas(p: PatternParams, ctx: CanvasRenderingContext2D): boolean {
+  const c = p.colors.map(hex);
+  while (c.length < 4) c.push(c[c.length - 1] ?? [0, 0, 0]);
+  const [base, gold, dark, light] = c;
+  const detail = Math.max(0, Math.min(1, p.detail));
+
+  switch (p.type) {
+    case 'royal': {
+      fabricBase(ctx, base, p.seed);
+      const d = S / (2 + Math.round(detail * 2)); // distanța dintre liniile rețelei
+      ctx.strokeStyle = css(gold, 0.55);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let k = -S; k <= 2 * S; k += d) {
+        ctx.moveTo(k, 0); ctx.lineTo(k + S, S);   // diagonale \
+        ctx.moveTo(k, 0); ctx.lineTo(k - S, S);   // diagonale /
+      }
+      ctx.stroke();
+      const fill = goldFill(ctx, gold, -d * 0.2, d * 0.2);
+      const n = Math.ceil((2 * S) / d) + 2;
+      for (let i = -2; i <= n; i++) for (let j = -2; j <= n; j++) {
+        const x = (i * d) / 2, y = (j * d) / 2;
+        if (x < -d || x > S + d || y < -d || y > S + d) continue;
+        if ((((i + j) % 2) + 2) % 2 === 0) star4(ctx, x, y, d * 0.07, fill);   // intersecțiile rețelei
+        else if (((j % 2) + 2) % 2 === 0) crown(ctx, x, y, d * 0.22, goldFill(ctx, gold, y - d * 0.1, y + d * 0.1));
+        else fleur(ctx, x, y, d * 0.2, goldFill(ctx, gold, y - d * 0.12, y + d * 0.12));
+      }
+      return true;
+    }
+    case 'marble': {
+      marbleInto(ctx, 0, S, base, mix(base, light, 0.55), gold, p.seed, detail);
+      return true;
+    }
+    case 'regalstripes': {
+      fabricBase(ctx, base, p.seed);
+      // benzi (în pixeli, total 512): bandă lată cu marmură aurie în mijloc, dungi fine aurii, panouri închise
+      const bands: [number, 'gold' | 'dark' | 'marble' | 'base'][] = [
+        [96, 'base'], [6, 'gold'], [10, 'dark'], [30, 'gold'], [10, 'dark'], [6, 'gold'], [10, 'dark'],
+        [76, 'marble'], [10, 'dark'], [6, 'gold'], [10, 'dark'], [30, 'gold'], [10, 'dark'], [6, 'gold'], [96, 'base'], [10, 'dark'],
+      ];
+      const total = bands.reduce((a, b) => a + b[0], 0);
+      let x = 0;
+      for (const [w0, kind] of bands) {
+        const w = Math.round((w0 / total) * S);
+        if (kind === 'gold') { ctx.fillStyle = goldFill(ctx, gold, 0, S); ctx.fillRect(x, 0, w, S); }
+        if (kind === 'dark') { ctx.fillStyle = css(dark); ctx.fillRect(x, 0, w, S); }
+        if (kind === 'marble') marbleInto(ctx, x, w, mix(gold, [60, 40, 10], 0.25), mix(gold, [255, 245, 220], 0.35), mix(gold, [50, 30, 5], 0.6), p.seed + 3, detail);
+        x += w;
+      }
+      // fir fin peste tot
+      ctx.globalAlpha = 0.08;
+      for (let i = 0; i < S; i += 3) { ctx.fillStyle = i % 6 ? '#000' : '#fff'; ctx.fillRect(0, i, S, 1); }
+      ctx.globalAlpha = 1;
+      return true;
+    }
+    case 'damask': {
+      fabricBase(ctx, base, p.seed, 0.05);
+      const tone = css(mix(mix(base, light, 0.5), gold, 0.25 + detail * 0.4));
+      const toneDark = css(mix(base, [0, 0, 0], 0.25));
+      const cell = S / 2;
+      const motif = (cx: number, cy: number, s: number) => {
+        ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+        ctx.fillStyle = tone; ctx.strokeStyle = tone; ctx.lineWidth = 0.025; ctx.lineCap = 'round';
+        for (const side of [-1, 1]) {
+          ctx.save(); ctx.scale(side, 1);
+          // frunza mare de sus
+          ctx.beginPath(); ctx.moveTo(0.03, -0.1); ctx.bezierCurveTo(0.1, -0.42, 0.42, -0.46, 0.4, -0.2); ctx.bezierCurveTo(0.3, -0.26, 0.16, -0.18, 0.03, -0.1); ctx.fill();
+          // frunza de jos, întoarsă
+          ctx.beginPath(); ctx.moveTo(0.03, 0.08); ctx.bezierCurveTo(0.22, 0.04, 0.46, 0.14, 0.42, 0.36); ctx.bezierCurveTo(0.3, 0.24, 0.14, 0.24, 0.03, 0.2); ctx.fill();
+          // volute
+          ctx.beginPath(); ctx.arc(0.44, -0.34, 0.07, Math.PI * 0.2, Math.PI * 1.9); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0.47, 0.06, 0.06, -Math.PI * 0.5, Math.PI * 1.2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0.4, -0.2); ctx.quadraticCurveTo(0.5, -0.05, 0.47, 0.0); ctx.stroke();
+          // frunzulițe mici
+          ctx.beginPath(); ctx.ellipse(0.22, 0.46, 0.05, 0.11, 0.6, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(0.16, -0.48, 0.04, 0.09, -0.5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        // axul din mijloc: mugur sus, romb, vârf jos
+        ctx.beginPath(); ctx.moveTo(0, -0.62); ctx.bezierCurveTo(0.12, -0.5, 0.08, -0.3, 0, -0.22); ctx.bezierCurveTo(-0.08, -0.3, -0.12, -0.5, 0, -0.62); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(0, -0.18); ctx.lineTo(0.1, 0); ctx.lineTo(0, 0.18); ctx.lineTo(-0.1, 0); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-0.05, 0.22); ctx.lineTo(0.05, 0.22); ctx.lineTo(0, 0.6); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = toneDark;
+        ctx.beginPath(); ctx.moveTo(0, -0.1); ctx.lineTo(0.05, 0); ctx.lineTo(0, 0.1); ctx.lineTo(-0.05, 0); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      };
+      // repetare cu jumătate de pas (half-drop), ca la tapet
+      tiled((ox, oy) => {
+        motif(ox + cell / 2, oy + cell / 2, cell * 0.85);
+        motif(ox + cell * 1.5, oy + cell, cell * 0.85);
+        star4(ctx, ox + cell * 1.5, oy, cell * 0.06, tone);
+        star4(ctx, ox + cell / 2, oy + cell, cell * 0.06, tone);
+      });
+      return true;
+    }
+    case 'monogram': {
+      fabricBase(ctx, base, p.seed, 0.06);
+      const txt = (p.text || 'CS').slice(0, 3).toUpperCase();
+      const cell = S / (3 + Math.round(detail * 2));
+      const fill = goldFill(ctx, gold, -cell * 0.25, cell * 0.25);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `700 ${Math.round(cell * (txt.length > 2 ? 0.28 : 0.38))}px Georgia, "Times New Roman", serif`;
+      tiled((ox, oy) => {
+        for (let gy = 0; gy < S / cell; gy++) for (let gx = 0; gx < S / cell; gx++) {
+          const x = ox + gx * cell + cell / 2, y = oy + gy * cell + cell / 2;
+          if ((gx + gy) % 2 === 0) {
+            ctx.save(); ctx.translate(x, y); ctx.fillStyle = fill; ctx.fillText(txt, 0, 0);
+            ctx.strokeStyle = css(gold, 0.6); ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.arc(0, 0, cell * 0.33, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+          } else {
+            star4(ctx, x, y, cell * 0.12, css(mix(gold, base, 0.25)));
+            ctx.fillStyle = css(dark); ctx.beginPath(); ctx.arc(x, y, cell * 0.025, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      });
+      return true;
+    }
+    case 'snake': {
+      const img = ctx.createImageData(S, S);
+      const n = noise(p.seed);
+      const cols = 16 + Math.round(detail * 16), sw = S / cols, sh = sw * 0.8;
+      const rows = Math.round(S / sh);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const row = Math.floor(y / (S / rows));
+        const off = row % 2 ? sw / 2 : 0;
+        const fx = (((x + off) % sw) + sw) % sw / sw, fy = (y % (S / rows)) / (S / rows);
+        const dx = fx - 0.5, dy = fy - 0.5;
+        const edge = Math.min(1, Math.hypot(dx * 1.1, dy * 1.3) * 2);
+        const spot = n(x / S, y / S, 4) > 0.55;
+        let col = spot ? mix(dark, base, n(x / S, y / S, 16) * 0.5) : mix(base, light, 0.25);
+        col = mix(col, [0, 0, 0], Math.pow(edge, 4) * 0.7);
+        col = mix(col, gold, (1 - edge) * 0.12);
+        const i = (y * S + x) * 4;
+        img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      return true;
+    }
+    case 'croc': {
+      fabricBase(ctx, base, p.seed, 0.04);
+      const r = rng(p.seed);
+      const rows = 6 + Math.round(detail * 6);
+      const h = S / rows;
+      for (let row = 0; row < rows; row++) {
+        let x = (row % 2) * -h * 0.4;
+        while (x < S) {
+          const w = h * (0.8 + r() * 0.7);
+          const pad = h * 0.07;
+          for (const ox of [-S, 0, S]) {
+            const g = ctx.createLinearGradient(0, row * h, 0, row * h + h);
+            g.addColorStop(0, css(mix(base, light, 0.35)));
+            g.addColorStop(1, css(mix(base, dark, 0.5)));
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.roundRect(x + ox + pad, row * h + pad, w - pad * 2, h - pad * 2, h * 0.25);
+            ctx.fill();
+          }
+          x += w;
+        }
+      }
+      // luciu fin
+      ctx.globalAlpha = 0.12; ctx.fillStyle = css(gold); ctx.fillRect(0, 0, S, S); ctx.globalAlpha = 1;
+      return true;
+    }
+  }
+  return false;
+}

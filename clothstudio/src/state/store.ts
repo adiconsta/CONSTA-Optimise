@@ -93,7 +93,7 @@ export const useStudio = create<StudioState>((set, get) => ({
   step: 'garment',
   view: 'both',
   camera: { view: 'front', nonce: 0 },
-  showBody: true,
+  showBody: (() => { try { return localStorage.getItem('cstudio-ped') !== '0'; } catch { return true; } })(),
   showWire: true,
   light: 0.85,
   parts: [],
@@ -107,7 +107,10 @@ export const useStudio = create<StudioState>((set, get) => ({
   setStep: (step) => set({ step }),
   setView: (view) => set({ view }),
   setCamera: (view) => set((s) => ({ camera: { view, nonce: s.camera.nonce + 1 } })),
-  toggleBody: () => set((s) => ({ showBody: !s.showBody })),
+  toggleBody: () => set((s) => {
+    try { localStorage.setItem('cstudio-ped', s.showBody ? '0' : '1'); } catch { /* fără stocare */ }
+    return { showBody: !s.showBody };
+  }),
   toggleWire: () => set((s) => ({ showWire: !s.showWire })),
   setLight: (light) => set({ light }),
   setParts: (parts) => set({ parts }),

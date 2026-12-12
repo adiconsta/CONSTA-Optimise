@@ -145,7 +145,7 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
             <div className="pattern-grid">
               {PATTERNS.map((p) => (
                 <button key={p.type} className={l.pattern!.type === p.type ? 'on' : ''} onClick={() => {
-                  setPattern({ type: p.type, colors: [...p.colors] });
+                  setPattern({ type: p.type, colors: [...p.colors], text: p.type === 'monogram' ? (l.pattern!.text || 'CS') : l.pattern!.text });
                   setWhole({ mode: p.tile ? 'repeat' : 'stretch' });
                 }}>
                   <Thumb kind="pattern" type={p.type} />
@@ -153,7 +153,13 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
                 </button>
               ))}
             </div>
-            <div className="field-label">Culorile modelului</div>
+            {l.pattern.type === 'monogram' && (
+              <>
+                <div className="field-label">Inițialele (max. 3 litere)</div>
+                <input className="text-input" maxLength={3} value={l.pattern.text ?? ''} onChange={(e) => setPattern({ text: e.target.value }, 'mono')} />
+              </>
+            )}
+            <div className="field-label">Culorile modelului{patternInfo(l.pattern.type).premium ? ' (fundal, auriu, închis, deschis)' : ''}</div>
             <div className="colors4">
               {l.pattern.colors.slice(0, 4).map((c, i) => (
                 <input key={i} type="color" value={c} onChange={(e) => {
@@ -166,6 +172,12 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
             <div className="row gap">
               <button className="btn ghost small" onClick={() => setPattern({ seed: Math.floor(Math.random() * 100000) })}><Icon name="dice" size={14} /> Altă variantă</button>
               <button className="btn ghost small" onClick={() => setPattern({ colors: [...patternInfo(l.pattern!.type).colors] })}>Culorile inițiale</button>
+              {patternInfo(l.pattern.type).premium && (
+                <button className="btn ghost small" onClick={() => {
+                  const c = [...l.pattern!.colors]; c[1] = c[1].toLowerCase() === '#c0c6cc' ? '#c9a45c' : '#c0c6cc';
+                  setPattern({ colors: c });
+                }}>Auriu ↔ Argintiu</button>
+              )}
             </div>
           </>
         )}
