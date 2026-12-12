@@ -385,3 +385,37 @@ export async function exportTurntable(o: import('../engine/presentation').Presen
   const path = await saveFile(`${safeName(o.title) || 'prezentare'}-360.${ext}`, new Uint8Array(await blob.arrayBuffer()), [{ name: 'Video', extensions: [ext] }]);
   if (path) st().showToast('Video salvat');
 }
+
+let repairing = false;
+/**
+ * Straturi a căror imagine lipsește (pierdută de un bug vechi la ștergerea straturilor):
+ * le refacem din biblioteca de grafici, după sursă sau după nume.
+ */
+export async function repairMissingImages() {
+  if (repairing) return;
+  const d = st().doc;
+  const all = [...d.layers, ...(d.others ?? []).flatMap((p) => p.layers)];
+  const missing = all.filter((l) => l.kind === 'image' && l.imageId && !d.images[l.imageId]);
+  if (!missing.length) return;
+  repairing = true;
+  try {
+    const { GRAPHICS, tintGraphic } = await import('./graphics');
+    const found: Record<string, string> = {};
+    let lost = 0;
+    for (const l of missing) {
+      const info = GRAPHICS.find((g) => g.src === l.graphic?.src) ?? GRAPHICS.find((g) => g.label === l.name);
+      const src = l.graphic?.src ?? info?.src;
+      if (!src) { lost++; continue; }
+      try {
+        found[l.imageId!] = l.graphic?.color
+          ? await tintGraphic(src, l.graphic.color)
+          : await fetch(src).then((r) => r.blob()).then((b) => new Promise<string>((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result as string); fr.readAsDataURL(b); }));
+      } catch { lost++; }
+    }
+    if (Object.keys(found).length) {
+      const cur = useStudio.getState().doc;
+      useStudio.setState({ doc: { ...cur, images: { ...cur.images, ...found } } });
+      st().showToast(`Am refăcut ${Object.keys(found).length} imagini pierdute din straturi` + (lost ? ` (${lost} nu au putut fi refăcute: pune-le din nou)` : ''));
+    } else if (lost) st().showToast(`${lost} straturi au imaginea pierdută: pune-le din nou`);
+  } finally { repairing = false; }
+}

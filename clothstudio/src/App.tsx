@@ -7,7 +7,7 @@ import { BootScreen } from './ui/BootScreen';
 import { GarmentPanel } from './ui/GarmentPanel';
 import { DesignPanel } from './ui/DesignPanel';
 import { ExportPanel } from './ui/ExportPanel';
-import { addImageLayer, addShapeLayer, addTextLayer, openProject, saveProject } from './ui/actions';
+import { repairMissingImages, addImageLayer, addShapeLayer, addTextLayer, openProject, saveProject } from './ui/actions';
 import { autosaveRead, autosaveWrite, autosaveClear, isDesktop } from './platform';
 import { parse, serialize } from './engine/project';
 import type { StudioDocument } from './state/types';
@@ -66,8 +66,11 @@ export function App() {
   // autosave la 1,5 s după ultima schimbare
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | undefined;
+    repairMissingImages();
     const unsub = useStudio.subscribe((s, prev) => {
-      if (s.doc === prev.doc || !s.doc.layers.length) return;
+      if (s.doc === prev.doc) return;
+      if (s.doc.images !== prev.doc.images || s.doc.layers !== prev.doc.layers || s.doc.others !== prev.doc.others) repairMissingImages();
+      if (!s.doc.layers.length) return;
       clearTimeout(t);
       t = setTimeout(() => autosaveWrite(serialize(useStudio.getState().doc)), 1500);
     });
