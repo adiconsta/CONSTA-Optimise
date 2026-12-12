@@ -7,6 +7,7 @@ import type { Layer, StudioDocument, Vec3 } from '../state/types';
 import type { BodyPart } from './gta';
 import { paintAt, endStroke } from './paint';
 import type { CameraView, ViewMode } from '../state/store';
+import { callHost } from '../platform';
 
 export interface ViewportEvents {
   /** stickerul a fost mutat pe haină */
@@ -67,12 +68,85 @@ export class Viewport {
   private ro: ResizeObserver;
   private drag: null | { kind: 'sticker' | 'uv' | 'pan' | 'paint'; id?: string; start: THREE.Vector2; startOffset?: [number, number]; startView?: { cx: number; cy: number } } = null;
   private raycaster = new THREE.Raycaster();
+  private grid!: THREE.GridHelper;
+
+  /**
+   * O poză a hainei din unghiul dat (0 = față, 180 = spate, 90 = stânga purtătorului), pe fundal transparent,
+   * fără grilă și fără ramele de selecție. Pentru afișul de prezentare și video-ul 360°.
+   */
+  capture(yawDeg: number, w: number, h: number, withBody: boolean): HTMLCanvasElement {
+    const r = this.renderer;
+    // încadrare: pedul întreg sau doar hainele
+    const box = new THREE.Box3();
+    if (withBody && this.bodyVisible) box.set(new THREE.Vector3(-0.45, 0, -0.3), new THREE.Vector3(0.45, 1.85, 0.3));
+    else {
+      if (this.garment) box.union(this.garment.box);
+      for (const o of this.others.values()) box.union(o.garment.box);
+    }
+    if (box.isEmpty()) box.set(new THREE.Vector3(-0.5, 0.5, -0.3), new THREE.Vector3(0.5, 1.6, 0.3));
+    const c = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    const cam = new THREE.PerspectiveCamera(24, w / h, 0.05, 50);
+    const vfov = THREE.MathUtils.degToRad(cam.fov);
+    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * cam.aspect);
+    const rad = Math.max(size.x, size.z) / 2;
+    const dist = Math.max((size.y / 2) / Math.tan(vfov / 2), rad / Math.tan(hfov / 2)) * 1.12 + rad;
+    const a = THREE.MathUtils.degToRad(yawDeg);
+    cam.position.set(c.x + Math.sin(a) * dist, c.y + size.y * 0.04, c.z + Math.cos(a) * dist);
+    cam.lookAt(c);
+    // lumina vine din spatele camerei, ca fiecare parte să fie luminată la fel
+    const keyPos = this.key.position.clone(), rimPos = this.rim.position.clone();
+    this.key.position.set(Math.sin(a + 0.5) * 3, 2.6, Math.cos(a + 0.5) * 3);
+    this.rim.position.set(-Math.sin(a) * 2.5, 2, -Math.cos(a) * 2.5);
+    const hide = [this.grid, this.frame, this.wireGroup];
+    const was = hide.map((o) => o.visible);
+    hide.forEach((o) => { o.visible = false; });
+    const bodyWas = [this.body.visible, this.gtaBody.visible];
+    if (!withBody) { this.body.visible = false; this.gtaBody.visible = false; }
+
+    const rt = new THREE.WebGLRenderTarget(w, h, { samples: 4, type: THREE.UnsignedByteType });
+    rt.texture.colorSpace = THREE.SRGBColorSpace;
+    const prevTarget = r.getRenderTarget();
+    const sc = r.getScissorTest();
+    r.setScissorTest(false);
+    r.setRenderTarget(rt);
+    r.setClearColor(0x000000, 0);
+    r.clear();
+    r.render(this.scene, cam);
+    const px = new Uint8Array(w * h * 4);
+    r.readRenderTargetPixels(rt, 0, 0, w, h, px);
+    r.setRenderTarget(prevTarget);
+    r.setScissorTest(sc);
+    rt.dispose();
+    hide.forEach((o, i) => { o.visible = was[i]; });
+    [this.body.visible, this.gtaBody.visible] = bodyWas;
+    this.key.position.copy(keyPos); this.rim.position.copy(rimPos);
+
+    // rândurile vin de jos în sus
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d')!;
+    const img = ctx.createImageData(w, h);
+    for (let y = 0; y < h; y++) img.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
+    ctx.putImageData(img, 0, 0);
+    return cv;
+  }
 
   constructor(private host: HTMLElement, private ev: ViewportEvents) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.setClearColor(0x000000, 0);
+    // dacă placa video resetează editorul (prea multă memorie), designurile dispar: anunțăm și reîncărcăm
+    this.renderer.domElement.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      callHost('log', { text: 'WebGL: contextul plăcii video s-a pierdut' }).catch(() => {});
+      const n = document.createElement('div');
+      n.className = 'gl-lost';
+      n.textContent = 'Placa video a resetat previzualizarea. Se reîncarcă… (designul e salvat automat)';
+      document.body.appendChild(n);
+    });
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => window.location.reload());
     host.appendChild(this.renderer.domElement);
     const el = this.renderer.domElement;
     el.style.display = 'block';
@@ -107,6 +181,7 @@ export class Viewport {
     (grid.material as THREE.Material).transparent = true;
     (grid.material as THREE.Material).opacity = 0.45;
     this.scene.add(grid);
+    this.grid = grid;
     this.wireGroup.visible = false;
     this.scene.add(this.body, this.gtaBody, this.garmentGroup, this.othersGroup, this.wireGroup);
 
@@ -143,7 +218,13 @@ export class Viewport {
   /** Pixelii texturii unei piese din outfit (pentru export). */
   readPiece(id: string) {
     const o = this.others.get(id);
-    return o ? o.compositor.readPixels() : null;
+    if (!o) return null;
+    const full = o.doc.textureSize;
+    if (o.compositor.width >= full) return o.compositor.readPixels();
+    o.compositor.setGarment(o.garment, full); o.compositor.render(o.doc);
+    const px = o.compositor.readPixels();
+    o.compositor.setGarment(o.garment, Math.min(1024, full)); o.compositor.render(o.doc);
+    return px;
   }
 
   dispose() {
@@ -210,7 +291,8 @@ export class Viewport {
       if (!o || o.garmentKey !== it.garmentKey) {
         if (o) { this.othersGroup.remove(o.group); o.compositor.dispose(); }
         const compositor = new Compositor(this.renderer, () => { const x = this.others.get(it.id); if (x) x.docKey = null; });
-        compositor.setGarment(it.garment, it.doc.textureSize);
+        // piesele care nu se editează acum se văd la 1024 (memoria plăcii video); la export se fac la calitate întreagă
+        compositor.setGarment(it.garment, Math.min(1024, it.doc.textureSize));
         const mat = srgbMap(new THREE.MeshStandardMaterial({ map: compositor.out.texture, roughness: 0.88, metalness: 0, side: THREE.DoubleSide }));
         const group = new THREE.Group();
         for (const geo of it.garment.parts) { const m = new THREE.Mesh(geo, mat); m.userData.pieceId = it.id; group.add(m); }

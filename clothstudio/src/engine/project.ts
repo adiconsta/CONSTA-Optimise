@@ -5,15 +5,25 @@ import { encodeDds, encodePng, hasAlpha, type DdsFormat } from './dds';
 
 export const PROJECT_EXT = 'cstudio';
 
+/** Păstrează doar imaginile folosite de straturi (recolorările vechi rămâneau în fișier și îl făceau de sute de MB). */
+export function pruneImages(doc: StudioDocument): StudioDocument {
+  const used = new Set<string>();
+  for (const l of doc.layers) if (l.imageId) used.add(l.imageId);
+  for (const p of doc.others ?? []) for (const l of p.layers) if (l.imageId) used.add(l.imageId);
+  const images: Record<string, string> = {};
+  for (const k of Object.keys(doc.images ?? {})) if (used.has(k)) images[k] = doc.images[k];
+  return { ...doc, images };
+}
+
 export function serialize(doc: StudioDocument): string {
-  return JSON.stringify({ app: 'CONSTA Cloth Studio', ...doc });
+  return JSON.stringify({ app: 'CONSTA Cloth Studio', ...pruneImages(doc) });
 }
 
 export function parse(text: string): StudioDocument {
   let d: any;
   try { d = JSON.parse(text); } catch { throw new Error('Fișierul nu e un proiect valid.'); }
   if (d?.version !== 1 || !Array.isArray(d.layers) || !d.garment) throw new Error('Fișierul nu e un proiect CONSTA Cloth Studio.');
-  return {
+  return pruneImages({
     version: 1,
     name: String(d.name ?? 'Design'),
     garment: d.garment,
@@ -26,7 +36,7 @@ export function parse(text: string): StudioDocument {
     pieceId: d.pieceId,
     others: Array.isArray(d.others) ? d.others.map((p: { textureSize?: number }) => ({ ...p, textureSize: 2048 })) : undefined,
     updatedAt: Number(d.updatedAt) || Date.now(),
-  };
+  });
 }
 
 export function bytesToBase64(bytes: Uint8Array): string {

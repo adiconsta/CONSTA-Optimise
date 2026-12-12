@@ -13,7 +13,7 @@ export const COMPONENTS: ComponentInfo[] = [
   { key: 'berd', id: 1, label: 'Măști / Bandane' },
   { key: 'hand', id: 5, label: 'Parașute / Genți' },
   { key: 'lowr', id: 4, label: 'Pantaloni' },
-  { key: 'accs', id: 8, label: 'Tricouri' },
+  { key: 'accs', id: 8, label: 'Tricouri / accesorii' },
   { key: 'feet', id: 6, label: 'Pantofi' },
   { key: 'teef', id: 7, label: 'Lanțuri / Accesorii' },
   { key: 'uppr', id: 3, label: 'Brațe / Mănuși' },

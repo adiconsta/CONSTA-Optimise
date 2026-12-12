@@ -449,10 +449,16 @@ public static class GtaWardrobe
     {
         var entry = FindTexture(id, variant) ?? throw new FileNotFoundException("Textura lipsește");
         var ytd = LoadYtd(entry);
-        var tex = ytd?.TextureDict?.Textures?.data_items?.FirstOrDefault() ?? throw new InvalidDataException("Textura e goală");
+        // unele .ytd au mai multe texturi: luăm diffuse-ul (cea mai mare)
+        var tex = ytd?.TextureDict?.Textures?.data_items?.OrderByDescending(t => t.Width * t.Height).FirstOrDefault() ?? throw new InvalidDataException("Textura e goală");
         int mip = 0, w = tex.Width, h = tex.Height;
         while ((w > maxSize || h > maxSize) && mip < tex.Levels - 1) { mip++; w = Math.Max(1, w >> 1); h = Math.Max(1, h >> 1); }
         var px = DDSIO.GetPixels(tex, mip);
+        if (maxSize >= 1024)
+        {
+            int clear = 0; for (int i = 3; i < px.Length; i += 4) if (px[i] < 10) clear++;
+            Log($"textura {id} {variant}: {tex.Width}x{tex.Height} {tex.Format}, {ytd.TextureDict.Textures.data_items.Length} texturi în ytd, transparent {100 * clear / Math.Max(1, px.Length / 4)}%");
+        }
         return (w, h, px);
     }
 #else

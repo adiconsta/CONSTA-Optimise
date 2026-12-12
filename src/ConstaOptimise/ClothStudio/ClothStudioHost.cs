@@ -208,7 +208,9 @@ public static class ClothStudioHost
             {
                 var dlg = new Microsoft.Win32.OpenFileDialog { Filter = Filter(a["filters"]) };
                 if (dlg.ShowDialog(owner) != true) return null;
-                return new { path = dlg.FileName, name = Path.GetFileName(dlg.FileName), data = Convert.ToBase64String(File.ReadAllBytes(dlg.FileName)) };
+                var bytes = File.ReadAllBytes(dlg.FileName);
+                if (dlg.FileName.EndsWith(".cstudio", StringComparison.OrdinalIgnoreCase) && bytes.Length > 20_000_000) bytes = PruneProject(bytes);
+                return new { path = dlg.FileName, name = Path.GetFileName(dlg.FileName), data = Convert.ToBase64String(bytes) };
             }
             case "exportFiles":
             {
@@ -248,12 +250,36 @@ public static class ClothStudioHost
                 return true;
             case "autosaveRead":
                 if (!File.Exists(AutosavePath)) return null;
-                return new { text = File.ReadAllText(AutosavePath), mtime = new DateTimeOffset(File.GetLastWriteTimeUtc(AutosavePath)).ToUnixTimeMilliseconds() };
+                var auto = File.ReadAllBytes(AutosavePath);
+                if (auto.Length > 20_000_000) auto = PruneProject(auto);
+                return new { text = Encoding.UTF8.GetString(auto), mtime = new DateTimeOffset(File.GetLastWriteTimeUtc(AutosavePath)).ToUnixTimeMilliseconds() };
             case "autosaveClear":
                 if (File.Exists(AutosavePath)) File.Delete(AutosavePath);
                 return true;
             default:
                 throw new InvalidOperationException("Metodă necunoscută: " + method);
         }
+    }
+    /// <summary>Proiectele vechi țineau toate recolorările (sute de MB) și nu se mai deschideau: păstrăm doar imaginile folosite.</summary>
+    private static byte[] PruneProject(byte[] bytes)
+    {
+        try
+        {
+            var doc = System.Text.Json.Nodes.JsonNode.Parse(bytes) as System.Text.Json.Nodes.JsonObject;
+            if (doc?["images"] is not System.Text.Json.Nodes.JsonObject images) return bytes;
+            var used = new HashSet<string>();
+            void Collect(System.Text.Json.Nodes.JsonNode layers)
+            {
+                if (layers is not System.Text.Json.Nodes.JsonArray arr) return;
+                foreach (var l in arr) { var id = l?["imageId"]?.GetValue<string>(); if (id != null) used.Add(id); }
+            }
+            Collect(doc["layers"]);
+            if (doc["others"] is System.Text.Json.Nodes.JsonArray others) foreach (var p in others) Collect(p?["layers"]);
+            foreach (var k in images.Select(kv => kv.Key).ToList()) if (!used.Contains(k)) images.Remove(k);
+            var outBytes = System.Text.Encoding.UTF8.GetBytes(doc.ToJsonString());
+            GtaWardrobe.Log($"Proiect curățat la deschidere: {bytes.Length / 1048576} MB → {outBytes.Length / 1048576} MB");
+            return outBytes;
+        }
+        catch (Exception ex) { GtaWardrobe.Log("Curățarea proiectului a eșuat: " + ex.Message); return bytes; }
     }
 }

@@ -509,3 +509,7 @@ body {
 .garment-card:hover .fav-star, .fav-star.on { opacity: 1; }
 .fav-star:hover { color: var(--accent); }
 .fav-star.on { color: #f0c35a; text-shadow: 0 0 8px rgba(240, 195, 90, 0.5); }
+.present { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid rgba(200, 161, 90, 0.3); background: rgba(200, 161, 90, 0.05); }
+
+.gl-lost { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 9999; padding: 10px 18px; border-radius: 10px;
+  background: #3a1d1d; border: 1px solid #a5524a; color: var(--text); font-size: 13px; }

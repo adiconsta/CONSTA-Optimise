@@ -367,3 +367,21 @@ export function imageToEmbroidery(layerId: string, light = '#e8c341') {
     effect: { type: 'embroidery', strength: 0.7, color: '#ffffff' },
   }));
 }
+
+/** Afiș de prezentare (față, spate, stânga, dreapta) ca PNG 4K. */
+export async function exportPoster(o: import('../engine/presentation').PresentOptions) {
+  if (!vp) return;
+  const { makePoster } = await import('../engine/presentation');
+  const blob = await makePoster(vp, o);
+  const path = await saveFile(`${safeName(o.title) || 'prezentare'}-afis.png`, new Uint8Array(await blob.arrayBuffer()), [{ name: 'Imagine PNG', extensions: ['png'] }]);
+  if (path) st().showToast('Afiș salvat');
+}
+
+/** Video 360° cu haina care se rotește. */
+export async function exportTurntable(o: import('../engine/presentation').PresentOptions, seconds: number, onProgress: (p: number) => void) {
+  if (!vp) return;
+  const { makeTurntable } = await import('../engine/presentation');
+  const { blob, ext } = await makeTurntable(vp, o, seconds, onProgress);
+  const path = await saveFile(`${safeName(o.title) || 'prezentare'}-360.${ext}`, new Uint8Array(await blob.arrayBuffer()), [{ name: 'Video', extensions: [ext] }]);
+  if (path) st().showToast('Video salvat');
+}

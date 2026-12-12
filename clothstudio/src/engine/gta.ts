@@ -1,6 +1,6 @@
 // Hainele din GTA V, citite de CONSTA Optimise din jocul instalat (API local https://gta.consta).
 import * as THREE from 'three';
-import { GTA_API, isDesktop } from '../platform';
+import { GTA_API, isDesktop, callHost } from '../platform';
 import type { Garment } from './garment';
 
 export interface GtaStatus { state: 'idle' | 'loading' | 'ready' | 'error' | 'missing'; message: string; count: number; gamePath?: string }
@@ -46,7 +46,11 @@ export const thumb3dUrl = (id: string) => `${GTA_API}/thumb3d?id=${encodeURIComp
 export const texUrl = (id: string, v: string, max = 2048) => `${GTA_API}/tex?id=${encodeURIComponent(id)}&v=${v}&max=${max}`;
 
 /** Decodează formatul CSM1 trimis de aplicație: o geometrie pe piesă. */
+/** ce am găsit în ultimul model citit (pentru jurnal) */
+let meshInfo: string[] = [];
+
 function decodeMesh(buf: ArrayBuffer): THREE.BufferGeometry[] {
+  meshInfo = [];
   const dv = new DataView(buf);
   const magic = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3));
   if (magic !== 'CSM1') throw new Error('Model invalid');
@@ -61,12 +65,23 @@ function decodeMesh(buf: ArrayBuffer): THREE.BufferGeometry[] {
     const uv = new Float32Array(buf.slice(o, o + n * 8)); o += n * 8;
     const idx = new Uint32Array(buf.slice(o, o + ni * 4)); o += ni * 4;
     for (let i = 1; i < pos.length; i += 3) pos[i] += FLOOR_OFFSET;
+    // UV-uri în afara foii (unele haine cu fizică le au deplasate cu o foaie întreagă): le aducem în 0..1
+    let mu = Infinity, mv = Infinity, Mu = -Infinity, Mv = -Infinity;
+    for (let i = 0; i < uv.length; i += 2) { mu = Math.min(mu, uv[i]); Mu = Math.max(Mu, uv[i]); mv = Math.min(mv, uv[i + 1]); Mv = Math.max(Mv, uv[i + 1]); }
+    const su = Math.floor(mu + 1e-4), sv = Math.floor(mv + 1e-4);
+    if ((su || sv) && Mu - su <= 1.0001 && Mv - sv <= 1.0001) for (let i = 0; i < uv.length; i += 2) { uv[i] -= su; uv[i + 1] -= sv; }
+    // normale lipsă (materialul cu fizică vine fără ele): le calculăm din triunghiuri
+    let nl = 0;
+    for (let i = 0; i < Math.min(nrm.length, 300); i += 3) nl += Math.hypot(nrm[i], nrm[i + 1], nrm[i + 2]);
+    const missingNormals = nl / Math.max(1, Math.min(nrm.length, 300) / 3) < 0.5;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     g.setIndex(new THREE.BufferAttribute(idx, 1));
+    if (missingNormals) g.computeVertexNormals();
     g.computeBoundingBox();
+    meshInfo.push(`piesa ${p}: ${n} vârfuri, uv ${mu.toFixed(2)}..${Mu.toFixed(2)} / ${mv.toFixed(2)}..${Mv.toFixed(2)}${su || sv ? ` (mutat ${su},${sv})` : ''}${missingNormals ? ', normale refăcute' : ''}`);
     out.push(g);
   }
   return out;
@@ -75,7 +90,9 @@ function decodeMesh(buf: ArrayBuffer): THREE.BufferGeometry[] {
 async function fetchMesh(id: string) {
   const r = await fetch(`${GTA_API}/mesh?id=${encodeURIComponent(id)}`);
   if (!r.ok) throw new Error((await r.json().catch(() => null))?.error ?? 'Modelul nu s-a putut citi');
-  return decodeMesh(await r.arrayBuffer());
+  const geos = decodeMesh(await r.arrayBuffer());
+  callHost('log', { text: `model ${id}: ${meshInfo.join('; ')}` }).catch(() => {});
+  return geos;
 }
 
 function loadTexture(url: string, srgb: boolean): Promise<THREE.Texture | null> {

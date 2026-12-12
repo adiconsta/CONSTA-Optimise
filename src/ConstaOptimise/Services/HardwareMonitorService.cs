@@ -79,9 +79,15 @@ public sealed class HardwareMonitorService : IDisposable
         if (_cts != null) return;
         _cts = new CancellationTokenSource();
         var token = _cts.Token;
+        // senzorii (driverul) pornesc separat: dacă se blochează, dashboard-ul primește totuși RAM / CPU imediat
+        var init = Task.Run(InitComputer);
         Task.Run(async () =>
         {
-            InitComputer();
+            if (!await Task.WhenAny(init, Task.Delay(20000)).ContinueWith(t => t.Result == init))
+                LogSensor("Senzorii nu au pornit în 20 s (driverul de senzori nu răspunde) — afișez doar RAM / CPU până pornesc");
+        });
+        Task.Run(async () =>
+        {
             while (!token.IsCancellationRequested)
             {
                 HwSnapshot snap;
@@ -133,7 +139,7 @@ public sealed class HardwareMonitorService : IDisposable
     {
         try
         {
-            _computer = new Computer
+            var c = new Computer
             {
                 IsCpuEnabled = true,
                 IsGpuEnabled = true,
@@ -143,13 +149,20 @@ public sealed class HardwareMonitorService : IDisposable
                 IsNetworkEnabled = true,
                 IsStorageEnabled = true,
             };
-            _computer.Open();
+            c.Open();
+            lock (_lock) _computer = c;
         }
         catch (Exception ex)
         {
             _initError = ex.Message;
             _computer = null;
+            LogSensor("Senzorii nu au pornit: " + ex);
         }
+    }
+
+    private static void LogSensor(string text)
+    {
+        try { File.AppendAllText(Path.Combine(AppConfig.DataDir, "errors.log"), $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] v{AppConfig.VersionText} {text}\n\n"); } catch { }
     }
 
     private static IEnumerable<IHardware> Flatten(IEnumerable<IHardware> list)

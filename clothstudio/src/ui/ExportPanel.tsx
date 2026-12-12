@@ -3,7 +3,7 @@ import { useStudio } from '../state/store';
 import { gtaTextureName } from '../engine/project';
 import { Icon } from './Icons';
 import { Segmented } from './controls';
-import { exportTexture, exportFivem, saveProject } from './actions';
+import { exportTexture, exportFivem, saveProject, exportPoster, exportTurntable } from './actions';
 import { isDesktop } from '../platform';
 import type { DdsFormat } from '../engine/dds';
 
@@ -23,6 +23,15 @@ export function ExportPanel() {
     try { await exportFivem(format); } finally { setBusy(false); }
   };
   const pieces = 1 + (doc.others?.length ?? 0);
+  const showBody = useStudio((s) => s.showBody);
+  const [pTitle, setPTitle] = useState('BLACK SEA ELITE');
+  const [pSub, setPSub] = useState(doc.name === 'Design nou' ? '' : doc.name);
+  const [theme, setTheme] = useState<'navy' | 'black' | 'light'>('navy');
+  const [secs, setSecs] = useState('8');
+  const [prog, setProg] = useState<number | null>(null);
+  const opts = () => ({ title: pTitle, subtitle: pSub, withBody: showBody, theme });
+  const poster = async () => { setBusy(true); try { await exportPoster(opts()); } finally { setBusy(false); } };
+  const video = async () => { setBusy(true); setProg(0); try { await exportTurntable(opts(), Number(secs), setProg); } finally { setBusy(false); setProg(null); } };
 
   return (
     <>
@@ -47,6 +56,19 @@ export function ExportPanel() {
         onChange={setFormat}
       />
       <p className="help">Automat: DXT1 dacă textura nu are transparență, altfel DXT5. „Fără” păstrează calitatea maximă, dar fișierul e de 6 ori mai mare.</p>
+
+      <div className="present">
+        <div className="field-label">Prezentare (afiș și video 360°)</div>
+        <input className="text-input" value={pTitle} onChange={(e) => setPTitle(e.target.value)} placeholder="Titlu" />
+        <input className="text-input" value={pSub} onChange={(e) => setPSub(e.target.value)} placeholder="Subtitlu (opțional)" />
+        <Segmented<'navy' | 'black' | 'light'> value={theme} options={[{ value: 'navy', label: 'Bleumarin' }, { value: 'black', label: 'Negru' }, { value: 'light', label: 'Deschis' }]} onChange={setTheme} />
+        <p className="help">Apar toate hainele puse pe ped{showBody ? ', cu pedul' : ' (pedul e ascuns: bifează „Arată pedul” ca să apară)'}.</p>
+        <div className="row gap">
+          <button className="btn ghost" style={{ flex: 1 }} disabled={busy} onClick={poster}><Icon name="image" size={15} /> Afiș 4 laturi</button>
+          <button className="btn ghost" style={{ flex: 1 }} disabled={busy} onClick={video}><Icon name="cube" size={15} /> {prog !== null ? `Video… ${Math.round(prog * 100)}%` : 'Video 360°'}</button>
+        </div>
+        <Segmented value={secs} options={[{ value: '6', label: '6 s' }, { value: '8', label: '8 s' }, { value: '12', label: '12 s' }]} onChange={setSecs} />
+      </div>
 
       <div className="export-summary">
         <div><span>Textura</span><b>{gtaTextureName(doc)}.dds</b></div>

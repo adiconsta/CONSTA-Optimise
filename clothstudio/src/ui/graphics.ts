@@ -35,15 +35,20 @@ const BSE: GraphicInfo[] = [
   ['bse-sarpe-trident', 'Șarpe și trident'], ['bse-corabie-furtuna', 'Corabie în furtună'], ['bse-craniu-trabuc', 'Craniu cu trabuc'],
   ['bse-masca-craniu', 'Falcă de craniu (mască)'], ['bse-bandana', 'Bandana BSE'], ['bse-gotic-2', 'BSE gotic (mare)'],
   ['bse-citat-puterea', 'Puterea nu se vede, se simte'], ['bse-name-tape', 'Name tape vestă'],
+  ['bse-masca-baroc', 'Mască baroc cu lei'], ['bse-bandana-lei', 'Bandana lei (pe negru)'], ['bse-ornament-lei', 'Ornament lei și valuri'],
   ['bse-rocker-umar', 'Rocker umăr'], ['bse-banner-revolvere', 'Banner cu revolvere'], ['bse-lant-trandafiri', 'Lanț cu trandafiri (mânecă)'], ['bse-valuri-vertical', 'Valuri BSE (mânecă)'],
 ].map(([n, label]) => ({ src: `graphics/${n}.webp`, label, group: 'bse' as const, full: true }));
 BSE.push({ src: 'graphics/bse-model-monograma.webp', label: 'Model monogramă (toată haina)', group: 'bse', full: true, tile: true });
 BSE.push({ src: 'graphics/bse-model-valuri.webp', label: 'Model valuri și ancore', group: 'bse', full: true, tile: true });
 BSE.push({ src: 'graphics/bse-model-baroc.webp', label: 'Model baroc BSE', group: 'bse', full: true, tile: true });
+BSE.push({ src: 'graphics/bse-model-valuri-noapte.webp', label: 'Valuri de noapte', group: 'bse', full: true, tile: true });
+BSE.push({ src: 'graphics/bse-model-damasc-coroane.webp', label: 'Damasc cu coroane', group: 'bse', full: true, tile: true });
 BSE.push({ src: 'graphics/bse-model-camo.webp', label: 'Camuflaj marin', group: 'bse', full: true, tile: true });
 // gravuri care se repetă pe toată haina, recolorabile (aur, alb, argint…)
 for (const [n, label] of [['ancore', 'Gravură ancore și valuri'], ['kraken', 'Gravură kraken și corăbii'], ['serpi', 'Gravură șerpi de mare'],
-  ['lei', 'Gravură lei și coroane'], ['lei-aur', 'Gravură lei (fină)'], ['harta', 'Gravură hartă veche']])
+  ['lei', 'Gravură lei și coroane'], ['lei-aur', 'Gravură lei (fină)'], ['harta', 'Gravură hartă veche'],
+  ['soare-luna', 'Gravură soare, lună și zodii'], ['kraken-aur', 'Gravură caracatițe și corăbii'], ['dragoni', 'Gravură dragoni de mare'],
+  ['ancore-aur', 'Gravură ancore groase'], ['dungi-ancore', 'Dungi cu ancore și lanțuri']])
   BSE.push({ src: `graphics/bse-gravura-${n}.webp`, label, group: 'bse', tile: true });
 BSE.push({ src: 'graphics/bse-model-ancore.webp', label: 'Model ancore și valuri (toată haina)', group: 'bse', tile: true });
 

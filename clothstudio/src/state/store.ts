@@ -212,10 +212,8 @@ export const useStudio = create<StudioState>((set, get) => ({
 
   removeLayer: (id) => {
     get().edit((d) => {
-      const layers = d.layers.filter((l) => l.id !== id);
-      const used = new Set(layers.map((l) => l.imageId).filter(Boolean));
-      const images = Object.fromEntries(Object.entries(d.images).filter(([k]) => used.has(k)));
-      return { ...d, layers, images };
+      // imaginile rămân (pot fi folosite de celelalte haine sau de undo); cele nefolosite se scot la salvare
+      return { ...d, layers: d.layers.filter((l) => l.id !== id) };
     });
     if (get().selectedId === id) set({ selectedId: null });
   },
