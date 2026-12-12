@@ -276,6 +276,161 @@ export function premiumCanvas(p: PatternParams, ctx: CanvasRenderingContext2D): 
       ctx.putImageData(img, 0, 0);
       return true;
     }
+    case 'leather': {
+      // piele: granulație de pori + cute fine + luciu
+      const n = noise(p.seed), n2 = noise(p.seed + 9);
+      const img = ctx.createImageData(S, S);
+      const pores = 24 + Math.round(detail * 40);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const u = x / S, v = y / S;
+        const cell = n(u, v, pores, 2);
+        const crease = Math.abs(n2(u, v, 6, 3) - 0.5);
+        const pore = Math.pow(1 - Math.abs(cell - 0.5) * 2, 6);
+        let t = 0.5 + (n(u, v, 4, 3) - 0.5) * 0.5 - pore * 0.35 + (crease < 0.03 ? -0.3 : 0);
+        const sheen = Math.pow(n2(u, v, 3, 2), 3) * 0.6;
+        const col = mix(mix(dark, base, Math.max(0, Math.min(1, t * 1.6))), light, sheen * 0.5);
+        const i = (y * S + x) * 4; img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      return true;
+    }
+    case 'denim': {
+      // twill 3/1 pe diagonală: fir albastru + fir alb, cu decolorare
+      const n = noise(p.seed);
+      const img = ctx.createImageData(S, S);
+      const pitch = 4;
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const u = x / S, v = y / S;
+        const tw = ((x + y) % pitch) / pitch;
+        const warp = tw < 0.75 ? 1 : 0;
+        const slub = (n(u * 0.25, v * 3, 32, 2) - 0.5) * 0.35;
+        const fade = Math.max(0, n(u, v, 3, 3) - 0.45) * (0.6 + detail);
+        let col = warp ? mix(base, dark, 0.2 - slub) : mix(light, [235, 235, 230], 0.5);
+        col = mix(col, light, Math.min(0.7, fade));
+        const i = (y * S + x) * 4; img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      return true;
+    }
+    case 'velvet': {
+      // catifea: luciu moale care curge, fără model
+      const n = noise(p.seed);
+      const img = ctx.createImageData(S, S);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const u = x / S, v = y / S;
+        const pile = n(u, v, 3, 4);
+        const fine = (n(u, v, 128, 1) - 0.5) * 0.08;
+        const t = Math.pow(pile, 1.8) * (0.8 + detail * 0.6);
+        const col = mix(mix(dark, base, 0.55 + fine), light, Math.min(1, t));
+        const i = (y * S + x) * 4; img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      return true;
+    }
+    case 'tartan': {
+      // carouri scoțiene: benzi încrucișate, țesute (fir peste fir)
+      fabricBase(ctx, base, p.seed, 0.05);
+      const sett: [RGB, number][] = [[dark, 64], [light, 40], [dark, 10], [base, 70], [gold, 6], [base, 70], [dark, 10], [light, 40], [dark, 64]];
+      const total = sett.reduce((a, b) => a + b[1], 0);
+      const k = S / total;
+      const bands: { c: RGB; a: number; b: number }[] = [];
+      let o = 0; for (const [c, w] of sett) { bands.push({ c, a: o * k, b: (o + w) * k }); o += w; }
+      const at = (t: number) => bands.find((b) => t >= b.a && t < b.b)?.c ?? base;
+      const img = ctx.getImageData(0, 0, S, S);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const twill = ((x + y) >> 1) % 2 === 0;
+        const cv = at(x), ch = at(y);
+        const col = twill ? mix(cv, ch, 0.35) : mix(ch, cv, 0.35);
+        const i = (y * S + x) * 4;
+        img.data[i] = img.data[i] * 0.15 + col[0] * 0.85; img.data[i + 1] = img.data[i + 1] * 0.15 + col[1] * 0.85; img.data[i + 2] = img.data[i + 2] * 0.15 + col[2] * 0.85;
+      }
+      ctx.putImageData(img, 0, 0);
+      return true;
+    }
+    case 'houndstooth': {
+      // pied-de-poule clasic: celula de 8x8 „dinți de câine”
+      fabricBase(ctx, light, p.seed, 0.06);
+      const cells = 8 + Math.round(detail * 8);
+      const cs = S / cells, u = cs / 4;
+      ctx.fillStyle = css(base);
+      for (let i = 0; i < cells; i++) for (let j = 0; j < cells; j++) {
+        const x = i * cs, y = j * cs;
+        ctx.save(); ctx.translate(x, y);
+        ctx.fillRect(0, 0, u * 2, u * 2);
+        ctx.beginPath();
+        ctx.moveTo(u * 2, 0); ctx.lineTo(u * 3, 0); ctx.lineTo(u * 2, u); ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(0, u * 2); ctx.lineTo(u * 2, u * 2); ctx.lineTo(u * 4, 0); ctx.lineTo(u * 4, u); ctx.lineTo(u * 2, u * 3); ctx.lineTo(u, u * 3); ctx.lineTo(0, u * 4); ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(u * 2, u * 3); ctx.lineTo(u * 2, u * 4); ctx.lineTo(u * 3, u * 3); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      return true;
+    }
+    case 'argyle': {
+      // romburi alternante + linii punctate aurii pe diagonală
+      fabricBase(ctx, base, p.seed, 0.05);
+      const n = 2 + Math.round(detail * 2);
+      const w = S / n, h = w * 1.4;
+      const rows = Math.ceil(S / (h / 2)) + 2;
+      for (let r = -2; r < rows; r++) for (let i = -1; i <= n; i++) {
+        const cx = i * w + (r % 2 ? w / 2 : 0), cy = (r * h) / 2;
+        ctx.fillStyle = css(((r + 100) % 2) ? light : dark, 0.95);
+        ctx.beginPath(); ctx.moveTo(cx, cy - h / 2); ctx.lineTo(cx + w / 2, cy); ctx.lineTo(cx, cy + h / 2); ctx.lineTo(cx - w / 2, cy); ctx.closePath(); ctx.fill();
+      }
+      ctx.strokeStyle = css(gold, 0.9); ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+      for (let k = -S * 2; k <= S * 2; k += w) {
+        ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k + (S * w) / h, S); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k - (S * w) / h, S); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      return true;
+    }
+    case 'baroque': {
+      // baroc: volute aurii simetrice, în oglindă
+      fabricBase(ctx, base, p.seed, 0.06);
+      const m = 2 + Math.round(detail);
+      const cs = S / m;
+      const scroll = (s: number) => {
+        ctx.beginPath();
+        ctx.moveTo(0, s * 0.45);
+        ctx.bezierCurveTo(s * 0.35, s * 0.4, s * 0.45, s * 0.1, s * 0.25, 0);
+        ctx.bezierCurveTo(s * 0.1, -s * 0.08, s * 0.05, s * 0.12, s * 0.18, s * 0.12);
+        ctx.moveTo(0, -s * 0.45);
+        ctx.bezierCurveTo(s * 0.3, -s * 0.42, s * 0.42, -s * 0.2, s * 0.3, -s * 0.08);
+        ctx.moveTo(0, s * 0.45); ctx.bezierCurveTo(s * 0.12, s * 0.2, s * 0.06, -s * 0.2, 0, -s * 0.45);
+        ctx.stroke();
+      };
+      for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) tiled((ox, oy) => {
+        const x = i * cs + cs / 2 + ox, y = j * cs + cs / 2 + oy;
+        if (x < -cs || x > S + cs || y < -cs || y > S + cs) return;
+        ctx.save(); ctx.translate(x, y);
+        ctx.strokeStyle = goldFill(ctx, gold, -cs * 0.4, cs * 0.4); ctx.lineWidth = Math.max(2, cs * 0.025); ctx.lineCap = 'round';
+        scroll(cs * 0.8); ctx.scale(-1, 1); scroll(cs * 0.8);
+        ctx.fillStyle = goldFill(ctx, gold, -cs * 0.08, cs * 0.08);
+        fleur(ctx, 0, 0, cs * 0.12, ctx.fillStyle);
+        ctx.restore();
+        ctx.save(); ctx.translate(x + cs / 2, y + cs / 2);
+        star4(ctx, 0, 0, cs * 0.05, css(gold, 0.8));
+        ctx.restore();
+      });
+      return true;
+    }
+    case 'multicam': {
+      // camuflaj în straturi: pete mari moi + pete mici + crenguțe
+      const n1 = noise(p.seed), n2 = noise(p.seed + 3), n3 = noise(p.seed + 7);
+      const img = ctx.createImageData(S, S);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const u = x / S, v = y / S;
+        let col = mix(base, light, n1(u, v, 3, 3));
+        if (n2(u, v, 5, 3) > 0.56) col = mix(col, gold, 0.85);
+        if (n3(u, v, 9, 3) > 0.6 + (1 - detail) * 0.05) col = mix(col, dark, 0.9);
+        if (n1(u + 0.3, v, 24, 2) > 0.7) col = mix(col, light, 0.6);
+        const i = (y * S + x) * 4; img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      return true;
+    }
     case 'croc': {
       fabricBase(ctx, base, p.seed, 0.04);
       const r = rng(p.seed);

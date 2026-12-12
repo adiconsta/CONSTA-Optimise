@@ -13,17 +13,22 @@ varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
 const BAKE_VERT = /* glsl */ `
+attribute float island;
 varying vec3 vP;
 varying vec3 vN;
+varying float vI;
 void main() {
   vP = position;
   vN = normal;
+  vI = island;
   gl_Position = vec4(uv.x * 2.0 - 1.0, uv.y * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
+// alfa = 1 + numărul insulei UV (panoul); > 0.5 înseamnă texel acoperit
 const BAKE_POS_FRAG = /* glsl */ `
 varying vec3 vP;
-void main() { gl_FragColor = vec4(vP, 1.0); }`;
+varying float vI;
+void main() { gl_FragColor = vec4(vP, 1.0 + vI); }`;
 
 const BAKE_NRM_FRAG = /* glsl */ `
 uniform float uPart;
@@ -83,6 +88,11 @@ uniform vec3 uBoxMin; uniform vec3 uBoxSize; uniform float uRepeat; uniform floa
 uniform float uRot; uniform float uFlip;
 // UV
 uniform vec2 uOffset; uniform vec2 uScale; uniform float uUvRepeat;
+// panouri, ajustări, efecte, amestec
+uniform sampler2D uIslands; uniform float uUseIslands;
+uniform float uBright; uniform float uContrast; uniform float uHue; uniform float uSat; uniform float uGray; uniform float uInvert;
+uniform float uEffect; uniform float uFxStrength; uniform vec3 uFxColor; uniform vec2 uTexel;
+uniform int uBlend;
 varying vec2 vUv;
 
 vec2 rot2(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
@@ -104,6 +114,60 @@ vec4 stickerAt(vec3 p, vec3 n, bool mirrored) {
   return c;
 }
 
+// sursa stratului (fără umbre și ajustări) într-un punct al foii UV
+vec4 srcAt(vec2 tuv) {
+  vec4 pos = texture2D(uPos, tuv);
+  vec4 nrm = texture2D(uNrm, tuv);
+  if (uMode == 0) return vec4(uColor, 1.0);
+  if (uMode == 3) {
+    vec2 local = rot2(tuv - uOffset, -uRot) / uScale + 0.5;
+    if (uFlip > 0.5) local.x = 1.0 - local.x;
+    bool inside = local.x >= 0.0 && local.x <= 1.0 && local.y >= 0.0 && local.y <= 1.0;
+    if (inside || uUvRepeat > 0.5) return texture2D(uImg, vec2(local.x, 1.0 - local.y));
+    return vec4(0.0);
+  }
+  if (pos.a < 0.5) return vec4(0.0);
+  if (uMode == 1) {
+    vec4 c = stickerAt(pos.xyz, nrm.xyz, false);
+    if (uBoth > 0.5 && c.a < 0.01) c = stickerAt(vec3(2.0 * uCenterX - pos.x, pos.yz), vec3(-nrm.x, nrm.yz), true);
+    return c;
+  }
+  vec3 n = normalize(nrm.xyz);
+  vec3 w = pow(abs(n), vec3(4.0));
+  w /= (w.x + w.y + w.z + 1e-5);
+  vec2 uz, ux, uy;
+  if (uRepeat > 0.5) {
+    vec3 q = pos.xyz / uTile;
+    uz = vec2(n.z >= 0.0 ? q.x : -q.x, q.y);
+    ux = vec2(n.x >= 0.0 ? -q.z : q.z, q.y);
+    uy = vec2(q.x, q.z);
+  } else {
+    vec3 q = (pos.xyz - uBoxMin) / uBoxSize;
+    uz = vec2(n.z >= 0.0 ? q.x : 1.0 - q.x, q.y);
+    ux = vec2(n.x >= 0.0 ? 1.0 - q.z : q.z, q.y);
+    uy = vec2(q.x, q.z);
+  }
+  return texture2D(uImg, fixUv(uz)) * w.z + texture2D(uImg, fixUv(ux)) * w.x + texture2D(uImg, fixUv(uy)) * w.y;
+}
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+vec3 rgb2hsv(vec3 c) {
+  vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+  vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+  vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+  float d = q.x - min(q.w, q.y);
+  return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-10)), d / (q.x + 1e-10), q.x);
+}
+vec3 hsv2rgb(vec3 c) {
+  vec3 p = abs(fract(c.xxx + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
+  return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
+}
+float sl(float a, float b) { return b < 0.5 ? 2.0 * a * b + a * a * (1.0 - 2.0 * b) : 2.0 * a * (1.0 - b) + sqrt(a) * (2.0 * b - 1.0); }
+
 void main() {
   vec4 prev = texture2D(uPrev, vUv);
   vec4 pos = texture2D(uPos, vUv);
@@ -116,49 +180,93 @@ void main() {
     for (int i = 0; i < 32; i++) if (i == idx) ok = uParts[i];
     if (ok < 0.5) { gl_FragColor = prev; return; }
   }
+  if (uUseIslands > 0.5) {
+    if (!covered) { gl_FragColor = prev; return; }
+    float id = floor(pos.a - 1.0 + 0.5);
+    float on = texture2D(uIslands, vec2((mod(id, 256.0) + 0.5) / 256.0, (floor(id / 256.0) + 0.5) / 64.0)).r;
+    if (on < 0.5) { gl_FragColor = prev; return; }
+  }
 
   float lum = dot(texture2D(uBase, vUv).rgb, vec3(0.299, 0.587, 0.114));
   float shade = mix(1.0, clamp(lum / max(uMeanLum, 0.02), 0.0, 2.5), uShading);
-  vec4 src = vec4(0.0);
+  vec4 src = srcAt(vUv);
 
-  if (uMode == 0) {
-    src = vec4(uColor, 1.0);
-  } else if (uMode == 1) {
-    src = stickerAt(pos.xyz, nrm.xyz, false);
-    if (uBoth > 0.5 && src.a < 0.01) {
-      vec3 mp = vec3(2.0 * uCenterX - pos.x, pos.yz);
-      vec3 mn = vec3(-nrm.x, nrm.yz);
-      src = stickerAt(mp, mn, true);
+  // ---- ajustări de imagine ----
+  vec3 c = src.rgb;
+  if (uInvert > 0.5) c = 1.0 - c;
+  c = (c - 0.5) * (1.0 + uContrast) + 0.5 + uBright;
+  if (uHue != 0.0 || uSat != 0.0) { vec3 h = rgb2hsv(clamp(c, 0.0, 1.0)); h.x = fract(h.x + uHue); h.y = clamp(h.y * (1.0 + uSat), 0.0, 1.0); c = hsv2rgb(h); }
+  if (uGray > 0.5) c = vec3(dot(c, vec3(0.299, 0.587, 0.114)));
+  c = clamp(c, 0.0, 1.0);
+  float a = src.a;
+
+  // ---- efecte de material (relief „copt” în textură, din marginile elementului) ----
+  if (uEffect > 0.5 && a > 0.0) {
+    vec2 px = uTexel * (2.0 + 3.0 * uFxStrength);
+    float aL = srcAt(vUv - vec2(px.x, 0.0)).a, aR = srcAt(vUv + vec2(px.x, 0.0)).a;
+    float aD = srcAt(vUv - vec2(0.0, px.y)).a, aU = srcAt(vUv + vec2(0.0, px.y)).a;
+    vec3 bump = normalize(vec3((aL - aR), (aD - aU), 0.6));
+    float light = dot(bump, normalize(vec3(-0.5, -0.6, 0.65)));     // lumină de sus-stânga
+    float edge = clamp(1.0 - min(min(aL, aR), min(aD, aU)), 0.0, 1.0); // aproape de margine
+    vec2 g = vUv / uTexel;                                              // coordonate în texeli
+    if (uEffect < 1.5) {          // broderie: fir satinat pe diagonală, relief, luciu
+      float thread = 0.5 + 0.5 * sin((g.x + g.y) * 1.6);
+      c *= 0.78 + 0.32 * thread;
+      c += pow(thread, 8.0) * 0.18 * uFxStrength;
+      c *= 0.75 + 0.5 * light;
+    } else if (uEffect < 2.5) {   // petec: twill pe interior, margine overlock groasă
+      float twill = 0.5 + 0.5 * sin((g.x - g.y) * 0.9);
+      c *= 0.9 + 0.12 * twill;
+      float band = smoothstep(0.15, 0.6, edge);
+      vec2 eg = vUv / uTexel * 0.45;
+      float wrap = 0.5 + 0.5 * sin((eg.x + eg.y) * 3.0);
+      c = mix(c, uFxColor * (0.7 + 0.45 * wrap), band);
+      c *= 0.8 + 0.4 * light;
+    } else if (uEffect < 3.5) {   // folie metalică
+      float n = vnoise(g * 0.06) * 0.6 + vnoise(g * 0.2) * 0.4;
+      vec3 metal = uFxColor * (0.55 + 0.75 * n);
+      metal += pow(max(light, 0.0), 6.0) * 0.6;
+      c = mix(c, metal, 0.85);
+      c *= 0.8 + 0.35 * light;
+    } else if (uEffect < 4.5) {   // puff / cauciuc
+      c *= 0.7 + 0.55 * light;
+      c += pow(max(light, 0.0), 12.0) * 0.25;
+    } else if (uEffect < 5.5) {   // glitter
+      vec2 cell = floor(g / 3.0);
+      float h = hash(cell);
+      c *= 0.85 + 0.3 * vnoise(g * 0.3);
+      c += step(1.0 - 0.18 * uFxStrength, h) * (0.6 + 0.4 * hash(cell + 7.0));
+      c *= 0.85 + 0.25 * light;
+    } else if (uEffect < 6.5) {   // uzat: crăpături și decolorare
+      float cr = vnoise(g * 0.08) * 0.65 + vnoise(g * 0.35) * 0.35;
+      float crack = smoothstep(0.47, 0.5, abs(vnoise(g * 0.05 + 3.0) - 0.5) * 2.0 - 0.0);
+      a *= mix(1.0, smoothstep(0.25, 0.6, cr) * (1.0 - crack * 0.9), uFxStrength);
+      c = mix(c, vec3(dot(c, vec3(0.33))), 0.3 * uFxStrength);
+    } else {                       // cusătură pe contur (linie punctată pe margine)
+      float band = smoothstep(0.25, 0.5, edge) * (1.0 - smoothstep(0.7, 0.95, edge));
+      float dash = step(0.45, fract((g.x + g.y) * 0.12));
+      c = mix(c, uFxColor * (0.85 + 0.3 * light), band * dash);
     }
-  } else if (uMode == 2) {
-    vec3 n = normalize(nrm.xyz);
-    vec3 w = pow(abs(n), vec3(4.0));
-    w /= (w.x + w.y + w.z + 1e-5);
-    vec2 uz, ux, uy;
-    if (uRepeat > 0.5) {
-      vec3 q = pos.xyz / uTile;
-      uz = vec2(n.z >= 0.0 ? q.x : -q.x, q.y);
-      ux = vec2(n.x >= 0.0 ? -q.z : q.z, q.y);
-      uy = vec2(q.x, q.z);
-    } else {
-      vec3 q = (pos.xyz - uBoxMin) / uBoxSize;
-      uz = vec2(n.z >= 0.0 ? q.x : 1.0 - q.x, q.y);
-      ux = vec2(n.x >= 0.0 ? 1.0 - q.z : q.z, q.y);
-      uy = vec2(q.x, q.z);
-    }
-    src = texture2D(uImg, fixUv(uz)) * w.z + texture2D(uImg, fixUv(ux)) * w.x + texture2D(uImg, fixUv(uy)) * w.y;
-  } else {
-    // UV: imaginea pusă direct pe foaia de textură (v = 0 sus)
-    vec2 local = rot2(vUv - uOffset, -uRot) / uScale + 0.5;
-    if (uFlip > 0.5) local.x = 1.0 - local.x;
-    bool inside = local.x >= 0.0 && local.x <= 1.0 && local.y >= 0.0 && local.y <= 1.0;
-    if (inside || uUvRepeat > 0.5) src = texture2D(uImg, vec2(local.x, 1.0 - local.y));
+    c = clamp(c, 0.0, 1.0);
   }
 
-  src.rgb = clamp(src.rgb * shade, 0.0, 1.0);
-  float a = clamp(src.a * uOpacity, 0.0, 1.0);
-  gl_FragColor = vec4(mix(prev.rgb, src.rgb, a), 1.0);
+  c = clamp(c * shade, 0.0, 1.0);
+  // ---- moduri de amestec ----
+  vec3 b = prev.rgb;
+  vec3 o = c;
+  if (uBlend == 1) o = b * c;
+  else if (uBlend == 2) o = 1.0 - (1.0 - b) * (1.0 - c);
+  else if (uBlend == 3) o = vec3(b.r < 0.5 ? 2.0 * b.r * c.r : 1.0 - 2.0 * (1.0 - b.r) * (1.0 - c.r),
+                                 b.g < 0.5 ? 2.0 * b.g * c.g : 1.0 - 2.0 * (1.0 - b.g) * (1.0 - c.g),
+                                 b.b < 0.5 ? 2.0 * b.b * c.b : 1.0 - 2.0 * (1.0 - b.b) * (1.0 - c.b));
+  else if (uBlend == 4) o = vec3(sl(b.r, c.r), sl(b.g, c.g), sl(b.b, c.b));
+  else if (uBlend == 5) { vec3 hb = rgb2hsv(b), hc = rgb2hsv(c); o = hsv2rgb(vec3(hc.x, hc.y, hb.z)); }
+  float al = clamp(a * uOpacity, 0.0, 1.0);
+  gl_FragColor = vec4(mix(b, o, al), 1.0);
 }`;
+
+const EFFECT_CODE: Record<string, number> = { none: 0, embroidery: 1, patch: 2, foil: 3, puff: 4, glitter: 5, distressed: 6, stitch: 7 };
+const BLEND_CODE: Record<string, number> = { normal: 0, multiply: 1, screen: 2, overlay: 3, softlight: 4, color: 5 };
 
 function hexToRgb(hex: string): THREE.Vector3 {
   const h = hex.replace('#', '');
@@ -184,6 +292,39 @@ export function stickerHalf(layer: Layer, src: SourceTex | null) {
   return new THREE.Vector2(w / 2, (w * aspect) / 2);
 }
 
+/**
+ * Panourile hainei (insulele UV): triunghiurile legate prin vârfuri comune.
+ * Hainele GTA au vârfuri separate la fiecare cusătură, deci o insulă = un panou (mânecă, spate, guler…).
+ * Numerele sunt unice pe toată haina (toate piesele).
+ */
+export function ensureIslands(g: Garment) {
+  if (g.parts.every((p) => p.getAttribute('island'))) return;
+  let next = 0;
+  for (const geo of g.parts) {
+    const n = geo.getAttribute('position').count;
+    const parent = new Int32Array(n);
+    for (let i = 0; i < n; i++) parent[i] = i;
+    const find = (x: number): number => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
+    const join = (a: number, b: number) => { const ra = find(a), rb = find(b); if (ra !== rb) parent[ra] = rb; };
+    const idx = geo.getIndex();
+    if (idx) for (let i = 0; i < idx.count; i += 3) { join(idx.getX(i), idx.getX(i + 1)); join(idx.getX(i), idx.getX(i + 2)); }
+    else {
+      // fără index: unim vârfurile cu aceeași poziție și același UV
+      const pos = geo.getAttribute('position'), uv = geo.getAttribute('uv');
+      const key = new Map<string, number>();
+      for (let i = 0; i < n; i++) {
+        const k = `${pos.getX(i).toFixed(5)},${pos.getY(i).toFixed(5)},${pos.getZ(i).toFixed(5)},${uv ? uv.getX(i).toFixed(4) + ',' + uv.getY(i).toFixed(4) : ''}`;
+        const o = key.get(k); if (o !== undefined) join(i, o); else key.set(k, i);
+      }
+      for (let i = 0; i + 2 < n; i += 3) { join(i, i + 1); join(i, i + 2); }
+    }
+    const ids = new Float32Array(n);
+    const map = new Map<number, number>();
+    for (let i = 0; i < n; i++) { const r = find(i); let id = map.get(r); if (id === undefined) { id = next++; map.set(r, id); } ids[i] = id; }
+    geo.setAttribute('island', new THREE.BufferAttribute(ids, 1));
+  }
+}
+
 export class Compositor {
   readonly out: THREE.WebGLRenderTarget;
   private a: THREE.WebGLRenderTarget;
@@ -199,6 +340,9 @@ export class Compositor {
   private garment: Garment | null = null;
   private meanLum = 0.45;
   private blank: THREE.DataTexture;
+  /** masca panourilor: 256 x 64 insule (r = 255 dacă panoul e ales) */
+  private islandData = new Uint8Array(256 * 64 * 4);
+  private islandTex = new THREE.DataTexture(this.islandData, 256, 64);
   readonly sources: SourceCache;
   width = 1024;
   height = 1024;
@@ -234,6 +378,10 @@ export class Compositor {
         uBoxMin: { value: new THREE.Vector3() }, uBoxSize: { value: new THREE.Vector3(1, 1, 1) }, uRepeat: { value: 0 }, uTile: { value: 0.25 },
         uRot: { value: 0 }, uFlip: { value: 0 },
         uOffset: { value: new THREE.Vector2(0.5, 0.5) }, uScale: { value: new THREE.Vector2(0.3, 0.3) }, uUvRepeat: { value: 0 },
+        uIslands: { value: this.islandTex }, uUseIslands: { value: 0 },
+        uBright: { value: 0 }, uContrast: { value: 0 }, uHue: { value: 0 }, uSat: { value: 0 }, uGray: { value: 0 }, uInvert: { value: 0 },
+        uEffect: { value: 0 }, uFxStrength: { value: 0.6 }, uFxColor: { value: new THREE.Vector3(0.9, 0.75, 0.3) }, uTexel: { value: new THREE.Vector2(1 / 1024, 1 / 1024) },
+        uBlend: { value: 0 },
       },
     });
   }
@@ -266,6 +414,7 @@ export class Compositor {
     const bakeScene = new THREE.Scene();
     const posMat = new THREE.ShaderMaterial({ vertexShader: BAKE_VERT, fragmentShader: BAKE_POS_FRAG, side: THREE.DoubleSide, depthTest: false });
     const nrmMats: THREE.ShaderMaterial[] = [];
+    ensureIslands(g);
     const meshes = g.parts.map((geo, i) => {
       const m = new THREE.Mesh(geo, posMat);
       m.frustumCulled = false;
@@ -354,6 +503,23 @@ export class Compositor {
       const parts = u.uParts.value as number[];
       for (let i = 0; i < 32; i++) parts[i] = !l.parts || l.parts.includes(i) ? 1 : 0;
 
+      // panouri
+      if (l.islands && l.islands.length) {
+        this.islandData.fill(0);
+        for (const id of l.islands) if (id >= 0 && id < 256 * 64) this.islandData[id * 4] = 255;
+        this.islandTex.needsUpdate = true;
+        u.uUseIslands.value = 1;
+      } else u.uUseIslands.value = 0;
+      const ad = l.adjust;
+      u.uBright.value = ad?.brightness ?? 0; u.uContrast.value = ad?.contrast ?? 0;
+      u.uHue.value = (ad?.hue ?? 0) / 360; u.uSat.value = ad?.saturation ?? 0;
+      u.uGray.value = ad?.gray ? 1 : 0; u.uInvert.value = ad?.invert ? 1 : 0;
+      const fx = l.effect && l.effect.type !== 'none' ? l.effect : null;
+      u.uEffect.value = fx ? EFFECT_CODE[fx.type] : 0;
+      if (fx) { u.uFxStrength.value = fx.strength; u.uFxColor.value.copy(hexToRgb(fx.color)); }
+      u.uTexel.value.set(1 / this.width, 1 / this.height);
+      u.uBlend.value = BLEND_CODE[l.blend ?? 'normal'];
+
       const mode = l.kind === 'color' ? 0 : l.placement === 'sticker' ? 1 : l.placement === 'whole' ? 2 : 3;
       u.uMode.value = mode;
       if (mode === 1) {
@@ -387,6 +553,24 @@ export class Compositor {
     this.pass(this.copyMat, this.out);
     r.setRenderTarget(prevTarget);
     this.sources.prune(doc.layers, doc.images);
+  }
+
+  /** Culoarea texturii finale într-un punct (u, v; v = 0 sus), ca #rrggbb. */
+  colorAt(u: number, v: number): string {
+    const x = Math.min(this.width - 1, Math.max(0, Math.floor(u * this.width)));
+    const y = Math.min(this.height - 1, Math.max(0, Math.floor(v * this.height)));
+    const px = new Uint8Array(4);
+    this.renderer.readRenderTargetPixels(this.out, x, y, 1, 1, px);
+    return '#' + [px[0], px[1], px[2]].map((c) => c.toString(16).padStart(2, '0')).join('');
+  }
+
+  /** Panoul (insula UV) dintr-un punct al foii, sau -1. */
+  islandAt(u: number, v: number): number {
+    const x = Math.min(this.width - 1, Math.max(0, Math.floor(u * this.width)));
+    const y = Math.min(this.height - 1, Math.max(0, Math.floor(v * this.height)));
+    const px = new Float32Array(4);
+    this.renderer.readRenderTargetPixels(this.pos, x, y, 1, 1, px);
+    return px[3] > 0.5 ? Math.round(px[3] - 1) : -1;
   }
 
   /** Pixelii texturii finale, rând 0 = sus (gata pentru PNG / DDS). */

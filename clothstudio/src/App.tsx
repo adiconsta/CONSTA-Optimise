@@ -37,6 +37,8 @@ export function App() {
   const toggleBody = useStudio((s) => s.toggleBody);
   const showWire = useStudio((s) => s.showWire);
   const toggleWire = useStudio((s) => s.toggleWire);
+  const tool = useStudio((s) => s.tool);
+  const setTool = useStudio((s) => s.setTool);
   const light = useStudio((s) => s.light);
   const setLight = useStudio((s) => s.setLight);
   const undo = useStudio((s) => s.undo);
@@ -83,10 +85,15 @@ export function App() {
       else if (e.key === 'Delete') {
         const s = useStudio.getState();
         if (s.selectedId) s.removeLayer(s.selectedId);
-      } else if (e.key === 'Escape') useStudio.getState().select(null);
+      } else if (e.key === 'Escape') {
+        const st = useStudio.getState();
+        if (st.tool !== 'none') st.setTool('none'); else st.select(null);
+      }
       else if (e.key === '1') setView('3d');
       else if (e.key === '2') setView('both');
       else if (e.key === '3') setView('uv');
+      else if (!mod && e.key.toLowerCase() === 'i') { const st = useStudio.getState(); st.setTool(st.tool === 'picker' ? 'none' : 'picker'); }
+      else if (!mod && e.key.toLowerCase() === 'f') { const st = useStudio.getState(); st.setTool(st.tool === 'fill' ? 'none' : 'fill'); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -157,6 +164,10 @@ export function App() {
               <span className="box"><Icon name="check" size={12} /></span>
               Arată pedul
             </label>
+            <div className="tools">
+              <button className={`pill ${tool === 'picker' ? 'on' : ''}`} onClick={() => setTool(tool === 'picker' ? 'none' : 'picker')} title="Pipetă: ia o culoare de pe haină (I)"><Icon name="picker" size={14} /> Pipetă</button>
+              <button className={`pill ${tool === 'fill' ? 'on' : ''}`} onClick={() => setTool(tool === 'fill' ? 'none' : 'fill')} title="Umple doar panoul pe care dai click (F)"><Icon name="bucket" size={14} /> Umple panou</button>
+            </div>
             <div className="cams">
               {cams.map((c) => <button key={c.key} onClick={() => setCamera(c.key)}>{c.label}</button>)}
             </div>

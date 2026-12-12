@@ -18,6 +18,10 @@ export interface ViewportEvents {
   paintCommit(id: string, dataUrl: string): void;
   /** click pe altă haină din outfit: devine piesa editată */
   selectPiece(id: string): void;
+  /** pipeta a luat o culoare de pe haină */
+  colorPicked(hex: string): void;
+  /** click pe un panou (insulă UV) cu unealta de umplere */
+  panelPicked(island: number): void;
 }
 
 interface OtherPiece { id: string; garment: Garment; compositor: Compositor; group: THREE.Group; docKey: unknown; garmentKey: string; doc: StudioDocument }
@@ -39,6 +43,8 @@ export class Viewport {
   private others = new Map<string, OtherPiece>();
   private othersGroup = new THREE.Group();
   private downAt: THREE.Vector2 | null = null;
+  private tool: 'none' | 'picker' | 'fill' = 'none';
+  setTool(t: 'none' | 'picker' | 'fill') { this.tool = t; this.renderer.domElement.style.cursor = t === 'none' ? '' : 'crosshair'; }
   private material: THREE.MeshStandardMaterial;
   private hemi: THREE.HemisphereLight;
   private key: THREE.DirectionalLight;
@@ -439,8 +445,21 @@ export class Viewport {
     const p = this.local(e);
     this.downAt = e.button === 0 ? p.clone() : null;
     const region = this.regionAt(p);
-    const l = this.selected;
+    const l = this.selected?.locked ? null : this.selected;
     this.controls.enabled = region === 'r3';
+    // pipetă / umplere pe panou: un click pe haină (3D sau foaia UV)
+    if (this.tool !== 'none' && e.button === 0 && region) {
+      let q: { u: number; v: number } | null = null;
+      if (region === 'r3') { const h = this.hitGarment(p); if (h?.uv) q = { u: h.uv.x, v: h.uv.y }; }
+      else q = this.uvPointAt(p);
+      if (q) {
+        this.controls.enabled = false;
+        if (this.tool === 'picker') this.ev.colorPicked(this.compositor.colorAt(q.u, q.v));
+        else { const id = this.compositor.islandAt(q.u, q.v); if (id >= 0) this.ev.panelPicked(id); }
+        e.preventDefault();
+        return;
+      }
+    }
     if (l?.kind === 'paint' && e.button === 0 && region) {
       const q = region === 'r3' ? this.hitGarment(p)?.uv : this.uvPointAt(p);
       if (q) {

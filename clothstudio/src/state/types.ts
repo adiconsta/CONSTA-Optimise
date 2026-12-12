@@ -29,7 +29,8 @@ export type ShapeType = 'rect' | 'rounded' | 'circle' | 'star' | 'stripes' | 'ch
   | 'crown' | 'skull' | 'flame' | 'bolt' | 'dollar' | 'spade' | 'heart' | 'cross' | 'crosshair' | 'wings';
 
 export type PatternType = 'camo' | 'digital' | 'tiger' | 'bandana' | 'flames' | 'tiedye' | 'checker' | 'gradient' | 'carbon' | 'leopard'
-  | 'royal' | 'marble' | 'regalstripes' | 'damask' | 'monogram' | 'snake' | 'croc';
+  | 'royal' | 'marble' | 'regalstripes' | 'damask' | 'monogram' | 'snake' | 'croc'
+  | 'leather' | 'denim' | 'velvet' | 'tartan' | 'houndstooth' | 'argyle' | 'baroque' | 'multicam';
 
 export interface PatternParams {
   type: PatternType;
@@ -85,6 +86,16 @@ export interface Layer {
   id: string;
   name: string;
   kind: LayerKind;
+  /** cum se amestecă peste ce e dedesubt */
+  blend?: BlendMode;
+  /** ajustări de imagine */
+  adjust?: Adjust;
+  /** efect de material: broderie, petec cusut, folie, puff… */
+  effect?: Effect;
+  /** umplere pe panou: doar insulele UV (panourile) alese */
+  islands?: number[] | null;
+  /** strat blocat: nu se mai mută din greșeală */
+  locked?: boolean;
   /** grafică din bibliotecă (formă albă cu transparență), recolorabilă */
   graphic?: { src: string; color: string };
   visible: boolean;
@@ -163,3 +174,42 @@ export interface StudioDocument {
   others?: Piece[];
   updatedAt: number;
 }
+
+export type BlendMode = 'normal' | 'multiply' | 'screen' | 'overlay' | 'softlight' | 'color';
+export const BLEND_MODES: { value: BlendMode; label: string }[] = [
+  { value: 'normal', label: 'Normal' },
+  { value: 'multiply', label: 'Multiply' },
+  { value: 'screen', label: 'Screen' },
+  { value: 'overlay', label: 'Overlay' },
+  { value: 'softlight', label: 'Soft light' },
+  { value: 'color', label: 'Doar culoare' },
+];
+
+export interface Adjust {
+  brightness: number; // -1..1
+  contrast: number;   // -1..1
+  hue: number;        // -180..180
+  saturation: number; // -1..1
+  gray: boolean;
+  invert: boolean;
+}
+export const DEFAULT_ADJUST: Adjust = { brightness: 0, contrast: 0, hue: 0, saturation: 0, gray: false, invert: false };
+
+export type EffectType = 'none' | 'embroidery' | 'patch' | 'foil' | 'puff' | 'glitter' | 'distressed' | 'stitch';
+export interface Effect {
+  type: EffectType;
+  /** cât de puternic (0..1) */
+  strength: number;
+  /** pentru petec: culoarea marginii cusute; pentru folie: auriu / argintiu */
+  color: string;
+}
+export const EFFECTS: { value: EffectType; label: string; hint: string }[] = [
+  { value: 'none', label: 'Fără', hint: 'Print simplu' },
+  { value: 'embroidery', label: 'Broderie', hint: 'Fir cusut, cu relief și luciu' },
+  { value: 'patch', label: 'Petec cusut', hint: 'Petec cu margine overlock, pentru kutte' },
+  { value: 'foil', label: 'Folie metalică', hint: 'Auriu sau argintiu lucios' },
+  { value: 'puff', label: 'Puff / cauciuc', hint: 'Print umflat, cu margini rotunjite' },
+  { value: 'glitter', label: 'Glitter', hint: 'Paiete care sclipesc' },
+  { value: 'distressed', label: 'Uzat / vintage', hint: 'Print crăpat și decolorat' },
+  { value: 'stitch', label: 'Cusătură pe contur', hint: 'Linie cusută pe marginea elementului' },
+];

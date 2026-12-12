@@ -1,3 +1,4 @@
+import { useStudio } from '../state/store';
 import { useState, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icons';
 
@@ -84,11 +85,23 @@ export function ColorField({ value, onChange }: { value: string; onChange(v: str
 export const SWATCHES = ['#1b1e24', '#f2f2f2', '#2b2f36', '#6b6f75', '#8a1c1c', '#c0392b', '#1f3a5f', '#2d6cdf', '#1e5631', '#4c7a34', '#c9a227', '#e8c341', '#5b3a29', '#8e6a4f', '#6a2c70', '#ff7aa2'];
 
 export function Swatches({ value, onChange }: { value: string; onChange(v: string): void }) {
+  const palette = useStudio((s) => s.palette);
+  const save = useStudio((s) => s.savePaletteColor);
+  const removeC = useStudio((s) => s.removePaletteColor);
   return (
-    <div className="swatches">
-      {SWATCHES.map((c) => (
-        <button key={c} className={c.toLowerCase() === value.toLowerCase() ? 'on' : ''} style={{ background: c }} onClick={() => onChange(c)} title={c} />
-      ))}
-    </div>
+    <>
+      <div className="swatches">
+        {SWATCHES.map((c) => (
+          <button key={c} className={c.toLowerCase() === value.toLowerCase() ? 'on' : ''} style={{ background: c }} onClick={() => onChange(c)} title={c} />
+        ))}
+      </div>
+      <div className="swatches saved" title="Paleta ta (culorile gang-ului). Click dreapta pe o culoare = o scoți.">
+        {palette.map((c) => (
+          <button key={c} className={c === value.toLowerCase() ? 'on' : ''} style={{ background: c }} onClick={() => onChange(c)}
+            onContextMenu={(e) => { e.preventDefault(); removeC(c); }} title={`${c} · click dreapta = scoate`} />
+        ))}
+        <button className="add" onClick={() => save(value)} title="Salvează culoarea curentă în paletă">+</button>
+      </div>
+    </>
   );
 }

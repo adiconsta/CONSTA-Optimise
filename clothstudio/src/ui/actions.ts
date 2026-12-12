@@ -267,3 +267,35 @@ export async function exportFivem(format: DdsFormat | 'auto') {
     s.showToast((e as Error).message);
   }
 }
+
+/** Pipeta: culoarea luată de pe haină merge în stratul selectat și în paleta salvată. */
+export function applyPickedColor(hex: string) {
+  const s = st();
+  s.savePaletteColor(hex);
+  s.setTool('none');
+  const l = s.doc.layers.find((x) => x.id === s.selectedId);
+  if (!l) { s.showToast(`Culoare salvată în paletă: ${hex}`); return; }
+  if (l.graphic) { recolorGraphic(l.id, hex); return; }
+  if (l.kind === 'color') s.updateLayer(l.id, { color: hex }, 'color');
+  else if (l.kind === 'text' && l.text) s.updateLayer(l.id, { text: { ...l.text, color: hex } }, 'tcolor');
+  else if (l.kind === 'shape' && l.shape) s.updateLayer(l.id, { shape: { ...l.shape, color: hex } }, 'scolor');
+  else if (l.kind === 'paint' && l.paint) s.updateLayer(l.id, { paint: { ...l.paint, color: hex } }, 'pcolor');
+  else if (l.kind === 'pattern' && l.pattern) s.updateLayer(l.id, { pattern: { ...l.pattern, colors: [hex, ...l.pattern.colors.slice(1)] } }, 'patcolor');
+  s.showToast(`Culoare aplicată: ${hex}`);
+}
+
+/**
+ * Umplere pe panou: click pe un panou (mânecă, spate, guler…).
+ * Dacă stratul selectat e deja o umplere pe panouri, panoul se adaugă / se scoate din el; altfel apare un strat nou.
+ */
+export function pickPanel(island: number) {
+  const s = st();
+  const l = s.doc.layers.find((x) => x.id === s.selectedId);
+  if (l && l.islands) {
+    const has = l.islands.includes(island);
+    s.updateLayer(l.id, { islands: has ? l.islands.filter((i) => i !== island) : [...l.islands, island] });
+    return;
+  }
+  const color = s.palette[0] ?? '#c8102e';
+  s.addLayer(makeLayer('color', { name: 'Panou', color, islands: [island], shading: 0.85 }));
+}

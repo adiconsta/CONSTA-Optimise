@@ -26,6 +26,14 @@ export const PATTERNS: PatternInfo[] = [
   { type: 'monogram', label: 'Monogram', colors: ['#1a120c', '#c9a45c', '#0c0806', '#3a2a1c'], tile: true, premium: true },
   { type: 'snake', label: 'Piele de șarpe', colors: ['#2b2a24', '#c9a45c', '#0e0d0a', '#8a8470'], tile: true, premium: true },
   { type: 'croc', label: 'Croco', colors: ['#1d140e', '#c9a45c', '#080503', '#5a3a26'], tile: true, premium: true },
+  { type: 'leather', label: 'Piele', colors: ['#16110e', '#6b4a33', '#050403', '#3a2a20'], tile: true, premium: true },
+  { type: 'denim', label: 'Denim', colors: ['#1f3556', '#c9a45c', '#0e1a2c', '#6d86a8'], tile: true, premium: true },
+  { type: 'velvet', label: 'Catifea', colors: ['#4a0d1a', '#c9a45c', '#1a0408', '#8a2a3a'], tile: true, premium: true },
+  { type: 'tartan', label: 'Tartan', colors: ['#7a1018', '#c9a45c', '#0c1a12', '#1a2a4a'], tile: true, premium: true },
+  { type: 'houndstooth', label: 'Pied-de-poule', colors: ['#111111', '#c9a45c', '#000000', '#e8e2d4'], tile: true, premium: true },
+  { type: 'argyle', label: 'Argyle', colors: ['#14213d', '#c9a45c', '#0a1020', '#5b2a3a'], tile: true, premium: true },
+  { type: 'baroque', label: 'Baroc', colors: ['#0a0a0a', '#c9a45c', '#000000', '#3a2f1a'], tile: true, premium: true },
+  { type: 'multicam', label: 'Multicam', colors: ['#8a7d5c', '#5c6448', '#3e3a2c', '#b8a77e'], tile: true, premium: true },
 ];
 
 export const patternInfo = (t: PatternType) => PATTERNS.find((p) => p.type === t)!;

@@ -7,7 +7,7 @@ import { base64ToBytes } from '../engine/project';
 import { loadImage } from '../engine/sources';
 import { useStudio, selectedLayer, newId } from '../state/store';
 import { markCommitted } from '../engine/paint';
-import { setViewport } from './actions';
+import { setViewport, applyPickedColor, pickPanel } from './actions';
 import { gtaStatus, loadGtaBody, loadGtaGarment } from '../engine/gta';
 import { isDesktop } from '../platform';
 
@@ -68,6 +68,8 @@ export function ViewportPane() {
     const s = () => useStudio.getState();
     const vp = new Viewport(host.current!, {
       selectPiece: (id) => s().switchPiece(id),
+      colorPicked: (hex) => applyPickedColor(hex),
+      panelPicked: (id) => pickPanel(id),
       stickerMove: (id, pos, normal) => s().updateLayer(id, (l) => ({ sticker: { ...l.sticker, pos, normal } }), 'drag'),
       stickerResize: (id, size) => s().updateLayer(id, (l) => ({ sticker: { ...l.sticker, size } }), 'size'),
       uvMove: (id, offset) => s().updateLayer(id, (l) => ({ uv: { ...l.uv, offset } }), 'uvdrag'),
@@ -172,10 +174,14 @@ export function ViewportPane() {
   useEffect(() => { vpRef.current?.setMode(view); }, [view]);
   useEffect(() => { vpRef.current?.setBody(showBody); }, [showBody]);
   useEffect(() => { vpRef.current?.setWire(showWire); }, [showWire]);
+  const tool = useStudio((s) => s.tool);
+  useEffect(() => { vpRef.current?.setTool(tool); }, [tool]);
   useEffect(() => { vpRef.current?.setLight(light); }, [light]);
   useEffect(() => { if (camera.nonce) vpRef.current?.setCamera(camera.view); }, [camera]);
 
-  const hint = sel?.kind === 'paint' ? 'Pictează cu click stânga pe haină sau pe foaia UV · trage pe lângă haină ca s-o rotești'
+  const hint = tool === 'picker' ? 'Pipetă: click pe haină ca să iei culoarea · Esc = renunță'
+    : tool === 'fill' ? 'Umplere pe panou: click pe mânecă, spate, guler… · click din nou = scoate panoul · Esc = gata'
+    : sel?.kind === 'paint' ? 'Pictează cu click stânga pe haină sau pe foaia UV · trage pe lângă haină ca s-o rotești'
     : sel && sel.kind !== 'color'
     ? sel.placement === 'sticker' ? 'Trage pe haină ca să muți stratul · Ctrl + rotiță = mărime'
       : sel.placement === 'uv' ? 'Trage pe foaia UV ca să muți imaginea · Ctrl + rotiță = mărime'

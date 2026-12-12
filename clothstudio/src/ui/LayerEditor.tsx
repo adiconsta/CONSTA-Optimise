@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useStudio } from '../state/store';
-import type { Layer, Placement, ShapeType, TextParams } from '../state/types';
+import type { Layer, Placement, ShapeType, TextParams, BlendMode, EffectType } from '../state/types';
+import { BLEND_MODES, DEFAULT_ADJUST, EFFECTS } from '../state/types';
 import { Icon, type IconName } from './Icons';
 import { Slider, Segmented, Toggle, ColorField, Swatches } from './controls';
 import { replaceLayerImage, recolorGraphic } from './actions';
@@ -65,11 +66,18 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
           <input className="name-input" value={l.name} onChange={(e) => set({ name: e.target.value }, 'name')} />
           <small>Stratul selectat</small>
         </span>
+        <button className={`icon-btn ${l.locked ? 'on' : ''}`} title={l.locked ? 'Deblochează stratul' : 'Blochează stratul (nu se mai mută din greșeală)'} onClick={() => set({ locked: !l.locked })}><Icon name={l.locked ? 'lock' : 'unlock'} size={15} /></button>
         <button className="icon-btn" title="Duplică" onClick={() => duplicate(l.id)}><Icon name="copy" size={15} /></button>
         <button className="icon-btn danger" title="Șterge (Delete)" onClick={() => remove(l.id)}><Icon name="trash" size={15} /></button>
       </div>
 
       <div className="section-body">
+        {l.islands && (
+          <div className="note muted">
+            <Icon name="bucket" size={14} />
+            <p>Umple {l.islands.length} {l.islands.length === 1 ? 'panou' : 'panouri'}. Cu „Umple panou” activ, click pe alt panou îl adaugă, click pe unul umplut îl scoate.</p>
+          </div>
+        )}
         <div className="field-label">Unde apare</div>
         <Segmented
           value={l.parts ? 'some' : 'all'}
@@ -278,6 +286,63 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
 
         <Slider label="Opacitate" min={0} max={1} step={0.01} value={l.opacity} format={(v) => `${Math.round(v * 100)}%`} onChange={(opacity) => set({ opacity }, 'opacity')} />
         <Slider label="Umbre material" min={0} max={1} step={0.01} value={l.shading} format={(v) => `${Math.round(v * 100)}%`} onChange={(shading) => set({ shading }, 'shading')} />
+
+        <div className="field-label">Amestec cu ce e dedesubt</div>
+        <select className="text-input" value={l.blend ?? 'normal'} onChange={(e) => set({ blend: e.target.value as BlendMode })}>
+          {BLEND_MODES.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
+        </select>
+
+        {l.kind !== 'color' && (
+          <>
+            <div className="field-label">Efect de material</div>
+            <div className="fx-grid">
+              {EFFECTS.map((f) => (
+                <button key={f.value} className={(l.effect?.type ?? 'none') === f.value ? 'on' : ''} title={f.hint}
+                  onClick={() => set({ effect: { type: f.value as EffectType, strength: l.effect?.strength ?? 0.6, color: f.value === l.effect?.type ? l.effect.color : f.value === 'foil' ? '#e8c341' : f.value === 'patch' ? '#e8c341' : f.value === 'stitch' ? '#e8c341' : '#ffffff' } })}>
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            {l.effect && l.effect.type !== 'none' && (
+              <>
+                <Slider label="Intensitate" min={0} max={1} step={0.01} value={l.effect.strength} format={(v) => `${Math.round(v * 100)}%`} onChange={(strength) => set({ effect: { ...l.effect!, strength } }, 'fxs')} />
+                {['patch', 'foil', 'stitch'].includes(l.effect.type) && (
+                  <>
+                    <div className="field-label">{l.effect.type === 'foil' ? 'Metal' : 'Culoarea firului'}</div>
+                    {l.effect.type === 'foil' ? (
+                      <Segmented value={l.effect.color === '#c9ccd2' ? 'silver' : l.effect.color === '#c27a4a' ? 'copper' : 'gold'}
+                        options={[{ value: 'gold', label: 'Auriu' }, { value: 'silver', label: 'Argintiu' }, { value: 'copper', label: 'Cupru' }]}
+                        onChange={(v) => set({ effect: { ...l.effect!, color: v === 'silver' ? '#c9ccd2' : v === 'copper' ? '#c27a4a' : '#e8c341' } })} />
+                    ) : (
+                      <ColorField value={l.effect.color} onChange={(color) => set({ effect: { ...l.effect!, color } }, 'fxc')} />
+                    )}
+                  </>
+                )}
+              </>
+            )}
+          </>
+        )}
+
+        <details className="adjust">
+          <summary>Ajustări de imagine{l.adjust && JSON.stringify(l.adjust) !== JSON.stringify(DEFAULT_ADJUST) ? ' · active' : ''}</summary>
+          {(() => {
+            const a = l.adjust ?? DEFAULT_ADJUST;
+            const setA = (p: Partial<typeof a>, key?: string) => set({ adjust: { ...a, ...p } }, key);
+            return (
+              <>
+                <Slider label="Luminozitate" min={-1} max={1} step={0.01} value={a.brightness} format={(v) => `${Math.round(v * 100)}`} onChange={(brightness) => setA({ brightness }, 'adb')} />
+                <Slider label="Contrast" min={-1} max={1} step={0.01} value={a.contrast} format={(v) => `${Math.round(v * 100)}`} onChange={(contrast) => setA({ contrast }, 'adc')} />
+                <Slider label="Nuanță" min={-180} max={180} step={1} value={a.hue} format={(v) => `${v}°`} onChange={(hue) => setA({ hue }, 'adh')} />
+                <Slider label="Saturație" min={-1} max={1} step={0.01} value={a.saturation} format={(v) => `${Math.round(v * 100)}`} onChange={(saturation) => setA({ saturation }, 'ads')} />
+                <div className="row gap">
+                  <Toggle label="Alb-negru" value={a.gray} onChange={(gray) => setA({ gray })} />
+                  <Toggle label="Inversează" value={a.invert} onChange={(invert) => setA({ invert })} />
+                </div>
+                <button className="btn ghost small" onClick={() => set({ adjust: undefined })}>Resetează ajustările</button>
+              </>
+            );
+          })()}
+        </details>
       </div>
     </div>
   );

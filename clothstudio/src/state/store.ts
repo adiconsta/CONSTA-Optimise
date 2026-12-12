@@ -70,6 +70,13 @@ interface StudioState {
   setParts(p: string[]): void;
   /** haina încărcată are textura ei (din joc sau din .glb) */
   garmentHasTex: boolean;
+  /** unealta activă în viewport */
+  tool: 'none' | 'picker' | 'fill';
+  setTool(t: 'none' | 'picker' | 'fill'): void;
+  /** culorile salvate (paleta gang-ului), păstrate pe PC */
+  palette: string[];
+  savePaletteColor(c: string): void;
+  removePaletteColor(c: string): void;
   setGarmentHasTex(v: boolean): void;
   select(id: string | null): void;
   showToast(msg: string): void;
@@ -134,6 +141,19 @@ export const useStudio = create<StudioState>((set, get) => ({
   setLight: (light) => set({ light }),
   setParts: (parts) => set({ parts }),
   garmentHasTex: true,
+  tool: 'none',
+  setTool: (tool) => set({ tool }),
+  palette: (() => { try { return JSON.parse(localStorage.getItem('cstudio-palette') ?? '[]'); } catch { return []; } })(),
+  savePaletteColor: (c) => set((s) => {
+    const palette = [c.toLowerCase(), ...s.palette.filter((x) => x !== c.toLowerCase())].slice(0, 18);
+    try { localStorage.setItem('cstudio-palette', JSON.stringify(palette)); } catch { /* fără stocare */ }
+    return { palette };
+  }),
+  removePaletteColor: (c) => set((s) => {
+    const palette = s.palette.filter((x) => x !== c);
+    try { localStorage.setItem('cstudio-palette', JSON.stringify(palette)); } catch { /* fără stocare */ }
+    return { palette };
+  }),
   setGarmentHasTex: (garmentHasTex) => set({ garmentHasTex }),
   select: (selectedId) => set({ selectedId }),
   showToast: (toast) => {
@@ -220,7 +240,7 @@ export const useStudio = create<StudioState>((set, get) => ({
         setTimeout(() => get().showToast('Outfit nou: piesele celuilalt gen au fost scoase de pe ped.'), 0);
       }
       // aceeași categorie ca piesa editată: schimbăm doar haina, designul rămâne
-      if (d.garment.component === garment.component || (d.garment.id === DEMO_GARMENT.id && !d.layers.length)) {
+      if (d.garment.component === garment.component || d.garment.id === DEMO_GARMENT.id) {
         return { ...d, garment, modelFile, baseTexture: modelFile ? d.baseTexture : undefined, others };
       }
       const slot = others.find((p) => p.garment.component === garment.component);

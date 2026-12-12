@@ -2,6 +2,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles.css';
+import { useStudio } from './state/store';
+(window as unknown as { __cstudio: unknown }).__cstudio = useStudio;
 
 // #modele: pagină de verificare a modelelor generate (doar pentru dezvoltare)
 if (location.hash === '#modele') {

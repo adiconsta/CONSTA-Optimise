@@ -158,10 +158,9 @@ export function GarmentPanel() {
         {filtered.slice(0, shown).map((g, i, arr) => (
           <GtaCardGroup key={g.id} g={g} prev={arr[i - 1]} on={garment.id === 'gta:' + g.id} onPick={() => pickGta(g)} />
         ))}
-        {(!isDesktop || gtaReady) && comp === 'jbib' && gender === 'male' && (
-          <button className={`garment-card ${garment.id === DEMO_GARMENT.id ? 'on' : ''}`} onClick={() => setGarment(DEMO_GARMENT, undefined)}>
-            <Icon name="hanger" size={30} />
-            <span>Palton demo</span>
+        {filtered.length > shown && (
+          <button className="btn ghost small more" onClick={() => setShown(shown + PAGE)}>
+            <Icon name="chevron" size={14} /> Arată mai multe ({filtered.length - shown})
           </button>
         )}
         {isDesktop && (
@@ -177,11 +176,6 @@ export function GarmentPanel() {
           <small>.glb · .gltf · .obj</small>
         </button>
       </div>
-      {filtered.length > shown && (
-        <button className="btn ghost small more" onClick={() => setShown(shown + PAGE)}>
-          <Icon name="chevron" size={14} /> Arată mai multe ({filtered.length - shown})
-        </button>
-      )}
       {gtaReady && !filtered.length && <p className="empty">Nicio haină în categoria asta{q ? ' pentru căutarea ta' : ''}.</p>}
 
 
