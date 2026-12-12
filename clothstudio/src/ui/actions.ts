@@ -1,7 +1,7 @@
 // Acțiunile folosite din mai multe locuri (bara de jos, panouri, scurtături).
 import type { Viewport } from '../engine/viewport';
 import { useStudio, makeLayer, newId, emptyDocument } from '../state/store';
-import { openFile, saveFile, exportFiles, autosaveClear, callHost } from '../platform';
+import { openFile, saveFile, exportFiles, autosaveClear, callHost, saves } from '../platform';
 import { parse, serialize, safeName, buildExport, PROJECT_EXT, bytesToBase64 } from '../engine/project';
 import { loadImage } from '../engine/sources';
 import type { ShapeType, GarmentRef, ComponentKey, Gender, PatternType, Layer } from '../state/types';
@@ -112,6 +112,41 @@ export async function saveProject() {
   const data = new TextEncoder().encode(serialize(s.doc));
   const path = await saveFile(`${name}.${PROJECT_EXT}`, data, [{ name: 'Proiect CONSTA Cloth Studio', extensions: [PROJECT_EXT] }]);
   if (path) { s.markSaved(); s.showToast('Proiect salvat'); }
+}
+
+/** Salvează designul (tot outfit-ul) în „Salvări”, cu 24 de imagini pentru previzualizarea 3D care se rotește. */
+export async function saveToSaves(name?: string) {
+  if (!vp) return;
+  const s0 = st();
+  const docName = (name ?? s0.doc.name).trim() || 'Design';
+  const saveId = s0.doc.saveId ?? `${safeName(docName).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'design'}-${Date.now().toString(36)}`;
+  useStudio.setState({ doc: { ...s0.doc, name: docName, saveId, updatedAt: Date.now() } });
+  const d = st().doc;
+  const frames: string[] = [];
+  for (let i = 0; i < 24; i++) frames.push(vp.capture((i / 24) * 360, 360, 450, true).toDataURL('image/webp', 0.82));
+  const pieces = [d.garment.name, ...(d.others ?? []).filter((p) => !p.hidden).map((p) => p.garment.name)];
+  try {
+    await saves.write(saveId, serialize(d), { name: docName, pieces, frames, savedAt: Date.now() });
+    st().markSaved();
+    st().showToast(`Salvat în Salvări: ${docName}`);
+    return true;
+  } catch (e) {
+    st().showToast('Nu s-a putut salva: ' + (e as Error).message);
+    return false;
+  }
+}
+
+/** Deschide o salvare din „Salvări”. */
+export async function openSave(id: string) {
+  try {
+    const doc = parse(await saves.read(id));
+    st().loadDocument({ ...doc, saveId: id });
+    st().showToast('Deschis: ' + doc.name);
+    return true;
+  } catch (e) {
+    st().showToast((e as Error).message);
+    return false;
+  }
 }
 
 export async function openProject() {
@@ -418,4 +453,26 @@ export async function repairMissingImages() {
       st().showToast(`Am refăcut ${Object.keys(found).length} imagini pierdute din straturi` + (lost ? ` (${lost} nu au putut fi refăcute: pune-le din nou)` : ''));
     } else if (lost) st().showToast(`${lost} straturi au imaginea pierdută: pune-le din nou`);
   } finally { repairing = false; }
+}
+
+/**
+ * Întinde imaginea stratului pe toată haina: o pune pe foaia UV peste tot dreptunghiul hainei,
+ * așa că acoperă haina complet (bandane, eșarfe, steaguri), indiferent cum e împăturită pe ped.
+ */
+export async function stretchOnGarment(layerId: string) {
+  const l = st().doc.layers.find((x) => x.id === layerId);
+  const b = vp?.uvBounds();
+  if (!l?.imageId || !b) return;
+  const src = st().doc.images[l.imageId];
+  if (!src) return;
+  const img = await loadImage(src);
+  const aspect = img.height / img.width; // înălțime / lățime
+  const bw = b.u1 - b.u0, bh = b.v1 - b.v0;
+  // lățimea pe foaie astfel încât imaginea să acopere tot dreptunghiul (și pe lățime, și pe înălțime)
+  const scale = Math.max(bw, bh / (aspect * b.sheetAspect)) * 1.04;
+  st().updateLayer(layerId, {
+    placement: 'uv',
+    uv: { ...l.uv, offset: [(b.u0 + b.u1) / 2, (b.v0 + b.v1) / 2], scale, rotation: 0, repeat: false },
+  }, 'stretch-' + layerId);
+  st().showToast('Imaginea acoperă acum toată haina (Foaie UV). Poți ajusta mărimea și rotația.');
 }

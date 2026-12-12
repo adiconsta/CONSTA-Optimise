@@ -180,6 +180,8 @@ export interface StudioDocument {
   pieceId?: string;
   /** restul hainelor purtate pe ped (outfit) */
   others?: Piece[];
+  /** id-ul din „Salvări” (salvarea de pe PC), ca „Salvează” să actualizeze aceeași salvare */
+  saveId?: string;
   updatedAt: number;
 }
 

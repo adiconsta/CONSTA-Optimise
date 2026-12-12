@@ -215,6 +215,23 @@ export class Viewport {
     this.loop();
   }
 
+  /** Dreptunghiul din foaia UV ocupat de haina editată (pentru „întinde pe toată haina”). */
+  uvBounds(): { u0: number; v0: number; u1: number; v1: number; sheetAspect: number } | null {
+    const g = this.garment;
+    if (!g) return null;
+    let u0 = Infinity, v0 = Infinity, u1 = -Infinity, v1 = -Infinity;
+    for (const geo of g.parts) {
+      const uv = geo.getAttribute('uv');
+      if (!uv) continue;
+      for (let i = 0; i < uv.count; i++) {
+        const u = uv.getX(i), v = uv.getY(i);
+        if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v;
+      }
+    }
+    if (!isFinite(u0)) return null;
+    return { u0, v0, u1, v1, sheetAspect: this.compositor.width / this.compositor.height };
+  }
+
   /** Pixelii texturii unei piese din outfit (pentru export). */
   readPiece(id: string) {
     const o = this.others.get(id);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useStudio, type Step, type ViewMode, type CameraView } from './state/store';
 import { Icon, type IconName } from './ui/Icons';
 import { ViewportPane } from './ui/ViewportPane';
@@ -7,7 +7,8 @@ import { BootScreen } from './ui/BootScreen';
 import { GarmentPanel } from './ui/GarmentPanel';
 import { DesignPanel } from './ui/DesignPanel';
 import { ExportPanel } from './ui/ExportPanel';
-import { repairMissingImages, addImageLayer, addShapeLayer, addTextLayer, openProject, saveProject } from './ui/actions';
+import { repairMissingImages, addImageLayer, addShapeLayer, addTextLayer, openProject, saveToSaves } from './ui/actions';
+import { SavesPage } from './ui/SavesPage';
 import { autosaveRead, autosaveWrite, autosaveClear, isDesktop } from './platform';
 import { parse, serialize } from './engine/project';
 import type { StudioDocument } from './state/types';
@@ -51,6 +52,10 @@ export function App() {
   const dirty = useStudio((s) => s.dirty);
   const toast = useStudio((s) => s.toast);
   const [resume, setResume] = useState<{ doc: StudioDocument; mtime: number } | null>(null);
+  const [savesOpen, setSavesOpen] = useState(false);
+  // „Salvează”: actualizează salvarea deschisă; un design nou primește întâi un nume, în Salvări
+  const quickSave = () => { if (useStudio.getState().doc.saveId) saveToSaves(); else setSavesOpen(true); };
+  const quickSaveRef = useRef(quickSave); quickSaveRef.current = quickSave;
 
   // proiectul de data trecută
   useEffect(() => {
@@ -82,7 +87,7 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement)?.closest('input, textarea, select');
       const mod = e.ctrlKey || e.metaKey;
-      if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); saveProject(); return; }
+      if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); quickSaveRef.current(); return; }
       if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); openProject(); return; }
       if (typing) return;
       if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
@@ -134,7 +139,7 @@ export function App() {
         <div className="top-actions">
           <button className="btn ghost small" onClick={() => useStudio.getState().newPiece()} title="Haină nouă (cea de acum rămâne în „Hainele tale”)"><Icon name="plus" size={14} /> Nou</button>
           <button className="btn ghost small" onClick={openProject} title="Ctrl+O"><Icon name="open" size={14} /> Deschide</button>
-          <button className="btn ghost small" onClick={saveProject} title="Ctrl+S"><Icon name="save" size={14} /> Salvează</button>
+          <button className="btn ghost small" onClick={quickSave} title="Salvează în Salvări (Ctrl+S)"><Icon name="save" size={14} /> Salvează</button>
           <span className="badge">ADMIN</span>
         </div>
       </header>
@@ -142,10 +147,18 @@ export function App() {
       <div className="main">
         <nav className="rail">
           {STEPS.map((s) => (
-            <button key={s.key} className={step === s.key ? 'on' : ''} onClick={() => setStep(s.key)}>
-              <Icon name={s.icon} size={20} />
-              <span>{s.label}</span>
-            </button>
+            <Fragment key={s.key}>
+              {s.key === 'export' && (
+                <button className={savesOpen ? 'on' : ''} onClick={() => setSavesOpen((x) => !x)} title="Designurile salvate pe PC">
+                  <Icon name="save" size={20} />
+                  <span>SALVĂRI</span>
+                </button>
+              )}
+              <button className={step === s.key && !savesOpen ? 'on' : ''} onClick={() => { setSavesOpen(false); setStep(s.key); }}>
+                <Icon name={s.icon} size={20} />
+                <span>{s.label}</span>
+              </button>
+            </Fragment>
           ))}
           <div className="rail-spacer" />
           <button onClick={openProject}>
@@ -214,6 +227,8 @@ export function App() {
             </div>
           </div>
         </section>
+
+        {savesOpen && <SavesPage onClose={() => setSavesOpen(false)} />}
 
         <aside className="panel">
           {step === 'garment' && <GarmentPanel />}

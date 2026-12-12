@@ -4,7 +4,7 @@ import type { Layer, Placement, ShapeType, TextParams, BlendMode, EffectType } f
 import { BLEND_MODES, DEFAULT_ADJUST, EFFECTS } from '../state/types';
 import { Icon, type IconName } from './Icons';
 import { Slider, Segmented, Toggle, ColorField, Swatches } from './controls';
-import { replaceLayerImage, recolorGraphic, imageToEmbroidery } from './actions';
+import { replaceLayerImage, recolorGraphic, imageToEmbroidery, stretchOnGarment } from './actions';
 import { loadImage, imageHasAlpha, livePaint } from '../engine/sources';
 import { FONTS } from '../engine/fonts';
 import { PATTERNS, patternInfo } from '../engine/patterns';
@@ -281,6 +281,7 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
 
             {l.kind === 'image' && (
               <>
+                <button className="btn ghost small" onClick={() => stretchOnGarment(l.id)} title="Imaginea acoperă toată haina, oricum ar fi împăturită (bandane, eșarfe)"><Icon name="grid" size={14} /> Întinde pe toată haina</button>
                 {l.graphic ? (
                   <>
                     <div className="field-label">Culoare</div>

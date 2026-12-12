@@ -106,6 +106,44 @@ public static class ClothStudioHost
 
     // ---------------- mesaje: fișiere, export, autosave ----------------
 
+    /// <summary>Salvările din Cloth Studio: Documente\CONSTA Cloth Studio\Salvări (proiect + previzualizare 3D).</summary>
+    private static string SavesDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "CONSTA Cloth Studio", "Salvări");
+
+    private static string SafeSaveId(string id)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return null;
+        return Regex.IsMatch(id, @"^[A-Za-z0-9_\-]{1,80}$") ? id : null;
+    }
+
+    private static object SavesList()
+    {
+        if (!Directory.Exists(SavesDir)) return Array.Empty<object>();
+        var list = new List<object>();
+        foreach (var f in new DirectoryInfo(SavesDir).GetFiles("*.cstudio").OrderByDescending(x => x.LastWriteTimeUtc))
+        {
+            var id = Path.GetFileNameWithoutExtension(f.Name);
+            if (SafeSaveId(id) == null) continue;
+            JsonNode meta = null;
+            try
+            {
+                var pf = Path.Combine(SavesDir, id + ".preview.json");
+                if (File.Exists(pf))
+                {
+                    var p = JsonNode.Parse(File.ReadAllText(pf));
+                    meta = new JsonObject
+                    {
+                        ["name"] = p?["name"]?.GetValue<string>(),
+                        ["pieces"] = p?["pieces"]?.DeepClone(),
+                        ["cover"] = p?["frames"]?.AsArray().FirstOrDefault()?.GetValue<string>(),
+                    };
+                }
+            }
+            catch { }
+            list.Add(new { id, size = f.Length, mtime = new DateTimeOffset(f.LastWriteTimeUtc).ToUnixTimeMilliseconds(), meta });
+        }
+        return list;
+    }
+
     private static string AutosavePath => Path.Combine(GtaWardrobe.CacheDir, "autosave.cstudio");
 
     private static void OnMessage(CoreWebView2 core, CoreWebView2WebMessageReceivedEventArgs e)
@@ -244,6 +282,47 @@ public static class ClothStudioHost
             }
             case "log":
                 GtaWardrobe.Log("editor: " + a["text"]?.GetValue<string>());
+                return true;
+            case "savesList":
+                return SavesList();
+            case "savesWrite":
+            {
+                Directory.CreateDirectory(SavesDir);
+                var id = SafeSaveId(a["id"]?.GetValue<string>()) ?? DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                File.WriteAllText(Path.Combine(SavesDir, id + ".cstudio"), a["text"].GetValue<string>(), new UTF8Encoding(false));
+                File.WriteAllText(Path.Combine(SavesDir, id + ".preview.json"), a["preview"]?.ToJsonString() ?? "{}", new UTF8Encoding(false));
+                return new { id };
+            }
+            case "savesRead":
+            {
+                var id = SafeSaveId(a["id"]?.GetValue<string>()) ?? throw new InvalidOperationException("Salvare invalidă");
+                var bytes = File.ReadAllBytes(Path.Combine(SavesDir, id + ".cstudio"));
+                if (bytes.Length > 20_000_000) bytes = PruneProject(bytes);
+                return new { text = Encoding.UTF8.GetString(bytes) };
+            }
+            case "savesPreview":
+            {
+                var id = SafeSaveId(a["id"]?.GetValue<string>()) ?? throw new InvalidOperationException("Salvare invalidă");
+                var f = Path.Combine(SavesDir, id + ".preview.json");
+                return File.Exists(f) ? JsonNode.Parse(File.ReadAllText(f)) : null;
+            }
+            case "savesDelete":
+            {
+                var id = SafeSaveId(a["id"]?.GetValue<string>()) ?? throw new InvalidOperationException("Salvare invalidă");
+                foreach (var ext in new[] { ".cstudio", ".preview.json" })
+                {
+                    var f = Path.Combine(SavesDir, id + ext);
+                    // nu ștergem definitiv: mutăm în „Șterse”, de unde se pot recupera
+                    if (!File.Exists(f)) continue;
+                    var bin = Path.Combine(SavesDir, "Șterse");
+                    Directory.CreateDirectory(bin);
+                    File.Move(f, Path.Combine(bin, Path.GetFileName(f)), true);
+                }
+                return true;
+            }
+            case "savesFolder":
+                Directory.CreateDirectory(SavesDir);
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", "\"" + SavesDir + "\"") { UseShellExecute = true });
                 return true;
             case "autosaveWrite":
                 File.WriteAllText(AutosavePath, a["text"].GetValue<string>(), new UTF8Encoding(false));

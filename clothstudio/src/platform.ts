@@ -118,3 +118,40 @@ export async function autosaveClear() {
   localStorage.removeItem(LS_KEY);
   return true;
 }
+
+/* ---------- Salvări: proiectele salvate pe PC de CONSTA Optimise (Documente › CONSTA Cloth Studio › Salvări) ---------- */
+export interface SaveEntry { id: string; size: number; mtime: number; meta?: { name?: string; pieces?: string[]; cover?: string } | null }
+export interface SavePreview { name: string; pieces: string[]; frames: string[]; savedAt: number }
+
+const SAVES_KEY = 'cstudio-saves';
+type LocalSave = { id: string; text: string; preview: SavePreview; mtime: number };
+const localSaves = (): LocalSave[] => { try { return JSON.parse(localStorage.getItem(SAVES_KEY) ?? '[]'); } catch { return []; } };
+const storeLocal = (l: LocalSave[]) => { try { localStorage.setItem(SAVES_KEY, JSON.stringify(l)); } catch { /* plin */ } };
+
+export const saves = {
+  async list(): Promise<SaveEntry[]> {
+    if (webview) return (await call<SaveEntry[]>('savesList')) ?? [];
+    return localSaves().sort((a, b) => b.mtime - a.mtime).map((x) => ({ id: x.id, size: x.text.length, mtime: x.mtime, meta: { name: x.preview.name, pieces: x.preview.pieces, cover: x.preview.frames[0] } }));
+  },
+  async write(id: string, text: string, preview: SavePreview): Promise<string> {
+    if (webview) return (await call<{ id: string }>('savesWrite', { id, text, preview })).id;
+    storeLocal([...localSaves().filter((x) => x.id !== id), { id, text, preview, mtime: Date.now() }]);
+    return id;
+  },
+  async read(id: string): Promise<string> {
+    if (webview) return (await call<{ text: string }>('savesRead', { id })).text;
+    const x = localSaves().find((s) => s.id === id);
+    if (!x) throw new Error('Salvarea nu mai există');
+    return x.text;
+  },
+  async preview(id: string): Promise<SavePreview | null> {
+    if (webview) return call<SavePreview | null>('savesPreview', { id });
+    return localSaves().find((s) => s.id === id)?.preview ?? null;
+  },
+  async remove(id: string) {
+    if (webview) { await call('savesDelete', { id }); return; }
+    storeLocal(localSaves().filter((x) => x.id !== id));
+  },
+  async openFolder() { if (webview) await call('savesFolder'); },
+  inApp: () => !!webview,
+};

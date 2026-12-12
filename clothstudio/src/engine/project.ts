@@ -34,6 +34,7 @@ export function parse(text: string): StudioDocument {
     modelFile: d.modelFile,
     baseTexture: d.baseTexture,
     pieceId: d.pieceId,
+    saveId: typeof d.saveId === 'string' ? d.saveId : undefined,
     others: Array.isArray(d.others) ? d.others.map((p: { textureSize?: number }) => ({ ...p, textureSize: 2048 })) : undefined,
     updatedAt: Number(d.updatedAt) || Date.now(),
   });
