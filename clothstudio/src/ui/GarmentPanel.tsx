@@ -3,7 +3,9 @@ import { useStudio, DEMO_GARMENT } from '../state/store';
 import { COMPONENTS, type ComponentKey, type Gender, type GarmentRef } from '../state/types';
 import { Icon } from './Icons';
 import { importModel, importBaseTexture } from './actions';
-import { gtaList, gtaStatus, resetGtaList, thumbUrl, texUrl, type GtaGarment, type GtaStatus } from '../engine/gta';
+import { gtaList, gtaStatus, resetGtaList, thumbUrl, thumb3dUrl, texUrl, type GtaGarment, type GtaStatus } from '../engine/gta';
+import { render3dThumb } from '../engine/thumbs3d';
+import { useRef } from 'react';
 import { isDesktop } from '../platform';
 
 const PAGE = 60;
@@ -33,7 +35,18 @@ export function GarmentPanel() {
         if (!alive) return;
         setStatus(st);
         if (st.state === 'ready') {
-          try { const l = await gtaList(); if (alive) setList(l); } catch { /* reîncercăm la următoarea deschidere */ resetGtaList(); }
+          try {
+            const l = await gtaList();
+            if (!alive) return;
+            setList(l);
+            // la un design gol pornim direct pe prima geacă reală din joc, nu pe paltonul demo
+            const st = useStudio.getState();
+            if (st.doc.garment.id === DEMO_GARMENT.id && !st.doc.layers.length) {
+              const first = l.filter((g) => g.gender === 'male' && g.component === 'jbib')
+                .sort((a, b) => (a.dlc === b.dlc ? a.index - b.index : a.dlc === 'base' ? -1 : b.dlc === 'base' ? 1 : a.dlc.localeCompare(b.dlc)))[0];
+              if (first) pickGta(first);
+            }
+          } catch { /* reîncercăm la următoarea deschidere */ resetGtaList(); }
           return;
         }
         if (st.state === 'missing' || st.state === 'error') return;
@@ -45,10 +58,13 @@ export function GarmentPanel() {
 
   useEffect(() => setShown(PAGE), [gender, comp, q]);
 
+  // ordonate: jocul de bază întâi, apoi pachetele DLC în ordine alfabetică, fiecare după număr
   const filtered = useMemo(() => {
     const qq = q.trim().toLowerCase();
-    return list.filter((g) => g.gender === gender && g.component === comp
-      && (!qq || `${g.index} ${g.dlc} ${dlcLabel(g.dlc)}`.toLowerCase().includes(qq)));
+    return list
+      .filter((g) => g.gender === gender && g.component === comp
+        && (!qq || `${g.index} ${g.dlc} ${dlcLabel(g.dlc)}`.toLowerCase().includes(qq)))
+      .sort((a, b) => (a.dlc === b.dlc ? a.index - b.index : a.dlc === 'base' ? -1 : b.dlc === 'base' ? 1 : a.dlc.localeCompare(b.dlc)));
   }, [list, gender, comp, q]);
 
   const pickGta = (g: GtaGarment, variant?: string) => {
@@ -117,12 +133,8 @@ export function GarmentPanel() {
       )}
 
       <div className="garment-grid">
-        {filtered.slice(0, shown).map((g) => (
-          <button key={g.id} className={`garment-card gta ${garment.id === 'gta:' + g.id ? 'on' : ''}`} onClick={() => pickGta(g)} title={g.id}>
-            <img src={thumbUrl(g.id)} alt="" loading="lazy" />
-            <span>{g.index} · {dlcLabel(g.dlc)}</span>
-            {g.variants.length > 1 && <small>{g.variants.length} texturi</small>}
-          </button>
+        {filtered.slice(0, shown).map((g, i, arr) => (
+          <GtaCardGroup key={g.id} g={g} prev={arr[i - 1]} on={garment.id === 'gta:' + g.id} onPick={() => pickGta(g)} />
         ))}
         {(!isDesktop || gtaReady) && comp === 'jbib' && gender === 'male' && (
           <button className={`garment-card ${garment.id === DEMO_GARMENT.id ? 'on' : ''}`} onClick={() => setGarment(DEMO_GARMENT, undefined)}>
@@ -161,5 +173,34 @@ export function GarmentPanel() {
         <button className="btn primary wide" onClick={() => setStep('design')}>Continuă la design</button>
       </div>
     </div>
+  );
+}
+
+/** O haină din joc, cu miniatura 3D (randată o singură dată și păstrată de aplicație). */
+function GtaCardGroup({ g, prev, on, onPick }: { g: GtaGarment; prev?: GtaGarment; on: boolean; onPick(): void }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [src, setSrc] = useState<string | null>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { setVisible(true); io.disconnect(); } }, { rootMargin: '200px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => { if (visible) setSrc(thumb3dUrl(g.id)); }, [visible, g.id]);
+  const onError = () => {
+    // nu e încă pe disc: o randăm acum (sau, dacă nu merge, arătăm textura)
+    render3dThumb(g).then((url) => setSrc(url ?? thumbUrl(g.id)));
+  };
+  return (
+    <>
+      {(!prev || prev.dlc !== g.dlc) && <div className="pack-head">{g.dlc === 'base' ? 'Jocul de bază' : `Pachet ${dlcLabel(g.dlc)}`}</div>}
+      <button ref={ref} className={`garment-card gta ${on ? 'on' : ''}`} onClick={onPick} title={g.id}>
+        {src ? <img src={src} alt="" onError={src.startsWith('data:') || src.includes('/thumb?') ? undefined : onError} /> : <span className="thumb-wait" />}
+        <span>#{g.index}</span>
+        {g.variants.length > 1 && <small>{g.variants.length} texturi</small>}
+      </button>
+    </>
   );
 }

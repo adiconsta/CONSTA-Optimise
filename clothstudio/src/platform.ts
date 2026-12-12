@@ -31,6 +31,11 @@ webview?.addEventListener('message', (e) => {
   if (m.error) p.reject(new Error(m.error));
   else p.resolve(m.result);
 });
+/** Apel direct către aplicație (doar în CONSTA Optimise). */
+export function callHost<T>(method: string, args: Record<string, unknown> = {}): Promise<T | null> {
+  return webview ? call<T>(method, args) : Promise.resolve(null);
+}
+
 function call<T>(method: string, args: Record<string, unknown> = {}): Promise<T> {
   return new Promise((resolve, reject) => {
     const id = ++seq;

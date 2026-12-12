@@ -48,6 +48,12 @@ public static class GtaWardrobe
     private static readonly Regex YddRx = new(@"^(head|berd|hair|uppr|lowr|hand|feet|teef|accs|task|decl|jbib)_(\d{3})_([a-z])\.ydd$", RegexOptions.Compiled);
     private static readonly Regex YtdRx = new(@"^([a-z]+)_diff_(\d{3})_([a-z])(?:_([a-z]+))?\.ytd$", RegexOptions.Compiled);
 
+    /// <summary>Jurnal simplu (ClothStudio\\log.txt), ca să vedem de ce nu se citește jocul la cineva.</summary>
+    public static void Log(string msg)
+    {
+        try { File.AppendAllText(Path.Combine(CacheDir, "log.txt"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {msg}{Environment.NewLine}"); } catch { }
+    }
+
     public static string CacheDir
     {
         get
@@ -83,9 +89,11 @@ public static class GtaWardrobe
             {
                 State = "missing";
                 Message = "Nu am găsit GTA V (Legacy). Alege folderul jocului în Jocuri → Verificare jocuri.";
+                Log("GTA V nu a fost găsit (cale: " + (dir ?? "nimic") + ")");
                 return;
             }
             GamePath = dir;
+            Log("GTA V: " + dir);
 
             Message = "Citesc cheile jocului…";
             GTA5Keys.LoadFromPath(dir, false, null);
@@ -100,11 +108,13 @@ public static class GtaWardrobe
             BuildIndex(rpf);
             State = "ready";
             Message = $"{Garments.Count} haine găsite";
+            Log($"Gata: {Garments.Count} haine, {rpf.AllRpfs?.Count ?? 0} arhive");
         }
         catch (Exception ex)
         {
             State = "error";
             Message = "Nu am putut citi GTA V: " + ex.Message;
+            Log("EROARE: " + ex);
         }
     }
 
@@ -309,6 +319,19 @@ public static class GtaWardrobe
         using var ms = new MemoryStream();
         enc.Save(ms);
         return ms.ToArray();
+    }
+
+    private static string Thumb3dPath(string id) =>
+        Path.Combine(CacheDir, "thumbs3d", Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(System.Text.Encoding.UTF8.GetBytes(id))) + ".webp");
+
+    /// <summary>Miniatura 3D randată de editor (null dacă nu e făcută încă).</summary>
+    public static byte[] Thumb3d(string id) { var f = Thumb3dPath(id); return File.Exists(f) ? File.ReadAllBytes(f) : null; }
+
+    public static void SaveThumb3d(string id, byte[] data)
+    {
+        var f = Thumb3dPath(id);
+        Directory.CreateDirectory(Path.GetDirectoryName(f));
+        File.WriteAllBytes(f, data);
     }
 
     /// <summary>Miniatura unei haine (textura variantei „a”), păstrată pe disc.</summary>

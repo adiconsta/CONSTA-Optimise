@@ -72,6 +72,10 @@ public static class ClothStudioHost
                         var (w, h, px) = GtaWardrobe.Texture(q["id"], q["v"] ?? "a", int.TryParse(q["max"], out var mx) ? mx : 2048);
                         body = GtaWardrobe.Png(w, h, px); type = "image/png"; cache = true;
                         break;
+                    case "/thumb3d":
+                        body = GtaWardrobe.Thumb3d(q["id"]) ?? throw new FileNotFoundException("încă nu e făcută");
+                        type = "image/webp"; cache = true;
+                        break;
                     case "/thumb":
                         body = GtaWardrobe.Thumb(q["id"]); type = "image/png"; cache = true;
                         break;
@@ -161,6 +165,15 @@ public static class ClothStudioHost
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(root) { UseShellExecute = true });
                 return root;
             }
+            case "saveThumb3d":
+            {
+                var url = a["data"].GetValue<string>();
+                GtaWardrobe.SaveThumb3d(a["id"].GetValue<string>(), Convert.FromBase64String(url[(url.IndexOf(',') + 1)..]));
+                return true;
+            }
+            case "log":
+                GtaWardrobe.Log("editor: " + a["text"]?.GetValue<string>());
+                return true;
             case "autosaveWrite":
                 File.WriteAllText(AutosavePath, a["text"].GetValue<string>(), new UTF8Encoding(false));
                 return true;
