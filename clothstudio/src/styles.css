@@ -355,3 +355,4 @@ details.adjust[open] > *:not(summary) { margin-top: 8px; }
 details.adjust summary { cursor: pointer; font-size: 12px; color: var(--muted); font-weight: 600; }
 .icon-btn.on { color: var(--accent); }
 .toolbar .pill, .toolbar .check, .tools .pill { white-space: nowrap; }
+.chips button.mods { border-color: rgba(232, 195, 65, 0.6); color: #e8c341; } .chips button.mods.on { background: #e8c341; color: #1b1e24; }

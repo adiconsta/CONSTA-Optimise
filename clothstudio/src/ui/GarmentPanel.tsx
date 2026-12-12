@@ -21,7 +21,9 @@ export function GarmentPanel() {
   const [reload, setReload] = useState(0);
   const setStep = useStudio((s) => s.setStep);
   const [gender, setGender] = useState<Gender>(garment.gender);
-  const [comp, setComp] = useState<ComponentKey>(garment.component);
+  // „mods” = secțiunea separată cu tot ce ai importat din mod-uri, din toate categoriile
+  const [comp, setComp] = useState<ComponentKey | 'mods'>(garment.id.includes('|imp_') ? 'mods' : garment.component);
+  const importCat: ComponentKey = comp === 'mods' ? garment.component : comp;
   const [q, setQ] = useState('');
   const [shown, setShown] = useState(PAGE);
   const [status, setStatus] = useState<GtaStatus | null>(null);
@@ -64,6 +66,7 @@ export function GarmentPanel() {
     const added = await importClothesFolder();
     if (added === null) return;
     resetGtaList();
+    setComp('mods');
     setReload((r) => r + 1);
   };
 
@@ -73,10 +76,11 @@ export function GarmentPanel() {
   const filtered = useMemo(() => {
     const qq = q.trim().toLowerCase();
     return list
-      .filter((g) => g.gender === gender && g.component === comp
+      .filter((g) => g.gender === gender && (comp === 'mods' ? g.dlc.startsWith('imp_') : g.component === comp && !g.dlc.startsWith('imp_'))
         && (!qq || `${g.index} ${g.dlc} ${dlcLabel(g.dlc)}`.toLowerCase().includes(qq)))
       .sort((a, b) => (a.dlc === b.dlc ? a.index - b.index : packRank(a.dlc) - packRank(b.dlc) || a.dlc.localeCompare(b.dlc)));
   }, [list, gender, comp, q]);
+  const modsCount = useMemo(() => list.filter((g) => g.gender === gender && g.dlc.startsWith('imp_')).length, [list, gender]);
 
   const pickGta = (g: GtaGarment, variant?: string) => {
     const ref: GarmentRef = {
@@ -142,6 +146,11 @@ export function GarmentPanel() {
       </div>
 
       <div className="chips">
+        {modsCount > 0 && (
+          <button className={`mods ${comp === 'mods' ? 'on' : ''}`} onClick={() => setComp('mods')} title="Tot ce ai importat din mod-uri, separat de hainele din joc">
+            Din mod-uri ({modsCount})
+          </button>
+        )}
         {COMPONENTS.map((c) => (
           <button key={c.key} className={c.key === comp ? 'on' : ''} onClick={() => setComp(c.key)}>{c.label}</button>
         ))}
@@ -156,7 +165,7 @@ export function GarmentPanel() {
 
       <div className="garment-grid">
         {filtered.slice(0, shown).map((g, i, arr) => (
-          <GtaCardGroup key={g.id} g={g} prev={arr[i - 1]} on={garment.id === 'gta:' + g.id} onPick={() => pickGta(g)} />
+          <GtaCardGroup key={g.id} g={g} prev={arr[i - 1]} on={garment.id === 'gta:' + g.id} onPick={() => pickGta(g)} showComp={comp === 'mods'} />
         ))}
         {filtered.length > shown && (
           <button className="btn ghost small more" onClick={() => setShown(shown + PAGE)}>
@@ -170,7 +179,7 @@ export function GarmentPanel() {
             <small>folder .ydd · .ytd</small>
           </button>
         )}
-        <button className="garment-card import" onClick={() => importModel(comp, gender)}>
+        <button className="garment-card import" onClick={() => importModel(importCat, gender)}>
           <Icon name="upload" size={26} />
           <span>Importă model 3D</span>
           <small>.glb · .gltf · .obj</small>
@@ -258,7 +267,7 @@ function Slider({ label, min, max, step, value, fmt, onChange }: { label: string
 }
 
 /** O haină din joc, cu miniatura 3D (randată o singură dată și păstrată de aplicație). */
-function GtaCardGroup({ g, prev, on, onPick }: { g: GtaGarment; prev?: GtaGarment; on: boolean; onPick(): void }) {
+function GtaCardGroup({ g, prev, on, onPick, showComp }: { g: GtaGarment; prev?: GtaGarment; on: boolean; onPick(): void; showComp?: boolean }) {
   const ref = useRef<HTMLButtonElement>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [visible, setVisible] = useState(false);
@@ -279,7 +288,7 @@ function GtaCardGroup({ g, prev, on, onPick }: { g: GtaGarment; prev?: GtaGarmen
       {(!prev || prev.dlc !== g.dlc) && <div className="pack-head">{g.dlc === 'base' ? 'Jocul de bază' : g.dlc.startsWith('imp_') ? `Importat · ${dlcLabel(g.dlc)}` : `Pachet ${dlcLabel(g.dlc)}`}</div>}
       <button ref={ref} className={`garment-card gta ${on ? 'on' : ''}`} onClick={onPick} title={g.id}>
         {src ? <img src={src} alt="" onError={src.startsWith('data:') || src.includes('/thumb?') ? undefined : onError} /> : <span className="thumb-wait" />}
-        <span>#{g.index}</span>
+        <span>{showComp ? `${COMPONENTS.find((c) => c.key === g.component)?.label.split(' /')[0] ?? g.component} #${g.index}` : `#${g.index}`}</span>
         {g.variants.length > 1 && <small>{g.variants.length} texturi</small>}
         {g.physics && <i className="badge-phys" title="Are fizică: flutură în joc">fizică</i>}
       </button>

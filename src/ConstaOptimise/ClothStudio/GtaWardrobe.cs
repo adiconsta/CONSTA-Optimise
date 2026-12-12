@@ -94,6 +94,41 @@ public static class GtaWardrobe
     }
 
     private static readonly HashSet<string> Ylds = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>fizica (.yld): fișiere de pe disc (cale) sau din arhivele jocului</summary>
+    private static readonly Dictionary<string, object> GameYlds = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly uint[] ClothShaders = { JenkHash.GenHash("ped_cloth"), JenkHash.GenHash("ped_cloth_enveff") };
+
+    private static YldFile LoadYld(object e)
+    {
+        if (e is string path) { var y = new YldFile(); RpfFile.LoadResourceFile(y, File.ReadAllBytes(path), 8); return y; }
+        lock (Gate) return _rpf?.GetFile<YldFile>((RpfFileEntry)e);
+    }
+
+    /// <summary>
+    /// Hainele cu fizică (bandane, cozi de geacă) au partea de material „culcată” în model: jocul o așază din fizica .yld.
+    /// Luăm pozițiile de repaus ale materialului din .yld, când numărul de vârfuri se potrivește.
+    /// </summary>
+    private static System.Numerics.Vector3[] ClothPose(string g, string dlc, string name, int vertexCount)
+    {
+        if (!GameYlds.TryGetValue($"{g}|{dlc}|{name}.yld", out var e)) return null;
+        try
+        {
+            var yld = LoadYld(e);
+            foreach (var cloth in yld?.Dict?.Values ?? Enumerable.Empty<CharacterCloth>())
+            {
+                var c = cloth.Controller;
+                var cands = new[] { ("verlet1", c?.VerletCloth1?.Vertices?.data_items), ("controller", c?.Vertices?.data_items), ("verlet2", c?.VerletCloth2?.Vertices?.data_items) };
+                foreach (var (label, v) in cands)
+                {
+                    if (v == null) continue;
+                    Log($"Fizică {name}: {label} are {v.Length} vârfuri, modelul {vertexCount}");
+                    if (v.Length == vertexCount) return v.Select(x => new System.Numerics.Vector3(x.X, x.Y, x.Z)).ToArray();
+                }
+            }
+        }
+        catch (Exception ex) { Log($"Fizică {name}: {ex.Message}"); }
+        return null;
+    }
     /// <summary>pachet importat -> folderul lui (pentru export: copiem pachetul cu tot cu fizica și .ymt)</summary>
     private static readonly Dictionary<string, string> ImportRoots = new(StringComparer.OrdinalIgnoreCase);
     private static string ImportsFile => Path.Combine(CacheDir, "imports.json");
@@ -120,7 +155,7 @@ public static class GtaWardrobe
             var key = $"{g}|{pack}|{file}";
             if (ext == ".ydd") { if (!Ydds.ContainsKey(key)) added++; Ydds[key] = f; }
             else if (ext == ".ytd") Ytds[key] = f;
-            else Ylds.Add($"{g}|{pack}|{file[..^4]}");
+            else { Ylds.Add($"{g}|{pack}|{file[..^4]}"); GameYlds[$"{g}|{pack}|{file}"] = f; }
         }
         if (remember)
         {
@@ -208,6 +243,7 @@ public static class GtaWardrobe
                 if (dlc == "p" || dlc.StartsWith("p_")) continue; // props: mai târziu
                 var g = dm.Groups[1].Value;
                 var key = $"{g}|{dlc}|{fe.NameLower}";
+                if (fe.NameLower.EndsWith(".yld")) { GameYlds[key] = fe; Ylds.Add(key[..^4]); continue; }
                 var target = fe.NameLower.EndsWith(".ydd") ? Ydds : fe.NameLower.EndsWith(".ytd") ? Ytds : null;
                 if (target == null) continue;
                 // update.rpf conține versiunile reparate: au prioritate
@@ -291,7 +327,12 @@ public static class GtaWardrobe
             var idx = geo.IndexBuffer.Indices;
             w.Write(n);
             w.Write(idx.Length);
-            for (int v = 0; v < n; v++) { var (x, y, z) = Read3(vd, v, 0); w.Write(x); w.Write(z); w.Write(-y); }
+            var pose = ClothShaders.Contains(geo.Shader?.Name.Hash ?? 0) ? ClothPose(g, dlc, name, n) : null;
+            for (int v = 0; v < n; v++)
+            {
+                var (x, y, z) = pose != null ? (pose[v].X, pose[v].Y, pose[v].Z) : Read3(vd, v, 0);
+                w.Write(x); w.Write(z); w.Write(-y);
+            }
             bool hasN = ((info.Flags >> 3) & 1) == 1;
             for (int v = 0; v < n; v++) { var (x, y, z) = hasN ? Read3(vd, v, 3) : (0f, 0f, 1f); w.Write(x); w.Write(z); w.Write(-y); }
             bool hasUv = ((info.Flags >> 6) & 1) == 1;
