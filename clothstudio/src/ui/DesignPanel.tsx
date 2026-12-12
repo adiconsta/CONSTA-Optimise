@@ -10,13 +10,14 @@ import { GANG_KITS } from '../engine/kits';
 import { PATTERNS } from '../engine/patterns';
 import { Thumb } from './Thumb';
 import { OutfitBar } from './GarmentPanel';
-import { GRAPHICS } from './graphics';
+import { GRAPHICS, GRAPHIC_GROUPS, type GraphicInfo } from './graphics';
 
 const KIND_ICON: Record<Layer['kind'], IconName> = { color: 'palette', image: 'image', text: 'text', shape: 'shape', pattern: 'grid', paint: 'brush' };
 
 
 export function DesignPanel() {
   const [kitAll, setKitAll] = useState(true);
+  const [gGroup, setGGroup] = useState<GraphicInfo['group']>('sea');
   const layers = useStudio((s) => s.doc.layers);
   const selectedId = useStudio((s) => s.selectedId);
   const select = useStudio((s) => s.select);
@@ -88,13 +89,17 @@ export function DesignPanel() {
           ))}
         </div>
         <div className="field-label">Grafică</div>
+        <div className="chips small">
+          {GRAPHIC_GROUPS.map((g) => <button key={g.key} className={gGroup === g.key ? 'on' : ''} onClick={() => setGGroup(g.key)}>{g.label}</button>)}
+        </div>
         <div className="sticker-grid">
-          {GRAPHICS.map((g) => (
+          {GRAPHICS.filter((g) => g.group === gGroup).map((g) => (
             <button key={g.src} onClick={() => addGraphic(g.src, g.label)} title={g.label} className="gfx">
               <img src={g.src} alt="" loading="lazy" />
             </button>
           ))}
         </div>
+        {gGroup !== 'misc' && <small className="credit">Embleme: game-icons.net (CC BY 3.0)</small>}
         <div className="field-label">Modele pe toată haina</div>
         <div className="pattern-grid">
           {PATTERNS.filter((p) => !p.premium).map((p) => (
