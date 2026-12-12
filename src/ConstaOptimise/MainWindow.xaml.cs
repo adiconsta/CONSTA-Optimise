@@ -64,38 +64,23 @@ public partial class MainWindow : Window
 
     private void ApplySidebar()
     {
-        bool hidden = FullScreenPage && !_sideOpen;
-        SideCol.Width = new GridLength(hidden ? 14 : 248);
+        bool full = FullScreenPage;
+        bool hidden = full && !_sideOpen;
+        // fără animație și fără urmărirea mouse-ului: editorul se redimensionează o singură dată, la click
+        SideCol.Width = new GridLength(!full ? 248 : hidden ? 22 : 270);
         SideBar.Visibility = hidden ? Visibility.Collapsed : Visibility.Visible;
-        SideEdge.Visibility = hidden ? Visibility.Visible : Visibility.Collapsed;
+        SideBar.Margin = full && !hidden ? new Thickness(12, 12, 22, 12) : new Thickness(12, 12, 0, 12);
+        SideEdge.Visibility = full ? Visibility.Visible : Visibility.Collapsed;
+        SideEdge.HorizontalAlignment = hidden ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        SideEdge.Content = hidden ? "\uE76C" : "\uE76B"; // ›  /  ‹
     }
 
-    private DispatcherTimer _sideTimer;
-
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern bool GetCursorPos(out NativePoint p);
-    private struct NativePoint { public int X, Y; }
-
-    private void SideEdge_MouseEnter(object sender, MouseEventArgs e)
+    private void SideEdge_Click(object sender, RoutedEventArgs e)
     {
         if (!FullScreenPage) return;
-        _sideOpen = true;
+        _sideOpen = !_sideOpen;
         ApplySidebar();
-        SideBar.BeginAnimation(OpacityProperty, new DoubleAnimation(0.4, 1, TimeSpan.FromMilliseconds(160)));
-        // editorul (WebView2) nu trimite evenimente de mouse către WPF: urmărim cursorul direct
-        _sideTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Background, (_, _) => CheckSideClose(), Dispatcher);
-        _sideTimer.Start();
     }
-
-    private void CheckSideClose()
-    {
-        if (!_sideOpen || !FullScreenPage) { _sideTimer.Stop(); return; }
-        if (!GetCursorPos(out var p)) return;
-        var local = SideBar.PointFromScreen(new Point(p.X, p.Y));
-        if (local.X > SideBar.ActualWidth + 24 || !IsActive) { _sideOpen = false; ApplySidebar(); _sideTimer.Stop(); }
-    }
-
-    private void SideBar_MouseLeave(object sender, MouseEventArgs e) => CheckSideClose();
 
     private void SyncNav()
     {

@@ -17,13 +17,14 @@ export function parse(text: string): StudioDocument {
     version: 1,
     name: String(d.name ?? 'Design'),
     garment: d.garment,
-    textureSize: [512, 1024, 2048].includes(d.textureSize) ? d.textureSize : 1024,
+    // calitate: proiectele vechi pe 512/1024 trec pe 2048
+    textureSize: d.textureSize === 2048 ? 2048 : 2048,
     layers: d.layers,
     images: d.images ?? {},
     modelFile: d.modelFile,
     baseTexture: d.baseTexture,
     pieceId: d.pieceId,
-    others: Array.isArray(d.others) ? d.others : undefined,
+    others: Array.isArray(d.others) ? d.others.map((p: { textureSize?: number }) => ({ ...p, textureSize: 2048 })) : undefined,
     updatedAt: Number(d.updatedAt) || Date.now(),
   };
 }

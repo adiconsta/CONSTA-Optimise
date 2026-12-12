@@ -136,7 +136,7 @@ vec4 srcAt(vec2 tuv) {
     return c;
   }
   vec3 n = normalize(nrm.xyz);
-  vec3 w = pow(abs(n), vec3(4.0));
+  vec3 w = pow(abs(n), vec3(8.0));
   w /= (w.x + w.y + w.z + 1e-5);
   vec2 uz, ux, uy;
   if (uRepeat > 0.5) {

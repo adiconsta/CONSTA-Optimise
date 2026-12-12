@@ -11,7 +11,7 @@ export const newId = (p = 'l') => `${p}${Date.now().toString(36)}${(idCounter++)
 export const DEMO_GARMENT: GarmentRef = { id: 'demo:coat', name: 'Palton demo', component: 'jbib', gender: 'male' };
 
 export function emptyDocument(garment: GarmentRef = DEMO_GARMENT): StudioDocument {
-  return { version: 1, name: 'Design nou', garment, textureSize: 1024, layers: [], images: {}, updatedAt: Date.now() };
+  return { version: 1, name: 'Design nou', garment, textureSize: 2048, layers: [], images: {}, updatedAt: Date.now() };
 }
 
 export function makeLayer(kind: LayerKind, extra: Partial<Layer> = {}): Layer {

@@ -4,10 +4,9 @@ import type { Layer } from '../state/types';
 import { STICKERS } from './stickers';
 import { Icon, type IconName } from './Icons';
 import { Section, ColorField, Swatches } from './controls';
-import { addPanelBorder, addGraphic, addImageLayer, addTextLayer, setBaseColor, addSticker, addPatternLayer, addPaintLayer, applyGangKit } from './actions';
+import { addPanelBorder, addGraphic, addImageLayer, addTextLayer, setBaseColor, addSticker, addPatternLayer, addPaintLayer } from './actions';
 import { LayerEditor } from './LayerEditor';
 import { LayerMenu } from './LayerMenu';
-import { GANG_KITS } from '../engine/kits';
 import { PATTERNS } from '../engine/patterns';
 import { Thumb } from './Thumb';
 import { GRAPHICS, GRAPHIC_GROUPS, type GraphicInfo } from './graphics';
@@ -16,7 +15,6 @@ const KIND_ICON: Record<Layer['kind'], IconName> = { color: 'palette', image: 'i
 
 
 export function DesignPanel() {
-  const [kitAll, setKitAll] = useState(true);
   const [gGroup, setGGroup] = useState<GraphicInfo['group']>('bse');
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const layers = useStudio((s) => s.doc.layers);
@@ -56,41 +54,6 @@ export function DesignPanel() {
       {selected && <LayerEditor key={selected.id} layer={selected} />}
       {menu && <LayerMenu id={menu.id} x={menu.x} y={menu.y} onClose={() => setMenu(null)} />}
 
-      <Section icon="crown" title="Veste și haine de gang" subtitle="Model în relief pe toată haina, chenare cusute, petec brodat pe spate" defaultOpen={!layers.length}>
-        <div className="kit-grid">
-          {GANG_KITS.filter((k) => k.group === 'vest').map((k) => (
-            <button key={k.id} onClick={() => applyGangKit(k.id, kitAll)} title={`${k.top} ${k.bottom}`}>
-              <span className="kit-swatch" style={{ background: `linear-gradient(135deg, ${k.base} 0 55%, ${k.accent} 55% 75%, ${k.accent2} 75%)` }} />
-              <span>{k.name}</span>
-            </button>
-          ))}
-        </div>
-        <button className="btn ghost small" onClick={() => addPanelBorder()}><Icon name="grid" size={14} /> Adaugă chenar cusut pe panouri</button>
-      </Section>
-
-      <Section icon="crown" title="Kituri de mafie" subtitle="Blazon pe spate, monogramă pe piept, țesătură — dintr-un click" defaultOpen={false}>
-        <label className={`check kit-all ${kitAll ? 'on' : ''}`}><input type="checkbox" checked={kitAll} onChange={(e) => setKitAll(e.target.checked)} /><span className="box"><Icon name="check" size={12} /></span> Pe tot outfit-ul</label>
-        <div className="kit-grid">
-          {GANG_KITS.filter((k) => k.group === 'mafia').map((k) => (
-            <button key={k.id} onClick={() => applyGangKit(k.id, kitAll)} title={`${k.top} · ${k.bottom}`}>
-              <span className="kit-swatch" style={{ background: `linear-gradient(135deg, ${k.base} 0 55%, ${k.accent} 55% 75%, ${k.accent2} 75%)` }} />
-              <span>{k.name}</span>
-            </button>
-          ))}
-        </div>
-        <details className="adjust">
-          <summary>Gang-uri de stradă</summary>
-          <div className="kit-grid">
-            {GANG_KITS.filter((k) => k.group === 'gang').map((k) => (
-              <button key={k.id} onClick={() => applyGangKit(k.id, kitAll)} title={`${k.top} · ${k.bottom}`}>
-                <span className="kit-swatch" style={{ background: `linear-gradient(135deg, ${k.base} 0 55%, ${k.accent} 55% 75%, ${k.accent2} 75%)` }} />
-                <span>{k.name}</span>
-              </button>
-            ))}
-          </div>
-        </details>
-      </Section>
-
       <Section icon="crown" title="Țesături premium" subtitle="Regal, marmură aurie, damasc, monogram, croco…" defaultOpen>
         <div className="premium-grid">
           {PATTERNS.filter((p) => p.premium).map((p) => (
@@ -115,6 +78,7 @@ export function DesignPanel() {
           <button onClick={addImageLayer}><Icon name="image" size={20} /><span>Imagine</span></button>
           <button onClick={addPaintLayer}><Icon name="brush" size={20} /><span>Pensulă</span></button>
           <button onClick={() => addPatternLayer('camo')}><Icon name="grid" size={20} /><span>Model</span></button>
+          <button onClick={() => addPanelBorder()} title="Bordură cusută pe marginea fiecărui panou"><Icon name="shape" size={20} /><span>Chenar</span></button>
         </div>
         <div className="field-label">Stickere</div>
         <div className="sticker-grid">

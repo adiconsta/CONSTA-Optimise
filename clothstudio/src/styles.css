@@ -192,7 +192,7 @@ input, textarea, select { font: inherit; color: var(--text); }
 .note p { margin: 0; line-height: 1.45; font-size: 12px; }
 .note svg { flex: none; margin-top: 2px; }
 
-.add-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.add-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .add-grid button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px; border-radius: 10px; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); font-size: 12px; }
 .add-grid button:hover { border-color: var(--accent); color: var(--accent); }
 
