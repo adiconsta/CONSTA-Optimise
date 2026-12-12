@@ -35,6 +35,9 @@ const P: Record<string, string> = {
   warn: 'M12 4 2 20h20L12 4zM12 10v4M12 17h.01',
   flip: 'M12 3v18M8 7 3 12l5 5M16 7l5 5-5 5',
   mirror: 'M12 3v18M4 7l5 5-5 5V7zM20 7l-5 5 5 5V7z',
+  crown: 'M3 18h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9H4z',
+  eraser: 'M8 20h12M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H7l-2.5-2.5z',
+  dice: 'M5 4h14v16H5zM9 8h.01M15 8h.01M12 12h.01M9 16h.01M15 16h.01',
   info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5h.01',
 };
 

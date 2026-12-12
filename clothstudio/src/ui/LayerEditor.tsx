@@ -1,33 +1,39 @@
 import { useEffect, useState } from 'react';
 import { useStudio } from '../state/store';
-import type { Layer, Placement, ShapeType } from '../state/types';
-import { Icon } from './Icons';
+import type { Layer, Placement, ShapeType, TextParams } from '../state/types';
+import { Icon, type IconName } from './Icons';
 import { Slider, Segmented, Toggle, ColorField, Swatches } from './controls';
 import { replaceLayerImage } from './actions';
-import { loadImage, imageHasAlpha } from '../engine/sources';
+import { loadImage, imageHasAlpha, livePaint } from '../engine/sources';
+import { FONTS } from '../engine/fonts';
+import { PATTERNS, patternInfo } from '../engine/patterns';
+import { Thumb } from './Thumb';
+import { STICKERS } from './stickers';
 
-const FONTS = [
-  { label: 'Impact', value: 'Impact, Arial Black, sans-serif' },
-  { label: 'Arial', value: 'Arial, Helvetica, sans-serif' },
-  { label: 'Georgia', value: 'Georgia, serif' },
-  { label: 'Courier', value: '"Courier New", monospace' },
-  { label: 'Trebuchet', value: '"Trebuchet MS", sans-serif' },
-  { label: 'Times', value: '"Times New Roman", serif' },
-  { label: 'Segoe UI', value: '"Segoe UI", Tahoma, sans-serif' },
+const BASIC_SHAPES: { type: ShapeType; label: string }[] = [
+  { type: 'circle', label: 'Cerc' }, { type: 'rect', label: 'Pătrat' }, { type: 'rounded', label: 'Rotunjit' },
+  { type: 'chevron', label: 'Chevron' }, { type: 'stripes', label: 'Dungi' },
 ];
 
-const SHAPES: { value: ShapeType; label: string }[] = [
-  { value: 'star', label: 'Stea' }, { value: 'circle', label: 'Cerc' }, { value: 'rect', label: 'Pătrat' },
-  { value: 'rounded', label: 'Rotunjit' }, { value: 'diamond', label: 'Romb' }, { value: 'chevron', label: 'Chevron' },
-  { value: 'stripes', label: 'Dungi' },
+/** Stiluri de text gata făcute. */
+const TEXT_PRESETS: { label: string; p: Partial<TextParams> }[] = [
+  { label: 'Aur', p: { color: '#fff1a8', gradient: '#b8860b', outline: '#3a2a00', outlineWidth: 5, shadow: 6, shadowColor: '#000000' } },
+  { label: 'Crom', p: { color: '#ffffff', gradient: '#6d7680', outline: '#1a1d21', outlineWidth: 5, shadow: 5, shadowColor: '#000000' } },
+  { label: 'Sânge', p: { color: '#ff3b3b', gradient: '#5c0000', outline: '#000000', outlineWidth: 6, shadow: 6, shadowColor: '#000000' } },
+  { label: 'Neon', p: { color: '#7df9ff', gradient: null, outline: '#003b46', outlineWidth: 3, shadow: 14, shadowColor: '#00e5ff' } },
+  { label: 'Gheață', p: { color: '#e8fbff', gradient: '#5ab8e6', outline: '#0b2a3d', outlineWidth: 4, shadow: 4, shadowColor: '#000000' } },
+  { label: 'Simplu', p: { gradient: null, outlineWidth: 0, shadow: 0 } },
 ];
+
+const KIND_ICON: Record<Layer['kind'], IconName> = { color: 'palette', image: 'image', text: 'text', shape: 'shape', pattern: 'grid', paint: 'brush' };
 
 export function LayerEditor({ layer: l }: { layer: Layer }) {
   const update = useStudio((s) => s.updateLayer);
   const remove = useStudio((s) => s.removeLayer);
   const duplicate = useStudio((s) => s.duplicateLayer);
+  const edit = useStudio((s) => s.edit);
   const parts = useStudio((s) => s.parts);
-  const image = useStudio((s) => (l.imageId ? s.doc.images[l.imageId] : undefined));
+  const image = useStudio((s) => (l.imageId && l.kind === 'image' ? s.doc.images[l.imageId] : undefined));
   const [noAlpha, setNoAlpha] = useState(false);
 
   useEffect(() => {
@@ -43,11 +49,18 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
   const setUv = (p: Partial<Layer['uv']>, key?: string) => update(l.id, (x) => ({ uv: { ...x.uv, ...p } }), key);
   const setText = (p: Partial<NonNullable<Layer['text']>>, key?: string) => update(l.id, (x) => ({ text: { ...x.text!, ...p } }), key);
   const setShape = (p: Partial<NonNullable<Layer['shape']>>, key?: string) => update(l.id, (x) => ({ shape: { ...x.shape!, ...p } }), key);
+  const setPattern = (p: Partial<NonNullable<Layer['pattern']>>, key?: string) => update(l.id, (x) => ({ pattern: { ...x.pattern!, ...p } }), key);
+  const setPaint = (p: Partial<NonNullable<Layer['paint']>>, key?: string) => update(l.id, (x) => ({ paint: { ...x.paint!, ...p } }), key);
+
+  const clearPaint = () => {
+    livePaint.delete(l.id);
+    edit((d) => ({ ...d, layers: d.layers.map((x) => (x.id === l.id ? { ...x, imageId: undefined } : x)) }));
+  };
 
   return (
     <div className="section open accent layer-editor">
       <div className="section-head static">
-        <span className="section-icon"><Icon name={l.kind === 'image' ? 'image' : l.kind === 'text' ? 'text' : l.kind === 'shape' ? 'shape' : 'palette'} size={18} /></span>
+        <span className="section-icon"><Icon name={KIND_ICON[l.kind]} size={18} /></span>
         <span className="section-titles">
           <input className="name-input" value={l.name} onChange={(e) => set({ name: e.target.value }, 'name')} />
           <small>Stratul selectat</small>
@@ -84,31 +97,96 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
           <>
             <div className="field-label">Text</div>
             <textarea rows={2} value={l.text.text} onChange={(e) => setText({ text: e.target.value }, 'text')} />
-            <div className="row gap">
-              <select value={l.text.font} onChange={(e) => setText({ font: e.target.value })}>
-                {FONTS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
-              </select>
-              <button className={`chip-btn ${l.text.bold ? 'on' : ''}`} onClick={() => setText({ bold: !l.text!.bold })}><b>B</b></button>
-              <button className={`chip-btn ${l.text.italic ? 'on' : ''}`} onClick={() => setText({ italic: !l.text!.italic })}><i>I</i></button>
+            <div className="field-label">Font</div>
+            <div className="font-list">
+              {FONTS.map((f) => (
+                <button key={f.family} className={l.text!.font === f.family ? 'on' : ''} style={{ fontFamily: f.family, fontWeight: f.weight }} onClick={() => setText({ font: f.family })}>
+                  {l.text!.text.split('\n')[0].slice(0, 14) || 'Abc'}
+                  <small>{f.label}</small>
+                </button>
+              ))}
             </div>
+            <div className="field-label">Stil rapid</div>
+            <div className="text-presets">
+              {TEXT_PRESETS.map((p) => <button key={p.label} onClick={() => setText(p.p)}>{p.label}</button>)}
+            </div>
+            <div className="field-label">Culoare</div>
             <ColorField value={l.text.color} onChange={(color) => setText({ color }, 'tcolor')} />
-            <Slider label="Contur" min={0} max={20} value={l.text.outlineWidth} unit=" px" onChange={(v) => setText({ outlineWidth: v }, 'outline')} />
+            <Toggle label="Degradeu (a doua culoare jos)" value={!!l.text.gradient} onChange={(v) => setText({ gradient: v ? '#b8860b' : null })} />
+            {l.text.gradient && <ColorField value={l.text.gradient} onChange={(gradient) => setText({ gradient }, 'grad')} />}
+            <Slider label="Contur" min={0} max={24} value={l.text.outlineWidth} unit=" px" onChange={(v) => setText({ outlineWidth: v }, 'outline')} />
             {l.text.outlineWidth > 0 && <ColorField value={l.text.outline} onChange={(outline) => setText({ outline }, 'ocolor')} />}
+            <Slider label="Umbră" min={0} max={24} value={l.text.shadow ?? 0} unit=" px" onChange={(v) => setText({ shadow: v }, 'shadow')} />
+            {(l.text.shadow ?? 0) > 0 && <ColorField value={l.text.shadowColor ?? '#000000'} onChange={(shadowColor) => setText({ shadowColor }, 'scolor')} />}
+            <Slider label="Curbură" min={-100} max={100} value={l.text.curve ?? 0} format={(v) => (v === 0 ? 'dreaptă' : v > 0 ? `arc sus ${v}` : `arc jos ${-v}`)} onChange={(v) => setText({ curve: v }, 'curve')} />
+            <Slider label="Spațiere" min={-10} max={60} value={l.text.spacing ?? 0} unit=" px" onChange={(v) => setText({ spacing: v }, 'spacing')} />
           </>
         )}
 
         {l.kind === 'shape' && l.shape && (
           <>
-            <div className="field-label">Formă</div>
-            <div className="chips small">
-              {SHAPES.map((s) => <button key={s.value} className={l.shape!.type === s.value ? 'on' : ''} onClick={() => setShape({ type: s.value })}>{s.label}</button>)}
+            <div className="field-label">Sticker</div>
+            <div className="sticker-grid">
+              {[...STICKERS, ...BASIC_SHAPES].map((s) => (
+                <button key={s.type} className={l.shape!.type === s.type ? 'on' : ''} onClick={() => setShape({ type: s.type })} title={s.label}>
+                  <Thumb kind="shape" type={s.type} />
+                </button>
+              ))}
             </div>
             <ColorField value={l.shape.color} onChange={(color) => setShape({ color }, 'scolor')} />
+            <Swatches value={l.shape.color} onChange={(color) => setShape({ color })} />
             {l.shape.type === 'stripes' && <ColorField value={l.shape.color2} onChange={(color2) => setShape({ color2 }, 'scolor2')} />}
           </>
         )}
 
-        {l.kind !== 'color' && (
+        {l.kind === 'pattern' && l.pattern && (
+          <>
+            <div className="field-label">Model</div>
+            <div className="pattern-grid">
+              {PATTERNS.map((p) => (
+                <button key={p.type} className={l.pattern!.type === p.type ? 'on' : ''} onClick={() => {
+                  setPattern({ type: p.type, colors: [...p.colors] });
+                  setWhole({ mode: p.tile ? 'repeat' : 'stretch' });
+                }}>
+                  <Thumb kind="pattern" type={p.type} />
+                  <span>{p.label}</span>
+                </button>
+              ))}
+            </div>
+            <div className="field-label">Culorile modelului</div>
+            <div className="colors4">
+              {l.pattern.colors.slice(0, 4).map((c, i) => (
+                <input key={i} type="color" value={c} onChange={(e) => {
+                  const colors = [...l.pattern!.colors]; colors[i] = e.target.value;
+                  setPattern({ colors }, 'pcolor' + i);
+                }} />
+              ))}
+            </div>
+            <Slider label="Detaliu" min={0} max={1} step={0.01} value={l.pattern.detail} format={(v) => `${Math.round(v * 100)}%`} onChange={(detail) => setPattern({ detail }, 'detail')} />
+            <div className="row gap">
+              <button className="btn ghost small" onClick={() => setPattern({ seed: Math.floor(Math.random() * 100000) })}><Icon name="dice" size={14} /> Altă variantă</button>
+              <button className="btn ghost small" onClick={() => setPattern({ colors: [...patternInfo(l.pattern!.type).colors] })}>Culorile inițiale</button>
+            </div>
+          </>
+        )}
+
+        {l.kind === 'paint' && l.paint && (
+          <>
+            <p className="help">Ține click stânga și pictează direct pe haină sau pe foaia UV. Fiecare trăsătură se poate anula cu Ctrl+Z.</p>
+            <Segmented
+              value={l.paint.erase ? 'erase' : 'brush'}
+              options={[{ value: 'brush', label: 'Pensulă', icon: 'brush' }, { value: 'erase', label: 'Radieră', icon: 'eraser' }]}
+              onChange={(v) => setPaint({ erase: v === 'erase' })}
+            />
+            <Slider label="Mărime" min={2} max={200} value={l.paint.size} unit=" px" onChange={(size) => setPaint({ size }, 'psize')} />
+            <Slider label="Duritate" min={0} max={1} step={0.01} value={l.paint.hardness} format={(v) => `${Math.round(v * 100)}%`} onChange={(hardness) => setPaint({ hardness }, 'phard')} />
+            <ColorField value={l.paint.color} onChange={(color) => setPaint({ color }, 'pcolor')} />
+            <Swatches value={l.paint.color} onChange={(color) => setPaint({ color })} />
+            <button className="link" onClick={clearPaint}>Șterge tot desenul</button>
+          </>
+        )}
+
+        {l.kind !== 'color' && l.kind !== 'paint' && (
           <>
             <div className="field-label">Plasare</div>
             <Segmented<Placement>

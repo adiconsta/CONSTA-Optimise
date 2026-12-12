@@ -1,11 +1,16 @@
 import { useStudio } from '../state/store';
 import type { Layer } from '../state/types';
+import { STICKERS } from './stickers';
 import { Icon, type IconName } from './Icons';
 import { Section, ColorField, Swatches } from './controls';
-import { addImageLayer, addShapeLayer, addTextLayer, setBaseColor } from './actions';
+import { addImageLayer, addTextLayer, setBaseColor, addSticker, addPatternLayer, addPaintLayer, addMcPatch, applyGangKit } from './actions';
 import { LayerEditor } from './LayerEditor';
+import { GANG_KITS } from '../engine/kits';
+import { PATTERNS } from '../engine/patterns';
+import { Thumb } from './Thumb';
 
-const KIND_ICON: Record<Layer['kind'], IconName> = { color: 'palette', image: 'image', text: 'text', shape: 'shape' };
+const KIND_ICON: Record<Layer['kind'], IconName> = { color: 'palette', image: 'image', text: 'text', shape: 'shape', pattern: 'grid', paint: 'brush' };
+
 
 export function DesignPanel() {
   const layers = useStudio((s) => s.doc.layers);
@@ -21,23 +26,52 @@ export function DesignPanel() {
     <div className="panel-scroll">
       <div className="step-title"><small>2 / 3</small><h2>Design</h2></div>
 
-      <Section icon="palette" title="Culoare" subtitle={base ? base.color.toUpperCase() : 'Culoarea originală'} defaultOpen={!layers.length}>
+      <Section icon="crown" title="Kit de gang" subtitle="Culori, model și petec pe spate dintr-un click" defaultOpen={!layers.length}>
+        <div className="kit-grid">
+          {GANG_KITS.map((k) => (
+            <button key={k.id} onClick={() => applyGangKit(k.id)} title={`${k.top} · ${k.bottom}`}>
+              <span className="kit-swatch" style={{ background: `linear-gradient(135deg, ${k.base} 0 55%, ${k.accent} 55% 75%, ${k.accent2} 75%)` }} />
+              <span>{k.name}</span>
+            </button>
+          ))}
+        </div>
+        <button className="btn ghost small" onClick={() => addMcPatch()}><Icon name="shape" size={14} /> Petec moto club pe spate (3 piese)</button>
+      </Section>
+
+      <Section icon="palette" title="Culoare" subtitle={base ? base.color.toUpperCase() : 'Culoarea originală'}>
         <ColorField value={base?.color ?? '#1b1e24'} onChange={setBaseColor} />
         <Swatches value={base?.color ?? ''} onChange={setBaseColor} />
         {base && <button className="link" onClick={() => removeLayer(base.id)}>Înapoi la culoarea originală</button>}
       </Section>
 
-      <Section icon="plus" title="Adaugă deasupra" subtitle="Text · Imagine · Formă" defaultOpen>
+      <Section icon="plus" title="Adaugă deasupra" subtitle="Text · Imagine · Sticker · Model · Pensulă" defaultOpen>
         <div className="add-grid">
           <button onClick={addTextLayer}><Icon name="text" size={20} /><span>Text</span></button>
           <button onClick={addImageLayer}><Icon name="image" size={20} /><span>Imagine</span></button>
-          <button onClick={() => addShapeLayer('star')}><Icon name="shape" size={20} /><span>Formă</span></button>
-          <button onClick={() => addShapeLayer('stripes')}><Icon name="grid" size={20} /><span>Dungi</span></button>
+          <button onClick={addPaintLayer}><Icon name="brush" size={20} /><span>Pensulă</span></button>
+          <button onClick={() => addPatternLayer('camo')}><Icon name="grid" size={20} /><span>Model</span></button>
+        </div>
+        <div className="field-label">Stickere</div>
+        <div className="sticker-grid">
+          {STICKERS.map((s) => (
+            <button key={s.type} onClick={() => addSticker(s.type)} title={s.label}>
+              <Thumb kind="shape" type={s.type} />
+            </button>
+          ))}
+        </div>
+        <div className="field-label">Modele pe toată haina</div>
+        <div className="pattern-grid">
+          {PATTERNS.map((p) => (
+            <button key={p.type} onClick={() => addPatternLayer(p.type)} title={p.label}>
+              <Thumb kind="pattern" type={p.type} />
+              <span>{p.label}</span>
+            </button>
+          ))}
         </div>
       </Section>
 
       <Section icon="layers" title="Straturile tale" subtitle={`${layers.length} ${layers.length === 1 ? 'strat' : 'straturi'}`} defaultOpen>
-        {!layers.length && <p className="empty">Încă nu ai straturi. Alege o culoare sau adaugă text, o imagine ori o formă.</p>}
+        {!layers.length && <p className="empty">Încă nu ai straturi. Pornește de la un kit de gang sau adaugă text, stickere ori un model.</p>}
         <ul className="layer-list">
           {[...layers].reverse().map((l) => (
             <li key={l.id} className={l.id === selectedId ? 'on' : ''} onClick={() => select(l.id)}>

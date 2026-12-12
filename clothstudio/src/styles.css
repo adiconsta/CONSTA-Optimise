@@ -103,7 +103,7 @@ input, textarea, select { font: inherit; color: var(--text); }
   background: rgba(2, 16, 20, 0.8); border: 1px solid var(--line); color: var(--muted); font-size: 12px; pointer-events: none;
 }
 .vp-loading { top: 45%; }
-.vp-hint { top: 14px; }
+.vp-hint { bottom: 78px; max-width: 80%; text-align: center; }
 
 .light {
   position: absolute; top: 14px; right: 14px; display: flex; align-items: center; gap: 8px; padding: 8px 12px;
@@ -276,3 +276,24 @@ select option { background: #072029; }
 .spinner-row { display: flex; align-items: center; gap: 10px; }
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(95, 210, 228, 0.25); border-top-color: var(--accent); animation: spin 0.8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- kituri, stickere, modele ---------- */
+.kit-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.kit-grid button { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 10px; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); font-size: 12px; text-align: left; }
+.kit-grid button:hover { border-color: var(--accent); }
+.kit-swatch { width: 26px; height: 26px; border-radius: 7px; flex: none; border: 1px solid rgba(255, 255, 255, 0.18); }
+.sticker-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+.sticker-grid button { aspect-ratio: 1; padding: 6px; border-radius: 8px; background: rgba(0, 0, 0, 0.25); border: 1px solid var(--line); }
+.sticker-grid button:hover, .pattern-grid button:hover { border-color: var(--accent); }
+.pattern-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.pattern-grid button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px; border-radius: 8px; background: rgba(0, 0, 0, 0.25); border: 1px solid var(--line); font-size: 10px; color: var(--muted); }
+.pattern-grid button.on, .sticker-grid button.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.thumb { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 5px; display: block; }
+.font-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; max-height: 210px; overflow-y: auto; padding-right: 2px; }
+.font-list button { padding: 7px 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.25); border: 1px solid var(--line); font-size: 17px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.font-list button small { display: block; font-family: 'Segoe UI', sans-serif; font-size: 9.5px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+.font-list button.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.colors4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.colors4 input[type='color'] { width: 100%; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; }
+.text-presets { display: flex; flex-wrap: wrap; gap: 5px; }
+.text-presets button { padding: 5px 9px; border-radius: 7px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.25); font-size: 11.5px; }

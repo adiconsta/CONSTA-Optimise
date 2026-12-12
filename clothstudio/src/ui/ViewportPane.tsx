@@ -3,7 +3,8 @@ import { Viewport } from '../engine/viewport';
 import { demoCoat, loadGarmentFile, textureFromImage, type Garment } from '../engine/garment';
 import { base64ToBytes } from '../engine/project';
 import { loadImage } from '../engine/sources';
-import { useStudio, selectedLayer } from '../state/store';
+import { useStudio, selectedLayer, newId } from '../state/store';
+import { markCommitted } from '../engine/paint';
 import { setViewport } from './actions';
 import { gtaStatus, loadGtaBody, loadGtaGarment } from '../engine/gta';
 import { isDesktop } from '../platform';
@@ -27,6 +28,18 @@ export function ViewportPane() {
       stickerResize: (id, size) => s().updateLayer(id, (l) => ({ sticker: { ...l.sticker, size } }), 'size'),
       uvMove: (id, offset) => s().updateLayer(id, (l) => ({ uv: { ...l.uv, offset } }), 'uvdrag'),
       uvResize: (id, scale) => s().updateLayer(id, (l) => ({ uv: { ...l.uv, scale } }), 'uvsize'),
+      paintCommit: (id, dataUrl) => {
+        // fiecare trăsătură e un pas de undo; imaginile vechi nefolosite se curăță la ștergerea stratului
+        const imgId = newId('pnt');
+        markCommitted(id, imgId);
+        s().edit((d) => {
+          const old = d.layers.find((l) => l.id === id)?.imageId;
+          const images = { ...d.images, [imgId]: dataUrl };
+          const usedElsewhere = old && d.layers.some((l) => l.id !== id && l.imageId === old);
+          if (old && !usedElsewhere && !s().past.some((h) => h.layers.some((l) => l.imageId === old))) delete images[old];
+          return { ...d, images, layers: d.layers.map((l) => (l.id === id ? { ...l, imageId: imgId } : l)) };
+        });
+      },
     });
     vpRef.current = vp;
     setViewport(vp);
@@ -89,7 +102,8 @@ export function ViewportPane() {
   useEffect(() => { vpRef.current?.setLight(light); }, [light]);
   useEffect(() => { if (camera.nonce) vpRef.current?.setCamera(camera.view); }, [camera]);
 
-  const hint = sel && sel.kind !== 'color'
+  const hint = sel?.kind === 'paint' ? 'Pictează cu click stânga pe haină sau pe foaia UV · trage pe lângă haină ca s-o rotești'
+    : sel && sel.kind !== 'color'
     ? sel.placement === 'sticker' ? 'Trage pe haină ca să muți stratul · Ctrl + rotiță = mărime'
       : sel.placement === 'uv' ? 'Trage pe foaia UV ca să muți imaginea · Ctrl + rotiță = mărime'
         : null

@@ -29,9 +29,12 @@ public partial class ClothStudioView : UserControl
         Host.Content = vm.Web;
         if (vm.Started) return;
         vm.Started = true;
+        Msg.Text = "Pornesc editorul…";
+        Msg.Visibility = Visibility.Visible;
         try
         {
             await ClothStudioHost.InitAsync(vm.Web);
+            Msg.Visibility = Visibility.Collapsed;
         }
         catch (Exception ex)
         {

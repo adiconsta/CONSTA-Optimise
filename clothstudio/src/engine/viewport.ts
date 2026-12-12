@@ -5,6 +5,7 @@ import { Compositor, stickerFrame, stickerHalf } from './compositor';
 import { mannequin, type Garment } from './garment';
 import type { Layer, StudioDocument, Vec3 } from '../state/types';
 import type { BodyPart } from './gta';
+import { paintAt, endStroke } from './paint';
 import type { CameraView, ViewMode } from '../state/store';
 
 export interface ViewportEvents {
@@ -13,6 +14,8 @@ export interface ViewportEvents {
   stickerResize(id: string, size: number): void;
   uvMove(id: string, offset: [number, number]): void;
   uvResize(id: string, scale: number): void;
+  /** o trăsătură de pensulă s-a terminat: desenul ca PNG */
+  paintCommit(id: string, dataUrl: string): void;
 }
 
 const TARGET = new THREE.Vector3(0, 1.08, 0);
@@ -49,7 +52,7 @@ export class Viewport {
   private needsComposite = true;
   private raf = 0;
   private ro: ResizeObserver;
-  private drag: null | { kind: 'sticker' | 'uv' | 'pan'; id?: string; start: THREE.Vector2; startOffset?: [number, number]; startView?: { cx: number; cy: number } } = null;
+  private drag: null | { kind: 'sticker' | 'uv' | 'pan' | 'paint'; id?: string; start: THREE.Vector2; startOffset?: [number, number]; startView?: { cx: number; cy: number } } = null;
   private raycaster = new THREE.Raycaster();
 
   constructor(private host: HTMLElement, private ev: ViewportEvents) {
@@ -311,7 +314,7 @@ export class Viewport {
     } else this.frame.visible = false;
 
     // dreptunghiul imaginii pe foaia UV (aceleași formule ca în shader)
-    if (l && l.kind !== 'color' && l.placement === 'uv') {
+    if (l && l.kind !== 'color' && l.kind !== 'paint' && l.placement === 'uv') {
       const W = this.compositor.width, H = this.compositor.height;
       const a = THREE.MathUtils.degToRad(l.uv.rotation);
       const [ox, oy] = l.uv.offset;
@@ -357,7 +360,7 @@ export class Viewport {
     // normala netezită din vârfurile triunghiului (fața poate fi văzută din spate: o întoarcem spre cameră)
     const n = hit.face.normal.clone();
     if (n.dot(this.raycaster.ray.direction) > 0) n.negate();
-    return { point: hit.point, normal: n };
+    return { point: hit.point, normal: n, uv: hit.uv ?? null };
   }
 
   private uvPointAt(p: THREE.Vector2) {
@@ -374,6 +377,18 @@ export class Viewport {
     const region = this.regionAt(p);
     const l = this.selected;
     this.controls.enabled = region === 'r3';
+    if (l?.kind === 'paint' && e.button === 0 && region) {
+      const q = region === 'r3' ? this.hitGarment(p)?.uv : this.uvPointAt(p);
+      if (q) {
+        const uv = 'u' in q ? { u: q.u, v: q.v } : { u: q.x, v: q.y };
+        this.controls.enabled = false;
+        this.drag = { kind: 'paint', id: l.id, start: p };
+        paintAt(l, this.doc?.images ?? {}, this.compositor.width, this.compositor.height, uv.u, uv.v, 'start');
+        this.needsComposite = true;
+        e.preventDefault();
+        return;
+      }
+    }
     if (region === 'r3' && e.button === 0 && l && l.kind !== 'color' && l.placement === 'sticker') {
       const hit = this.hitGarment(p);
       if (hit) {
@@ -400,6 +415,16 @@ export class Viewport {
     const d = this.drag;
     if (!d) return;
     const p = this.local(e);
+    if (d.kind === 'paint' && d.id && this.selected?.kind === 'paint') {
+      const region = this.regionAt(d.start);
+      const q = region === 'r3' ? this.hitGarment(p)?.uv : this.uvPointAt(p);
+      if (q) {
+        const uv = 'u' in q ? { u: q.u, v: q.v } : { u: q.x, v: q.y };
+        paintAt(this.selected, this.doc?.images ?? {}, this.compositor.width, this.compositor.height, uv.u, uv.v, 'move');
+        this.needsComposite = true;
+      }
+      return;
+    }
     if (d.kind === 'sticker' && d.id) {
       const hit = this.hitGarment(p);
       if (hit) this.ev.stickerMove(d.id, hit.point.toArray() as Vec3, hit.normal.toArray() as Vec3);
@@ -417,6 +442,10 @@ export class Viewport {
   };
 
   private onPointerUp = () => {
+    if (this.drag?.kind === 'paint' && this.drag.id) {
+      const url = endStroke(this.drag.id);
+      if (url) this.ev.paintCommit(this.drag.id, url);
+    }
     this.drag = null;
     this.controls.enabled = true;
   };
@@ -426,7 +455,7 @@ export class Viewport {
     const region = this.regionAt(p);
     const l = this.selected;
     const factor = Math.exp(-e.deltaY * 0.0012);
-    if (e.ctrlKey && l && l.kind !== 'color') {
+    if (e.ctrlKey && l && l.kind !== 'color' && l.kind !== 'paint') {
       // Ctrl + rotiță = mărimea stratului selectat
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -441,20 +470,21 @@ export class Viewport {
     }
   };
 
-  /** Un punct pe fața hainei (pentru stickerele noi): yFrac = 0 jos, 1 sus. */
-  frontPoint(yFrac = 0.72): { pos: Vec3; normal: Vec3 } {
+  /** Un punct pe haină (pentru stickerele noi): yFrac = 0 jos, 1 sus; side = față sau spate. */
+  frontPoint(yFrac = 0.72, side: 'front' | 'back' = 'front'): { pos: Vec3; normal: Vec3 } {
     const g = this.garment;
-    if (!g) return { pos: [0, 1.2, 0.15], normal: [0, 0, 1] };
+    const dirZ = side === 'front' ? -1 : 1;
+    if (!g) return { pos: [0, 1.2, -0.15 * dirZ], normal: [0, 0, -dirZ] };
     const y = THREE.MathUtils.lerp(g.box.min.y, g.box.max.y, yFrac);
-    const origin = new THREE.Vector3(g.centerX, y, g.box.max.z + 1);
-    this.raycaster.set(origin, new THREE.Vector3(0, 0, -1));
+    const origin = new THREE.Vector3(g.centerX, y, side === 'front' ? g.box.max.z + 1 : g.box.min.z - 1);
+    this.raycaster.set(origin, new THREE.Vector3(0, 0, dirZ));
     const hit = this.raycaster.intersectObjects(this.garmentGroup.children, false)[0];
     if (hit?.face) {
       const n = hit.face.normal.clone();
-      if (n.z < 0) n.negate();
+      if (n.z * dirZ > 0) n.negate();
       return { pos: hit.point.toArray() as Vec3, normal: n.toArray() as Vec3 };
     }
-    return { pos: [g.centerX, y, g.box.max.z], normal: [0, 0, 1] };
+    return { pos: [g.centerX, y, side === 'front' ? g.box.max.z : g.box.min.z], normal: [0, 0, -dirZ] };
   }
 
   /** Captură PNG a vederii curente (pentru miniatura proiectului). */

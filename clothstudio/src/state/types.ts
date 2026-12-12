@@ -8,24 +8,31 @@ export type ComponentKey = 'jbib' | 'uppr' | 'lowr' | 'feet' | 'accs' | 'task' |
 export interface ComponentInfo { key: ComponentKey; id: number; label: string; prop?: boolean }
 
 export const COMPONENTS: ComponentInfo[] = [
-  { key: 'jbib', id: 11, label: 'Geci / Sacouri' },
-  { key: 'accs', id: 8, label: 'Tricouri' },
-  { key: 'uppr', id: 3, label: 'Brațe' },
+  { key: 'jbib', id: 11, label: 'Geci / Hanorace' },
+  { key: 'task', id: 9, label: 'Veste (kevlar)' },
+  { key: 'berd', id: 1, label: 'Măști / Bandane' },
+  { key: 'hand', id: 5, label: 'Parașute / Genți' },
   { key: 'lowr', id: 4, label: 'Pantaloni' },
+  { key: 'accs', id: 8, label: 'Tricouri' },
   { key: 'feet', id: 6, label: 'Pantofi' },
-  { key: 'task', id: 9, label: 'Veste' },
-  { key: 'hand', id: 5, label: 'Genți' },
-  { key: 'teef', id: 7, label: 'Accesorii' },
-  { key: 'berd', id: 1, label: 'Măști' },
+  { key: 'teef', id: 7, label: 'Lanțuri / Accesorii' },
+  { key: 'uppr', id: 3, label: 'Brațe / Mănuși' },
   { key: 'decl', id: 10, label: 'Decaluri' },
   { key: 'p_head', id: 0, label: 'Căciuli', prop: true },
 ];
 
 export type Gender = 'male' | 'female';
 
-export type LayerKind = 'color' | 'image' | 'text' | 'shape';
+export type LayerKind = 'color' | 'image' | 'text' | 'shape' | 'pattern' | 'paint';
 export type Placement = 'sticker' | 'whole' | 'uv';
-export type ShapeType = 'rect' | 'rounded' | 'circle' | 'star' | 'stripes' | 'chevron' | 'diamond';
+export type ShapeType = 'rect' | 'rounded' | 'circle' | 'star' | 'stripes' | 'chevron' | 'diamond'
+  | 'crown' | 'skull' | 'flame' | 'bolt' | 'dollar' | 'spade' | 'heart' | 'cross' | 'crosshair' | 'wings';
+
+export type PatternType = 'camo' | 'digital' | 'tiger' | 'bandana' | 'flames' | 'tiedye' | 'checker' | 'gradient' | 'carbon' | 'leopard';
+
+export interface PatternParams { type: PatternType; colors: string[]; detail: number /* 0..1 */; seed: number }
+
+export interface PaintParams { size: number; hardness: number; color: string; erase: boolean }
 
 export interface StickerParams {
   /** punctul de pe haină (coordonate locale ale modelului) */
@@ -53,6 +60,15 @@ export interface TextParams {
   italic: boolean;
   outline: string;
   outlineWidth: number;
+  /** a doua culoare a gradientului (sus → jos); null = culoare plină */
+  gradient?: string | null;
+  /** umbra (0 = fără) */
+  shadow?: number;
+  shadowColor?: string;
+  /** curbura textului: >0 arc în sus (rocker de sus), <0 arc în jos (rocker de jos) */
+  curve?: number;
+  /** spațiul dintre litere, în px */
+  spacing?: number;
 }
 
 export interface ShapeParams { type: ShapeType; color: string; color2: string }
@@ -77,6 +93,9 @@ export interface Layer {
   imageId?: string; // cheie în Document.images
   text?: TextParams;
   shape?: ShapeParams;
+  pattern?: PatternParams;
+  /** stratul de pensulă: setările pensulei (desenul e în images[imageId]) */
+  paint?: PaintParams;
 }
 
 export interface GarmentRef {

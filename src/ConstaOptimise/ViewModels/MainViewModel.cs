@@ -79,7 +79,8 @@ public sealed class MainViewModel : ObservableObject
         ("care", new[] { "maintenance", "stability", "bios", "profiles", "tools", "history" }),
         ("settings", new[] { "settings" }),
         ("account", new[] { "account" }),
-        ("admin", new[] { "admin", "cloth" }),
+        ("admin", new[] { "admin" }),
+        ("cloth", new[] { "cloth" }),
     };
 
     public static string GroupOf(string key) => Groups.FirstOrDefault(g => g.pages.Contains(key)).group;
@@ -98,6 +99,7 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Intră în grup pe pagina folosită ultima dată acolo (sau pe prima).</summary>
     public void NavigateGroup(string group)
     {
+        if (group == "cloth" && !IsAdmin) return;
         var g = Groups.FirstOrDefault(x => x.group == group);
         if (g.pages == null) return;
         Navigate(_lastInGroup.TryGetValue(group, out var last) ? last : g.pages[0]);

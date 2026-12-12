@@ -15,7 +15,7 @@ export function emptyDocument(garment: GarmentRef = DEMO_GARMENT): StudioDocumen
 }
 
 export function makeLayer(kind: LayerKind, extra: Partial<Layer> = {}): Layer {
-  const names: Record<LayerKind, string> = { color: 'Culoare', image: 'Imagine', text: 'Text', shape: 'Formă' };
+  const names: Record<LayerKind, string> = { color: 'Culoare', image: 'Imagine', text: 'Text', shape: 'Formă', pattern: 'Model', paint: 'Pensulă' };
   return {
     id: newId(),
     name: names[kind],
@@ -24,15 +24,19 @@ export function makeLayer(kind: LayerKind, extra: Partial<Layer> = {}): Layer {
     opacity: 1,
     parts: null,
     color: '#1b1e24',
-    shading: kind === 'color' ? 0.85 : 0.35,
-    placement: kind === 'color' ? 'whole' : 'sticker',
+    shading: kind === 'color' ? 0.85 : kind === 'pattern' ? 0.7 : 0.35,
+    placement: kind === 'color' || kind === 'pattern' ? 'whole' : kind === 'paint' ? 'uv' : 'sticker',
     sticker: { pos: [0, 1.2, 0.14] as Vec3, normal: [0, 0, 1] as Vec3, size: 16, rotation: 0, bothSides: false, flip: false },
-    whole: { mode: 'stretch', tile: 25, rotation: 0, flip: false },
-    uv: { offset: [0.5, 0.5], scale: 0.3, rotation: 0, repeat: false, flip: false },
+    whole: { mode: kind === 'pattern' ? 'repeat' : 'stretch', tile: kind === 'pattern' ? 35 : 25, rotation: 0, flip: false },
+    uv: kind === 'paint'
+      ? { offset: [0.5, 0.5], scale: 1, rotation: 0, repeat: false, flip: false }
+      : { offset: [0.5, 0.5], scale: 0.3, rotation: 0, repeat: false, flip: false },
     text: kind === 'text'
-      ? { text: 'CONSTA', font: 'Impact, Arial Black, sans-serif', color: '#ffffff', bold: true, italic: false, outline: '#000000', outlineWidth: 0 }
+      ? { text: 'CONSTA', font: '"Pirata One"', color: '#ffffff', bold: true, italic: false, outline: '#000000', outlineWidth: 0, gradient: null, shadow: 0, shadowColor: '#000000', curve: 0, spacing: 0 }
       : undefined,
     shape: kind === 'shape' ? { type: 'star', color: '#e8c341', color2: '#1b1e24' } : undefined,
+    pattern: kind === 'pattern' ? { type: 'camo', colors: ['#3d4a2c', '#6b6b3a', '#2a2219', '#a39468'], detail: 0.5, seed: 7 } : undefined,
+    paint: kind === 'paint' ? { size: 28, hardness: 0.6, color: '#ffffff', erase: false } : undefined,
     ...extra,
   };
 }

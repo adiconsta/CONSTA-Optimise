@@ -4,7 +4,9 @@ import { useStudio, makeLayer, newId, emptyDocument } from '../state/store';
 import { openFile, saveFile, exportFiles, autosaveClear } from '../platform';
 import { parse, serialize, safeName, buildExport, PROJECT_EXT, bytesToBase64 } from '../engine/project';
 import { loadImage } from '../engine/sources';
-import type { ShapeType, GarmentRef, ComponentKey, Gender } from '../state/types';
+import type { ShapeType, GarmentRef, ComponentKey, Gender, PatternType, Layer } from '../state/types';
+import { patternInfo } from '../engine/patterns';
+import { GANG_KITS } from '../engine/kits';
 import type { DdsFormat } from '../engine/dds';
 
 let vp: Viewport | null = null;
@@ -13,8 +15,8 @@ export const getViewport = () => vp;
 
 const st = () => useStudio.getState();
 
-function stickerDefaults() {
-  const p = vp?.frontPoint(0.74);
+function stickerDefaults(yFrac = 0.74, side: 'front' | 'back' = 'front') {
+  const p = vp?.frontPoint(yFrac, side);
   return p ? { pos: p.pos, normal: p.normal } : {};
 }
 
@@ -126,4 +128,60 @@ export async function importBaseTexture() {
   const r = await pickImageDataUrl();
   if (!r) return;
   st().edit((d) => ({ ...d, baseTexture: r.dataUrl }));
+}
+
+export function addSticker(type: ShapeType, color = '#e8c341') {
+  const l = makeLayer('shape', { name: 'Sticker', shape: { type, color, color2: '#1b1e24' } });
+  l.sticker = { ...l.sticker, ...stickerDefaults(), size: 14 };
+  st().addLayer(l);
+}
+
+export function addPatternLayer(type: PatternType = 'camo') {
+  const info = patternInfo(type);
+  const l = makeLayer('pattern', { name: info.label, pattern: { type, colors: [...info.colors], detail: 0.5, seed: Math.floor(Math.random() * 1000) } });
+  if (!info.tile) l.whole = { ...l.whole, mode: 'stretch' };
+  st().addLayer(l);
+}
+
+export function addPaintLayer() {
+  st().addLayer(makeLayer('paint'));
+}
+
+function backText(text: string, font: string, color: string, outline: string, curve: number, yFrac: number, size: number): Layer {
+  const l = makeLayer('text', {
+    name: curve > 0 ? 'Rocker sus' : curve < 0 ? 'Rocker jos' : 'Text spate',
+    text: { text, font, color, bold: true, italic: false, outline, outlineWidth: 6, gradient: null, shadow: 4, shadowColor: '#000000', curve, spacing: 6 },
+  });
+  l.sticker = { ...l.sticker, ...stickerDefaults(yFrac, 'back'), size };
+  return l;
+}
+
+/** Petec de moto club pe spate, din 3 piese: rocker sus (arc), emblemă, rocker jos (arc). */
+export function addMcPatch(opts?: { top?: string; bottom?: string; font?: string; color?: string; outline?: string; emblem?: ShapeType; emblemColor?: string }) {
+  const s = st();
+  const top = backText(opts?.top ?? 'NUMELE CLUBULUI', opts?.font ?? '"Metal Mania"', opts?.color ?? '#ffffff', opts?.outline ?? '#b01e23', 55, 0.86, 34);
+  const emblem = makeLayer('shape', { name: 'Emblemă', shape: { type: opts?.emblem ?? 'wings', color: opts?.emblemColor ?? '#ffffff', color2: '#111111' } });
+  emblem.sticker = { ...emblem.sticker, ...stickerDefaults(0.7, 'back'), size: 20 };
+  const bottom = backText(opts?.bottom ?? 'ORAȘUL', opts?.font ?? '"Metal Mania"', opts?.color ?? '#ffffff', opts?.outline ?? '#b01e23', -45, 0.52, 28);
+  s.edit((d) => ({ ...d, layers: [...d.layers, top, emblem, bottom] }));
+  s.select(top.id);
+  s.setStep('design');
+}
+
+/** Kit de gang: culoarea de bază, modelul (dacă are) și petecul de pe spate. */
+export function applyGangKit(id: string) {
+  const kit = GANG_KITS.find((k) => k.id === id);
+  if (!kit) return;
+  const s = st();
+  const base = makeLayer('color', { name: 'Culoare de bază', color: kit.base });
+  const layers: Layer[] = [base];
+  if (kit.pattern) {
+    const pat = makeLayer('pattern', { name: patternInfo(kit.pattern.type).label, opacity: kit.pattern.opacity, pattern: { type: kit.pattern.type, colors: kit.pattern.colors, detail: 0.5, seed: 11 } });
+    layers.push(pat);
+  }
+  // un kit e un design nou de pornire: înlocuiește straturile (Ctrl+Z aduce înapoi ce era)
+  const hadLayers = s.doc.layers.length > 0;
+  s.edit((d) => ({ ...d, layers }));
+  addMcPatch({ top: kit.top, bottom: kit.bottom, font: kit.font, color: kit.accent, outline: kit.accent2, emblem: kit.emblem, emblemColor: kit.accent });
+  s.showToast(`Kitul „${kit.name}” e aplicat${hadLayers ? ' (Ctrl+Z ca să revii la designul de dinainte)' : ''}. Schimbă textul și culorile din straturi.`);
 }

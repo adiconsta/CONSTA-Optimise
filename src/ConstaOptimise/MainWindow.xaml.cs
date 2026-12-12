@@ -55,7 +55,7 @@ public partial class MainWindow : Window
         RadioButton target = MainViewModel.GroupOf(_vm.CurrentKey) switch
         {
             "home" => NavHome, "games" => NavGames, "optimize" => NavOpt, "bench" => NavBench, "monitor" => NavMonitor, "live" => NavLive,
-            "care" => NavCare, "settings" => NavSettings, "account" => NavAccount, "admin" => NavAdmin, _ => null,
+            "care" => NavCare, "settings" => NavSettings, "account" => NavAccount, "admin" => NavAdmin, "cloth" => NavCloth, _ => null,
         };
         if (target != null && target.IsChecked != true) target.IsChecked = true;
     }
