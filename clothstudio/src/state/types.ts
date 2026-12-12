@@ -98,6 +98,8 @@ export interface Layer {
   effect?: Effect;
   /** umplere pe panou: doar insulele UV (panourile) alese */
   islands?: number[] | null;
+  /** doar pe o jumătate din haină (sus / jos / stânga / dreapta), cu tăietură reglabilă */
+  half?: { side: 'top' | 'bottom' | 'left' | 'right'; at: number; soft: number } | null;
   /** strat blocat: nu se mai mută din greșeală */
   locked?: boolean;
   /** grafică din bibliotecă (formă albă cu transparență), recolorabilă */

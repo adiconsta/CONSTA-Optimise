@@ -443,3 +443,4 @@ body {
 .check.on .box { background: var(--accent) !important; border-color: var(--accent) !important; color: var(--accent-ink) !important; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.sticker-grid button.gfx.full { grid-column: span 2; aspect-ratio: 1; } .sticker-grid button.gfx.full img { padding: 3px; opacity: 1; object-fit: contain; }

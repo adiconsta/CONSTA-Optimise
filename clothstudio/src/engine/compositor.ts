@@ -94,6 +94,7 @@ uniform float uBright; uniform float uContrast; uniform float uHue; uniform floa
 uniform float uEffect; uniform float uFxStrength; uniform vec3 uFxColor; uniform vec2 uTexel;
 uniform int uBlend;
 uniform float uFxLum;
+uniform int uHalfSide; uniform float uHalfAt; uniform float uHalfSoft;
 uniform float uDuo; uniform vec3 uDuoA; uniform vec3 uDuoB; uniform float uDuoLo; uniform float uDuoKnock;
 varying vec2 vUv;
 
@@ -284,6 +285,14 @@ void main() {
     c = clamp(c, 0.0, 1.0);
   }
 
+  // ---- doar pe o jumătate din haină ----
+  if (uHalfSide > 0 && covered) {
+    vec3 q = (pos.xyz - uBoxMin) / uBoxSize;
+    float t = uHalfSide <= 2 ? q.y : q.x;
+    float k = smoothstep(uHalfAt - uHalfSoft, uHalfAt + uHalfSoft, t);
+    a *= (uHalfSide == 1 || uHalfSide == 4) ? k : 1.0 - k;
+  }
+
   c = clamp(c * shade, 0.0, 1.0);
   // ---- moduri de amestec ----
   vec3 b = prev.rgb;
@@ -416,6 +425,7 @@ export class Compositor {
         uBright: { value: 0 }, uContrast: { value: 0 }, uHue: { value: 0 }, uSat: { value: 0 }, uGray: { value: 0 }, uInvert: { value: 0 },
         uEffect: { value: 0 }, uFxStrength: { value: 0.6 }, uFxColor: { value: new THREE.Vector3(0.9, 0.75, 0.3) }, uTexel: { value: new THREE.Vector2(1 / 1024, 1 / 1024) },
         uBlend: { value: 0 }, uFxLum: { value: 0 },
+        uHalfSide: { value: 0 }, uHalfAt: { value: 0.5 }, uHalfSoft: { value: 0.01 },
         uDuo: { value: 0 }, uDuoA: { value: new THREE.Vector3() }, uDuoB: { value: new THREE.Vector3(1, 1, 1) }, uDuoLo: { value: 0.4 }, uDuoKnock: { value: 0 },
       },
     });
@@ -554,6 +564,9 @@ export class Compositor {
       if (fx) { u.uFxStrength.value = fx.strength; u.uFxColor.value.copy(hexToRgb(fx.color)); }
       u.uTexel.value.set(1 / this.width, 1 / this.height);
       u.uBlend.value = BLEND_CODE[l.blend ?? 'normal'];
+      // stânga purtătorului = +x (pedul privește spre +z)
+      u.uHalfSide.value = l.half ? { top: 1, bottom: 2, left: 4, right: 3 }[l.half.side] : 0;
+      if (l.half) { u.uHalfAt.value = l.half.at; u.uHalfSoft.value = Math.max(0.001, l.half.soft); }
       u.uFxLum.value = fx && (fx.type === 'emboss' || l.kind === 'pattern' || (l.kind === 'image' && !l.graphic && !(ad?.duo?.knock))) ? 1 : 0;
       const duo = ad?.duo;
       u.uDuo.value = duo?.on ? 1 : 0;

@@ -78,6 +78,20 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
             <p>Umple {l.islands.length} {l.islands.length === 1 ? 'panou' : 'panouri'}. Cu „Umple panou” activ, click pe alt panou îl adaugă, click pe unul umplut îl scoate.</p>
           </div>
         )}
+        <div className="field-label">Doar pe o parte a hainei</div>
+        <div className="fit-rot">
+          {([['none', 'Toată'], ['top', 'Sus'], ['bottom', 'Jos'], ['left', 'Stânga'], ['right', 'Dreapta']] as const).map(([v, lab]) => (
+            <button key={v} className={(l.half?.side ?? 'none') === v ? 'on' : ''}
+              onClick={() => set({ half: v === 'none' ? null : { side: v, at: l.half?.at ?? 0.5, soft: l.half?.soft ?? 0.01 } })}>{lab}</button>
+          ))}
+        </div>
+        {l.half && (
+          <>
+            <Slider label="Unde taie" min={0.05} max={0.95} step={0.01} value={l.half.at} format={(v) => `${Math.round(v * 100)}%`} onChange={(at) => set({ half: { ...l.half!, at } }, 'halfat')} />
+            <Slider label="Margine moale" min={0.001} max={0.2} step={0.001} value={l.half.soft} format={(v) => (v < 0.005 ? 'tăiat drept' : `${Math.round(v * 100)}%`)} onChange={(soft) => set({ half: { ...l.half!, soft } }, 'halfsoft')} />
+            <p className="help">Stânga / dreapta sunt ale celui care poartă haina (ca în oglindă când te uiți din față).</p>
+          </>
+        )}
         <div className="field-label">Unde apare</div>
         <Segmented
           value={l.parts ? 'some' : 'all'}

@@ -1,7 +1,8 @@
 // Grafică din pachetul gratuit „FREE graphic pack 2” (DesignFamilyMarket), pregătită ca forme recolorabile.
-export interface GraphicInfo { src: string; label: string; group: 'sea' | 'mafia' | 'night' | 'crest' | 'beasts' | 'misc' }
+export interface GraphicInfo { src: string; label: string; group: 'bse' | 'sea' | 'mafia' | 'night' | 'crest' | 'beasts' | 'misc'; /** în culori (nu se recolorează) */ full?: boolean; /** se pune pe toată haina, repetat */ tile?: boolean }
 
 export const GRAPHIC_GROUPS: { key: GraphicInfo['group']; label: string }[] = [
+  { key: 'bse', label: 'BSE' },
   { key: 'sea', label: 'Marea Neagră' },
   { key: 'mafia', label: 'Mafie' },
   { key: 'night', label: 'Cazino și noapte' },
@@ -27,7 +28,16 @@ const DFM: GraphicInfo[] = ([
   { src: 'graphics/dfm-13.png', label: 'Săgeată pixel' },
 ] as { src: string; label: string }[]).map((g) => ({ ...g, group: 'misc' as const }));
 
-export const GRAPHICS: GraphicInfo[] = [...GAME_ICONS, ...DFM];
+// designurile Black Sea Elite (făcute de Adi)
+const BSE: GraphicInfo[] = [
+  ['bse-lei-busola', 'Lei și busolă'], ['bse-craniu-capitan', 'Craniu căpitan'], ['bse-kraken', 'Kraken'], ['bse-lup-dacic', 'Lup dacic'],
+  ['bse-craniu-marinar', 'Craniu marinar'], ['bse-monograma', 'Monogramă cu coroană'], ['bse-gotic', 'BSE gotic'], ['bse-coroana-guler', 'Coroană guler'],
+  ['bse-rocker-umar', 'Rocker umăr'], ['bse-banner-revolvere', 'Banner cu revolvere'], ['bse-lant-trandafiri', 'Lanț cu trandafiri (mânecă)'], ['bse-valuri-vertical', 'Valuri BSE (mânecă)'],
+].map(([n, label]) => ({ src: `graphics/${n}.webp`, label, group: 'bse' as const, full: true }));
+BSE.push({ src: 'graphics/bse-model-monograma.webp', label: 'Model monogramă (toată haina)', group: 'bse', full: true, tile: true });
+BSE.push({ src: 'graphics/bse-model-ancore.webp', label: 'Model ancore și valuri (toată haina)', group: 'bse', tile: true });
+
+export const GRAPHICS: GraphicInfo[] = [...BSE, ...GAME_ICONS, ...DFM];
 
 /** Forma colorată, ca PNG (dataURL). */
 export async function tintGraphic(src: string, color: string): Promise<string> {

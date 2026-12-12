@@ -48,12 +48,15 @@ export async function addImageLayer() {
   }
 }
 
-export async function addGraphic(src: string, label: string, color = '#e8c341') {
+export async function addGraphic(src: string, label: string, color = '#e8c341', full = false, tile = false) {
   const { tintGraphic } = await import('./graphics');
-  const dataUrl = await tintGraphic(src, color);
+  const dataUrl = full
+    ? await fetch(src).then((r) => r.blob()).then((b) => new Promise<string>((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result as string); fr.readAsDataURL(b); }))
+    : await tintGraphic(src, color);
   const id = newId('img');
-  const l = makeLayer('image', { name: label, imageId: id, graphic: { src, color } });
-  l.sticker = { ...l.sticker, ...stickerDefaults(), size: 20 };
+  const l = makeLayer('image', { name: label, imageId: id, ...(full ? { shading: 0.25 } : { graphic: { src, color } }) });
+  l.sticker = { ...l.sticker, ...stickerDefaults(full ? 0.66 : 0.74, full ? 'back' : 'front'), size: full ? 30 : 20 };
+  if (tile) { l.placement = 'whole'; l.whole = { mode: 'repeat', tile: 30, rotation: 0, flip: false }; l.shading = 0.5; }
   st().addLayer(l, { id, dataUrl });
 }
 
