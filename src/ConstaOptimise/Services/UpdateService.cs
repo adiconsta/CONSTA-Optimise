@@ -8,6 +8,8 @@ public sealed class UpdateInfo
 {
     public string Version { get; init; }
     public string Notes { get; init; }
+    /// <summary>Versiune de pe canalul administratorilor (build de test), nu de pe canalul public.</summary>
+    public bool Admin { get; init; }
     /// <summary>Update mare = versiune x.y.0. Reparațiile mici (x.y.1, x.y.2) se instalează fără listă de noutăți.</summary>
     public bool IsMajor => IsMajorVersion(Version);
     public static bool IsMajorVersion(string v) => System.Version.TryParse(v, out var x) && x.Build <= 0;
@@ -54,7 +56,22 @@ public static class UpdateService
         LastCheckFailed = r.Offline;
         if (r.Ok) SeasonalTheme.SetServer(r.Str("theme"));
         string v = r.Ok ? r.Str("version") : null;
-        if (v != null && System.Version.TryParse(v, out var remote) && remote > AppConfig.Version)
+        System.Version.TryParse(v ?? "", out var remote);
+
+        // administratorii au și un canal separat, cu build-urile de test (nu apare pe site și nici pe Discord)
+        if (AccountService.Current?.IsAdmin == true && AccountService.RefreshToken != null)
+        {
+            var a = await ApiClient.PostAsync("/api/app/admin-latest", new { refreshToken = AccountService.RefreshToken });
+            string av = a.Ok ? a.Str("version") : null;
+            if (av != null && System.Version.TryParse(av, out var adminVer) && adminVer > AppConfig.Version && (remote == null || adminVer > remote))
+            {
+                Available = new UpdateInfo { Version = av, Notes = a.Str("notes") ?? "", Size = a.Num("size"), Admin = true };
+                Found?.Invoke(Available);
+                return Available;
+            }
+        }
+
+        if (remote != null && remote > AppConfig.Version)
         {
             Available = new UpdateInfo { Version = v, Notes = r.Str("notes") ?? "", Size = r.Num("size") };
             Found?.Invoke(Available);
@@ -82,7 +99,7 @@ public static class UpdateService
         Downloading = true; DownloadProgress = 0; ProgressChanged?.Invoke(0);
         try
         {
-            var r = await ApiClient.PostAsync("/api/app/download", new { refreshToken = AccountService.RefreshToken });
+            var r = await ApiClient.PostAsync(Available?.Admin == true ? "/api/app/admin-download" : "/api/app/download", new { refreshToken = AccountService.RefreshToken });
             if (!r.Ok) return r.Message;
             string url = r.Str("url"), sha = r.Str("sha256"), ver = r.Str("version");
             string path = Path.Combine(Path.GetTempPath(), $"CONSTA-Optimise-Setup-{ver}.exe");

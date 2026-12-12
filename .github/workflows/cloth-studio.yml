@@ -9,7 +9,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # doar pentru release-ul draft de mai jos
+  contents: write # pentru release-ul draft de mai jos
+  id-token: write # token OIDC: site-ul acceptă build-ul DOAR pe canalul administratorilor
 
 env:
   # CodeWalker.Core (dexyfex) fixat pe un commit: citește arhivele GTA V. Nu e copiat în repo.
@@ -48,18 +49,23 @@ jobs:
           npm run build *>&1 | Tee-Object -FilePath ../build.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      # Build-urile de test au versiunea x.y.(100 + numărul rulării): mai mari decât versiunea publică curentă,
+      # ca aplicația administratorului să le vadă ca update. Publicul nu le primește niciodată.
       - name: Versiune
         id: ver
         shell: pwsh
         run: |
           [xml]$p = Get-Content src/ConstaOptimise/ConstaOptimise.csproj
-          $v = ($p.Project.PropertyGroup | Where-Object { $_.Version }).Version
+          $base = ($p.Project.PropertyGroup | Where-Object { $_.Version }).Version
+          $parts = $base.Split('.')
+          $v = "$($parts[0]).$($parts[1]).$(100 + [int]$env:GITHUB_RUN_NUMBER)"
           "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Versiune build de test: $v"
 
       - name: Compilează aplicația
         shell: pwsh
         run: |
-          dotnet publish src/ConstaOptimise/ConstaOptimise.csproj -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -o publish/app *>&1 | Tee-Object -FilePath build.log -Append
+          dotnet publish src/ConstaOptimise/ConstaOptimise.csproj -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true "-p:Version=${{ steps.ver.outputs.version }}" -o publish/app *>&1 | Tee-Object -FilePath build.log -Append
           if ($LASTEXITCODE -ne 0) { exit 1 }
           dotnet publish src/ConstaBench/ConstaBench.csproj -c Release -r win-x64 --self-contained true -o publish/app *>&1 | Tee-Object -FilePath build.log -Append
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -101,4 +107,19 @@ jobs:
           $name = "CONSTA-Optimise-ClothStudio-${{ steps.ver.outputs.version }}.exe"
           Copy-Item $exe.FullName $name
           gh release create $tag $name --draft --target "${{ github.sha }}" --title "Cloth Studio – build de test (${{ steps.ver.outputs.version }})" --notes "Build de test pentru administrator, din ramura cloth-studio ($env:GITHUB_SHA). Nu se publică pe site."
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      # Update doar pentru administratori: canalul admin de pe site (nu apare pe site, la Noutăți sau pe Discord).
+      - name: Update pe canalul administratorilor
+        continue-on-error: true # până ajunge pe site schimbarea de server (PR „canal de update doar pentru administratori”)
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $exe = Get-ChildItem dist -Filter *.exe | Select-Object -First 1
+          $notes = (git log -1 --pretty=%B) -split "`n" | Where-Object { $_ -match '^\s*[-•*]\s+' } | ForEach-Object { $_.Trim() }
+          if (-not $notes) { $notes = @("- " + (git log -1 --pretty=%s)) }
+          $notes -join "`n" | Out-File -Encoding utf8NoBOM notes.txt
+          $tok = (Invoke-RestMethod -Headers @{ Authorization = "bearer $env:ACTIONS_ID_TOKEN_REQUEST_TOKEN" } -Uri "$env:ACTIONS_ID_TOKEN_REQUEST_URL&audience=consta-optimise").value
+          $res = curl.exe -sS --fail-with-body -X POST -H "Authorization: Bearer $tok" -F "version=$v" -F "notes=<notes.txt" -F "file=@$($exe.FullName)" https://web-production-be439002.up.railway.app/api/ci/admin-release
+          Write-Host $res
           if ($LASTEXITCODE -ne 0) { exit 1 }
