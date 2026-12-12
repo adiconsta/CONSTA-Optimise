@@ -70,6 +70,9 @@ interface StudioState {
   setParts(p: string[]): void;
   /** haina încărcată are textura ei (din joc sau din .glb) */
   garmentHasTex: boolean;
+  /** hainele favorite din catalog (id-urile din joc), păstrate pe PC */
+  favorites: string[];
+  toggleFavorite(id: string): void;
   /** editorul a pornit: hainele din joc și prima haină sunt încărcate */
   booted: boolean;
   setBooted(): void;
@@ -148,6 +151,12 @@ export const useStudio = create<StudioState>((set, get) => ({
   setLight: (light) => set({ light }),
   setParts: (parts) => set({ parts }),
   garmentHasTex: true,
+  favorites: (() => { try { return JSON.parse(localStorage.getItem('cstudio-fav') ?? '[]'); } catch { return []; } })(),
+  toggleFavorite: (id) => set((s) => {
+    const favorites = s.favorites.includes(id) ? s.favorites.filter((x) => x !== id) : [id, ...s.favorites];
+    try { localStorage.setItem('cstudio-fav', JSON.stringify(favorites)); } catch { /* fără stocare */ }
+    return { favorites };
+  }),
   booted: false,
   setBooted: () => set({ booted: true }),
   tool: 'none',

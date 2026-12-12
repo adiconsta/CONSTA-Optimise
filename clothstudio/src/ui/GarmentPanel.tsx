@@ -23,8 +23,9 @@ export function GarmentPanel() {
   const setStep = useStudio((s) => s.setStep);
   const [gender, setGender] = useState<Gender>(garment.gender);
   // „mods” = secțiunea separată cu tot ce ai importat din mod-uri, din toate categoriile
-  const [comp, setComp] = useState<ComponentKey | 'mods'>(garment.id.includes('|imp_') ? 'mods' : garment.component);
-  const importCat: ComponentKey = comp === 'mods' ? garment.component : comp;
+  const [comp, setComp] = useState<ComponentKey | 'mods' | 'fav'>(garment.id.includes('|imp_') ? 'mods' : garment.component);
+  const importCat: ComponentKey = comp === 'mods' || comp === 'fav' ? garment.component : comp;
+  const favorites = useStudio((s) => s.favorites);
   const [q, setQ] = useState('');
   const [shown, setShown] = useState(PAGE);
   const [status, setStatus] = useState<GtaStatus | null>(null);
@@ -77,10 +78,11 @@ export function GarmentPanel() {
   const filtered = useMemo(() => {
     const qq = q.trim().toLowerCase();
     return list
-      .filter((g) => g.gender === gender && (comp === 'mods' ? g.dlc.startsWith('imp_') : g.component === comp && !g.dlc.startsWith('imp_'))
+      .filter((g) => g.gender === gender && (comp === 'fav' ? favorites.includes(g.id) : comp === 'mods' ? g.dlc.startsWith('imp_') : g.component === comp && !g.dlc.startsWith('imp_'))
         && (!qq || `${g.index} ${g.dlc} ${dlcLabel(g.dlc)}`.toLowerCase().includes(qq)))
       .sort((a, b) => (a.dlc === b.dlc ? a.index - b.index : packRank(a.dlc) - packRank(b.dlc) || a.dlc.localeCompare(b.dlc)));
-  }, [list, gender, comp, q]);
+  }, [list, gender, comp, q, favorites]);
+  const favCount = useMemo(() => list.filter((g) => g.gender === gender && favorites.includes(g.id)).length, [list, gender, favorites]);
   const modsCount = useMemo(() => list.filter((g) => g.gender === gender && g.dlc.startsWith('imp_')).length, [list, gender]);
 
   const pickGta = (g: GtaGarment, variant?: string) => {
@@ -146,6 +148,9 @@ export function GarmentPanel() {
       </div>
 
       <div className="chips">
+        <button className={`fav ${comp === 'fav' ? 'on' : ''}`} onClick={() => setComp('fav')} title="Hainele marcate cu stea">
+          ★ Favorite ({favCount})
+        </button>
         {modsCount > 0 && (
           <button className={`mods ${comp === 'mods' ? 'on' : ''}`} onClick={() => setComp('mods')} title="Tot ce ai importat din mod-uri, separat de hainele din joc">
             Din mod-uri ({modsCount})
@@ -165,7 +170,7 @@ export function GarmentPanel() {
 
       <div className="garment-grid">
         {filtered.slice(0, shown).map((g, i, arr) => (
-          <GtaCardGroup key={g.id} g={g} prev={arr[i - 1]} on={garment.id === 'gta:' + g.id} onPick={() => pickGta(g)} showComp={comp === 'mods'} />
+          <GtaCardGroup key={g.id} g={g} prev={arr[i - 1]} on={garment.id === 'gta:' + g.id} onPick={() => pickGta(g)} showComp={comp === 'mods' || comp === 'fav'} />
         ))}
         {filtered.length > shown && (
           <button className="btn ghost small more" onClick={() => setShown(shown + PAGE)}>
@@ -291,6 +296,8 @@ function Slider({ label, min, max, step, value, fmt, onChange }: { label: string
 
 /** O haină din joc, cu miniatura 3D (randată o singură dată și păstrată de aplicație). */
 function GtaCardGroup({ g, prev, on, onPick, showComp }: { g: GtaGarment; prev?: GtaGarment; on: boolean; onPick(): void; showComp?: boolean }) {
+  const fav = useStudio((s) => s.favorites.includes(g.id));
+  const toggleFav = useStudio((s) => s.toggleFavorite);
   const ref = useRef<HTMLButtonElement>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [visible, setVisible] = useState(false);
@@ -314,6 +321,8 @@ function GtaCardGroup({ g, prev, on, onPick, showComp }: { g: GtaGarment; prev?:
         <span>{showComp ? `${COMPONENTS.find((c) => c.key === g.component)?.label.split(' /')[0] ?? g.component} #${g.index}` : `#${g.index}`}</span>
         {g.variants.length > 1 && <small>{g.variants.length} texturi</small>}
         {g.physics && <i className="badge-phys" title="Are fizică: flutură în joc">fizică</i>}
+        <span className={`fav-star ${fav ? 'on' : ''}`} role="button" title={fav ? 'Scoate de la favorite' : 'Pune la favorite'}
+          onClick={(e) => { e.stopPropagation(); toggleFav(g.id); }}>{fav ? '★' : '☆'}</span>
       </button>
     </>
   );

@@ -501,3 +501,11 @@ body {
 .boot p { margin: 0; color: var(--muted); font-size: 13px; }
 @keyframes bootspin { to { transform: rotate(360deg); } }
 @keyframes bootbar { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+
+/* favorite */
+.chips button.fav { border-color: rgba(200, 161, 90, 0.55); color: var(--accent); }
+.chips button.fav.on { background: var(--accent); color: var(--accent-ink); }
+.fav-star { position: absolute; top: 4px; left: 5px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px; font-size: 16px; line-height: 1; color: rgba(234, 227, 210, 0.45); background: rgba(11, 20, 29, 0.55); opacity: 0; transition: opacity 0.12s; cursor: pointer; }
+.garment-card:hover .fav-star, .fav-star.on { opacity: 1; }
+.fav-star:hover { color: var(--accent); }
+.fav-star.on { color: #f0c35a; text-shadow: 0 0 8px rgba(240, 195, 90, 0.5); }
