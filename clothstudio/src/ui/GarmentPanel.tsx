@@ -10,7 +10,8 @@ import { useRef } from 'react';
 import { isDesktop } from '../platform';
 
 const PAGE = 60;
-const dlcLabel = (d: string) => (d === 'base' ? 'bază' : d.startsWith('imp_') ? d.slice(4).replace(/_/g, ' ') : d.replace(/^mp_[mf]_/, ''));
+const dlcLabel = (d: string) => (d === 'base' ? 'bază' : d.startsWith('imp_') ? d.slice(4).replace(/_/g, ' ')
+  : d.replace(/^mp_[mf]_/, '').replace(/^(male|female)_/, '').replace(/^freemode_/, '').replace(/_/g, ' '));
 const packRank = (d: string) => (d.startsWith('imp_') ? 0 : d === 'base' ? 1 : 2);
 
 export function GarmentPanel() {

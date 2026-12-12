@@ -32,7 +32,8 @@ export type ShapeType = 'rect' | 'rounded' | 'circle' | 'star' | 'stripes' | 'ch
 export type PatternType = 'camo' | 'digital' | 'tiger' | 'bandana' | 'flames' | 'tiedye' | 'checker' | 'gradient' | 'carbon' | 'leopard'
   | 'royal' | 'marble' | 'regalstripes' | 'damask' | 'monogram' | 'snake' | 'croc'
   | 'leather' | 'denim' | 'velvet' | 'tartan' | 'houndstooth' | 'argyle' | 'baroque' | 'multicam'
-  | 'seawaves' | 'pinstripe' | 'anchors';
+  | 'seawaves' | 'pinstripe' | 'anchors'
+  | 'meander' | 'mosaic' | 'folk' | 'herringbone' | 'paisley' | 'satin';
 
 export interface PatternParams {
   type: PatternType;

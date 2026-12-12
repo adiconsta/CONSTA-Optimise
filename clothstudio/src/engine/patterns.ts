@@ -21,6 +21,12 @@ export const PATTERNS: PatternInfo[] = [
   // țesături premium (culori: fundal, auriu, închis, deschis)
   { type: 'seawaves', label: 'Valuri (Marea Neagră)', colors: ['#0b1a2e', '#c9a45c', '#06101d', '#123352'], tile: true, premium: true },
   { type: 'pinstripe', label: 'Dungi de costum', colors: ['#1a1b1f', '#c9a45c', '#0d0d10', '#c8c3b6'], tile: true, premium: true },
+  { type: 'meander', label: 'Meandru (Tomis)', colors: ['#0d1a28', '#c9a45c', '#070f18', '#1d3550'], tile: true, premium: true },
+  { type: 'mosaic', label: 'Mozaic roman', colors: ['#c9b48a', '#1d3550', '#7a2a1c', '#e8dcc0'], tile: true, premium: true },
+  { type: 'folk', label: 'Motive românești', colors: ['#111111', '#b01e23', '#0a0a0a', '#e8e2d4'], tile: true, premium: true },
+  { type: 'herringbone', label: 'Herringbone (tweed)', colors: ['#3a3630', '#8a7a5c', '#1e1c18', '#6a6050'], tile: true, premium: true },
+  { type: 'paisley', label: 'Paisley', colors: ['#2a0a12', '#c9a45c', '#140508', '#6a1a28'], tile: true, premium: true },
+  { type: 'satin', label: 'Satin', colors: ['#0e1a28', '#c9a45c', '#050a12', '#5a7090'], tile: true, premium: true },
   { type: 'anchors', label: 'Ancore', colors: ['#0b1626', '#c9a45c', '#050a12', '#1d3550'], tile: true, premium: true },
   { type: 'royal', label: 'Regal', colors: ['#0d1424', '#c9a45c', '#070b14', '#2a3550'], tile: true, premium: true },
   { type: 'marble', label: 'Marmură aurie', colors: ['#0b1220', '#c9a45c', '#070b14', '#2b3a5c'], tile: true, premium: true },

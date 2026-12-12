@@ -54,7 +54,7 @@ export class Viewport {
   private uvScene = new THREE.Scene();
   private uvCam = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
   private uvPlane: THREE.Mesh;
-  private uvWire = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x46d6e6, transparent: true, opacity: 0.3 }));
+  private uvWire = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x6fb7c2, transparent: true, opacity: 0.3 }));
   private uvBox: THREE.LineSegments;
   private uvView = { cx: 0.5, cy: 0.5, zoom: 0.9 };
 
@@ -103,7 +103,7 @@ export class Viewport {
     this.rim.position.set(-2.5, 2, -2.5);
     this.scene.add(this.hemi, this.key, this.rim);
 
-    const grid = new THREE.GridHelper(8, 32, 0x1f5560, 0x123840);
+    const grid = new THREE.GridHelper(8, 32, 0x2b4a55, 0x16303a);
     (grid.material as THREE.Material).transparent = true;
     (grid.material as THREE.Material).opacity = 0.45;
     this.scene.add(grid);
@@ -115,7 +115,7 @@ export class Viewport {
     // dreptunghiul care arată stickerul selectat
     const fg = new THREE.BufferGeometry();
     fg.setAttribute('position', new THREE.Float32BufferAttribute(new Array(8 * 3 + 6).fill(0), 3));
-    this.frame = new THREE.LineSegments(fg, new THREE.LineBasicMaterial({ color: 0x5ff3ff, depthTest: false, transparent: true }));
+    this.frame = new THREE.LineSegments(fg, new THREE.LineBasicMaterial({ color: 0xd6b26c, depthTest: false, transparent: true }));
     this.frame.renderOrder = 10;
     this.frame.visible = false;
     this.scene.add(this.frame);
@@ -130,7 +130,7 @@ export class Viewport {
     this.uvScene.add(checker(), this.uvPlane, this.uvWire);
     const bb = new THREE.BufferGeometry();
     bb.setAttribute('position', new THREE.Float32BufferAttribute(new Array(24).fill(0), 3));
-    this.uvBox = new THREE.LineSegments(bb, new THREE.LineBasicMaterial({ color: 0x5ff3ff }));
+    this.uvBox = new THREE.LineSegments(bb, new THREE.LineBasicMaterial({ color: 0xd6b26c }));
     this.uvBox.visible = false;
     this.uvScene.add(this.uvBox);
 

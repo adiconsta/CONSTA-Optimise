@@ -500,6 +500,138 @@ export function premiumCanvas(p: PatternParams, ctx: CanvasRenderingContext2D): 
       });
       return true;
     }
+    case 'meander': {
+      // meandru grecesc (cheia grecească), ca pe mozaicurile din Tomis: benzi orizontale
+      fabricBase(ctx, base, p.seed, 0.05);
+      const rows = 2 + Math.round(detail * 2);
+      const bh = S / rows;
+      const u = bh / 8;
+      ctx.strokeStyle = goldFill(ctx, gold, 0, S); ctx.lineWidth = u * 0.9; ctx.lineCap = 'square';
+      for (let r = 0; r < rows; r++) {
+        const y0 = r * bh + u * 1.5;
+        ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(S, y0); ctx.moveTo(0, y0 + u * 5); ctx.lineTo(S, y0 + u * 5); ctx.stroke();
+        const step = u * 5;
+        const n = Math.round(S / step);
+        const st = S / n;
+        const k = st / 5;
+        ctx.beginPath();
+        for (let i = 0; i < n; i++) {
+          const x = i * st, y = y0 + u * 0.5;
+          // un „cârlig” al meandrului
+          ctx.moveTo(x, y + 4 * k); ctx.lineTo(x, y); ctx.lineTo(x + 4 * k, y); ctx.lineTo(x + 4 * k, y + 3 * k);
+          ctx.lineTo(x + 2 * k, y + 3 * k); ctx.lineTo(x + 2 * k, y + 1.5 * k);
+          ctx.moveTo(x, y + 4 * k); ctx.lineTo(x + st, y + 4 * k);
+        }
+        ctx.stroke();
+      }
+      return true;
+    }
+    case 'mosaic': {
+      // mozaic roman: tessere mici, neregulate, în culori de piatră, cu rozete
+      const r = rng(p.seed);
+      ctx.fillStyle = css(mix(light, dark, 0.5)); ctx.fillRect(0, 0, S, S);
+      const t = 10 + Math.round((1 - detail) * 8);
+      const n = Math.floor(S / t);
+      const cell = S / n;
+      const nz = noise(p.seed);
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        const u = (i + 0.5) / n, v = (j + 0.5) / n;
+        // rozete: cercuri concentrice pe o rețea
+        const gx = (u * 4) % 1 - 0.5, gy = (v * 4) % 1 - 0.5;
+        const d = Math.sqrt(gx * gx + gy * gy);
+        let col: RGB = d < 0.12 ? gold : d < 0.22 ? dark : d < 0.3 ? base : light;
+        if (Math.abs(gx) > 0.47 || Math.abs(gy) > 0.47) col = gold;
+        col = mix(col, [0, 0, 0], (nz(u, v, 32, 2) - 0.5) * 0.3 + r() * 0.08);
+        ctx.fillStyle = css(col);
+        const jx = (r() - 0.5) * 1.5, jy = (r() - 0.5) * 1.5;
+        ctx.fillRect(i * cell + 1 + jx, j * cell + 1 + jy, cell - 2, cell - 2);
+      }
+      return true;
+    }
+    case 'folk': {
+      // motive românești în cruciuliță (ca pe ie): romburi cu cârlige, stele în 8 colțuri
+      fabricBase(ctx, base, p.seed, 0.06);
+      const g = 64 + Math.round(detail * 32);      // puncte de cusătură pe placă
+      const px = S / g;
+      const stitch = (x: number, y: number, c: RGB) => {
+        ctx.strokeStyle = css(c); ctx.lineWidth = px * 0.32;
+        ctx.beginPath();
+        ctx.moveTo(x * px + px * 0.15, y * px + px * 0.15); ctx.lineTo(x * px + px * 0.85, y * px + px * 0.85);
+        ctx.moveTo(x * px + px * 0.85, y * px + px * 0.15); ctx.lineTo(x * px + px * 0.15, y * px + px * 0.85);
+        ctx.stroke();
+      };
+      const m = g / 4;
+      for (let y = 0; y < g; y++) for (let x = 0; x < g; x++) {
+        const lx = (x % m) - m / 2 + 0.5, ly = (y % m) - m / 2 + 0.5;
+        const d = Math.abs(lx) + Math.abs(ly);
+        const ring = Math.round(d);
+        const R = m / 2 - 1;
+        // romb cu contur dublu + steaua din mijloc + cârlige pe colțuri
+        if (ring === Math.round(R) || ring === Math.round(R - 2)) stitch(x, y, gold);
+        else if (d < R * 0.35 && (Math.abs(lx) < 0.6 || Math.abs(ly) < 0.6 || Math.abs(Math.abs(lx) - Math.abs(ly)) < 0.6)) stitch(x, y, light);
+        else if (ring === Math.round(R * 0.6) && (Math.abs(lx) < 1 || Math.abs(ly) < 1)) stitch(x, y, light);
+      }
+      return true;
+    }
+    case 'herringbone': {
+      // os de pește: diagonale alternante pe coloane, fir de lână
+      const n = noise(p.seed);
+      const img = ctx.createImageData(S, S);
+      const col = 16 + Math.round((1 - detail) * 16);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const c = Math.floor(x / col);
+        const dir = c % 2 ? 1 : -1;
+        const t = (((x * dir + y) % 8) + 8) % 8;
+        const fiber = (n(x / S, y / S, 128, 2) - 0.5) * 0.4;
+        let k = t < 4 ? 0.75 : 0.35;
+        if (x % col === 0) k = 0.15;
+        const cc = mix(mix(dark, light, k + fiber), gold, n(x / S, y / S, 16, 2) > 0.62 ? 0.25 : 0);
+        const i = (y * S + x) * 4; img.data[i] = cc[0]; img.data[i + 1] = cc[1]; img.data[i + 2] = cc[2]; img.data[i + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      return true;
+    }
+    case 'paisley': {
+      // paisley (ca la cravatele de mătase): picături curbate cu ornament interior
+      fabricBase(ctx, base, p.seed, 0.05);
+      const m = 2 + Math.round(detail * 2);
+      const d = S / m;
+      const drop = (s: number) => {
+        ctx.beginPath();
+        ctx.moveTo(0, s * 0.5);
+        ctx.bezierCurveTo(-s * 0.55, s * 0.45, -s * 0.5, -s * 0.2, -s * 0.05, -s * 0.3);
+        ctx.bezierCurveTo(s * 0.25, -s * 0.35, s * 0.35, -s * 0.6, s * 0.15, -s * 0.75);
+        ctx.bezierCurveTo(s * 0.6, -s * 0.55, s * 0.55, s * 0.4, 0, s * 0.5);
+        ctx.closePath();
+      };
+      for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) tiled((ox, oy) => {
+        const x = i * d + d / 2 + (j % 2 ? d / 2 : 0) + ox, y = j * d + d / 2 + oy;
+        if (x < -d || x > S + d || y < -d || y > S + d) return;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(((i + j) % 2 ? 0.5 : -0.4));
+        drop(d * 0.62); ctx.fillStyle = css(light); ctx.fill();
+        ctx.lineWidth = d * 0.018; ctx.strokeStyle = goldFill(ctx, gold, -d * 0.3, d * 0.3); ctx.stroke();
+        ctx.scale(0.62, 0.62); drop(d * 0.62); ctx.fillStyle = css(dark); ctx.fill(); ctx.stroke();
+        ctx.scale(0.5, 0.5); drop(d * 0.62); ctx.fillStyle = goldFill(ctx, gold, -d * 0.1, d * 0.1); ctx.fill();
+        ctx.restore();
+        for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; ctx.beginPath(); ctx.arc(x + d / 2 + Math.cos(a) * d * 0.06, y + Math.sin(a) * d * 0.06, d * 0.018, 0, Math.PI * 2); ctx.fillStyle = css(gold, 0.8); ctx.fill(); }
+      });
+      return true;
+    }
+    case 'satin': {
+      // satin: luciu lung, care curge pe diagonală, fir foarte fin
+      const n = noise(p.seed);
+      const img = ctx.createImageData(S, S);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const u = x / S, v = y / S;
+        const flow = n(u, v, 2, 3);
+        const sheen = Math.pow(0.5 + 0.5 * Math.sin((u + v) * Math.PI * 4 + flow * 6), 6) * (0.6 + detail * 0.6);
+        const fine = ((x * 3 + y) % 4 === 0 ? 0.04 : 0);
+        const cc = mix(mix(dark, base, 0.7 + fine), light, Math.min(1, sheen));
+        const i = (y * S + x) * 4; img.data[i] = cc[0]; img.data[i + 1] = cc[1]; img.data[i + 2] = cc[2]; img.data[i + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      return true;
+    }
     case 'croc': {
       fabricBase(ctx, base, p.seed, 0.04);
       const r = rng(p.seed);

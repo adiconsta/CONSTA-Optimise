@@ -1,15 +1,17 @@
 :root {
-  --bg: #03141a;
-  --bg2: #071f27;
-  --glass: rgba(14, 52, 62, 0.55);
-  --glass-2: rgba(20, 70, 82, 0.45);
-  --line: rgba(95, 210, 228, 0.16);
-  --line-2: rgba(95, 210, 228, 0.32);
-  --accent: #2fd3e0;
-  --accent-2: #12a9b8;
-  --accent-ink: #02262c;
-  --text: #dff6f8;
-  --muted: #84a9b1;
+  /* Atelierul de la Mare: cerneală de noapte, punte, alamă, ape, os */
+  --bg: #0c1620;
+  --bg2: #101c29;
+  --glass: #122030;
+  --glass-2: #172838;
+  --line: rgba(234, 227, 210, 0.08);
+  --line-2: rgba(234, 227, 210, 0.18);
+  --accent: #c8a15a;
+  --accent-2: #a9843f;
+  --accent-ink: #1a1307;
+  --sea: #3e8e9a;
+  --text: #eae3d2;
+  --muted: #8a97a6;
   --warn: #f2c14e;
   --danger: #ff6b6b;
   --gold: #e8c341;
@@ -358,3 +360,86 @@ details.adjust summary { cursor: pointer; font-size: 12px; color: var(--muted); 
 .chips button.mods { border-color: rgba(232, 195, 65, 0.6); color: #e8c341; } .chips button.mods.on { background: #e8c341; color: #1b1e24; }
 .check.kit-all { align-self: flex-start; }
 .credit { font-size: 10px; color: var(--muted); opacity: 0.7; }
+
+
+/* =================== tema „Atelierul de la Mare” =================== */
+body {
+  background:
+    radial-gradient(1400px 600px at 50% 120%, rgba(62, 142, 154, 0.16), transparent 70%),
+    linear-gradient(180deg, #0e1a26, #0a131c);
+}
+::-webkit-scrollbar-thumb { background: rgba(234, 227, 210, 0.14); }
+::-webkit-scrollbar-thumb:hover { background: rgba(200, 161, 90, 0.4); }
+:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px; }
+
+.topbar { background: #0b141d; border-bottom-color: var(--line); height: 52px; }
+.brand b { font-family: 'Cinzel', serif; font-weight: 700; color: var(--text); font-size: 18px; letter-spacing: 0.08em; }
+.brand span:last-child { font-family: 'Cinzel', serif; color: var(--accent); letter-spacing: 0.22em; font-size: 10.5px; }
+.brand-mark { background: conic-gradient(from 200deg, #c8a15a, #f0d9a0, #8a6a2e, #c8a15a); box-shadow: none; border: 2px solid #0b141d; outline: 1px solid rgba(200, 161, 90, 0.5); }
+.badge { background: transparent; color: var(--accent); border: 1px solid rgba(200, 161, 90, 0.5); }
+
+.main { gap: 10px; padding: 10px; }
+.rail, .panel, .stage { background: var(--glass); border-color: var(--line); border-radius: 14px; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px rgba(0, 0, 0, 0.28); }
+.rail button { letter-spacing: 0.02em; font-weight: 600; font-size: 10.5px; }
+.rail button:hover { background: rgba(234, 227, 210, 0.05); }
+.rail button.on { background: transparent; color: var(--accent); }
+.rail button.on svg { background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 18px rgba(200, 161, 90, 0.28); border-radius: 10px; }
+
+/* scena: marea noaptea — orizont de apă jos, restul liniștit */
+.stage { background: linear-gradient(180deg, #0f1b28 0%, #0d1823 62%, #0f2630 100%); }
+.stage-body::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 38%; pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 110%, rgba(62, 142, 154, 0.22), transparent 65%);
+}
+.toolbar { background: rgba(11, 20, 29, 0.6); }
+.view-switch { background: #0b141d; }
+.view-switch button { letter-spacing: 0.02em; font-weight: 700; }
+.view-switch button.on { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
+.pill { border-radius: 999px; padding: 6px 12px; }
+.pill.on { background: rgba(62, 142, 154, 0.18); border-color: rgba(62, 142, 154, 0.55); color: var(--text); }
+.cams button { letter-spacing: 0.02em; font-weight: 600; font-size: 12px; }
+.cams button:hover { background: rgba(234, 227, 210, 0.05); }
+.light, .vp-hint, .vp-loading, .quickbar, .resume { background: rgba(11, 20, 29, 0.88); border-color: var(--line-2); backdrop-filter: blur(6px); }
+.light { letter-spacing: 0.02em; font-weight: 600; font-size: 12px; }
+.light b { color: var(--accent); }
+.quickbar { border-radius: 999px; padding: 6px; }
+.quickbar button { border-radius: 999px; letter-spacing: 0.02em; font-weight: 700; }
+.quickbar button:first-of-type { background: var(--accent); color: var(--accent-ink); }
+.split-line { background: linear-gradient(180deg, transparent, var(--line-2), transparent); }
+
+/* panoul din dreapta: titluri gravate, etichete normale (fără majuscule) */
+.step-title small { color: var(--sea); letter-spacing: 0.04em; font-weight: 700; }
+.step-title h2 { font-family: 'Cinzel', serif; font-size: 22px; letter-spacing: 0.04em; color: var(--text); }
+.section { background: var(--glass-2); border-color: var(--line); border-radius: 12px; }
+.section-titles b, .section-head b { font-weight: 700; }
+.section-icon { color: var(--accent) !important; background: rgba(200, 161, 90, 0.1) !important; }
+.field-label { text-transform: none; letter-spacing: 0.01em; font-size: 12px; font-weight: 700; color: var(--text); opacity: 0.85; }
+.pack-head { text-transform: none; letter-spacing: 0.02em; font-size: 12.5px; color: var(--accent); font-family: 'Cinzel', serif; border-bottom-color: rgba(200, 161, 90, 0.2); }
+.chips button { border-radius: 999px; background: transparent; }
+.chips button:hover { border-color: var(--line-2); color: var(--text); }
+.chips button.on { background: var(--accent); color: var(--accent-ink); }
+.chips button.mods { border-color: rgba(62, 142, 154, 0.6); color: #8fd0d9; }
+.chips button.mods.on { background: var(--sea); color: #06161a; }
+.btn { border-radius: 10px; }
+.btn.primary { background: linear-gradient(180deg, #d6b26c, #b8904a); color: var(--accent-ink); box-shadow: 0 8px 22px rgba(200, 161, 90, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35); letter-spacing: 0.02em; }
+.btn.ghost { background: transparent; }
+.btn.ghost:hover { border-color: rgba(200, 161, 90, 0.45); color: var(--accent); }
+.panel-dock { background: #0f1a26; }
+
+.garment-card { background: #0f1b28; border-color: var(--line); border-radius: 12px; }
+.garment-card:hover { border-color: rgba(200, 161, 90, 0.35); }
+.garment-card.on { border-color: var(--accent); background: rgba(200, 161, 90, 0.08); box-shadow: inset 0 0 0 1px var(--accent); }
+.garment-card.gta img { background: radial-gradient(circle at 50% 38%, rgba(62, 142, 154, 0.18), rgba(0, 0, 0, 0.25)); }
+.current-card { background: linear-gradient(135deg, rgba(200, 161, 90, 0.12), rgba(62, 142, 154, 0.06)) !important; border-color: rgba(200, 161, 90, 0.28) !important; }
+
+.outfit-chip { border-radius: 12px; background: #0f1b28; }
+.outfit-chip.on { border-color: var(--accent); background: rgba(200, 161, 90, 0.1); box-shadow: inset 0 0 0 1px var(--accent); }
+.fx-grid button.on, .fit-rot button.on { border-color: var(--accent); background: rgba(200, 161, 90, 0.12); }
+.sticker-grid button { background: #0f1b28; }
+.sticker-grid button:hover { border-color: rgba(200, 161, 90, 0.45); }
+.sticker-grid button.gfx img { opacity: 0.92; }
+.badge-phys { background: var(--sea); color: #06161a; }
+.icon-btn.on { color: var(--accent); }
+.check.on .box { background: var(--accent) !important; border-color: var(--accent) !important; color: var(--accent-ink) !important; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
