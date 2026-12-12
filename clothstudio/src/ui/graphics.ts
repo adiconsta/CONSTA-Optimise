@@ -41,6 +41,10 @@ BSE.push({ src: 'graphics/bse-model-monograma.webp', label: 'Model monogramă (t
 BSE.push({ src: 'graphics/bse-model-valuri.webp', label: 'Model valuri și ancore', group: 'bse', full: true, tile: true });
 BSE.push({ src: 'graphics/bse-model-baroc.webp', label: 'Model baroc BSE', group: 'bse', full: true, tile: true });
 BSE.push({ src: 'graphics/bse-model-camo.webp', label: 'Camuflaj marin', group: 'bse', full: true, tile: true });
+// gravuri care se repetă pe toată haina, recolorabile (aur, alb, argint…)
+for (const [n, label] of [['ancore', 'Gravură ancore și valuri'], ['kraken', 'Gravură kraken și corăbii'], ['serpi', 'Gravură șerpi de mare'],
+  ['lei', 'Gravură lei și coroane'], ['lei-aur', 'Gravură lei (fină)'], ['harta', 'Gravură hartă veche']])
+  BSE.push({ src: `graphics/bse-gravura-${n}.webp`, label, group: 'bse', tile: true });
 BSE.push({ src: 'graphics/bse-model-ancore.webp', label: 'Model ancore și valuri (toată haina)', group: 'bse', tile: true });
 
 export const GRAPHICS: GraphicInfo[] = [...BSE, ...GAME_ICONS, ...DFM];
