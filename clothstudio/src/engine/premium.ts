@@ -2,6 +2,23 @@
 // regal (rețea aurie cu coroane și crini), marmură aurie, dungi regale, damasc, monogram, piele de șarpe, croco.
 // Toate se repetă fără cusătură pe 512 px.
 import type { PatternParams } from '../state/types';
+import { ICON_PATHS } from './iconPaths';
+
+const P2D = new Map<string, Path2D[]>();
+const iconPath = (n: string) => { let p = P2D.get(n); if (!p) { p = ICON_PATHS[n].map((d) => new Path2D(d)); P2D.set(n, p); } return p; };
+
+/** Pictograme împrăștiate (rotite, mărimi diferite), cu contur închis, ca un colaj brodat. Se închide pe margini. */
+function scatter(ctx: CanvasRenderingContext2D, names: string[], count: number, size: number, fill: string, outline: string, seed: number, jitter = 0.5) {
+  const r = rng(seed);
+  const items = Array.from({ length: count }, () => ({ x: r() * S, y: r() * S, s: size * (1 - jitter / 2 + r() * jitter), a: (r() - 0.5) * 1.4, n: names[Math.floor(r() * names.length)] }));
+  for (const it of items) tiled((ox, oy) => {
+    const x = it.x + ox, y = it.y + oy;
+    if (x < -it.s || x > S + it.s || y < -it.s || y > S + it.s) return;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(it.a); ctx.scale(it.s / 512, it.s / 512); ctx.translate(-256, -256);
+    for (const p of iconPath(it.n)) { ctx.lineWidth = 34; ctx.strokeStyle = outline; ctx.lineJoin = 'round'; ctx.stroke(p); ctx.fillStyle = fill; ctx.fill(p); }
+    ctx.restore();
+  });
+}
 
 const S = 512;
 
@@ -630,6 +647,80 @@ export function premiumCanvas(p: PatternParams, ctx: CanvasRenderingContext2D): 
         const i = (y * S + x) * 4; img.data[i] = cc[0]; img.data[i + 1] = cc[1]; img.data[i + 2] = cc[2]; img.data[i + 3] = 255;
       }
       ctx.putImageData(img, 0, 0);
+      return true;
+    }
+    case 'filigree': {
+      // volute (filigran), ca pe vestele „La Familia”: S-uri în oglindă, cu spirale și o floare mică
+      fabricBase(ctx, base, p.seed, 0.06);
+      const m = 3 + Math.round(detail * 3);
+      const d = S / m;
+      const vol = (s: number) => {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(s * 0.25, -s * 0.05, s * 0.4, -s * 0.3, s * 0.3, -s * 0.42);
+        ctx.bezierCurveTo(s * 0.22, -s * 0.52, s * 0.1, -s * 0.44, s * 0.16, -s * 0.36);
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(-s * 0.2, s * 0.05, -s * 0.38, s * 0.28, -s * 0.28, s * 0.4);
+        ctx.bezierCurveTo(-s * 0.2, s * 0.5, -s * 0.06, s * 0.42, -s * 0.13, s * 0.33);
+        ctx.stroke();
+      };
+      for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) tiled((ox, oy) => {
+        const x = i * d + d / 2 + ox, y = j * d + d / 2 + oy;
+        if (x < -d || x > S + d || y < -d || y > S + d) return;
+        ctx.save(); ctx.translate(x, y);
+        for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+          ctx.save(); ctx.scale(sx, sy);
+          ctx.strokeStyle = css(dark); ctx.lineWidth = d * 0.07; ctx.lineCap = 'round'; vol(d * 0.95);
+          ctx.strokeStyle = css(gold); ctx.lineWidth = d * 0.04; vol(d * 0.95);
+          ctx.strokeStyle = css(mix(gold, [255, 255, 255], 0.5), 0.6); ctx.lineWidth = d * 0.012; vol(d * 0.95);
+          ctx.restore();
+        }
+        // floarea din colțul celulei
+        ctx.translate(d / 2, d / 2);
+        for (let k = 0; k < 4; k++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.ellipse(0, -d * 0.07, d * 0.035, d * 0.07, 0, 0, Math.PI * 2); ctx.fillStyle = css(gold); ctx.fill(); ctx.strokeStyle = css(dark); ctx.lineWidth = d * 0.012; ctx.stroke(); }
+        ctx.restore();
+      });
+      return true;
+    }
+    case 'roses': {
+      fabricBase(ctx, base, p.seed, 0.05);
+      scatter(ctx, ['rose', 'shut-rose'], 18 + Math.round(detail * 30), S * 0.2, css(light), css(dark), p.seed);
+      scatter(ctx, ['rose', 'shut-rose'], 10 + Math.round(detail * 16), S * 0.26, css(gold), css(dark), p.seed + 5);
+      return true;
+    }
+    case 'skulls': {
+      fabricBase(ctx, base, p.seed, 0.05);
+      scatter(ctx, ['death-skull', 'pirate-skull', 'crowned-skull'], 6 + Math.round(detail * 8), S * 0.32, css(light), css(dark), p.seed, 0.6);
+      scatter(ctx, ['death-skull', 'pirate-skull', 'crowned-skull'], 6 + Math.round(detail * 8), S * 0.28, css(gold), css(dark), p.seed + 3, 0.6);
+      return true;
+    }
+    case 'clouds': {
+      // nori japonezi: spirale în ciorchine, contur deschis pe fond închis
+      fabricBase(ctx, base, p.seed, 0.05);
+      const r = rng(p.seed);
+      const n = 7 + Math.round(detail * 8);
+      const cloud = (x: number, y: number, s: number) => {
+        ctx.save(); ctx.translate(x, y);
+        const curls = [[-0.6, 0.1, 0.32], [-0.2, -0.15, 0.4], [0.25, -0.05, 0.36], [0.62, 0.12, 0.28]];
+        ctx.beginPath(); ctx.moveTo(-s * 0.95, s * 0.3); ctx.lineTo(s * 0.95, s * 0.3);
+        for (const [cx, cy, rr] of curls) { ctx.moveTo(cx * s + rr * s, cy * s); ctx.arc(cx * s, cy * s, rr * s, 0, Math.PI, true); }
+        ctx.fillStyle = css(base); ctx.fill();
+        ctx.lineWidth = s * 0.07; ctx.strokeStyle = css(gold); ctx.stroke();
+        for (const [cx, cy, rr] of curls) {
+          ctx.beginPath();
+          for (let t = 0; t < 7.5; t += 0.15) { const rad = rr * s * (1 - t / 9); ctx.lineTo(cx * s + Math.cos(Math.PI + t) * rad * 0.8, cy * s + Math.sin(Math.PI + t) * rad * 0.8); }
+          ctx.lineWidth = s * 0.04; ctx.stroke();
+        }
+        ctx.restore();
+      };
+      const items = Array.from({ length: n }, () => ({ x: r() * S, y: r() * S, s: S * (0.09 + r() * 0.06) }));
+      for (const it of items) tiled((ox, oy) => { const x = it.x + ox, y = it.y + oy; if (x > -S * 0.2 && x < S * 1.2 && y > -S * 0.2 && y < S * 1.2) cloud(x, y, it.s); });
+      return true;
+    }
+    case 'mafiamix': {
+      fabricBase(ctx, base, p.seed, 0.05);
+      scatter(ctx, ['revolver', 'money-stack', 'card-ace-spades', 'dagger-rose', 'death-skull', 'rose', 'anchor', 'fleur-de-lys'], 22 + Math.round(detail * 22), S * 0.2, css(gold), css(dark), p.seed, 0.6);
+      scatter(ctx, ['card-ace-spades', 'rose', 'fleur-de-lys'], 10, S * 0.14, css(light), css(dark), p.seed + 9, 0.5);
       return true;
     }
     case 'croc': {

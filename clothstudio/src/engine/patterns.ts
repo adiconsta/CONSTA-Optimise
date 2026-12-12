@@ -19,6 +19,11 @@ export const PATTERNS: PatternInfo[] = [
   { type: 'gradient', label: 'Degradeu', colors: ['#111111', '#6a1b9a', '#111111', '#6a1b9a'], tile: false },
   { type: 'carbon', label: 'Carbon', colors: ['#1a1a1a', '#3a3a3a', '#1a1a1a', '#3a3a3a'], tile: true },
   // țesături premium (culori: fundal, auriu, închis, deschis)
+  { type: 'filigree', label: 'Filigran (volute)', colors: ['#0c0c0e', '#d9d4c7', '#050506', '#8a8478'], tile: true, premium: true },
+  { type: 'roses', label: 'Trandafiri', colors: ['#0d0d10', '#b9b3c7', '#050507', '#5a4f6a'], tile: true, premium: true },
+  { type: 'skulls', label: 'Cranii', colors: ['#0a0a0a', '#e3b400', '#000000', '#7a6000'], tile: true, premium: true },
+  { type: 'clouds', label: 'Nori japonezi', colors: ['#111214', '#e8e6e0', '#050506', '#6a6a70'], tile: true, premium: true },
+  { type: 'mafiamix', label: 'Mafia (colaj)', colors: ['#101012', '#c9a45c', '#050506', '#6a5a3a'], tile: true, premium: true },
   { type: 'seawaves', label: 'Valuri (Marea Neagră)', colors: ['#0b1a2e', '#c9a45c', '#06101d', '#123352'], tile: true, premium: true },
   { type: 'pinstripe', label: 'Dungi de costum', colors: ['#1a1b1f', '#c9a45c', '#0d0d10', '#c8c3b6'], tile: true, premium: true },
   { type: 'meander', label: 'Meandru (Tomis)', colors: ['#0d1a28', '#c9a45c', '#070f18', '#1d3550'], tile: true, premium: true },

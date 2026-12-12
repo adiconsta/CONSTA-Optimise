@@ -4,7 +4,7 @@ import type { Layer } from '../state/types';
 import { STICKERS } from './stickers';
 import { Icon, type IconName } from './Icons';
 import { Section, ColorField, Swatches } from './controls';
-import { addGraphic, addImageLayer, addTextLayer, setBaseColor, addSticker, addPatternLayer, addPaintLayer, applyGangKit } from './actions';
+import { addPanelBorder, addGraphic, addImageLayer, addTextLayer, setBaseColor, addSticker, addPatternLayer, addPaintLayer, applyGangKit } from './actions';
 import { LayerEditor } from './LayerEditor';
 import { GANG_KITS } from '../engine/kits';
 import { PATTERNS } from '../engine/patterns';
@@ -32,7 +32,19 @@ export function DesignPanel() {
       <div className="step-title"><small>2 / 3</small><h2>Design</h2></div>
       <OutfitBar />
 
-      <Section icon="crown" title="Kituri de mafie" subtitle="Blazon pe spate, monogramă pe piept, țesătură — dintr-un click" defaultOpen={!layers.length}>
+      <Section icon="crown" title="Veste și haine de gang" subtitle="Model în relief pe toată haina, chenare cusute, petec brodat pe spate" defaultOpen={!layers.length}>
+        <div className="kit-grid">
+          {GANG_KITS.filter((k) => k.group === 'vest').map((k) => (
+            <button key={k.id} onClick={() => applyGangKit(k.id, kitAll)} title={`${k.top} ${k.bottom}`}>
+              <span className="kit-swatch" style={{ background: `linear-gradient(135deg, ${k.base} 0 55%, ${k.accent} 55% 75%, ${k.accent2} 75%)` }} />
+              <span>{k.name}</span>
+            </button>
+          ))}
+        </div>
+        <button className="btn ghost small" onClick={() => addPanelBorder()}><Icon name="grid" size={14} /> Adaugă chenar cusut pe panouri</button>
+      </Section>
+
+      <Section icon="crown" title="Kituri de mafie" subtitle="Blazon pe spate, monogramă pe piept, țesătură — dintr-un click" defaultOpen={false}>
         <label className={`check kit-all ${kitAll ? 'on' : ''}`}><input type="checkbox" checked={kitAll} onChange={(e) => setKitAll(e.target.checked)} /><span className="box"><Icon name="check" size={12} /></span> Pe tot outfit-ul</label>
         <div className="kit-grid">
           {GANG_KITS.filter((k) => k.group === 'mafia').map((k) => (

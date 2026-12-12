@@ -16,12 +16,19 @@ export interface GangKit {
   top: string;     // numele de sus (arcuit)
   bottom: string;  // rândul de jos
   /** mafie = blazon elegant pe spate + monogramă pe piept; gang = petec cu rockere */
-  group: 'mafia' | 'gang';
+  group: 'mafia' | 'gang' | 'vest';
   /** inițialele de pe piept (mafie) */
   mono?: string;
 }
 
 export const GANG_KITS: GangKit[] = [
+  // ---- veste / haine cu model în relief, chenare cusute și petec brodat pe spate ----
+  { id: 'v-bse', group: 'vest', name: 'Black Sea Elite', base: '#0a1320', accent: '#c9a45c', accent2: '#e8e2d4', pattern: { type: 'seawaves', colors: ['#0a1320', '#c9a45c', '#05090f', '#16304d'], opacity: 1 }, emblem: 'anchor', font: '"Cinzel"', top: 'BLACK SEA', bottom: 'ELITE', mono: 'BSE' },
+  { id: 'v-familia', group: 'vest', name: 'Familia (filigran)', base: '#0b0b0c', accent: '#e6e1d4', accent2: '#e6e1d4', pattern: { type: 'filigree', colors: ['#0b0b0c', '#d9d4c7', '#020202', '#8a8478'], opacity: 1 }, emblem: 'crown', font: '"UnifrakturCook"', top: 'Familia', bottom: 'CONSTANTA', mono: 'F' },
+  { id: 'v-aur', group: 'vest', name: 'Cranii aurii', base: '#070707', accent: '#e3b400', accent2: '#e3b400', pattern: { type: 'skulls', colors: ['#070707', '#d9a800', '#000000', '#6a5400'], opacity: 1 }, emblem: 'skull', font: '"Rye"', top: 'AURUL', bottom: 'NEGRU', mono: 'A' },
+  { id: 'v-trandafiri', group: 'vest', name: 'Trandafiri negri', base: '#0b0a0e', accent: '#d8d2e6', accent2: '#ffffff', pattern: { type: 'roses', colors: ['#0b0a0e', '#7d7590', '#030305', '#3a3348'], opacity: 1 }, emblem: 'rose', font: '"Cinzel"', top: 'LA ROSA', bottom: 'NERA', mono: 'R' },
+  { id: 'v-nori', group: 'vest', name: 'Nori (yakuza)', base: '#0e0f11', accent: '#ffffff', accent2: '#c8102e', pattern: { type: 'clouds', colors: ['#0e0f11', '#d6d3cc', '#040405', '#55555b'], opacity: 1 }, emblem: 'dagger', font: '"Bebas Neue"', top: 'CLANUL', bottom: 'DE LA MARE', mono: 'C' },
+  { id: 'v-mafia', group: 'vest', name: 'Colaj mafia', base: '#0c0c0d', accent: '#c9a45c', accent2: '#c9a45c', pattern: { type: 'mafiamix', colors: ['#0c0c0d', '#a88a4a', '#020202', '#4a3f2a'], opacity: 1 }, emblem: 'laurel', font: '"Playfair Display"', top: 'COSA', bottom: 'NOSTRA', mono: 'CN' },
   // ---- mafie (tema Marea Neagră) ----
   { id: 'bse', group: 'mafia', name: 'Black Sea Elite', base: '#0b1626', accent: '#c9a45c', accent2: '#2a8fa3', pattern: { type: 'seawaves', colors: ['#0b1626', '#c9a45c', '#06101d', '#123352'], opacity: 0.45 }, emblem: 'anchor', font: '"Cinzel"', top: 'BLACK SEA', bottom: 'ELITE', mono: 'BSE' },
   { id: 'familia', group: 'mafia', name: 'Familia (costum)', base: '#17181c', accent: '#d4af37', accent2: '#c8c3b6', pattern: { type: 'pinstripe', colors: ['#17181c', '#d4af37', '#0d0d10', '#bfb8a8'], opacity: 1 }, emblem: 'crown', font: '"Playfair Display"', top: 'FAMILIA', bottom: 'CONSTANȚA', mono: 'F' },

@@ -218,10 +218,37 @@ function mafiaCrest(k: GangKit): Layer[] {
   return [laurel, emblem, top, bottom, mono];
 }
 
+/**
+ * Vestă / haină în stilul celor de pe serverele mari: model pe toată haina în relief, chenar cusut pe fiecare panou,
+ * petec brodat mare pe spate (fundal, emblemă, nume arcuit, rând jos), nume mare pe față jos și monogramă pe piept.
+ */
+function vestDesign(k: GangKit): Layer[] {
+  const border = makeLayer('color', { name: 'Chenar pe panouri', color: k.accent2, effect: { type: 'border', strength: 0.35, color: k.accent2 }, shading: 0.5 });
+  const patchBg = makeLayer('shape', { name: 'Petec spate', shape: { type: 'shield', color: '#0a0a0a', color2: '#000000' }, effect: { type: 'patch', strength: 0.7, color: k.accent2 } });
+  patchBg.sticker = { ...patchBg.sticker, ...stickerDefaults(0.6, 'back'), size: 34 };
+  const emblem = makeLayer('shape', { name: 'Emblemă', shape: { type: k.emblem, color: k.accent, color2: '#111111' }, effect: { type: 'embroidery', strength: 0.7, color: '#ffffff' } });
+  emblem.sticker = { ...emblem.sticker, ...stickerDefaults(0.6, 'back'), size: 17 };
+  const top = backText(k.top, k.font, k.accent, '#000000', 30, 0.78, 26);
+  top.text = { ...top.text!, outlineWidth: 0, shadow: 3, spacing: 6 };
+  top.effect = { type: 'embroidery', strength: 0.7, color: '#ffffff' };
+  const bottom = backText(k.bottom, k.font, k.accent, '#000000', -25, 0.42, 20);
+  bottom.text = { ...bottom.text!, outlineWidth: 0, shadow: 3, spacing: 6 };
+  bottom.effect = { type: 'embroidery', strength: 0.7, color: '#ffffff' };
+  const front = makeLayer('text', { name: 'Nume față', text: { text: k.top, font: k.font, color: k.accent, bold: true, italic: false, outline: '#000000', outlineWidth: 4, gradient: null, shadow: 3, shadowColor: '#000000', curve: 0, spacing: 4 }, effect: { type: 'embroidery', strength: 0.7, color: '#ffffff' } });
+  front.sticker = { ...front.sticker, ...stickerDefaults(0.25, 'front'), size: 30 };
+  const mono = makeLayer('text', { name: 'Monogramă piept', text: { text: k.mono ?? k.top.slice(0, 1), font: k.font, color: k.accent, bold: true, italic: false, outline: '#000000', outlineWidth: 0, gradient: null, shadow: 2, shadowColor: '#000000', curve: 0, spacing: 4 }, effect: { type: 'patch', strength: 0.5, color: k.accent2 } });
+  mono.sticker = { ...mono.sticker, ...stickerDefaults(0.78, 'front', 0.66), size: 9 };
+  return [border, patchBg, emblem, top, bottom, front, mono];
+}
+
 /** Culoarea și modelul unui kit, fără embleme (pentru restul pieselor din outfit). */
 function kitBase(k: GangKit): Layer[] {
   const layers: Layer[] = [makeLayer('color', { name: 'Culoare de bază', color: k.base })];
-  if (k.pattern) layers.push(makeLayer('pattern', { name: patternInfo(k.pattern.type).label, opacity: k.pattern.opacity, pattern: { type: k.pattern.type, colors: k.pattern.colors, detail: 0.5, seed: 11 }, ...(patternInfo(k.pattern.type).premium ? { whole: { mode: 'repeat', tile: 45, rotation: 0, flip: false }, shading: 0.6 } : {}) }));
+  if (k.pattern) layers.push(makeLayer('pattern', {
+    name: patternInfo(k.pattern.type).label, opacity: k.pattern.opacity, pattern: { type: k.pattern.type, colors: k.pattern.colors, detail: 0.5, seed: 11 },
+    ...(patternInfo(k.pattern.type).premium ? { whole: { mode: 'repeat', tile: k.group === 'vest' ? 32 : 45, rotation: 0, flip: false }, shading: 0.6 } : {}),
+    ...(k.group === 'vest' ? { effect: { type: 'emboss', strength: 0.7, color: '#ffffff' } } : {}),
+  }));
   return layers;
 }
 
@@ -234,9 +261,9 @@ export function applyGangKit(id: string, wholeOutfit = false) {
   if (!kit) return;
   const s = st();
   const hadLayers = s.doc.layers.length > 0;
-  const front = kit.group === 'mafia' ? mafiaCrest(kit) : gangPatch(kit.top, kit.bottom, kit.font, kit.accent, kit.accent2, kit.emblem, kit.accent);
+  const front = kit.group === 'vest' ? vestDesign(kit) : kit.group === 'mafia' ? mafiaCrest(kit) : gangPatch(kit.top, kit.bottom, kit.font, kit.accent, kit.accent2, kit.emblem, kit.accent);
   // doar hainele de sus primesc blazonul; pantalonii, masca etc. doar culorile
-  const top = ['jbib', 'uppr', 'accs', 'task', 'decl'].includes(s.doc.garment.component);
+  const top = ['jbib', 'uppr', 'accs', 'task', 'decl'].includes(s.doc.garment.component) || s.doc.garment.id.startsWith('file:');
   const layers = [...kitBase(kit), ...(top ? front : [])];
   s.edit((d) => ({
     ...d,
@@ -323,4 +350,17 @@ export function pickPanel(island: number) {
   }
   const color = s.palette[0] ?? '#c8102e';
   s.addLayer(makeLayer('color', { name: 'Panou', color, islands: [island], shading: 0.85 }));
+}
+
+/** Chenar cusut pe marginea fiecărui panou (ca la vestele de gang). */
+export function addPanelBorder(color = '#e8e2d4') {
+  st().addLayer(makeLayer('color', { name: 'Chenar pe panouri', color, effect: { type: 'border', strength: 0.35, color }, shading: 0.5 }));
+}
+
+/** Transformă imaginea selectată în broderie în două culori (umbrele dispar, rămâne firul). */
+export function imageToEmbroidery(layerId: string, light = '#e8c341') {
+  st().updateLayer(layerId, (l) => ({
+    adjust: { ...(l.adjust ?? { brightness: 0, contrast: 0, hue: 0, saturation: 0, gray: false, invert: false }), duo: { on: true, dark: '#000000', light, threshold: 0.35, knock: true } },
+    effect: { type: 'embroidery', strength: 0.7, color: '#ffffff' },
+  }));
 }

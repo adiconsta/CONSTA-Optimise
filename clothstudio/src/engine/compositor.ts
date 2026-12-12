@@ -47,7 +47,7 @@ void main() {
     vec2 o = i == 0 ? vec2(1,0) : i == 1 ? vec2(-1,0) : i == 2 ? vec2(0,1) : i == 3 ? vec2(0,-1)
            : i == 4 ? vec2(1,1) : i == 5 ? vec2(-1,-1) : i == 6 ? vec2(1,-1) : vec2(-1,1);
     vec2 q = vUv + o * uTexel;
-    if (texture2D(uCov, q).a > 0.5) { gl_FragColor = texture2D(uSrc, q); return; }
+    if (texture2D(uCov, q).a > 0.5) { vec4 v = texture2D(uSrc, q); gl_FragColor = vec4(v.rgb, floor(v.a + 0.1) + 0.4); return; }
   }
   gl_FragColor = texture2D(uSrc, vUv);
 }`;
@@ -93,6 +93,8 @@ uniform sampler2D uIslands; uniform float uUseIslands;
 uniform float uBright; uniform float uContrast; uniform float uHue; uniform float uSat; uniform float uGray; uniform float uInvert;
 uniform float uEffect; uniform float uFxStrength; uniform vec3 uFxColor; uniform vec2 uTexel;
 uniform int uBlend;
+uniform float uFxLum;
+uniform float uDuo; uniform vec3 uDuoA; uniform vec3 uDuoB; uniform float uDuoLo; uniform float uDuoKnock;
 varying vec2 vUv;
 
 vec2 rot2(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
@@ -199,13 +201,42 @@ void main() {
   if (uGray > 0.5) c = vec3(dot(c, vec3(0.299, 0.587, 0.114)));
   c = clamp(c, 0.0, 1.0);
   float a = src.a;
+  // două culori (ca broderia): umbrele iau o culoare, luminile alta; „fără fundal” face umbrele transparente
+  if (uDuo > 0.5) {
+    float l = smoothstep(uDuoLo, uDuoLo + 0.18, dot(c, vec3(0.299, 0.587, 0.114)));
+    c = mix(uDuoA, uDuoB, l);
+    if (uDuoKnock > 0.5) a *= l;
+  }
 
   // ---- efecte de material (relief „copt” în textură, din marginile elementului) ----
-  if (uEffect > 0.5 && a > 0.0) {
+  // chenar cusut pe marginile panourilor (insulele UV): stratul desenează doar marginea
+  if (uEffect > 7.5 && uEffect < 8.5) {
+    float id0 = floor(pos.a + 0.1);
+    float w = 2.0 + 12.0 * uFxStrength;
+    float band = 0.0;
+    for (int k = 0; k < 8; k++) {
+      float an = float(k) * 0.785398;
+      vec2 dir = vec2(cos(an), sin(an));
+      for (int j = 1; j <= 3; j++) {
+        vec2 q = vUv + dir * uTexel * w * float(j) / 3.0;
+        float aq = texture2D(uPos, q).a;
+        if (floor(aq + 0.1) != id0 || fract(aq) > 0.2) band = max(band, 1.0 - float(j - 1) / 3.0 * 0.4);
+      }
+    }
+    vec2 g2 = vUv / uTexel;
+    float rope = 0.55 + 0.45 * sin((g2.x + g2.y) * 1.3);
+    c = uFxColor * (0.72 + 0.4 * rope);
+    a = band;
+  }
+  else if (uEffect > 0.5 && a > 0.0) {
     vec2 px = uTexel * (2.0 + 3.0 * uFxStrength);
-    float aL = srcAt(vUv - vec2(px.x, 0.0)).a, aR = srcAt(vUv + vec2(px.x, 0.0)).a;
-    float aD = srcAt(vUv - vec2(0.0, px.y)).a, aU = srcAt(vUv + vec2(0.0, px.y)).a;
-    vec3 bump = normalize(vec3((aL - aR), (aD - aU), 0.6));
+    vec4 sL = srcAt(vUv - vec2(px.x, 0.0)), sR = srcAt(vUv + vec2(px.x, 0.0));
+    vec4 sD = srcAt(vUv - vec2(0.0, px.y)), sU = srcAt(vUv + vec2(0.0, px.y));
+    // înălțimea: transparența elementului, sau luminozitatea lui (modele pe toată haina, imagini)
+    vec3 W = vec3(0.299, 0.587, 0.114);
+    float aL = sL.a * (uFxLum > 0.5 ? dot(sL.rgb, W) : 1.0), aR = sR.a * (uFxLum > 0.5 ? dot(sR.rgb, W) : 1.0);
+    float aD = sD.a * (uFxLum > 0.5 ? dot(sD.rgb, W) : 1.0), aU = sU.a * (uFxLum > 0.5 ? dot(sU.rgb, W) : 1.0);
+    vec3 bump = normalize(vec3((aL - aR) * (uFxLum > 0.5 ? 2.5 : 1.0), (aD - aU) * (uFxLum > 0.5 ? 2.5 : 1.0), 0.6));
     float light = dot(bump, normalize(vec3(-0.5, -0.6, 0.65)));     // lumină de sus-stânga
     float edge = clamp(1.0 - min(min(aL, aR), min(aD, aU)), 0.0, 1.0); // aproape de margine
     vec2 g = vUv / uTexel;                                              // coordonate în texeli
@@ -242,10 +273,13 @@ void main() {
       float crack = smoothstep(0.47, 0.5, abs(vnoise(g * 0.05 + 3.0) - 0.5) * 2.0 - 0.0);
       a *= mix(1.0, smoothstep(0.25, 0.6, cr) * (1.0 - crack * 0.9), uFxStrength);
       c = mix(c, vec3(dot(c, vec3(0.33))), 0.3 * uFxStrength);
-    } else {                       // cusătură pe contur (linie punctată pe margine)
+    } else if (uEffect < 7.5) {   // cusătură pe contur (linie punctată pe margine)
       float band = smoothstep(0.25, 0.5, edge) * (1.0 - smoothstep(0.7, 0.95, edge));
       float dash = step(0.45, fract((g.x + g.y) * 0.12));
       c = mix(c, uFxColor * (0.85 + 0.3 * light), band * dash);
+    } else {                       // relief (embosat, ca un model țesut în material)
+      c *= 0.62 + 0.7 * light;
+      c += pow(max(light, 0.0), 10.0) * 0.15 * uFxStrength;
     }
     c = clamp(c, 0.0, 1.0);
   }
@@ -265,7 +299,7 @@ void main() {
   gl_FragColor = vec4(mix(b, o, al), 1.0);
 }`;
 
-const EFFECT_CODE: Record<string, number> = { none: 0, embroidery: 1, patch: 2, foil: 3, puff: 4, glitter: 5, distressed: 6, stitch: 7 };
+const EFFECT_CODE: Record<string, number> = { none: 0, embroidery: 1, patch: 2, foil: 3, puff: 4, glitter: 5, distressed: 6, stitch: 7, border: 8, emboss: 9 };
 const BLEND_CODE: Record<string, number> = { normal: 0, multiply: 1, screen: 2, overlay: 3, softlight: 4, color: 5 };
 
 function hexToRgb(hex: string): THREE.Vector3 {
@@ -381,7 +415,8 @@ export class Compositor {
         uIslands: { value: this.islandTex }, uUseIslands: { value: 0 },
         uBright: { value: 0 }, uContrast: { value: 0 }, uHue: { value: 0 }, uSat: { value: 0 }, uGray: { value: 0 }, uInvert: { value: 0 },
         uEffect: { value: 0 }, uFxStrength: { value: 0.6 }, uFxColor: { value: new THREE.Vector3(0.9, 0.75, 0.3) }, uTexel: { value: new THREE.Vector2(1 / 1024, 1 / 1024) },
-        uBlend: { value: 0 },
+        uBlend: { value: 0 }, uFxLum: { value: 0 },
+        uDuo: { value: 0 }, uDuoA: { value: new THREE.Vector3() }, uDuoB: { value: new THREE.Vector3(1, 1, 1) }, uDuoLo: { value: 0.4 }, uDuoKnock: { value: 0 },
       },
     });
   }
@@ -519,6 +554,10 @@ export class Compositor {
       if (fx) { u.uFxStrength.value = fx.strength; u.uFxColor.value.copy(hexToRgb(fx.color)); }
       u.uTexel.value.set(1 / this.width, 1 / this.height);
       u.uBlend.value = BLEND_CODE[l.blend ?? 'normal'];
+      u.uFxLum.value = fx && (fx.type === 'emboss' || l.kind === 'pattern' || (l.kind === 'image' && !l.graphic && !(ad?.duo?.knock))) ? 1 : 0;
+      const duo = ad?.duo;
+      u.uDuo.value = duo?.on ? 1 : 0;
+      if (duo?.on) { u.uDuoA.value.copy(hexToRgb(duo.dark)); u.uDuoB.value.copy(hexToRgb(duo.light)); u.uDuoLo.value = duo.threshold; u.uDuoKnock.value = duo.knock ? 1 : 0; }
 
       const mode = l.kind === 'color' ? 0 : l.placement === 'sticker' ? 1 : l.placement === 'whole' ? 2 : 3;
       u.uMode.value = mode;

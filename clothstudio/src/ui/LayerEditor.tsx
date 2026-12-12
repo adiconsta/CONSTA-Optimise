@@ -4,7 +4,7 @@ import type { Layer, Placement, ShapeType, TextParams, BlendMode, EffectType } f
 import { BLEND_MODES, DEFAULT_ADJUST, EFFECTS } from '../state/types';
 import { Icon, type IconName } from './Icons';
 import { Slider, Segmented, Toggle, ColorField, Swatches } from './controls';
-import { replaceLayerImage, recolorGraphic } from './actions';
+import { replaceLayerImage, recolorGraphic, imageToEmbroidery } from './actions';
 import { loadImage, imageHasAlpha, livePaint } from '../engine/sources';
 import { FONTS } from '../engine/fonts';
 import { PATTERNS, patternInfo } from '../engine/patterns';
@@ -274,7 +274,10 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
                     <Swatches value={l.graphic.color} onChange={(c) => recolorGraphic(l.id, c)} />
                   </>
                 ) : (
-                  <button className="btn ghost small" onClick={() => replaceLayerImage(l.id)}><Icon name="image" size={14} /> Schimbă imaginea</button>
+                  <>
+                    <button className="btn ghost small" onClick={() => replaceLayerImage(l.id)}><Icon name="image" size={14} /> Schimbă imaginea</button>
+                    <button className="btn primary small" onClick={() => imageToEmbroidery(l.id)}><Icon name="brush" size={14} /> Transformă în broderie (2 culori)</button>
+                  </>
                 )}
                 {noAlpha && l.placement === 'sticker' && (
                   <p className="warn"><Icon name="warn" size={14} /> Imaginea nu are transparență, așa că apare ca un dreptunghi plin. Folosește un PNG cu fundal transparent.</p>
@@ -334,6 +337,17 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
                 <Slider label="Contrast" min={-1} max={1} step={0.01} value={a.contrast} format={(v) => `${Math.round(v * 100)}`} onChange={(contrast) => setA({ contrast }, 'adc')} />
                 <Slider label="Nuanță" min={-180} max={180} step={1} value={a.hue} format={(v) => `${v}°`} onChange={(hue) => setA({ hue }, 'adh')} />
                 <Slider label="Saturație" min={-1} max={1} step={0.01} value={a.saturation} format={(v) => `${Math.round(v * 100)}`} onChange={(saturation) => setA({ saturation }, 'ads')} />
+                <Toggle label="Două culori (broderie)" value={!!a.duo?.on} onChange={(on) => setA({ duo: { dark: '#000000', light: '#e8c341', threshold: 0.35, knock: true, ...a.duo, on } })} />
+                {a.duo?.on && (
+                  <>
+                    <div className="row gap">
+                      <div style={{ flex: 1 }}><div className="field-label">Fir</div><ColorField value={a.duo.light} onChange={(light) => setA({ duo: { ...a.duo!, light } }, 'duol')} /></div>
+                      <div style={{ flex: 1 }}><div className="field-label">Umbre</div><ColorField value={a.duo.dark} onChange={(dark) => setA({ duo: { ...a.duo!, dark } }, 'duod')} /></div>
+                    </div>
+                    <Slider label="Prag" min={0.05} max={0.9} step={0.01} value={a.duo.threshold} format={(v) => `${Math.round(v * 100)}%`} onChange={(threshold) => setA({ duo: { ...a.duo!, threshold } }, 'duot')} />
+                    <Toggle label="Fără fundal (umbrele devin transparente)" value={a.duo.knock} onChange={(knock) => setA({ duo: { ...a.duo!, knock } })} />
+                  </>
+                )}
                 <div className="row gap">
                   <Toggle label="Alb-negru" value={a.gray} onChange={(gray) => setA({ gray })} />
                   <Toggle label="Inversează" value={a.invert} onChange={(invert) => setA({ invert })} />

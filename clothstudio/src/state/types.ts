@@ -33,7 +33,8 @@ export type PatternType = 'camo' | 'digital' | 'tiger' | 'bandana' | 'flames' | 
   | 'royal' | 'marble' | 'regalstripes' | 'damask' | 'monogram' | 'snake' | 'croc'
   | 'leather' | 'denim' | 'velvet' | 'tartan' | 'houndstooth' | 'argyle' | 'baroque' | 'multicam'
   | 'seawaves' | 'pinstripe' | 'anchors'
-  | 'meander' | 'mosaic' | 'folk' | 'herringbone' | 'paisley' | 'satin';
+  | 'meander' | 'mosaic' | 'folk' | 'herringbone' | 'paisley' | 'satin'
+  | 'filigree' | 'roses' | 'skulls' | 'clouds' | 'mafiamix';
 
 export interface PatternParams {
   type: PatternType;
@@ -195,10 +196,12 @@ export interface Adjust {
   saturation: number; // -1..1
   gray: boolean;
   invert: boolean;
+  /** două culori, ca broderia: umbre / lumini; knock = umbrele devin transparente */
+  duo?: { on: boolean; dark: string; light: string; threshold: number; knock: boolean };
 }
 export const DEFAULT_ADJUST: Adjust = { brightness: 0, contrast: 0, hue: 0, saturation: 0, gray: false, invert: false };
 
-export type EffectType = 'none' | 'embroidery' | 'patch' | 'foil' | 'puff' | 'glitter' | 'distressed' | 'stitch';
+export type EffectType = 'none' | 'embroidery' | 'patch' | 'foil' | 'puff' | 'glitter' | 'distressed' | 'stitch' | 'border' | 'emboss';
 export interface Effect {
   type: EffectType;
   /** cât de puternic (0..1) */
@@ -215,4 +218,6 @@ export const EFFECTS: { value: EffectType; label: string; hint: string }[] = [
   { value: 'glitter', label: 'Glitter', hint: 'Paiete care sclipesc' },
   { value: 'distressed', label: 'Uzat / vintage', hint: 'Print crăpat și decolorat' },
   { value: 'stitch', label: 'Cusătură pe contur', hint: 'Linie cusută pe marginea elementului' },
+  { value: 'emboss', label: 'Relief (embosat)', hint: 'Modelul iese în relief, ca țesut în material' },
+  { value: 'border', label: 'Chenar pe panouri', hint: 'Bordură cusută pe marginea fiecărui panou (ca la veste)' },
 ];
