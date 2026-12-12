@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # doar pentru release-ul draft de mai jos
 
 env:
   # CodeWalker.Core (dexyfex) fixat pe un commit: citește arhivele GTA V. Nu e copiat în repo.
@@ -88,15 +88,17 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DMyAppVersion=${{ steps.ver.outputs.version }}" installer/CONSTA-Optimise.iss *>&1 | Tee-Object -FilePath build.log -Append
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: CONSTA-Optimise-ClothStudio-${{ steps.ver.outputs.version }}
-          path: dist/*.exe
-          retention-days: 14
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: build-log
-          path: build.log
-          retention-days: 7
+      # Installerul merge într-un release DRAFT pe GitHub (spațiul pentru artifacte e plin).
+      # Un draft nu creează tag, nu e public și nu ajunge la clienți: actualizările vin doar de pe site, iar site-ul primește versiuni doar de pe main.
+      - name: Release draft (doar pentru administrator)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "cloth-studio-test"
+          gh release delete $tag --yes 2>$null
+          $exe = Get-ChildItem dist -Filter *.exe | Select-Object -First 1
+          $name = "CONSTA-Optimise-ClothStudio-${{ steps.ver.outputs.version }}.exe"
+          Copy-Item $exe.FullName $name
+          gh release create $tag $name --draft --target "${{ github.sha }}" --title "Cloth Studio – build de test (${{ steps.ver.outputs.version }})" --notes "Build de test pentru administrator, din ramura cloth-studio ($env:GITHUB_SHA). Nu se publică pe site."
+          if ($LASTEXITCODE -ne 0) { exit 1 }
