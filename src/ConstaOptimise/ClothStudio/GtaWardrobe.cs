@@ -431,6 +431,9 @@ public static class GtaWardrobe
         return (file, data);
     }
 
+    /// <summary>Haina are fizică (.yld): miniatura ei se reface cu forma din fizică.</summary>
+    public static bool HasPhysics(string id) => Ylds.Contains(id ?? "");
+
     /// <summary>Folderul original al unei haine importate (null pentru hainele din joc).</summary>
     public static string ImportRoot(string id)
     {
@@ -462,6 +465,7 @@ public static class GtaWardrobe
     public static int ImportFolder(string dir, bool remember = true) => throw new NotSupportedException();
     public static (string file, byte[] data) BuildYtd(string id, string variant, byte[] dds) => throw new NotSupportedException();
     public static string ImportRoot(string id) => null;
+    public static bool HasPhysics(string id) => false;
     public static string ImportTexturePath(string id, string variant) => null;
     public static (int w, int h, byte[] rgba) Texture(string id, string variant, int maxSize) => throw new NotSupportedException();
 #endif
@@ -484,7 +488,7 @@ public static class GtaWardrobe
     }
 
     private static string Thumb3dPath(string id) =>
-        Path.Combine(CacheDir, "thumbs3d", Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(System.Text.Encoding.UTF8.GetBytes(id))) + ".webp");
+        Path.Combine(CacheDir, "thumbs3d", Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(System.Text.Encoding.UTF8.GetBytes(HasPhysics(id) ? id + "|cloth" : id))) + ".webp");
 
     /// <summary>Miniatura 3D randată de editor (null dacă nu e făcută încă).</summary>
     public static byte[] Thumb3d(string id) { var f = Thumb3dPath(id); return File.Exists(f) ? File.ReadAllBytes(f) : null; }
