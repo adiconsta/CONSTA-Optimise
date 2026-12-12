@@ -3,7 +3,8 @@ import { useStudio } from '../state/store';
 import { gtaTextureName } from '../engine/project';
 import { Icon } from './Icons';
 import { Segmented } from './controls';
-import { exportTexture, saveProject } from './actions';
+import { exportTexture, exportFivem, saveProject } from './actions';
+import { isDesktop } from '../platform';
 import type { DdsFormat } from '../engine/dds';
 
 export function ExportPanel() {
@@ -17,8 +18,14 @@ export function ExportPanel() {
     setBusy(true);
     try { await exportTexture(format); } finally { setBusy(false); }
   };
+  const runFivem = async () => {
+    setBusy(true);
+    try { await exportFivem(format); } finally { setBusy(false); }
+  };
+  const pieces = 1 + (doc.others?.length ?? 0);
 
   return (
+    <>
     <div className="panel-scroll">
       <div className="step-title"><small>3 / 3</small><h2>Export</h2></div>
 
@@ -49,16 +56,22 @@ export function ExportPanel() {
 
       <div className="note muted">
         <Icon name="info" size={14} />
-        <p>Acum exportul face textura (.dds + .png) și proiectul. Pachetul gata de dat la un server FiveM (stream/, .ytd, .ymt, .meta, fxmanifest.lua) vine în pasul următor, odată cu citirea hainelor din GTA V.</p>
+        <p>„Pachet FiveM” face resursa gata de server pentru tot outfit-ul ({pieces} {pieces === 1 ? 'haină' : 'haine'}): .ytd-uri noi + fxmanifest.lua. Hainele din mod-uri se copiază cu pachetul lor, deci bandanele cu fizică flutură la fel în joc.</p>
       </div>
 
-      <div className="panel-foot col">
+    </div>
+    <div className="panel-dock col">
         <button className="btn ghost wide" onClick={saveProject}><Icon name="save" size={16} /> Salvează proiectul</button>
-        <button className="btn primary wide" disabled={!visible || busy} onClick={run}>
-          <Icon name="download" size={16} /> {busy ? 'Se exportă…' : 'Exportă textura'}
+        {isDesktop && (
+          <button className="btn primary wide" disabled={busy} onClick={runFivem}>
+            <Icon name="download" size={16} /> {busy ? 'Se exportă…' : 'Pachet FiveM (tot outfit-ul)'}
+          </button>
+        )}
+        <button className={`btn ${isDesktop ? 'ghost' : 'primary'} wide`} disabled={!visible || busy} onClick={run}>
+          <Icon name="image" size={16} /> Doar textura (.dds + .png)
         </button>
         {!visible && <small className="muted center">Adaugă cel puțin un strat vizibil.</small>}
-      </div>
     </div>
+    </>
   );
 }

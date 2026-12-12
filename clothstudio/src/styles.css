@@ -311,3 +311,34 @@ select option { background: #072029; }
 .premium-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .premium-grid button { display: flex; flex-direction: column; gap: 4px; padding: 5px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(201, 164, 92, 0.35); font-size: 10.5px; color: #e9d7ad; }
 .premium-grid button:hover { border-color: #c9a45c; box-shadow: 0 0 14px rgba(201, 164, 92, 0.25); }
+
+/* ---------- panou: conținutul nu se mai strivește, butonul de jos stă separat ---------- */
+.panel-scroll > * { flex-shrink: 0; }
+.panel-dock { flex: none; padding: 10px 14px 14px; border-top: 1px solid var(--line); background: rgba(4, 14, 20, 0.6); display: flex; gap: 8px; }
+
+/* ---------- outfit ---------- */
+.outfit .field-label small { font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.outfit-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.outfit-chip { position: relative; display: flex; flex-direction: column; gap: 1px; padding: 6px 24px 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.25); cursor: pointer; max-width: 100%; }
+.outfit-chip b { font-size: 11.5px; }
+.outfit-chip small { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+.outfit-chip:hover { border-color: var(--line-2); }
+.outfit-chip.on { border-color: var(--accent); background: rgba(47, 211, 224, 0.12); box-shadow: inset 0 0 0 1px var(--accent); }
+.outfit-chip .x { position: absolute; top: 3px; right: 4px; width: 18px; height: 18px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; }
+.outfit-chip .x:hover { background: rgba(255, 80, 80, 0.2); color: #ff8c8c; }
+
+/* ---------- așezare model importat ---------- */
+.note.fit { gap: 6px; }
+.row.between { display: flex; justify-content: space-between; align-items: center; }
+.check.small { font-size: 11px; display: flex; gap: 5px; align-items: center; color: var(--muted); }
+.fit-rot { display: flex; gap: 4px; }
+.fit-rot button { flex: 1; padding: 4px 0; border-radius: 7px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; font-size: 11px; }
+.fit-rot button.on { border-color: var(--accent); color: var(--text); background: rgba(47, 211, 224, 0.12); }
+.fit-slider { display: grid; grid-template-columns: 92px 1fr 46px; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+.fit-slider input { width: 100%; accent-color: var(--accent); }
+.fit-slider em { font-style: normal; text-align: right; color: var(--text); }
+
+.garment-card { position: relative; }
+.badge-phys { position: absolute; top: 5px; right: 5px; font-style: normal; font-size: 9px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; padding: 2px 5px; border-radius: 5px; background: rgba(232, 195, 65, 0.9); color: #1b1e24; }
+.panel-dock.col { flex-direction: column; }
+.sticker-grid button.gfx img { width: 100%; height: 100%; object-fit: contain; padding: 4px; opacity: 0.9; }

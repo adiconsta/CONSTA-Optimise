@@ -2,20 +2,23 @@ import { useEffect, useMemo, useState } from 'react';
 import { useStudio, DEMO_GARMENT } from '../state/store';
 import { COMPONENTS, type ComponentKey, type Gender, type GarmentRef } from '../state/types';
 import { Icon } from './Icons';
-import { importModel, importBaseTexture } from './actions';
+import { importModel, importBaseTexture, importClothesFolder } from './actions';
+import { DEFAULT_FIT } from '../state/types';
 import { gtaList, gtaStatus, resetGtaList, thumbUrl, thumb3dUrl, texUrl, type GtaGarment, type GtaStatus } from '../engine/gta';
 import { render3dThumb } from '../engine/thumbs3d';
 import { useRef } from 'react';
 import { isDesktop } from '../platform';
 
 const PAGE = 60;
-const dlcLabel = (d: string) => (d === 'base' ? 'bază' : d.replace(/^mp_[mf]_/, ''));
+const dlcLabel = (d: string) => (d === 'base' ? 'bază' : d.startsWith('imp_') ? d.slice(4).replace(/_/g, ' ') : d.replace(/^mp_[mf]_/, ''));
+const packRank = (d: string) => (d.startsWith('imp_') ? 0 : d === 'base' ? 1 : 2);
 
 export function GarmentPanel() {
   const garment = useStudio((s) => s.doc.garment);
   const hasModel = useStudio((s) => !!s.doc.modelFile);
-  const hasBase = useStudio((s) => !!s.doc.baseTexture);
-  const setGarment = useStudio((s) => s.setGarment);
+  const hasBase = useStudio((s) => !!s.doc.baseTexture || s.garmentHasTex);
+  const setGarment = useStudio((s) => s.wearGarment);
+  const [reload, setReload] = useState(0);
   const setStep = useStudio((s) => s.setStep);
   const [gender, setGender] = useState<Gender>(garment.gender);
   const [comp, setComp] = useState<ComponentKey>(garment.component);
@@ -54,7 +57,15 @@ export function GarmentPanel() {
       }
     })();
     return () => { alive = false; };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reload]);
+
+  const onImportFolder = async () => {
+    const added = await importClothesFolder();
+    if (added === null) return;
+    resetGtaList();
+    setReload((r) => r + 1);
+  };
 
   useEffect(() => setShown(PAGE), [gender, comp, q]);
 
@@ -64,7 +75,7 @@ export function GarmentPanel() {
     return list
       .filter((g) => g.gender === gender && g.component === comp
         && (!qq || `${g.index} ${g.dlc} ${dlcLabel(g.dlc)}`.toLowerCase().includes(qq)))
-      .sort((a, b) => (a.dlc === b.dlc ? a.index - b.index : a.dlc === 'base' ? -1 : b.dlc === 'base' ? 1 : a.dlc.localeCompare(b.dlc)));
+      .sort((a, b) => (a.dlc === b.dlc ? a.index - b.index : packRank(a.dlc) - packRank(b.dlc) || a.dlc.localeCompare(b.dlc)));
   }, [list, gender, comp, q]);
 
   const pickGta = (g: GtaGarment, variant?: string) => {
@@ -83,8 +94,11 @@ export function GarmentPanel() {
   const gtaReady = status?.state === 'ready';
 
   return (
+    <>
     <div className="panel-scroll">
       <div className="step-title"><small>1 / 3</small><h2>Alege haina</h2></div>
+
+      <OutfitBar />
 
       <div className="current-card">
         <span className="section-icon"><Icon name="hanger" size={18} /></span>
@@ -106,6 +120,14 @@ export function GarmentPanel() {
             ))}
           </div>
         </>
+      )}
+
+      {hasModel && <FitEditor />}
+      {hasModel && !hasBase && (
+        <div className="note">
+          <p>Modelul importat nu are textură. Poți adăuga textura originală (diffuse), ca designul să păstreze umbrele și detaliile.</p>
+          <button className="btn ghost small" onClick={importBaseTexture}><Icon name="image" size={14} /> Adaugă textura originală</button>
+        </div>
       )}
 
       <div className="row gap">
@@ -142,6 +164,13 @@ export function GarmentPanel() {
             <span>Palton demo</span>
           </button>
         )}
+        {isDesktop && (
+          <button className="garment-card import" onClick={onImportFolder} title="Folderul unui mod descărcat (cu .ydd și .ytd), de ex. o bandană cu fizică">
+            <Icon name="folder" size={26} />
+            <span>Haine din mod-uri</span>
+            <small>folder .ydd · .ytd</small>
+          </button>
+        )}
         <button className="garment-card import" onClick={() => importModel(comp, gender)}>
           <Icon name="upload" size={26} />
           <span>Importă model 3D</span>
@@ -155,12 +184,6 @@ export function GarmentPanel() {
       )}
       {gtaReady && !filtered.length && <p className="empty">Nicio haină în categoria asta{q ? ' pentru căutarea ta' : ''}.</p>}
 
-      {hasModel && (
-        <div className="note">
-          <p>Modelul importat {hasBase ? 'are textura originală încărcată.' : 'nu are textură. Poți adăuga textura originală (diffuse), ca designul să păstreze umbrele și detaliile.'}</p>
-          <button className="btn ghost small" onClick={importBaseTexture}><Icon name="image" size={14} /> {hasBase ? 'Schimbă textura originală' : 'Adaugă textura originală'}</button>
-        </div>
-      )}
 
       {!isDesktop && (
         <div className="note muted">
@@ -169,10 +192,74 @@ export function GarmentPanel() {
         </div>
       )}
 
-      <div className="panel-foot">
-        <button className="btn primary wide" onClick={() => setStep('design')}>Continuă la design</button>
+    </div>
+    <div className="panel-dock">
+      <button className="btn primary wide" onClick={() => setStep('design')}>Continuă la design</button>
+    </div>
+    </>
+  );
+}
+
+/** Hainele purtate acum pe ped: click = o editezi, × = o scoți. */
+export function OutfitBar() {
+  const doc = useStudio((s) => s.doc);
+  const switchPiece = useStudio((s) => s.switchPiece);
+  const removePiece = useStudio((s) => s.removePiece);
+  const pieces = [
+    { id: doc.pieceId ?? 'p0', g: doc.garment, active: true, layers: doc.layers.length },
+    ...(doc.others ?? []).map((p) => ({ id: p.id, g: p.garment, active: false, layers: p.layers.length })),
+  ].sort((a, b) => order(a.g.component) - order(b.g.component));
+  return (
+    <div className="outfit">
+      <div className="field-label">Outfit pe ped <small>· alegi o haină din altă categorie ca s-o adaugi</small></div>
+      <div className="outfit-row">
+        {pieces.map((p) => (
+          <div key={p.id} className={`outfit-chip ${p.active ? 'on' : ''}`} onClick={() => switchPiece(p.id)} title={p.active ? 'Haina pe care o editezi acum' : 'Click ca s-o editezi (sau click pe ea în 3D)'}>
+            <b>{COMPONENTS.find((c) => c.key === p.g.component)?.label ?? p.g.component}</b>
+            <small>{p.g.name}{p.layers ? ` · ${p.layers} straturi` : ''}</small>
+            {pieces.length > 1 && <button className="x" title="Scoate de pe ped" onClick={(e) => { e.stopPropagation(); removePiece(p.id); }}>×</button>}
+          </div>
+        ))}
       </div>
     </div>
+  );
+}
+const ORDER = ['berd', 'hair', 'teef', 'jbib', 'uppr', 'accs', 'task', 'decl', 'hand', 'lowr', 'feet'];
+const order = (c: string) => { const i = ORDER.indexOf(c); return i < 0 ? 99 : i; };
+
+/** Așezarea pe ped a unui model importat (.glb / .obj): mărime, poziție, rotire. */
+function FitEditor() {
+  const garment = useStudio((s) => s.doc.garment);
+  const edit = useStudio((s) => s.edit);
+  const fit = garment.fit ?? DEFAULT_FIT;
+  const set = (f: Partial<typeof fit>, tag?: string) =>
+    edit((d) => ({ ...d, garment: { ...d.garment, fit: { ...(d.garment.fit ?? DEFAULT_FIT), ...f } } }), tag);
+  const off = (i: number, v: number) => { const o = [...fit.offset] as [number, number, number]; o[i] = v; set({ offset: o }, 'fit' + i); };
+  return (
+    <div className="note fit">
+      <div className="row between"><b>Așezare pe ped</b>
+        <label className="check small"><input type="checkbox" checked={fit.auto} onChange={(e) => set({ auto: e.target.checked })} /> automat</label>
+      </div>
+      <div className="fit-rot">
+        {[0, 90, 180, 270].map((r) => <button key={r} className={fit.rot === r ? 'on' : ''} onClick={() => set({ rot: r })}>{r}°</button>)}
+      </div>
+      <Slider label="Mărime" min={0.5} max={1.6} step={0.01} value={fit.scale} fmt={(v) => `${Math.round(v * 100)}%`} onChange={(v) => set({ scale: v }, 'fits')} />
+      <Slider label="Sus / jos" min={-0.4} max={0.4} step={0.005} value={fit.offset[1]} fmt={(v) => `${Math.round(v * 100)} cm`} onChange={(v) => off(1, v)} />
+      <Slider label="Față / spate" min={-0.3} max={0.3} step={0.005} value={fit.offset[2]} fmt={(v) => `${Math.round(v * 100)} cm`} onChange={(v) => off(2, v)} />
+      <Slider label="Stânga / dreapta" min={-0.3} max={0.3} step={0.005} value={fit.offset[0]} fmt={(v) => `${Math.round(v * 100)} cm`} onChange={(v) => off(0, v)} />
+      <button className="btn ghost small" onClick={() => set({ ...DEFAULT_FIT, rot: fit.rot })}>Resetează</button>
+      <p className="help">Modelele de pe net nu sunt legate de scheletul pedului: aici le așezi ca să vezi outfit-ul. În joc trebuie legate de oase în Blender (Sollumz).</p>
+    </div>
+  );
+}
+
+function Slider({ label, min, max, step, value, fmt, onChange }: { label: string; min: number; max: number; step: number; value: number; fmt(v: number): string; onChange(v: number): void }) {
+  return (
+    <label className="fit-slider">
+      <span>{label}</span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      <em>{fmt(value)}</em>
+    </label>
   );
 }
 
@@ -195,11 +282,12 @@ function GtaCardGroup({ g, prev, on, onPick }: { g: GtaGarment; prev?: GtaGarmen
   };
   return (
     <>
-      {(!prev || prev.dlc !== g.dlc) && <div className="pack-head">{g.dlc === 'base' ? 'Jocul de bază' : `Pachet ${dlcLabel(g.dlc)}`}</div>}
+      {(!prev || prev.dlc !== g.dlc) && <div className="pack-head">{g.dlc === 'base' ? 'Jocul de bază' : g.dlc.startsWith('imp_') ? `Importat · ${dlcLabel(g.dlc)}` : `Pachet ${dlcLabel(g.dlc)}`}</div>}
       <button ref={ref} className={`garment-card gta ${on ? 'on' : ''}`} onClick={onPick} title={g.id}>
         {src ? <img src={src} alt="" onError={src.startsWith('data:') || src.includes('/thumb?') ? undefined : onError} /> : <span className="thumb-wait" />}
         <span>#{g.index}</span>
         {g.variants.length > 1 && <small>{g.variants.length} texturi</small>}
+        {g.physics && <i className="badge-phys" title="Are fizică: flutură în joc">fizică</i>}
       </button>
     </>
   );

@@ -3,11 +3,13 @@ import type { Layer } from '../state/types';
 import { STICKERS } from './stickers';
 import { Icon, type IconName } from './Icons';
 import { Section, ColorField, Swatches } from './controls';
-import { addImageLayer, addTextLayer, setBaseColor, addSticker, addPatternLayer, addPaintLayer, addMcPatch, applyGangKit } from './actions';
+import { addGraphic, addImageLayer, addTextLayer, setBaseColor, addSticker, addPatternLayer, addPaintLayer, addMcPatch, applyGangKit } from './actions';
 import { LayerEditor } from './LayerEditor';
 import { GANG_KITS } from '../engine/kits';
 import { PATTERNS } from '../engine/patterns';
 import { Thumb } from './Thumb';
+import { OutfitBar } from './GarmentPanel';
+import { GRAPHICS } from './graphics';
 
 const KIND_ICON: Record<Layer['kind'], IconName> = { color: 'palette', image: 'image', text: 'text', shape: 'shape', pattern: 'grid', paint: 'brush' };
 
@@ -25,6 +27,7 @@ export function DesignPanel() {
   return (
     <div className="panel-scroll">
       <div className="step-title"><small>2 / 3</small><h2>Design</h2></div>
+      <OutfitBar />
 
       <Section icon="crown" title="Kit de gang" subtitle="Culori, model și petec pe spate dintr-un click" defaultOpen={!layers.length}>
         <div className="kit-grid">
@@ -68,6 +71,14 @@ export function DesignPanel() {
           {STICKERS.map((s) => (
             <button key={s.type} onClick={() => addSticker(s.type)} title={s.label}>
               <Thumb kind="shape" type={s.type} />
+            </button>
+          ))}
+        </div>
+        <div className="field-label">Grafică</div>
+        <div className="sticker-grid">
+          {GRAPHICS.map((g) => (
+            <button key={g.src} onClick={() => addGraphic(g.src, g.label)} title={g.label} className="gfx">
+              <img src={g.src} alt="" loading="lazy" />
             </button>
           ))}
         </div>

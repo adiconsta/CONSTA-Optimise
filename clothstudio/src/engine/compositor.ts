@@ -315,6 +315,11 @@ export class Compositor {
 
   get uvBox() { return this.garment?.box; }
 
+  dispose() {
+    for (const rt of [this.out, this.a, this.b, this.base, this.pos, this.nrm]) rt.dispose();
+    this.layerMat.dispose(); this.copyMat.dispose();
+  }
+
   /** Recompune textura finală din toate straturile vizibile. */
   render(doc: StudioDocument) {
     const g = this.garment;

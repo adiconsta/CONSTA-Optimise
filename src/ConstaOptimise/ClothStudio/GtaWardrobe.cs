@@ -22,6 +22,10 @@ public sealed class GarmentInfo
     public string Suffix { get; init; }      // u / r
     public string Dlc { get; init; }         // base sau numele pachetului DLC
     public string[] Variants { get; init; }  // literele texturilor: a, b, c…
+    /// <summary>game = din GTA V, import = din fișiere descărcate (mod-uri)</summary>
+    public string Source { get; init; } = "game";
+    /// <summary>are fizică de material (fișier .yld): flutură în joc</summary>
+    public bool Physics { get; init; }
 }
 
 /// <summary>
@@ -77,6 +81,68 @@ public static class GtaWardrobe
 #if CLOTH_GTA
     private static RpfManager _rpf;
 
+    /// <summary>Un model: din arhivele jocului (RpfFileEntry) sau un fișier de pe disc (cale).</summary>
+    private static YddFile LoadYdd(object e)
+    {
+        if (e is string path) { var y = new YddFile(); y.Load(File.ReadAllBytes(path)); return y; }
+        lock (Gate) return _rpf?.GetFile<YddFile>((RpfFileEntry)e);
+    }
+    private static YtdFile LoadYtd(object e)
+    {
+        if (e is string path) { var y = new YtdFile(); y.Load(File.ReadAllBytes(path)); return y; }
+        lock (Gate) return _rpf?.GetFile<YtdFile>((RpfFileEntry)e);
+    }
+
+    private static readonly HashSet<string> Ylds = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>pachet importat -> folderul lui (pentru export: copiem pachetul cu tot cu fizica și .ymt)</summary>
+    private static readonly Dictionary<string, string> ImportRoots = new(StringComparer.OrdinalIgnoreCase);
+    private static string ImportsFile => Path.Combine(CacheDir, "imports.json");
+
+    /// <summary>
+    /// Importă haine descărcate (mod-uri): toate .ydd / .ytd / .yld dintr-un folder, inclusiv numele în stil FiveM
+    /// („mp_m_freemode_01_pachet^jbib_000_u.ydd”). Folderul se ține minte și se reîncarcă la pornire.
+    /// </summary>
+    public static int ImportFolder(string dir, bool remember = true)
+    {
+ int added = 0;
+        var pack = "imp_" + Regex.Replace(Path.GetFileName(dir.TrimEnd('\\', '/')).ToLowerInvariant(), "[^a-z0-9]+", "_").Trim('_');
+        ImportRoots[pack] = dir;
+        foreach (var f in Directory.EnumerateFiles(dir, "*.*", SearchOption.AllDirectories))
+        {
+            var ext = Path.GetExtension(f).ToLowerInvariant();
+            if (ext != ".ydd" && ext != ".ytd" && ext != ".yld") continue;
+            var file = Path.GetFileName(f).ToLowerInvariant();
+            var prefix = "";
+            var caret = file.IndexOf('^');
+            if (caret >= 0) { prefix = file[..caret]; file = file[(caret + 1)..]; }
+            var lowerPath = f.ToLowerInvariant();
+            var g = prefix.StartsWith("mp_f_") || lowerPath.Contains("mp_f_freemode") || lowerPath.Contains("female") ? "f" : "m";
+            var key = $"{g}|{pack}|{file}";
+            if (ext == ".ydd") { if (!Ydds.ContainsKey(key)) added++; Ydds[key] = f; }
+            else if (ext == ".ytd") Ytds[key] = f;
+            else Ylds.Add($"{g}|{pack}|{file[..^4]}");
+        }
+        if (remember)
+        {
+            var list = File.Exists(ImportsFile) ? System.Text.Json.JsonSerializer.Deserialize<List<string>>(File.ReadAllText(ImportsFile)) ?? new() : new List<string>();
+            if (!list.Contains(dir, StringComparer.OrdinalIgnoreCase)) { list.Add(dir); File.WriteAllText(ImportsFile, System.Text.Json.JsonSerializer.Serialize(list)); }
+        }
+        BuildList();
+        Log($"Import {dir}: {added} haine noi");
+        return added;
+    }
+
+    private static void LoadRememberedImports()
+    {
+        try
+        {
+            if (!File.Exists(ImportsFile)) return;
+            foreach (var d in System.Text.Json.JsonSerializer.Deserialize<List<string>>(File.ReadAllText(ImportsFile)) ?? new())
+                if (Directory.Exists(d)) ImportFolder(d, remember: false);
+        }
+        catch (Exception ex) { Log("Importuri: " + ex.Message); }
+    }
+
     private static void Load()
     {
         try
@@ -90,6 +156,8 @@ public static class GtaWardrobe
                 State = "missing";
                 Message = "Nu am găsit GTA V (Legacy). Alege folderul jocului în Jocuri → Verificare jocuri.";
                 Log("GTA V nu a fost găsit (cale: " + (dir ?? "nimic") + ")");
+                LoadRememberedImports();
+                if (Garments.Count > 0) { State = "ready"; Message = $"{Garments.Count} haine importate (GTA V nu e găsit)"; }
                 return;
             }
             GamePath = dir;
@@ -108,6 +176,8 @@ public static class GtaWardrobe
             BuildIndex(rpf);
             State = "ready";
             Message = $"{Garments.Count} haine găsite";
+            LoadRememberedImports();
+            Message = $"{Garments.Count} haine găsite";
             Log($"Gata: {Garments.Count} haine, {rpf.AllRpfs?.Count ?? 0} arhive");
         }
         catch (Exception ex)
@@ -120,7 +190,10 @@ public static class GtaWardrobe
 
     private static void BuildIndex(RpfManager rpf)
     {
-        Ydds.Clear(); Ytds.Clear(); MeshCache.Clear();
+        // păstrăm importurile, scoatem doar ce vine din joc
+        foreach (var k in Ydds.Where(kv => kv.Value is RpfFileEntry).Select(kv => kv.Key).ToList()) Ydds.Remove(k);
+        foreach (var k in Ytds.Where(kv => kv.Value is RpfFileEntry).Select(kv => kv.Key).ToList()) Ytds.Remove(k);
+        MeshCache.Clear();
         foreach (var file in rpf.AllRpfs)
         {
             if (file.AllEntries == null) continue;
@@ -142,6 +215,11 @@ public static class GtaWardrobe
             }
         }
 
+        BuildList();
+    }
+
+    private static void BuildList()
+    {
         // variantele de textură, grupate o singură dată: gen|pachet|componentă|număr -> litere
         var variantsOf = new Dictionary<string, SortedSet<string>>();
         foreach (var key in Ytds.Keys)
@@ -172,9 +250,11 @@ public static class GtaWardrobe
                 Suffix = m.Groups[3].Value,
                 Dlc = p[1],
                 Variants = variants,
+                Source = p[1].StartsWith("imp_") ? "import" : "game",
+                Physics = Ylds.Contains($"{p[0]}|{p[1]}|{p[2][..^4]}"),
             });
         }
-        Garments = list.OrderBy(x => x.Gender).ThenBy(x => x.Component).ThenBy(x => x.Dlc == "base" ? "" : x.Dlc).ThenBy(x => x.Index).ToList();
+        Garments = list.OrderBy(x => x.Gender).ThenBy(x => x.Component).ThenBy(x => x.Source == "import" ? 0 : x.Dlc == "base" ? 1 : 2).ThenBy(x => x.Dlc).ThenBy(x => x.Index).ToList();
     }
 
     private static (string g, string dlc, string name) SplitId(string id)
@@ -193,9 +273,8 @@ public static class GtaWardrobe
     {
         if (MeshCache.TryGetValue(id, out var cached)) return cached;
         var (g, dlc, name) = SplitId(id);
-        if (!Ydds.TryGetValue($"{g}|{dlc}|{name}.ydd", out var o) || o is not RpfFileEntry entry) throw new FileNotFoundException(name);
-        YddFile ydd;
-        lock (Gate) ydd = _rpf.GetFile<YddFile>(entry);
+        if (!Ydds.TryGetValue($"{g}|{dlc}|{name}.ydd", out var o)) throw new FileNotFoundException(name);
+        var ydd = LoadYdd(o);
         var drawable = ydd?.Drawables?.FirstOrDefault() ?? throw new InvalidDataException("Modelul nu are geometrie");
         var models = drawable.DrawableModels?.High ?? Array.Empty<DrawableModel>();
 
@@ -282,12 +361,50 @@ public static class GtaWardrobe
         return Ytds.FirstOrDefault(kv => kv.Key.StartsWith(prefix)).Value;
     }
 
+    /// <summary>
+    /// Construiește un .ytd nou pentru haina dată: pornește de la .ytd-ul original al variantei (același nume intern
+    /// de textură, ca jocul să-l recunoască) și pune textura desenată (DDS cu mipmap-uri) în locul celei vechi.
+    /// Întoarce numele de fișier FiveM (cu prefixul pachetului) și conținutul.
+    /// </summary>
+    public static (string file, byte[] data) BuildYtd(string id, string variant, byte[] dds)
+    {
+        var entry = FindTexture(id, variant) ?? throw new FileNotFoundException("Nu găsesc textura originală a variantei " + variant.ToUpperInvariant());
+        var ytd = LoadYtd(entry) ?? throw new InvalidDataException("Textura originală nu se poate citi");
+        var list = ytd.TextureDict.Textures.data_items.ToList();
+        var main = list.OrderByDescending(t => t.Width * t.Height).First();
+        var nt = DDSIO.GetTexture(dds);
+        nt.Name = main.Name;
+        nt.NameHash = main.NameHash;
+        list[list.IndexOf(main)] = nt;
+        ytd.TextureDict.BuildFromTextureList(list);
+        var data = ytd.Save();
+
+        var (g, dlc, _) = SplitId(id);
+        string file;
+        if (entry is string path) file = Path.GetFileName(path);
+        else
+        {
+            var folder = $"mp_{g}_freemode_01" + (dlc == "base" ? "" : "_" + dlc);
+            file = folder + "^" + ((RpfFileEntry)entry).Name;
+        }
+        return (file, data);
+    }
+
+    /// <summary>Folderul original al unei haine importate (null pentru hainele din joc).</summary>
+    public static string ImportRoot(string id)
+    {
+        var (_, dlc, _) = SplitId(id);
+        return ImportRoots.TryGetValue(dlc, out var d) ? d : null;
+    }
+
+    /// <summary>Calea fișierului .ytd al variantei, pentru o haină importată (ca să-l înlocuim în copie).</summary>
+    public static string ImportTexturePath(string id, string variant) => FindTexture(id, variant) as string;
+
     /// <summary>Textura diffuse ca RGBA (rând 0 = sus), cea mai mare treaptă care nu depășește maxSize.</summary>
     public static (int w, int h, byte[] rgba) Texture(string id, string variant, int maxSize)
     {
-        if (FindTexture(id, variant) is not RpfFileEntry entry) throw new FileNotFoundException("Textura lipsește");
-        YtdFile ytd;
-        lock (Gate) ytd = _rpf.GetFile<YtdFile>(entry);
+        var entry = FindTexture(id, variant) ?? throw new FileNotFoundException("Textura lipsește");
+        var ytd = LoadYtd(entry);
         var tex = ytd?.TextureDict?.Textures?.data_items?.FirstOrDefault() ?? throw new InvalidDataException("Textura e goală");
         int mip = 0, w = tex.Width, h = tex.Height;
         while ((w > maxSize || h > maxSize) && mip < tex.Levels - 1) { mip++; w = Math.Max(1, w >> 1); h = Math.Max(1, h >> 1); }
@@ -301,6 +418,10 @@ public static class GtaWardrobe
         Message = "Build-ul acesta nu conține cititorul de fișiere GTA.";
     }
     public static byte[] Mesh(string id) => throw new NotSupportedException();
+    public static int ImportFolder(string dir, bool remember = true) => throw new NotSupportedException();
+    public static (string file, byte[] data) BuildYtd(string id, string variant, byte[] dds) => throw new NotSupportedException();
+    public static string ImportRoot(string id) => null;
+    public static string ImportTexturePath(string id, string variant) => null;
     public static (int w, int h, byte[] rgba) Texture(string id, string variant, int maxSize) => throw new NotSupportedException();
 #endif
 

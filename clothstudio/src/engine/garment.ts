@@ -272,3 +272,64 @@ export function textureFromImage(img: HTMLImageElement | HTMLCanvasElement): THR
   t.needsUpdate = true;
   return t;
 }
+
+// ---------- așezarea pe ped a modelelor importate ----------
+
+/**
+ * Zona corpului (pedul freemode, podeaua la y = 0, fața spre +z) în care se așază fiecare categorie.
+ * Modelele luate de pe net (Sketchfab etc.) au altă scară și altă origine; le aducem aici.
+ */
+const FIT_ZONES: Record<string, [number, number, number, number, number, number]> = {
+  // minX, minY, minZ, maxX, maxY, maxZ
+  head: [-0.11, 1.56, -0.12, 0.11, 1.82, 0.13],
+  berd: [-0.12, 1.50, -0.13, 0.12, 1.80, 0.15],
+  hair: [-0.12, 1.62, -0.14, 0.12, 1.86, 0.12],
+  teef: [-0.14, 1.38, -0.12, 0.14, 1.56, 0.14],
+  uppr: [-0.32, 0.98, -0.16, 0.32, 1.58, 0.17],
+  jbib: [-0.34, 0.96, -0.17, 0.34, 1.60, 0.19],
+  accs: [-0.23, 1.06, -0.16, 0.23, 1.54, 0.19],
+  task: [-0.23, 1.04, -0.17, 0.23, 1.55, 0.20],
+  decl: [-0.25, 1.05, -0.15, 0.25, 1.55, 0.18],
+  hand: [-0.20, 1.00, -0.34, 0.20, 1.52, -0.08],
+  lowr: [-0.21, 0.06, -0.15, 0.21, 1.08, 0.15],
+  feet: [-0.18, 0.00, -0.12, 0.18, 0.16, 0.20],
+};
+
+/** Copie a hainei așezată pe ped: rotire, potrivire în zona categoriei, apoi ajustările manuale. */
+export function fitGarment(g: Garment, component: string, fit: { auto: boolean; rot: number; scale: number; offset: [number, number, number] }): Garment {
+  const parts = g.parts.map((p) => p.clone());
+  const m = new THREE.Matrix4();
+  if (fit.rot) {
+    const r = new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(fit.rot));
+    parts.forEach((p) => p.applyMatrix4(r));
+  }
+  const box = new THREE.Box3();
+  parts.forEach((p) => { p.computeBoundingBox(); box.union(p.boundingBox!); });
+  const zone = FIT_ZONES[component] ?? FIT_ZONES.jbib;
+  const zb = new THREE.Box3(new THREE.Vector3(zone[0], zone[1], zone[2]), new THREE.Vector3(zone[3], zone[4], zone[5]));
+  const size = box.getSize(new THREE.Vector3());
+  const zs = zb.getSize(new THREE.Vector3());
+  let s = fit.scale;
+  const c = box.getCenter(new THREE.Vector3());
+  const zc = zb.getCenter(new THREE.Vector3());
+  if (fit.auto) {
+    // scara care încape în zonă pe lățime și înălțime (adâncimea o lăsăm liberă: veste groase, buzunare)
+    s *= Math.min(zs.x / Math.max(size.x, 1e-4), zs.y / Math.max(size.y, 1e-4));
+    m.makeTranslation(zc.x + fit.offset[0], zc.y + fit.offset[1], zc.z + fit.offset[2]);
+    m.multiply(new THREE.Matrix4().makeScale(s, s, s));
+    m.multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z));
+  } else {
+    m.makeTranslation(fit.offset[0], fit.offset[1], fit.offset[2]);
+    m.multiply(new THREE.Matrix4().makeScale(s, s, s));
+  }
+  parts.forEach((p) => { p.applyMatrix4(m); p.computeBoundingBox(); });
+  const out = new THREE.Box3();
+  parts.forEach((p) => out.union(p.boundingBox!));
+  return { ...g, parts, box: out, centerX: (out.min.x + out.max.x) / 2 };
+}
+
+/** Modelele importate stau de obicei culcate pe o parte sau cu spatele: dacă e mai adânc decât lat, îl întoarcem. */
+export function guessRotation(g: Garment): number {
+  const s = g.box.getSize(new THREE.Vector3());
+  return s.z > s.x * 1.2 ? 90 : 0;
+}

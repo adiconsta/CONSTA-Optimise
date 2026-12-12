@@ -1,13 +1,13 @@
 // Acțiunile folosite din mai multe locuri (bara de jos, panouri, scurtături).
 import type { Viewport } from '../engine/viewport';
 import { useStudio, makeLayer, newId, emptyDocument } from '../state/store';
-import { openFile, saveFile, exportFiles, autosaveClear } from '../platform';
+import { openFile, saveFile, exportFiles, autosaveClear, callHost } from '../platform';
 import { parse, serialize, safeName, buildExport, PROJECT_EXT, bytesToBase64 } from '../engine/project';
 import { loadImage } from '../engine/sources';
 import type { ShapeType, GarmentRef, ComponentKey, Gender, PatternType, Layer } from '../state/types';
 import { patternInfo } from '../engine/patterns';
 import { GANG_KITS } from '../engine/kits';
-import type { DdsFormat } from '../engine/dds';
+import { encodeDds, hasAlpha, type DdsFormat } from '../engine/dds';
 
 let vp: Viewport | null = null;
 export const setViewport = (v: Viewport | null) => { vp = v; };
@@ -46,6 +46,29 @@ export async function addImageLayer() {
   } catch (e) {
     st().showToast((e as Error).message);
   }
+}
+
+export async function addGraphic(src: string, label: string, color = '#e8c341') {
+  const { tintGraphic } = await import('./graphics');
+  const dataUrl = await tintGraphic(src, color);
+  const id = newId('img');
+  const l = makeLayer('image', { name: label, imageId: id, graphic: { src, color } });
+  l.sticker = { ...l.sticker, ...stickerDefaults(), size: 20 };
+  st().addLayer(l, { id, dataUrl });
+}
+
+/** Recolorează o grafică din bibliotecă (imagine nouă, pas de undo). */
+export async function recolorGraphic(layerId: string, color: string) {
+  const l = st().doc.layers.find((x) => x.id === layerId);
+  if (!l?.graphic) return;
+  const { tintGraphic } = await import('./graphics');
+  const dataUrl = await tintGraphic(l.graphic.src, color);
+  const id = newId('img');
+  st().edit((d) => ({
+    ...d,
+    images: { ...d.images, [id]: dataUrl },
+    layers: d.layers.map((x) => (x.id === layerId ? { ...x, imageId: id, graphic: { ...x.graphic!, color } } : x)),
+  }), 'graphic-' + layerId);
 }
 
 export async function replaceLayerImage(layerId: string) {
@@ -121,7 +144,20 @@ export async function importModel(component: ComponentKey, gender: Gender) {
   if (!f) return;
   const s = st();
   const ref: GarmentRef = { id: 'file:' + f.name, name: f.name.replace(/\.[^.]+$/, ''), component, gender };
-  s.setGarment(ref, { name: f.name, base64: bytesToBase64(f.data) });
+  s.wearGarment(ref, { name: f.name, base64: bytesToBase64(f.data) });
+}
+
+/** Haine descărcate (mod-uri FiveM): aplicația citește folderul și le pune în catalog la „Importat”. */
+export async function importClothesFolder(): Promise<number | null> {
+  try {
+    const r = await callHost<{ added: number; folder: string }>('importFolder');
+    if (!r) return null;
+    st().showToast(r.added ? `Am adăugat ${r.added} haine din ${r.folder.split(/[\\/]/).pop()}` : 'Nu am găsit haine noi (.ydd) în folderul ăsta.');
+    return r.added;
+  } catch (e) {
+    st().showToast((e as Error).message);
+    return null;
+  }
 }
 
 export async function importBaseTexture() {
@@ -185,4 +221,49 @@ export function applyGangKit(id: string) {
   s.edit((d) => ({ ...d, layers }));
   addMcPatch({ top: kit.top, bottom: kit.bottom, font: kit.font, color: kit.accent, outline: kit.accent2, emblem: kit.emblem, emblemColor: kit.accent });
   s.showToast(`Kitul „${kit.name}” e aplicat${hadLayers ? ' (Ctrl+Z ca să revii la designul de dinainte)' : ''}. Schimbă textul și culorile din straturi.`);
+}
+
+/**
+ * Pachetul FiveM pentru tot outfit-ul: aplicația face .ytd-urile (din textura originală a fiecărei haine,
+ * cu desenul tău în loc) și resursa gata de pus în folderul resources al serverului.
+ * Hainele importate din mod-uri se copiază cu tot pachetul lor (inclusiv fizica .yld și .ymt).
+ */
+export async function exportFivem(format: DdsFormat | 'auto') {
+  if (!vp) return;
+  const s = st();
+  const d = s.doc;
+  const all = [
+    { id: d.pieceId ?? 'p0', garment: d.garment, layers: d.layers, active: true },
+    ...(d.others ?? []).map((p) => ({ id: p.id, garment: p.garment, layers: p.layers, active: false })),
+  ];
+  const skipped = all.filter((p) => !p.garment.id.startsWith('gta:'));
+  const pieces: { id: string; variant: string; dds: string; name: string }[] = [];
+  for (const p of all) {
+    if (!p.garment.id.startsWith('gta:') || !p.layers.some((l) => l.visible)) continue;
+    let px;
+    if (p.active) { vp.compositor.render(d); px = vp.compositor.readPixels(); }
+    else px = vp.readPiece(p.id);
+    if (!px) continue;
+    const fmt: DdsFormat = format === 'auto' ? (hasAlpha(px.data) ? 'dxt5' : 'dxt1') : format;
+    pieces.push({ id: p.garment.id.slice(4), variant: p.garment.variant ?? 'a', dds: bytesToBase64(encodeDds(px.width, px.height, px.data, fmt)), name: p.garment.name });
+  }
+  if (!pieces.length) { s.showToast('Nicio haină din joc sau din mod-uri cu design de exportat.'); return; }
+  const name = safeName(d.name).toLowerCase().replace(/[^a-z0-9_]+/g, '_') || 'consta_outfit';
+  const readme = [
+    `${d.name} — exportat din CONSTA Cloth Studio`,
+    '',
+    'Pune folderul în resources/ pe server și adaugă în server.cfg:',
+    `  ensure ${name}`,
+    '',
+    'Texturile din stream/ înlocuiesc varianta aleasă a hainelor originale:',
+    ...pieces.map((p) => `  - ${p.name} (varianta ${p.variant.toUpperCase()})`),
+    '',
+    'Hainele din mod-uri sunt în folderele lor (cu fizica păstrată) — pune-le și pe ele în resources/ și fă ensure.',
+  ].join('\r\n');
+  try {
+    const r = await callHost<{ folder: string; files: number }>('exportFivem', { name, pieces, readme });
+    if (r) s.showToast(`Pachet FiveM: ${r.files} texturi în ${r.folder}` + (skipped.length ? ` · ${skipped.length} modele importate (.glb) sărite: trebuie legate de ped în Blender` : ''));
+  } catch (e) {
+    s.showToast((e as Error).message);
+  }
 }

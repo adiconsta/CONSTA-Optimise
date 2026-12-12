@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Viewport } from '../engine/viewport';
-import { demoCoat, loadGarmentFile, textureFromImage, type Garment } from '../engine/garment';
+import { demoCoat, loadGarmentFile, textureFromImage, fitGarment, guessRotation, type Garment } from '../engine/garment';
+import type { GarmentRef, StudioDocument } from '../state/types';
+import { DEFAULT_FIT } from '../state/types';
 import { base64ToBytes } from '../engine/project';
 import { loadImage } from '../engine/sources';
 import { useStudio, selectedLayer, newId } from '../state/store';
@@ -8,6 +10,47 @@ import { markCommitted } from '../engine/paint';
 import { setViewport } from './actions';
 import { gtaStatus, loadGtaBody, loadGtaGarment } from '../engine/gta';
 import { isDesktop } from '../platform';
+
+/** Același obiect pentru aceeași piesă neschimbată: viewport-ul recompune textura doar când se schimbă. */
+const pieceDocs = new WeakMap<object, StudioDocument>();
+function pieceDocCache(p: object, d: StudioDocument) {
+  const c = pieceDocs.get(p);
+  if (c && c.images === d.images) return c;
+  pieceDocs.set(p, d);
+  return d;
+}
+
+/** Modelele încărcate, păstrate ca să nu le citim din nou la fiecare schimbare de piesă. */
+const rawCache = new Map<string, Promise<Garment>>();
+
+function rawKey(g: GarmentRef, modelFile?: StudioDocument['modelFile']) {
+  return `${g.id}|${g.variant ?? ''}|${modelFile?.base64.length ?? 0}`;
+}
+
+/** Cheia unei piese: se schimbă doar când trebuie reîncărcat / reașezat modelul. */
+export function pieceKey(g: GarmentRef, modelFile: StudioDocument['modelFile'] | undefined, baseTexture: string | undefined, size: number) {
+  return `${rawKey(g, modelFile)}|${baseTexture?.length ?? 0}|${size}|${JSON.stringify(g.fit ?? null)}`;
+}
+
+/** Încarcă haina unei piese, cu textura originală și așezarea pe ped (pentru modelele importate). */
+async function loadPiece(g: GarmentRef, modelFile?: StudioDocument['modelFile'], baseTexture?: string): Promise<Garment> {
+  const k = rawKey(g, modelFile);
+  let p = rawCache.get(k);
+  if (!p) {
+    p = g.id.startsWith('gta:') ? loadGtaGarment(g.id.slice(4), g.variant ?? 'a')
+      : modelFile && g.id.startsWith('file:') ? loadGarmentFile(modelFile.name, base64ToBytes(modelFile.base64))
+        : Promise.resolve(demoCoat());
+    p.catch(() => rawCache.delete(k));
+    rawCache.set(k, p);
+    if (rawCache.size > 24) rawCache.delete(rawCache.keys().next().value!);
+  }
+  let out = await p;
+  if (g.id.startsWith('file:')) {
+    out = fitGarment(out, g.component, g.fit ?? DEFAULT_FIT);
+  }
+  if (baseTexture) out = { ...out, baseMap: textureFromImage(await loadImage(baseTexture)) };
+  return out;
+}
 
 export function ViewportPane() {
   const host = useRef<HTMLDivElement>(null);
@@ -24,6 +67,7 @@ export function ViewportPane() {
   useEffect(() => {
     const s = () => useStudio.getState();
     const vp = new Viewport(host.current!, {
+      selectPiece: (id) => s().switchPiece(id),
       stickerMove: (id, pos, normal) => s().updateLayer(id, (l) => ({ sticker: { ...l.sticker, pos, normal } }), 'drag'),
       stickerResize: (id, size) => s().updateLayer(id, (l) => ({ sticker: { ...l.sticker, size } }), 'size'),
       uvMove: (id, offset) => s().updateLayer(id, (l) => ({ uv: { ...l.uv, offset } }), 'uvdrag'),
@@ -47,7 +91,7 @@ export function ViewportPane() {
   }, []);
 
   // încărcarea hainei când se schimbă modelul, textura de bază sau rezoluția
-  const garmentKey = `${doc.garment.id}|${doc.garment.variant ?? ''}|${doc.modelFile?.base64.length ?? 0}|${doc.baseTexture?.length ?? 0}|${doc.textureSize}`;
+  const garmentKey = pieceKey(doc.garment, doc.modelFile, doc.baseTexture, doc.textureSize);
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -55,15 +99,19 @@ export function ViewportPane() {
       if (!vp) return;
       setLoading('Se încarcă haina…');
       try {
-        let g: Garment;
-        if (doc.garment.id.startsWith('gta:')) g = await loadGtaGarment(doc.garment.id.slice(4), doc.garment.variant ?? 'a');
-        else if (doc.modelFile && doc.garment.id.startsWith('file:')) g = await loadGarmentFile(doc.modelFile.name, base64ToBytes(doc.modelFile.base64));
-        else g = demoCoat();
-        if (doc.baseTexture) g.baseMap = textureFromImage(await loadImage(doc.baseTexture));
+        // model importat, încă neașezat: ghicim rotirea o singură dată și o ținem în proiect
+        if (doc.garment.id.startsWith('file:') && !doc.garment.fit && doc.modelFile) {
+          const raw = await loadPiece({ ...doc.garment, fit: { ...DEFAULT_FIT } }, doc.modelFile);
+          const rot = guessRotation(raw);
+          if (cancelled) return;
+          useStudio.setState((st) => ({ doc: { ...st.doc, garment: { ...st.doc.garment, fit: { ...DEFAULT_FIT, rot } } } }));
+          return;
+        }
+        const g = await loadPiece(doc.garment, doc.modelFile, doc.baseTexture);
         if (cancelled) return;
         vp.setGarment(g, doc.textureSize);
-        vp.setHiddenBodyComponent(doc.garment.id.startsWith('gta:') ? doc.garment.component : null);
         useStudio.getState().setParts(g.partNames);
+        useStudio.getState().setGarmentHasTex(!!g.baseMap);
         setLoading(null);
       } catch (e) {
         setLoading(null);
@@ -96,6 +144,31 @@ export function ViewportPane() {
   }, [gender]);
 
   useEffect(() => { vpRef.current?.setDoc(doc, sel); }, [doc, sel]);
+
+  // restul outfit-ului: fiecare piesă cu modelul și designul ei
+  const others = doc.others;
+  const activeId = doc.pieceId;
+  useEffect(() => {
+    let cancelled = false;
+    const list = others ?? [];
+    (async () => {
+      const loaded = await Promise.all(list.map(async (p) => {
+        try {
+          const g = await loadPiece(p.garment, p.modelFile, p.baseTexture);
+          // documentul piesei: aceleași imagini ca designul (stickerele importate stau în doc.images)
+          const pd: StudioDocument = { ...useStudio.getState().doc, garment: p.garment, layers: p.layers, textureSize: p.textureSize, modelFile: p.modelFile, baseTexture: p.baseTexture, others: undefined };
+          return { id: p.id, garment: g, garmentKey: pieceKey(p.garment, p.modelFile, p.baseTexture, p.textureSize), doc: pieceDocCache(p, pd) };
+        } catch { return null; }
+      }));
+      if (cancelled || !vpRef.current) return;
+      vpRef.current.setOthers(loaded.filter((x): x is NonNullable<typeof x> => !!x));
+      // corpul de sub haine: ascundem componentele de bază înlocuite (pantaloni, pantofi, palme…)
+      const worn = [doc.garment, ...list.map((p) => p.garment)].filter((g) => g.id.startsWith('gta:')).map((g) => g.component);
+      vpRef.current.setHiddenBodyComponents(worn);
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [others, activeId, doc.garment, doc.images]);
   useEffect(() => { vpRef.current?.setMode(view); }, [view]);
   useEffect(() => { vpRef.current?.setBody(showBody); }, [showBody]);
   useEffect(() => { vpRef.current?.setWire(showWire); }, [showWire]);

@@ -16,7 +16,11 @@ export interface ViewportEvents {
   uvResize(id: string, scale: number): void;
   /** o trăsătură de pensulă s-a terminat: desenul ca PNG */
   paintCommit(id: string, dataUrl: string): void;
+  /** click pe altă haină din outfit: devine piesa editată */
+  selectPiece(id: string): void;
 }
+
+interface OtherPiece { id: string; garment: Garment; compositor: Compositor; group: THREE.Group; docKey: unknown; garmentKey: string; doc: StudioDocument }
 
 const TARGET = new THREE.Vector3(0, 1.08, 0);
 
@@ -31,7 +35,10 @@ export class Viewport {
   private body = mannequin();
   private gtaBody = new THREE.Group();
   private bodyVisible = true;
-  private hideBodyComponent: string | null = null;
+  private hideBodyComponents = new Set<string>();
+  private others = new Map<string, OtherPiece>();
+  private othersGroup = new THREE.Group();
+  private downAt: THREE.Vector2 | null = null;
   private material: THREE.MeshStandardMaterial;
   private hemi: THREE.HemisphereLight;
   private key: THREE.DirectionalLight;
@@ -95,7 +102,7 @@ export class Viewport {
     (grid.material as THREE.Material).opacity = 0.45;
     this.scene.add(grid);
     this.wireGroup.visible = false;
-    this.scene.add(this.body, this.gtaBody, this.garmentGroup, this.wireGroup);
+    this.scene.add(this.body, this.gtaBody, this.garmentGroup, this.othersGroup, this.wireGroup);
 
     this.material = srgbMap(new THREE.MeshStandardMaterial({ map: this.compositor.out.texture, roughness: 0.88, metalness: 0, side: THREE.DoubleSide }));
 
@@ -127,6 +134,12 @@ export class Viewport {
     this.loop();
   }
 
+  /** Pixelii texturii unei piese din outfit (pentru export). */
+  readPiece(id: string) {
+    const o = this.others.get(id);
+    return o ? o.compositor.readPixels() : null;
+  }
+
   dispose() {
     cancelAnimationFrame(this.raf);
     this.ro.disconnect();
@@ -152,6 +165,7 @@ export class Viewport {
     this.compositor.setGarment(g, textureSize);
     this.buildUvWire(g);
     this.needsComposite = true;
+    if (!this.bodyVisible) this.frameView();
   }
 
   setDoc(doc: StudioDocument, selected: Layer | null) {
@@ -162,7 +176,7 @@ export class Viewport {
   }
 
   setMode(m: ViewMode) { this.mode = m; this.resize(); }
-  setBody(v: boolean) { this.bodyVisible = v; this.updateBody(); }
+  setBody(v: boolean) { const changed = v !== this.bodyVisible; this.bodyVisible = v; this.updateBody(); if (changed) this.frameView(); }
 
   /** Corpul real al pedului din GTA V (înlocuiește manechinul). null = manechinul simplu. */
   setGtaBody(parts: BodyPart[] | null) {
@@ -178,14 +192,57 @@ export class Viewport {
     this.updateBody();
   }
 
-  /** Ascunde componenta corpului pe care o înlocuiește haina (de ex. pantalonii de bază când editezi pantaloni). */
-  setHiddenBodyComponent(c: string | null) { this.hideBodyComponent = c; this.updateBody(); }
+  /** Ascunde componentele corpului pe care le înlocuiesc hainele purtate (de ex. pantalonii de bază). */
+  setHiddenBodyComponents(c: string[]) { this.hideBodyComponents = new Set(c); this.updateBody(); }
+
+  /** Celelalte haine din outfit: fiecare cu textura ei compusă, redesenată doar când i se schimbă designul. */
+  setOthers(list: { id: string; garment: Garment; garmentKey: string; doc: StudioDocument }[]) {
+    const keep = new Set(list.map((x) => x.id));
+    for (const [id, o] of this.others) if (!keep.has(id)) { this.othersGroup.remove(o.group); o.compositor.dispose(); this.others.delete(id); }
+    for (const it of list) {
+      let o = this.others.get(it.id);
+      if (!o || o.garmentKey !== it.garmentKey) {
+        if (o) { this.othersGroup.remove(o.group); o.compositor.dispose(); }
+        const compositor = new Compositor(this.renderer, () => { const x = this.others.get(it.id); if (x) x.docKey = null; });
+        compositor.setGarment(it.garment, it.doc.textureSize);
+        const mat = srgbMap(new THREE.MeshStandardMaterial({ map: compositor.out.texture, roughness: 0.88, metalness: 0, side: THREE.DoubleSide }));
+        const group = new THREE.Group();
+        for (const geo of it.garment.parts) { const m = new THREE.Mesh(geo, mat); m.userData.pieceId = it.id; group.add(m); }
+        this.othersGroup.add(group);
+        o = { id: it.id, garment: it.garment, compositor, group, docKey: null, garmentKey: it.garmentKey, doc: it.doc };
+        this.others.set(it.id, o);
+      }
+      o.doc = it.doc;
+      if (o.docKey !== it.doc) { o.compositor.render(it.doc); o.docKey = it.doc; }
+    }
+  }
+
+  /** Încadrează camera: tot pedul când se vede, altfel haina editată (centrată). */
+  frameView() {
+    const box = new THREE.Box3();
+    if (this.bodyVisible) box.set(new THREE.Vector3(-0.5, 0, -0.3), new THREE.Vector3(0.5, 1.85, 0.3));
+    else {
+      // fără ped: haina pe care o editezi, în mijlocul ecranului
+      if (this.garment) box.union(this.garment.box);
+      else for (const o of this.others.values()) box.union(o.garment.box);
+      if (box.isEmpty()) return;
+    }
+    const c = box.getCenter(new THREE.Vector3());
+    const r = box.getSize(new THREE.Vector3()).length() / 2;
+    const fov = THREE.MathUtils.degToRad(this.camera.fov);
+    const dist = Math.max(0.5, (r / Math.sin(fov / 2)) * 1.05);
+    const dir = this.camera.position.clone().sub(this.controls.target).normalize();
+    if (!isFinite(dir.x) || dir.lengthSq() < 0.5) dir.set(0, 0, 1);
+    this.controls.target.copy(c);
+    this.camera.position.copy(c).addScaledVector(dir, dist);
+    this.controls.update();
+  }
 
   private updateBody() {
     const hasGta = this.gtaBody.children.length > 0;
     this.body.visible = this.bodyVisible && !hasGta;
     this.gtaBody.visible = this.bodyVisible && hasGta;
-    for (const m of this.gtaBody.children) m.visible = m.userData.component !== this.hideBodyComponent;
+    for (const m of this.gtaBody.children) m.visible = !this.hideBodyComponents.has(m.userData.component);
   }
   setWire(v: boolean) { this.uvWire.visible = v; }
   setLight(v: number) {
@@ -197,8 +254,8 @@ export class Viewport {
   setCamera(view: CameraView) {
     const d = this.camera.position.distanceTo(this.controls.target) || 4.2;
     const dir = { front: [0, 0, 1], back: [0, 0, -1], left: [-1, 0, 0], right: [1, 0, 0] }[view];
-    this.controls.target.copy(TARGET);
-    this.camera.position.set(TARGET.x + dir[0] * d, TARGET.y + 0.05, TARGET.z + dir[2] * d);
+    const t = this.controls.target;
+    this.camera.position.set(t.x + dir[0] * d, t.y + 0.05, t.z + dir[2] * d);
     this.controls.update();
   }
 
@@ -206,6 +263,7 @@ export class Viewport {
 
   private loop = () => {
     this.raf = requestAnimationFrame(this.loop);
+    for (const o of this.others.values()) if (o.docKey === null) { o.compositor.render(o.doc); o.docKey = o.doc; }
     if (this.needsComposite && this.doc) {
       this.needsComposite = false;
       this.compositor.render(this.doc);
@@ -357,6 +415,11 @@ export class Viewport {
     this.raycaster.setFromCamera(ndc, this.camera);
     const hit = this.raycaster.intersectObjects(this.garmentGroup.children, false)[0];
     if (!hit || !hit.face) return null;
+    // altă haină din outfit e în față (de ex. vesta peste geacă): nu desenăm prin ea
+    if (this.others.size) {
+      const front = this.raycaster.intersectObjects(this.othersGroup.children.flatMap((g) => g.children), false)[0];
+      if (front && front.distance < hit.distance - 0.002) return null;
+    }
     // normala netezită din vârfurile triunghiului (fața poate fi văzută din spate: o întoarcem spre cameră)
     const n = hit.face.normal.clone();
     if (n.dot(this.raycaster.ray.direction) > 0) n.negate();
@@ -374,6 +437,7 @@ export class Viewport {
 
   private onPointerDown = (e: PointerEvent) => {
     const p = this.local(e);
+    this.downAt = e.button === 0 ? p.clone() : null;
     const region = this.regionAt(p);
     const l = this.selected;
     this.controls.enabled = region === 'r3';
@@ -441,7 +505,22 @@ export class Viewport {
     }
   };
 
-  private onPointerUp = () => {
+  private onPointerUp = (e?: PointerEvent) => {
+    // click scurt (fără tragere) pe altă haină din outfit: o selectăm pentru editare
+    if (e && this.downAt && !this.drag && this.others.size) {
+      const p = this.local(e);
+      if (p.distanceTo(this.downAt) < 5 && this.regionAt(p) === 'r3') {
+        const { r3 } = this.regions();
+        if (r3) {
+          const ndc = new THREE.Vector2(((p.x - r3.x) / r3.w) * 2 - 1, -((p.y - r3.y) / r3.h) * 2 + 1);
+          this.raycaster.setFromCamera(ndc, this.camera);
+          const hit = this.raycaster.intersectObjects([...this.garmentGroup.children, ...this.othersGroup.children.flatMap((g) => g.children)], false)[0];
+          const id = hit?.object.userData.pieceId;
+          if (id) this.ev.selectPiece(id);
+        }
+      }
+    }
+    this.downAt = null;
     if (this.drag?.kind === 'paint' && this.drag.id) {
       const url = endStroke(this.drag.id);
       if (url) this.ev.paintCommit(this.drag.id, url);

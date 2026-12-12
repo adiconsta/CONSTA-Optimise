@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using ConstaOptimise.Core;
@@ -47,8 +49,53 @@ public partial class MainWindow : Window
     private void OnVmChanged(object sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.CurrentPage) && _vm.CurrentPage != null) AnimatePage();
-        if (e.PropertyName == nameof(MainViewModel.CurrentKey)) SyncNav();
+        if (e.PropertyName == nameof(MainViewModel.CurrentKey)) { SyncNav(); SyncSidebar(); }
     }
+
+    // ---------- meniul din stânga ascuns în Cloth Studio (editorul pe tot ecranul) ----------
+    private bool FullScreenPage => _vm.CurrentKey == "cloth";
+    private bool _sideOpen;
+
+    private void SyncSidebar()
+    {
+        _sideOpen = false;
+        ApplySidebar();
+    }
+
+    private void ApplySidebar()
+    {
+        bool hidden = FullScreenPage && !_sideOpen;
+        SideCol.Width = new GridLength(hidden ? 14 : 248);
+        SideBar.Visibility = hidden ? Visibility.Collapsed : Visibility.Visible;
+        SideEdge.Visibility = hidden ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private DispatcherTimer _sideTimer;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out NativePoint p);
+    private struct NativePoint { public int X, Y; }
+
+    private void SideEdge_MouseEnter(object sender, MouseEventArgs e)
+    {
+        if (!FullScreenPage) return;
+        _sideOpen = true;
+        ApplySidebar();
+        SideBar.BeginAnimation(OpacityProperty, new DoubleAnimation(0.4, 1, TimeSpan.FromMilliseconds(160)));
+        // editorul (WebView2) nu trimite evenimente de mouse către WPF: urmărim cursorul direct
+        _sideTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Background, (_, _) => CheckSideClose(), Dispatcher);
+        _sideTimer.Start();
+    }
+
+    private void CheckSideClose()
+    {
+        if (!_sideOpen || !FullScreenPage) { _sideTimer.Stop(); return; }
+        if (!GetCursorPos(out var p)) return;
+        var local = SideBar.PointFromScreen(new Point(p.X, p.Y));
+        if (local.X > SideBar.ActualWidth + 24 || !IsActive) { _sideOpen = false; ApplySidebar(); _sideTimer.Stop(); }
+    }
+
+    private void SideBar_MouseLeave(object sender, MouseEventArgs e) => CheckSideClose();
 
     private void SyncNav()
     {

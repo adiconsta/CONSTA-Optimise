@@ -85,6 +85,8 @@ export interface Layer {
   id: string;
   name: string;
   kind: LayerKind;
+  /** grafică din bibliotecă (formă albă cu transparență), recolorabilă */
+  graphic?: { src: string; color: string };
   visible: boolean;
   opacity: number; // 0..1
   /** null = peste tot; altfel indicii părților (mâneci, guler…) pe care apare */
@@ -116,6 +118,31 @@ export interface GarmentRef {
   variant?: string;
   /** numărul hainei în pachetul ei (pentru numele fișierelor la export) */
   index?: number;
+  /** modelele importate (.glb/.obj): cum se așază pe ped */
+  fit?: GarmentFit;
+}
+
+export interface GarmentFit {
+  /** potrivire automată pe zona corpului (piept, cap, picioare…) */
+  auto: boolean;
+  /** rotire în jurul verticalei, în grade (0, 90, 180, 270) */
+  rot: number;
+  /** mărire peste potrivirea automată (1 = exact) */
+  scale: number;
+  /** deplasare în metri (stânga/dreapta, sus/jos, față/spate) */
+  offset: [number, number, number];
+}
+
+export const DEFAULT_FIT: GarmentFit = { auto: true, rot: 0, scale: 1, offset: [0, 0, 0] };
+
+/** O haină purtată în outfit, alta decât cea pe care o editezi acum (aceea stă direct în document). */
+export interface Piece {
+  id: string;
+  garment: GarmentRef;
+  layers: Layer[];
+  textureSize: number;
+  modelFile?: { name: string; base64: string };
+  baseTexture?: string;
 }
 
 export interface StudioDocument {
@@ -130,5 +157,9 @@ export interface StudioDocument {
   modelFile?: { name: string; base64: string };
   /** textura originală a modelului importat (PNG/JPG ca data URL), dacă a fost adăugată separat */
   baseTexture?: string;
+  /** id-ul piesei editate acum */
+  pieceId?: string;
+  /** restul hainelor purtate pe ped (outfit) */
+  others?: Piece[];
   updatedAt: number;
 }

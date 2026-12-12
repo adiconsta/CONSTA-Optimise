@@ -13,6 +13,10 @@ export interface GtaGarment {
   suffix: string;
   dlc: string;
   variants: string[];
+  /** game = din GTA V, import = din fișiere descărcate */
+  source?: 'game' | 'import';
+  /** are fizică (.yld): flutură în joc */
+  physics?: boolean;
 }
 
 /** Pedul freemode are originea în bazin; în editor podeaua e la y = 0. */

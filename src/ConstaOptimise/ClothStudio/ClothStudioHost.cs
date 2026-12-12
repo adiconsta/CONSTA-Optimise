@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Text.Json.Nodes;
 using System.Windows;
 using Microsoft.Web.WebView2.Core;
@@ -120,6 +121,66 @@ public static class ClothStudioHost
         core.PostWebMessageAsJson(JsonSerializer.Serialize(new { id, result, error }, Json));
     }
 
+    /// <summary>
+    /// Pachetul FiveM pentru tot outfit-ul.
+    /// Hainele din joc: resursă „replace” (stream/ cu .ytd-ul nou peste varianta aleasă) + fxmanifest.lua.
+    /// Hainele importate (mod-uri): copiem pachetul original întreg (.ydd, .yld cu fizica, .ymt, .meta, fxmanifest)
+    /// și înlocuim doar .ytd-ul variantei, ca bandana să fluture în joc exact ca înainte.
+    /// </summary>
+    private static object ExportFivem(JsonNode a, Window owner)
+    {
+        var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Alege folderul resources al serverului (sau orice folder)" };
+        if (dlg.ShowDialog(owner) != true) return null;
+        var name = Regex.Replace((a["name"]?.GetValue<string>() ?? "consta_outfit").ToLowerInvariant(), "[^a-z0-9_]+", "_").Trim('_');
+        if (name.Length == 0) name = "consta_outfit";
+        var root = Path.GetFullPath(Path.Combine(dlg.FolderName, name));
+        var written = new List<string>();
+        var gameStream = Path.Combine(root, "stream");
+        bool anyGame = false;
+        foreach (var p in a["pieces"].AsArray())
+        {
+            var id = p["id"].GetValue<string>();
+            var variant = p["variant"]?.GetValue<string>() ?? "a";
+            var dds = Convert.FromBase64String(p["dds"].GetValue<string>());
+            var (file, data) = GtaWardrobe.BuildYtd(id, variant, dds);
+            var importRoot = GtaWardrobe.ImportRoot(id);
+            if (importRoot != null)
+            {
+                // copia pachetului importat, ca resursă separată lângă cea principală
+                var dest = Path.Combine(dlg.FolderName, Path.GetFileName(importRoot.TrimEnd('\\', '/')) + "_" + name);
+                foreach (var f in Directory.EnumerateFiles(importRoot, "*", SearchOption.AllDirectories))
+                {
+                    var rel = Path.GetRelativePath(importRoot, f);
+                    var t = Path.Combine(dest, rel);
+                    Directory.CreateDirectory(Path.GetDirectoryName(t));
+                    if (!File.Exists(t)) File.Copy(f, t);
+                }
+                var orig = GtaWardrobe.ImportTexturePath(id, variant);
+                var target = Path.Combine(dest, Path.GetRelativePath(importRoot, orig));
+                File.WriteAllBytes(target, data);
+                written.Add(target);
+            }
+            else
+            {
+                anyGame = true;
+                Directory.CreateDirectory(gameStream);
+                var t = Path.Combine(gameStream, file);
+                File.WriteAllBytes(t, data);
+                written.Add(t);
+            }
+        }
+        if (anyGame)
+        {
+            File.WriteAllText(Path.Combine(root, "fxmanifest.lua"),
+                "fx_version 'cerulean'\r\ngame 'gta5'\r\n\r\nauthor 'CONSTA Cloth Studio'\r\ndescription '" + name + "'\r\n\r\n-- texturile din stream/ înlocuiesc variantele alese ale hainelor originale\r\n",
+                new UTF8Encoding(false));
+            if (a["readme"] != null) File.WriteAllText(Path.Combine(root, "CITESTE.txt"), a["readme"].GetValue<string>(), new UTF8Encoding(false));
+        }
+        GtaWardrobe.Log($"Export FiveM: {written.Count} texturi în {dlg.FolderName}");
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dlg.FolderName) { UseShellExecute = true });
+        return new { folder = dlg.FolderName, files = written.Count };
+    }
+
     private static string Filter(JsonNode filters)
     {
         var parts = new List<string>();
@@ -165,11 +226,19 @@ public static class ClothStudioHost
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(root) { UseShellExecute = true });
                 return root;
             }
+            case "exportFivem":
+                return ExportFivem(a, owner);
             case "saveThumb3d":
             {
                 var url = a["data"].GetValue<string>();
                 GtaWardrobe.SaveThumb3d(a["id"].GetValue<string>(), Convert.FromBase64String(url[(url.IndexOf(',') + 1)..]));
                 return true;
+            }
+            case "importFolder":
+            {
+                var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Alege folderul cu hainele descărcate (.ydd / .ytd)" };
+                if (dlg.ShowDialog(owner) != true) return null;
+                return new { added = GtaWardrobe.ImportFolder(dlg.FolderName), folder = dlg.FolderName };
             }
             case "log":
                 GtaWardrobe.Log("editor: " + a["text"]?.GetValue<string>());

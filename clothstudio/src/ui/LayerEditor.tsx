@@ -3,7 +3,7 @@ import { useStudio } from '../state/store';
 import type { Layer, Placement, ShapeType, TextParams } from '../state/types';
 import { Icon, type IconName } from './Icons';
 import { Slider, Segmented, Toggle, ColorField, Swatches } from './controls';
-import { replaceLayerImage } from './actions';
+import { replaceLayerImage, recolorGraphic } from './actions';
 import { loadImage, imageHasAlpha, livePaint } from '../engine/sources';
 import { FONTS } from '../engine/fonts';
 import { PATTERNS, patternInfo } from '../engine/patterns';
@@ -259,7 +259,15 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
 
             {l.kind === 'image' && (
               <>
-                <button className="btn ghost small" onClick={() => replaceLayerImage(l.id)}><Icon name="image" size={14} /> Schimbă imaginea</button>
+                {l.graphic ? (
+                  <>
+                    <div className="field-label">Culoare</div>
+                    <ColorField value={l.graphic.color} onChange={(c) => recolorGraphic(l.id, c)} />
+                    <Swatches value={l.graphic.color} onChange={(c) => recolorGraphic(l.id, c)} />
+                  </>
+                ) : (
+                  <button className="btn ghost small" onClick={() => replaceLayerImage(l.id)}><Icon name="image" size={14} /> Schimbă imaginea</button>
+                )}
                 {noAlpha && l.placement === 'sticker' && (
                   <p className="warn"><Icon name="warn" size={14} /> Imaginea nu are transparență, așa că apare ca un dreptunghi plin. Folosește un PNG cu fundal transparent.</p>
                 )}

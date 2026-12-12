@@ -22,6 +22,8 @@ export function parse(text: string): StudioDocument {
     images: d.images ?? {},
     modelFile: d.modelFile,
     baseTexture: d.baseTexture,
+    pieceId: d.pieceId,
+    others: Array.isArray(d.others) ? d.others : undefined,
     updatedAt: Number(d.updatedAt) || Date.now(),
   };
 }

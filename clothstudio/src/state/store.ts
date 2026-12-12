@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Layer, LayerKind, StudioDocument, GarmentRef, Vec3 } from './types';
+import type { Layer, LayerKind, StudioDocument, GarmentRef, Vec3, Piece } from './types';
 
 export type ViewMode = '3d' | 'both' | 'uv';
 export type Step = 'garment' | 'design' | 'export';
@@ -41,7 +41,7 @@ export function makeLayer(kind: LayerKind, extra: Partial<Layer> = {}): Layer {
   };
 }
 
-interface HistoryEntry { layers: Layer[]; images: Record<string, string> }
+type HistoryEntry = Pick<StudioDocument, 'layers' | 'images' | 'garment' | 'others' | 'textureSize' | 'modelFile' | 'baseTexture' | 'pieceId'>;
 
 interface StudioState {
   doc: StudioDocument;
@@ -68,6 +68,9 @@ interface StudioState {
   toggleWire(): void;
   setLight(v: number): void;
   setParts(p: string[]): void;
+  /** haina încărcată are textura ei (din joc sau din .glb) */
+  garmentHasTex: boolean;
+  setGarmentHasTex(v: boolean): void;
   select(id: string | null): void;
   showToast(msg: string): void;
 
@@ -80,12 +83,28 @@ interface StudioState {
   moveLayer(id: string, dir: -1 | 1): void;
   loadDocument(d: StudioDocument): void;
   setGarment(g: GarmentRef, modelFile?: StudioDocument['modelFile']): void;
+  /** pune haina pe ped: în slotul categoriei ei (o piesă pe categorie), și o face piesa editată */
+  wearGarment(g: GarmentRef, modelFile?: StudioDocument['modelFile']): void;
+  switchPiece(id: string): void;
+  removePiece(id: string): void;
   undo(): void;
   redo(): void;
   markSaved(): void;
 }
 
-const snapshot = (d: StudioDocument): HistoryEntry => ({ layers: d.layers, images: d.images });
+const snapshot = (d: StudioDocument): HistoryEntry => ({
+  layers: d.layers, images: d.images, garment: d.garment, others: d.others, textureSize: d.textureSize,
+  modelFile: d.modelFile, baseTexture: d.baseTexture, pieceId: d.pieceId,
+});
+
+/** piesa activă, ca obiect Piece (pentru a fi mutată în listă) */
+const activePiece = (d: StudioDocument): Piece => ({
+  id: d.pieceId ?? 'p0', garment: d.garment, layers: d.layers, textureSize: d.textureSize, modelFile: d.modelFile, baseTexture: d.baseTexture,
+});
+/** documentul cu altă piesă activă */
+const withActive = (d: StudioDocument, p: Piece, others: Piece[]): StudioDocument => ({
+  ...d, pieceId: p.id, garment: p.garment, layers: p.layers, textureSize: p.textureSize, modelFile: p.modelFile, baseTexture: p.baseTexture, others,
+});
 
 export const useStudio = create<StudioState>((set, get) => ({
   doc: emptyDocument(),
@@ -114,6 +133,8 @@ export const useStudio = create<StudioState>((set, get) => ({
   toggleWire: () => set((s) => ({ showWire: !s.showWire })),
   setLight: (light) => set({ light }),
   setParts: (parts) => set({ parts }),
+  garmentHasTex: true,
+  setGarmentHasTex: (garmentHasTex) => set({ garmentHasTex }),
   select: (selectedId) => set({ selectedId }),
   showToast: (toast) => {
     set({ toast });
@@ -188,6 +209,50 @@ export const useStudio = create<StudioState>((set, get) => ({
 
   setGarment: (garment, modelFile) =>
     get().edit((d) => ({ ...d, garment, modelFile })),
+
+  wearGarment: (garment, modelFile) => {
+    const s = get();
+    s.edit((d) => {
+      let others = d.others ?? [];
+      // alt gen: outfit nou
+      if (garment.gender !== d.garment.gender && others.length) {
+        others = [];
+        setTimeout(() => get().showToast('Outfit nou: piesele celuilalt gen au fost scoase de pe ped.'), 0);
+      }
+      // aceeași categorie ca piesa editată: schimbăm doar haina, designul rămâne
+      if (d.garment.component === garment.component || (d.garment.id === DEMO_GARMENT.id && !d.layers.length)) {
+        return { ...d, garment, modelFile, baseTexture: modelFile ? d.baseTexture : undefined, others };
+      }
+      const slot = others.find((p) => p.garment.component === garment.component);
+      const rest = others.filter((p) => p !== slot);
+      const next: Piece = slot
+        ? { ...slot, garment, modelFile: modelFile ?? slot.modelFile }
+        : { id: newId('p'), garment, layers: [], textureSize: d.textureSize, modelFile };
+      return withActive(d, next, [...rest, activePiece(d)]);
+    });
+    set({ selectedId: null });
+  },
+
+  switchPiece: (id) => {
+    const d = get().doc;
+    if ((d.pieceId ?? 'p0') === id) return;
+    const p = d.others?.find((x) => x.id === id);
+    if (!p) return;
+    get().edit((doc) => withActive(doc, p, [...(doc.others ?? []).filter((x) => x.id !== id), activePiece(doc)]));
+    set({ selectedId: null });
+  },
+
+  removePiece: (id) => {
+    const d = get().doc;
+    if ((d.pieceId ?? 'p0') !== id) {
+      get().edit((doc) => ({ ...doc, others: (doc.others ?? []).filter((x) => x.id !== id) }));
+      return;
+    }
+    const [first, ...rest] = d.others ?? [];
+    if (!first) { get().showToast('E singura haină de pe ped: alege alta în loc.'); return; }
+    get().edit((doc) => withActive(doc, first, rest));
+    set({ selectedId: null });
+  },
 
   undo: () => {
     const s = get();
