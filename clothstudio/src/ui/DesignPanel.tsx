@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { useStudio } from '../state/store';
 import type { Layer } from '../state/types';
 import { STICKERS } from './stickers';
 import { Icon, type IconName } from './Icons';
 import { Section, ColorField, Swatches } from './controls';
-import { addGraphic, addImageLayer, addTextLayer, setBaseColor, addSticker, addPatternLayer, addPaintLayer, addMcPatch, applyGangKit } from './actions';
+import { addGraphic, addImageLayer, addTextLayer, setBaseColor, addSticker, addPatternLayer, addPaintLayer, applyGangKit } from './actions';
 import { LayerEditor } from './LayerEditor';
 import { GANG_KITS } from '../engine/kits';
 import { PATTERNS } from '../engine/patterns';
@@ -15,6 +16,7 @@ const KIND_ICON: Record<Layer['kind'], IconName> = { color: 'palette', image: 'i
 
 
 export function DesignPanel() {
+  const [kitAll, setKitAll] = useState(true);
   const layers = useStudio((s) => s.doc.layers);
   const selectedId = useStudio((s) => s.selectedId);
   const select = useStudio((s) => s.select);
@@ -29,16 +31,27 @@ export function DesignPanel() {
       <div className="step-title"><small>2 / 3</small><h2>Design</h2></div>
       <OutfitBar />
 
-      <Section icon="crown" title="Kit de gang" subtitle="Culori, model și petec pe spate dintr-un click" defaultOpen={!layers.length}>
+      <Section icon="crown" title="Kituri de mafie" subtitle="Blazon pe spate, monogramă pe piept, țesătură — dintr-un click" defaultOpen={!layers.length}>
+        <label className={`check kit-all ${kitAll ? 'on' : ''}`}><input type="checkbox" checked={kitAll} onChange={(e) => setKitAll(e.target.checked)} /><span className="box"><Icon name="check" size={12} /></span> Pe tot outfit-ul</label>
         <div className="kit-grid">
-          {GANG_KITS.map((k) => (
-            <button key={k.id} onClick={() => applyGangKit(k.id)} title={`${k.top} · ${k.bottom}`}>
+          {GANG_KITS.filter((k) => k.group === 'mafia').map((k) => (
+            <button key={k.id} onClick={() => applyGangKit(k.id, kitAll)} title={`${k.top} · ${k.bottom}`}>
               <span className="kit-swatch" style={{ background: `linear-gradient(135deg, ${k.base} 0 55%, ${k.accent} 55% 75%, ${k.accent2} 75%)` }} />
               <span>{k.name}</span>
             </button>
           ))}
         </div>
-        <button className="btn ghost small" onClick={() => addMcPatch()}><Icon name="shape" size={14} /> Petec moto club pe spate (3 piese)</button>
+        <details className="adjust">
+          <summary>Gang-uri de stradă</summary>
+          <div className="kit-grid">
+            {GANG_KITS.filter((k) => k.group === 'gang').map((k) => (
+              <button key={k.id} onClick={() => applyGangKit(k.id, kitAll)} title={`${k.top} · ${k.bottom}`}>
+                <span className="kit-swatch" style={{ background: `linear-gradient(135deg, ${k.base} 0 55%, ${k.accent} 55% 75%, ${k.accent2} 75%)` }} />
+                <span>{k.name}</span>
+              </button>
+            ))}
+          </div>
+        </details>
       </Section>
 
       <Section icon="crown" title="Țesături premium" subtitle="Regal, marmură aurie, damasc, monogram, croco…" defaultOpen>

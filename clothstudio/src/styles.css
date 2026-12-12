@@ -356,3 +356,4 @@ details.adjust summary { cursor: pointer; font-size: 12px; color: var(--muted); 
 .icon-btn.on { color: var(--accent); }
 .toolbar .pill, .toolbar .check, .tools .pill { white-space: nowrap; }
 .chips button.mods { border-color: rgba(232, 195, 65, 0.6); color: #e8c341; } .chips button.mods.on { background: #e8c341; color: #1b1e24; }
+.check.kit-all { align-self: flex-start; }

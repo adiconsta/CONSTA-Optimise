@@ -6,7 +6,7 @@ import { parse, serialize, safeName, buildExport, PROJECT_EXT, bytesToBase64 } f
 import { loadImage } from '../engine/sources';
 import type { ShapeType, GarmentRef, ComponentKey, Gender, PatternType, Layer } from '../state/types';
 import { patternInfo } from '../engine/patterns';
-import { GANG_KITS } from '../engine/kits';
+import { GANG_KITS, type GangKit } from '../engine/kits';
 import { encodeDds, hasAlpha, type DdsFormat } from '../engine/dds';
 
 let vp: Viewport | null = null;
@@ -15,8 +15,8 @@ export const getViewport = () => vp;
 
 const st = () => useStudio.getState();
 
-function stickerDefaults(yFrac = 0.74, side: 'front' | 'back' = 'front') {
-  const p = vp?.frontPoint(yFrac, side);
+function stickerDefaults(yFrac = 0.74, side: 'front' | 'back' = 'front', xFrac = 0.5) {
+  const p = vp?.frontPoint(yFrac, side, xFrac);
   return p ? { pos: p.pos, normal: p.normal } : {};
 }
 
@@ -193,34 +193,59 @@ function backText(text: string, font: string, color: string, outline: string, cu
   return l;
 }
 
-/** Petec de moto club pe spate, din 3 piese: rocker sus (arc), emblemă, rocker jos (arc). */
-export function addMcPatch(opts?: { top?: string; bottom?: string; font?: string; color?: string; outline?: string; emblem?: ShapeType; emblemColor?: string }) {
-  const s = st();
-  const top = backText(opts?.top ?? 'NUMELE CLUBULUI', opts?.font ?? '"Metal Mania"', opts?.color ?? '#ffffff', opts?.outline ?? '#b01e23', 55, 0.86, 34);
-  const emblem = makeLayer('shape', { name: 'Emblemă', shape: { type: opts?.emblem ?? 'wings', color: opts?.emblemColor ?? '#ffffff', color2: '#111111' } });
+function gangPatch(top: string, bottom: string, font: string, color: string, outline: string, emblemType: ShapeType, emblemColor: string): Layer[] {
+  const t = backText(top, font, color, outline, 55, 0.86, 34);
+  const emblem = makeLayer('shape', { name: 'Emblemă', shape: { type: emblemType, color: emblemColor, color2: '#111111' } });
   emblem.sticker = { ...emblem.sticker, ...stickerDefaults(0.7, 'back'), size: 20 };
-  const bottom = backText(opts?.bottom ?? 'ORAȘUL', opts?.font ?? '"Metal Mania"', opts?.color ?? '#ffffff', opts?.outline ?? '#b01e23', -45, 0.52, 28);
-  s.edit((d) => ({ ...d, layers: [...d.layers, top, emblem, bottom] }));
-  s.select(top.id);
-  s.setStep('design');
+  const b = backText(bottom, font, color, outline, -45, 0.52, 28);
+  return [t, emblem, b];
 }
 
-/** Kit de gang: culoarea de bază, modelul (dacă are) și petecul de pe spate. */
-export function applyGangKit(id: string) {
+/** Blazon de mafie: cunună de lauri cu emblema în mijloc, numele arcuit deasupra, orașul dedesubt, monogramă pe piept. */
+function mafiaCrest(k: GangKit): Layer[] {
+  const laurel = makeLayer('shape', { name: 'Cunună de lauri', shape: { type: 'laurel', color: k.accent, color2: '#111111' }, effect: { type: 'foil', strength: 0.6, color: k.accent } });
+  laurel.sticker = { ...laurel.sticker, ...stickerDefaults(0.66, 'back'), size: 30 };
+  const emblem = makeLayer('shape', { name: 'Emblemă', shape: { type: k.emblem, color: k.accent, color2: '#111111' }, effect: { type: 'embroidery', strength: 0.6, color: '#ffffff' } });
+  emblem.sticker = { ...emblem.sticker, ...stickerDefaults(0.68, 'back'), size: 15 };
+  const top = backText(k.top, k.font, k.accent, '#000000', 38, 0.88, 34);
+  top.text = { ...top.text!, outlineWidth: 0, shadow: 3, spacing: 10 };
+  top.effect = { type: 'embroidery', strength: 0.6, color: '#ffffff' };
+  const bottom = backText(k.bottom, '"Cinzel"', k.accent2, '#000000', 0, 0.46, 16);
+  bottom.text = { ...bottom.text!, outlineWidth: 0, shadow: 2, spacing: 14 };
+  bottom.name = 'Oraș';
+  const mono = makeLayer('text', { name: 'Monogramă piept', text: { text: k.mono ?? k.top.slice(0, 1), font: k.font, color: k.accent, bold: true, italic: false, outline: '#000000', outlineWidth: 0, gradient: null, shadow: 2, shadowColor: '#000000', curve: 0, spacing: 6 }, effect: { type: 'embroidery', strength: 0.6, color: '#ffffff' } });
+  mono.sticker = { ...mono.sticker, ...stickerDefaults(0.8, 'front', 0.66), size: 9 };
+  return [laurel, emblem, top, bottom, mono];
+}
+
+/** Culoarea și modelul unui kit, fără embleme (pentru restul pieselor din outfit). */
+function kitBase(k: GangKit): Layer[] {
+  const layers: Layer[] = [makeLayer('color', { name: 'Culoare de bază', color: k.base })];
+  if (k.pattern) layers.push(makeLayer('pattern', { name: patternInfo(k.pattern.type).label, opacity: k.pattern.opacity, pattern: { type: k.pattern.type, colors: k.pattern.colors, detail: 0.5, seed: 11 }, ...(patternInfo(k.pattern.type).premium ? { whole: { mode: 'repeat', tile: 45, rotation: 0, flip: false }, shading: 0.6 } : {}) }));
+  return layers;
+}
+
+/**
+ * Kit: un design nou de pornire (Ctrl+Z aduce înapoi ce era).
+ * Cu „pe tot outfit-ul”, celelalte haine de pe ped primesc aceeași culoare și același model.
+ */
+export function applyGangKit(id: string, wholeOutfit = false) {
   const kit = GANG_KITS.find((k) => k.id === id);
   if (!kit) return;
   const s = st();
-  const base = makeLayer('color', { name: 'Culoare de bază', color: kit.base });
-  const layers: Layer[] = [base];
-  if (kit.pattern) {
-    const pat = makeLayer('pattern', { name: patternInfo(kit.pattern.type).label, opacity: kit.pattern.opacity, pattern: { type: kit.pattern.type, colors: kit.pattern.colors, detail: 0.5, seed: 11 } });
-    layers.push(pat);
-  }
-  // un kit e un design nou de pornire: înlocuiește straturile (Ctrl+Z aduce înapoi ce era)
   const hadLayers = s.doc.layers.length > 0;
-  s.edit((d) => ({ ...d, layers }));
-  addMcPatch({ top: kit.top, bottom: kit.bottom, font: kit.font, color: kit.accent, outline: kit.accent2, emblem: kit.emblem, emblemColor: kit.accent });
-  s.showToast(`Kitul „${kit.name}” e aplicat${hadLayers ? ' (Ctrl+Z ca să revii la designul de dinainte)' : ''}. Schimbă textul și culorile din straturi.`);
+  const front = kit.group === 'mafia' ? mafiaCrest(kit) : gangPatch(kit.top, kit.bottom, kit.font, kit.accent, kit.accent2, kit.emblem, kit.accent);
+  // doar hainele de sus primesc blazonul; pantalonii, masca etc. doar culorile
+  const top = ['jbib', 'uppr', 'accs', 'task', 'decl'].includes(s.doc.garment.component);
+  const layers = [...kitBase(kit), ...(top ? front : [])];
+  s.edit((d) => ({
+    ...d,
+    layers,
+    others: wholeOutfit ? (d.others ?? []).map((p) => ({ ...p, layers: kitBase(kit) })) : d.others,
+  }));
+  if (top) s.select(front[front.length > 2 ? 2 : 0].id);
+  s.setStep('design');
+  s.showToast(`Kitul „${kit.name}” e aplicat${wholeOutfit ? ' pe tot outfit-ul' : ''}${hadLayers ? ' (Ctrl+Z ca să revii)' : ''}. Schimbă textul și culorile din straturi.`);
 }
 
 /**

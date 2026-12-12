@@ -26,11 +26,13 @@ export type Gender = 'male' | 'female';
 export type LayerKind = 'color' | 'image' | 'text' | 'shape' | 'pattern' | 'paint';
 export type Placement = 'sticker' | 'whole' | 'uv';
 export type ShapeType = 'rect' | 'rounded' | 'circle' | 'star' | 'stripes' | 'chevron' | 'diamond'
-  | 'crown' | 'skull' | 'flame' | 'bolt' | 'dollar' | 'spade' | 'heart' | 'cross' | 'crosshair' | 'wings';
+  | 'crown' | 'skull' | 'flame' | 'bolt' | 'dollar' | 'spade' | 'heart' | 'cross' | 'crosshair' | 'wings'
+  | 'anchor' | 'waves' | 'compass' | 'wheel' | 'laurel' | 'dagger' | 'rose' | 'lighthouse' | 'wolf' | 'shield';
 
 export type PatternType = 'camo' | 'digital' | 'tiger' | 'bandana' | 'flames' | 'tiedye' | 'checker' | 'gradient' | 'carbon' | 'leopard'
   | 'royal' | 'marble' | 'regalstripes' | 'damask' | 'monogram' | 'snake' | 'croc'
-  | 'leather' | 'denim' | 'velvet' | 'tartan' | 'houndstooth' | 'argyle' | 'baroque' | 'multicam';
+  | 'leather' | 'denim' | 'velvet' | 'tartan' | 'houndstooth' | 'argyle' | 'baroque' | 'multicam'
+  | 'seawaves' | 'pinstripe' | 'anchors';
 
 export interface PatternParams {
   type: PatternType;

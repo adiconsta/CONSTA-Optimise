@@ -13,14 +13,21 @@ import '@fontsource/bangers';
 import '@fontsource/oswald/700.css';
 import '@fontsource/teko/600.css';
 import '@fontsource/russo-one';
+import '@fontsource/cinzel/700.css';
+import '@fontsource/playfair-display/700.css';
+import '@fontsource/playfair-display/700-italic.css';
+import '@fontsource/great-vibes';
 
 export interface FontInfo { label: string; family: string; weight: number; style: string }
 
-/** Ordinea contează: întâi cele potrivite pentru gang-uri și moto cluburi. */
+/** Ordinea contează: întâi cele elegante, pentru mafie. */
 export const FONTS: FontInfo[] = [
+  { label: 'Cinzel (roman, elegant)', family: '"Cinzel"', weight: 700, style: 'Mafie' },
+  { label: 'Playfair (clasic)', family: '"Playfair Display"', weight: 700, style: 'Mafie' },
+  { label: 'Semnătură', family: '"Great Vibes"', weight: 400, style: 'Mafie' },
   { label: 'Gotic (Old English)', family: '"UnifrakturCook"', weight: 700, style: 'Gang' },
   { label: 'Pirata (gotic modern)', family: '"Pirata One"', weight: 400, style: 'Gang' },
-  { label: 'Metal', family: '"Metal Mania"', weight: 400, style: 'Moto club' },
+  { label: 'Metal', family: '"Metal Mania"', weight: 400, style: 'Rock' },
   { label: 'Graffiti', family: '"Sedgwick Ave Display"', weight: 400, style: 'Stradă' },
   { label: 'Marker', family: '"Permanent Marker"', weight: 400, style: 'Stradă' },
   { label: 'Varsity (colegiu)', family: '"Graduate"', weight: 400, style: 'Sport' },

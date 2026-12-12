@@ -241,7 +241,7 @@ function FitEditor() {
   return (
     <div className="note fit">
       <div className="row between"><b>Așezare pe ped</b>
-        <label className="check small"><input type="checkbox" checked={fit.auto} onChange={(e) => set({ auto: e.target.checked })} /> automat</label>
+        <label className={`check ${fit.auto ? 'on' : ''}`}><input type="checkbox" checked={fit.auto} onChange={(e) => set({ auto: e.target.checked })} /><span className="box"><Icon name="check" size={12} /></span> automat</label>
       </div>
       <div className="fit-rot">
         {[0, 90, 180, 270].map((r) => <button key={r} className={fit.rot === r ? 'on' : ''} onClick={() => set({ rot: r })}>{r}°</button>)}

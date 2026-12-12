@@ -19,6 +19,9 @@ export const PATTERNS: PatternInfo[] = [
   { type: 'gradient', label: 'Degradeu', colors: ['#111111', '#6a1b9a', '#111111', '#6a1b9a'], tile: false },
   { type: 'carbon', label: 'Carbon', colors: ['#1a1a1a', '#3a3a3a', '#1a1a1a', '#3a3a3a'], tile: true },
   // țesături premium (culori: fundal, auriu, închis, deschis)
+  { type: 'seawaves', label: 'Valuri (Marea Neagră)', colors: ['#0b1a2e', '#c9a45c', '#06101d', '#123352'], tile: true, premium: true },
+  { type: 'pinstripe', label: 'Dungi de costum', colors: ['#1a1b1f', '#c9a45c', '#0d0d10', '#c8c3b6'], tile: true, premium: true },
+  { type: 'anchors', label: 'Ancore', colors: ['#0b1626', '#c9a45c', '#050a12', '#1d3550'], tile: true, premium: true },
   { type: 'royal', label: 'Regal', colors: ['#0d1424', '#c9a45c', '#070b14', '#2a3550'], tile: true, premium: true },
   { type: 'marble', label: 'Marmură aurie', colors: ['#0b1220', '#c9a45c', '#070b14', '#2b3a5c'], tile: true, premium: true },
   { type: 'regalstripes', label: 'Dungi regale', colors: ['#0d1424', '#c9a45c', '#05080f', '#2a3550'], tile: true, premium: true },

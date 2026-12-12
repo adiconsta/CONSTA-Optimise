@@ -569,12 +569,13 @@ export class Viewport {
   };
 
   /** Un punct pe haină (pentru stickerele noi): yFrac = 0 jos, 1 sus; side = față sau spate. */
-  frontPoint(yFrac = 0.72, side: 'front' | 'back' = 'front'): { pos: Vec3; normal: Vec3 } {
+  frontPoint(yFrac = 0.72, side: 'front' | 'back' = 'front', xFrac = 0.5): { pos: Vec3; normal: Vec3 } {
     const g = this.garment;
     const dirZ = side === 'front' ? -1 : 1;
     if (!g) return { pos: [0, 1.2, -0.15 * dirZ], normal: [0, 0, -dirZ] };
     const y = THREE.MathUtils.lerp(g.box.min.y, g.box.max.y, yFrac);
-    const origin = new THREE.Vector3(g.centerX, y, side === 'front' ? g.box.max.z + 1 : g.box.min.z - 1);
+    const x = xFrac === 0.5 ? g.centerX : THREE.MathUtils.lerp(g.box.min.x, g.box.max.x, xFrac);
+    const origin = new THREE.Vector3(x, y, side === 'front' ? g.box.max.z + 1 : g.box.min.z - 1);
     this.raycaster.set(origin, new THREE.Vector3(0, 0, dirZ));
     const hit = this.raycaster.intersectObjects(this.garmentGroup.children, false)[0];
     if (hit?.face) {

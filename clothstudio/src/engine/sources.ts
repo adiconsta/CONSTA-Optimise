@@ -49,7 +49,7 @@ function finish(cv: HTMLCanvasElement | HTMLImageElement, hasAlpha: boolean, rep
 // ---------------- text ----------------
 
 /**
- * Text cu contur, umbră, gradient și curbură (pentru „rockere” de moto club: arc sus / arc jos).
+ * Text cu contur, umbră, gradient și curbură (nume arcuite pe spate: arc sus / arc jos).
  */
 export function textCanvas(p: TextParams): HTMLCanvasElement {
   const px = 160;
@@ -255,6 +255,138 @@ export function shapeCanvas(p: ShapeParams): HTMLCanvasElement {
       ctx.stroke();
       ctx.beginPath();
       break;
+    case 'anchor': {
+      ctx.lineWidth = 34; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.moveTo(c + 40, 92); ctx.arc(c, 92, 40, 0, Math.PI * 2);            // inelul
+      ctx.stroke(); ctx.beginPath();
+      ctx.moveTo(c, 132); ctx.lineTo(c, 440);                                  // tija
+      ctx.moveTo(c - 110, 180); ctx.lineTo(c + 110, 180);                      // bara
+      ctx.moveTo(c - 170, 330); ctx.quadraticCurveTo(c - 150, 450, c, 450); ctx.quadraticCurveTo(c + 150, 450, c + 170, 330); // brațele
+      ctx.stroke(); ctx.beginPath();
+      poly([[c - 200, 300], [c - 140, 320], [c - 185, 360]]); ctx.fill(); ctx.beginPath();
+      poly([[c + 200, 300], [c + 140, 320], [c + 185, 360]]);
+      break;
+    }
+    case 'waves': {
+      ctx.lineWidth = 30; ctx.lineCap = 'round';
+      for (let r = 0; r < 3; r++) {
+        const y = 170 + r * 90;
+        ctx.moveTo(40, y);
+        for (let x = 40; x < s - 40; x += 108) ctx.bezierCurveTo(x + 27, y - 60, x + 81, y - 60, x + 108, y);
+      }
+      ctx.stroke(); ctx.beginPath();
+      break;
+    }
+    case 'compass': {
+      // roza vânturilor: 4 raze mari, 4 mici, cerc
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4 - Math.PI / 2, L = i % 2 ? 150 : 230, w = i % 2 ? 26 : 40;
+        const ax = Math.cos(a), ay = Math.sin(a), px = -ay, py = ax;
+        ctx.moveTo(c + ax * L, c + ay * L); ctx.lineTo(c + px * w, c + py * w); ctx.lineTo(c - px * w, c - py * w); ctx.closePath();
+      }
+      ctx.fill(); ctx.beginPath(); ctx.lineWidth = 16;
+      ctx.arc(c, c, 160, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath();
+      ctx.arc(c, c, 26, 0, Math.PI * 2);
+      break;
+    }
+    case 'wheel': {
+      // cârma corăbiei: obadă, spițe cu mânere
+      ctx.lineWidth = 34;
+      ctx.arc(c, c, 140, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath();
+      ctx.lineWidth = 22; ctx.lineCap = 'round';
+      for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; ctx.moveTo(c, c); ctx.lineTo(c + Math.cos(a) * 230, c + Math.sin(a) * 230); }
+      ctx.stroke(); ctx.beginPath();
+      for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, x = c + Math.cos(a) * 225, y = c + Math.sin(a) * 225; ctx.moveTo(x + 24, y); ctx.arc(x, y, 24, 0, Math.PI * 2); }
+      ctx.moveTo(c + 50, c); ctx.arc(c, c, 50, 0, Math.PI * 2);
+      break;
+    }
+    case 'lighthouse': {
+      poly([[c - 70, 440], [c - 45, 170], [c + 45, 170], [c + 70, 440]]); ctx.fill(); ctx.beginPath();
+      ctx.rect(c - 60, 120, 120, 50); ctx.fill(); ctx.beginPath();
+      poly([[c - 70, 120], [c, 60], [c + 70, 120]]); ctx.fill(); ctx.beginPath();
+      ctx.rect(c - 110, 440, 220, 40); ctx.fill(); ctx.beginPath();
+      // razele de lumină
+      poly([[c - 60, 135], [30, 90], [30, 190]]); ctx.fill(); ctx.beginPath();
+      poly([[c + 60, 135], [s - 30, 90], [s - 30, 190]]); ctx.fill();
+      // dungi
+      ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath();
+      ctx.rect(0, 240, s, 34); ctx.rect(0, 340, s, 34); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over'; ctx.beginPath();
+      break;
+    }
+    case 'laurel': {
+      // cunună de lauri: două ramuri pe un arc, frunze alungite pe ambele părți
+      const R = 175;
+      for (const side of [-1, 1]) {
+        ctx.beginPath(); ctx.lineWidth = 12; ctx.lineCap = 'round';
+        for (let i = 0; i <= 30; i++) {
+          const th = ((100 + (i / 30) * 140) * Math.PI) / 180;
+          const x = c + side * -Math.cos(th) * -R, y = c + 20 + Math.sin(th) * R;
+          if (i) ctx.lineTo(side < 0 ? x : 2 * c - x, y); else ctx.moveTo(side < 0 ? x : 2 * c - x, y);
+        }
+        ctx.stroke();
+        for (let i = 0; i < 8; i++) {
+          const th = ((112 + i * 16) * Math.PI) / 180;
+          let x = c + Math.cos(th) * R, y = c + 20 + Math.sin(th) * R;
+          const tang = th + Math.PI / 2;
+          for (const out of [-1, 1]) {
+            ctx.save();
+            ctx.translate(side < 0 ? x : 2 * c - x, y);
+            const ang = tang + out * 0.55;
+            ctx.rotate(side < 0 ? ang : Math.PI - ang);
+            ctx.beginPath(); ctx.ellipse(-30, 0, 34, 13, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+        }
+      }
+      ctx.beginPath();
+      break;
+    }
+    case 'dagger': {
+      poly([[c, 30], [c + 34, 110], [c + 30, 330], [c - 30, 330], [c - 34, 110]]); ctx.fill(); ctx.beginPath();
+      ctx.roundRect(c - 120, 330, 240, 34, 16); ctx.fill(); ctx.beginPath();
+      ctx.roundRect(c - 22, 364, 44, 100, 12); ctx.fill(); ctx.beginPath();
+      ctx.arc(c, 482, 26, 0, Math.PI * 2);
+      break;
+    }
+    case 'rose': {
+      // trandafir văzut de sus: petale în spirală + frunze
+      for (let i = 0; i < 3; i++) {
+        const r = 150 - i * 45;
+        for (let k = 0; k < 5; k++) {
+          const a = (k / 5) * Math.PI * 2 + i * 0.6;
+          ctx.moveTo(c + Math.cos(a) * r * 0.45 + r * 0.55, 210 + Math.sin(a) * r * 0.45);
+          ctx.arc(c + Math.cos(a) * r * 0.45, 210 + Math.sin(a) * r * 0.45, r * 0.55, 0, Math.PI * 2);
+        }
+        ctx.fill(); ctx.beginPath();
+        ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = 8;
+        ctx.arc(c, 210, r * 0.8, 0, Math.PI * 1.6); ctx.stroke(); ctx.beginPath();
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      ctx.lineWidth = 18; ctx.moveTo(c, 330); ctx.quadraticCurveTo(c - 20, 420, c + 10, 490); ctx.stroke(); ctx.beginPath();
+      ctx.ellipse(c - 70, 400, 60, 24, -0.5, 0, Math.PI * 2); ctx.fill(); ctx.beginPath();
+      ctx.ellipse(c + 70, 430, 60, 24, 0.5, 0, Math.PI * 2);
+      break;
+    }
+    case 'wolf': {
+      // cap de lup din profil (inspirat din stindardul dacic)
+      poly([[110, 300], [200, 170], [230, 60], [290, 150], [330, 90], [350, 190], [450, 260], [470, 300], [380, 320], [330, 380], [300, 470], [200, 440], [150, 380]]);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath();
+      ctx.ellipse(330, 230, 22, 10, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.beginPath();
+      poly([[400, 300], [470, 300], [400, 315]]); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over'; ctx.beginPath();
+      break;
+    }
+    case 'shield': {
+      ctx.moveTo(c, 30); ctx.lineTo(s - 50, 90); ctx.lineTo(s - 60, 260);
+      ctx.quadraticCurveTo(s - 90, 420, c, 490); ctx.quadraticCurveTo(90, 420, 60, 260); ctx.lineTo(50, 90); ctx.closePath();
+      ctx.fill();
+      ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.lineWidth = 14;
+      ctx.moveTo(c, 64); ctx.lineTo(s - 82, 116); ctx.lineTo(s - 90, 262); ctx.quadraticCurveTo(s - 118, 396, c, 456); ctx.quadraticCurveTo(118, 396, 90, 262); ctx.lineTo(82, 116); ctx.closePath(); ctx.stroke();
+      ctx.globalCompositeOperation = 'source-over'; ctx.beginPath();
+      break;
+    }
     case 'wings': {
       // aripi stilizate, simetrice
       for (const side of [-1, 1]) {
