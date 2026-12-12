@@ -1,0 +1,500 @@
+// Vederea principală: un singur canvas WebGL care arată modelul 3D, foaia UV sau pe amândouă (BOTH).
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { Compositor, stickerFrame, stickerHalf } from './compositor';
+import { mannequin, type Garment } from './garment';
+import type { Layer, StudioDocument, Vec3 } from '../state/types';
+import type { BodyPart } from './gta';
+import type { CameraView, ViewMode } from '../state/store';
+
+export interface ViewportEvents {
+  /** stickerul a fost mutat pe haină */
+  stickerMove(id: string, pos: Vec3, normal: Vec3): void;
+  stickerResize(id: string, size: number): void;
+  uvMove(id: string, offset: [number, number]): void;
+  uvResize(id: string, scale: number): void;
+}
+
+const TARGET = new THREE.Vector3(0, 1.08, 0);
+
+export class Viewport {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly compositor: Compositor;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(28, 1, 0.05, 50);
+  private controls: OrbitControls;
+  private garmentGroup = new THREE.Group();
+  private wireGroup = new THREE.Group();
+  private body = mannequin();
+  private gtaBody = new THREE.Group();
+  private bodyVisible = true;
+  private hideBodyComponent: string | null = null;
+  private material: THREE.MeshStandardMaterial;
+  private hemi: THREE.HemisphereLight;
+  private key: THREE.DirectionalLight;
+  private rim: THREE.DirectionalLight;
+  private frame: THREE.LineSegments;
+
+  private uvScene = new THREE.Scene();
+  private uvCam = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
+  private uvPlane: THREE.Mesh;
+  private uvWire = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x46d6e6, transparent: true, opacity: 0.3 }));
+  private uvBox: THREE.LineSegments;
+  private uvView = { cx: 0.5, cy: 0.5, zoom: 0.9 };
+
+  private mode: ViewMode = 'both';
+  private doc: StudioDocument | null = null;
+  private selected: Layer | null = null;
+  private garment: Garment | null = null;
+  private needsComposite = true;
+  private raf = 0;
+  private ro: ResizeObserver;
+  private drag: null | { kind: 'sticker' | 'uv' | 'pan'; id?: string; start: THREE.Vector2; startOffset?: [number, number]; startView?: { cx: number; cy: number } } = null;
+  private raycaster = new THREE.Raycaster();
+
+  constructor(private host: HTMLElement, private ev: ViewportEvents) {
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.setClearColor(0x000000, 0);
+    host.appendChild(this.renderer.domElement);
+    const el = this.renderer.domElement;
+    el.style.display = 'block';
+    el.style.width = '100%';
+    el.style.height = '100%';
+
+    // ascultătorii noștri înaintea celor de la OrbitControls, ca să putem opri rotirea la nevoie
+    el.addEventListener('pointerdown', this.onPointerDown, { capture: true });
+    el.addEventListener('wheel', this.onWheel, { capture: true, passive: false });
+    window.addEventListener('pointermove', this.onPointerMove);
+    window.addEventListener('pointerup', this.onPointerUp);
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    this.compositor = new Compositor(this.renderer, () => this.refreshHelpers());
+
+    this.camera.position.set(0, 1.12, 4.6);
+    this.controls = new OrbitControls(this.camera, el);
+    this.controls.target.copy(TARGET);
+    this.controls.enableDamping = true;
+    this.controls.minDistance = 0.6;
+    this.controls.maxDistance = 9;
+    this.controls.update();
+
+    this.hemi = new THREE.HemisphereLight(0xdfefff, 0x1b2a30, 1.2);
+    this.key = new THREE.DirectionalLight(0xffffff, 2.2);
+    this.key.position.set(1.6, 2.6, 3);
+    this.rim = new THREE.DirectionalLight(0x7fe6ff, 1.2);
+    this.rim.position.set(-2.5, 2, -2.5);
+    this.scene.add(this.hemi, this.key, this.rim);
+
+    const grid = new THREE.GridHelper(8, 32, 0x1f5560, 0x123840);
+    (grid.material as THREE.Material).transparent = true;
+    (grid.material as THREE.Material).opacity = 0.45;
+    this.scene.add(grid);
+    this.wireGroup.visible = false;
+    this.scene.add(this.body, this.gtaBody, this.garmentGroup, this.wireGroup);
+
+    this.material = srgbMap(new THREE.MeshStandardMaterial({ map: this.compositor.out.texture, roughness: 0.88, metalness: 0, side: THREE.DoubleSide }));
+
+    // dreptunghiul care arată stickerul selectat
+    const fg = new THREE.BufferGeometry();
+    fg.setAttribute('position', new THREE.Float32BufferAttribute(new Array(8 * 3 + 6).fill(0), 3));
+    this.frame = new THREE.LineSegments(fg, new THREE.LineBasicMaterial({ color: 0x5ff3ff, depthTest: false, transparent: true }));
+    this.frame.renderOrder = 10;
+    this.frame.visible = false;
+    this.scene.add(this.frame);
+
+    // foaia UV
+    const pg = new THREE.PlaneGeometry(1, 1);
+    pg.translate(0.5, 0.5, 0);
+    // pe ecran y = 1 - v (v = 0 sus), deci UV-ul planului e (x, 1 - y)
+    const uvAttr = pg.getAttribute('uv');
+    for (let i = 0; i < uvAttr.count; i++) uvAttr.setY(i, 1 - uvAttr.getY(i));
+    this.uvPlane = new THREE.Mesh(pg, srgbMap(new THREE.MeshBasicMaterial({ map: this.compositor.out.texture })));
+    this.uvScene.add(checker(), this.uvPlane, this.uvWire);
+    const bb = new THREE.BufferGeometry();
+    bb.setAttribute('position', new THREE.Float32BufferAttribute(new Array(24).fill(0), 3));
+    this.uvBox = new THREE.LineSegments(bb, new THREE.LineBasicMaterial({ color: 0x5ff3ff }));
+    this.uvBox.visible = false;
+    this.uvScene.add(this.uvBox);
+
+    this.ro = new ResizeObserver(() => this.resize());
+    this.ro.observe(host);
+    this.resize();
+    this.loop();
+  }
+
+  dispose() {
+    cancelAnimationFrame(this.raf);
+    this.ro.disconnect();
+    window.removeEventListener('pointermove', this.onPointerMove);
+    window.removeEventListener('pointerup', this.onPointerUp);
+    this.controls.dispose();
+    this.renderer.dispose();
+    this.renderer.domElement.remove();
+  }
+
+  // ---------- starea venită din aplicație ----------
+
+  setGarment(g: Garment, textureSize: number) {
+    this.garment = g;
+    this.garmentGroup.clear();
+    this.wireGroup.clear();
+    for (const geo of g.parts) {
+      const m = new THREE.Mesh(geo, this.material);
+      this.garmentGroup.add(m);
+      const w = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x46d6e6, wireframe: true, transparent: true, opacity: 0.25 }));
+      this.wireGroup.add(w);
+    }
+    this.compositor.setGarment(g, textureSize);
+    this.buildUvWire(g);
+    this.needsComposite = true;
+  }
+
+  setDoc(doc: StudioDocument, selected: Layer | null) {
+    if (doc !== this.doc) this.needsComposite = true;
+    this.doc = doc;
+    this.selected = selected;
+    this.updateHelpers();
+  }
+
+  setMode(m: ViewMode) { this.mode = m; this.resize(); }
+  setBody(v: boolean) { this.bodyVisible = v; this.updateBody(); }
+
+  /** Corpul real al pedului din GTA V (înlocuiește manechinul). null = manechinul simplu. */
+  setGtaBody(parts: BodyPart[] | null) {
+    this.gtaBody.clear();
+    for (const p of parts ?? []) {
+      const mat = new THREE.MeshStandardMaterial({ map: p.map, color: p.map ? 0xffffff : 0x8a8f94, roughness: 0.7, metalness: 0, side: THREE.DoubleSide });
+      for (const g of p.geos) {
+        const m = new THREE.Mesh(g, mat);
+        m.userData.component = p.component;
+        this.gtaBody.add(m);
+      }
+    }
+    this.updateBody();
+  }
+
+  /** Ascunde componenta corpului pe care o înlocuiește haina (de ex. pantalonii de bază când editezi pantaloni). */
+  setHiddenBodyComponent(c: string | null) { this.hideBodyComponent = c; this.updateBody(); }
+
+  private updateBody() {
+    const hasGta = this.gtaBody.children.length > 0;
+    this.body.visible = this.bodyVisible && !hasGta;
+    this.gtaBody.visible = this.bodyVisible && hasGta;
+    for (const m of this.gtaBody.children) m.visible = m.userData.component !== this.hideBodyComponent;
+  }
+  setWire(v: boolean) { this.uvWire.visible = v; }
+  setLight(v: number) {
+    this.hemi.intensity = 0.4 + v * 1.2;
+    this.key.intensity = 0.6 + v * 2.4;
+    this.rim.intensity = 0.3 + v * 1.1;
+  }
+
+  setCamera(view: CameraView) {
+    const d = this.camera.position.distanceTo(this.controls.target) || 4.2;
+    const dir = { front: [0, 0, 1], back: [0, 0, -1], left: [-1, 0, 0], right: [1, 0, 0] }[view];
+    this.controls.target.copy(TARGET);
+    this.camera.position.set(TARGET.x + dir[0] * d, TARGET.y + 0.05, TARGET.z + dir[2] * d);
+    this.controls.update();
+  }
+
+  // ---------- desen ----------
+
+  private loop = () => {
+    this.raf = requestAnimationFrame(this.loop);
+    if (this.needsComposite && this.doc) {
+      this.needsComposite = false;
+      this.compositor.render(this.doc);
+    }
+    this.controls.update();
+    this.draw();
+  };
+
+  private regions() {
+    const w = this.host.clientWidth, h = this.host.clientHeight;
+    if (this.mode === '3d') return { r3: { x: 0, y: 0, w, h }, uv: null };
+    if (this.mode === 'uv') return { r3: null, uv: { x: 0, y: 0, w, h } };
+    const half = Math.floor(w / 2);
+    return { r3: { x: 0, y: 0, w: half, h }, uv: { x: half, y: 0, w: w - half, h } };
+  }
+
+  private draw() {
+    const r = this.renderer;
+    const { r3, uv } = this.regions();
+    const H = this.host.clientHeight;
+    r.setScissorTest(true);
+    r.setRenderTarget(null);
+    r.setViewport(0, 0, this.host.clientWidth, H);
+    r.setScissor(0, 0, this.host.clientWidth, H);
+    r.clear();
+    if (r3) {
+      r.setViewport(r3.x, H - r3.y - r3.h, r3.w, r3.h);
+      r.setScissor(r3.x, H - r3.y - r3.h, r3.w, r3.h);
+      const aspect = r3.w / Math.max(1, r3.h);
+      this.camera.aspect = aspect;
+      // în ferestre înguste lărgim unghiul vertical, ca haina să încapă și pe lățime
+      const hfov = THREE.MathUtils.degToRad(26);
+      this.camera.fov = aspect < 1.2 ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hfov / 2) / aspect)) : 28;
+      this.camera.updateProjectionMatrix();
+      r.render(this.scene, this.camera);
+    }
+    if (uv) {
+      r.setViewport(uv.x, H - uv.y - uv.h, uv.w, uv.h);
+      r.setScissor(uv.x, H - uv.y - uv.h, uv.w, uv.h);
+      r.setClearColor(0x03090c, 1);
+      r.clear();
+      r.setClearColor(0x000000, 0);
+      this.updateUvCam(uv.w, uv.h);
+      r.render(this.uvScene, this.uvCam);
+    }
+    r.setScissorTest(false);
+  }
+
+  private updateUvCam(w: number, h: number) {
+    const { cx, cy, zoom } = this.uvView;
+    const aspectSheet = this.compositor.height / this.compositor.width;
+    // foaia are 1 x aspectSheet unități; o încadrăm
+    const viewH = (Math.max(aspectSheet, h / w) / zoom);
+    const viewW = viewH * (w / h);
+    this.uvPlane.scale.set(1, aspectSheet, 1);
+    this.uvWire.scale.set(1, aspectSheet, 1);
+    this.uvBox.scale.set(1, aspectSheet, 1);
+    this.uvCam.left = cx - viewW / 2;
+    this.uvCam.right = cx + viewW / 2;
+    this.uvCam.top = cy * aspectSheet + viewH / 2;
+    this.uvCam.bottom = cy * aspectSheet - viewH / 2;
+    this.uvCam.updateProjectionMatrix();
+  }
+
+  private resize() {
+    const w = this.host.clientWidth, h = this.host.clientHeight;
+    this.renderer.setSize(w, h, false);
+  }
+
+  private buildUvWire(g: Garment) {
+    const pts: number[] = [];
+    for (const geo of g.parts) {
+      const uv = geo.getAttribute('uv');
+      const idx = geo.getIndex();
+      const n = idx ? idx.count : uv.count;
+      const get = (i: number) => (idx ? idx.getX(i) : i);
+      for (let i = 0; i + 2 < n; i += 3) {
+        const a = get(i), b = get(i + 1), c = get(i + 2);
+        for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+          pts.push(uv.getX(p), 1 - uv.getY(p), 0.001, uv.getX(q), 1 - uv.getY(q), 0.001);
+        }
+      }
+    }
+    this.uvWire.geometry.dispose();
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    this.uvWire.geometry = geo;
+  }
+
+  private updateHelpers() {
+    const l = this.selected;
+    const src = l ? this.compositor.sources.get(l, this.doc?.images ?? {}) : null;
+    // dreptunghiul stickerului în 3D
+    if (l && l.kind !== 'color' && l.placement === 'sticker') {
+      const f = stickerFrame(new THREE.Vector3(...l.sticker.normal), l.sticker.rotation);
+      const half = stickerHalf(l, src);
+      const P = new THREE.Vector3(...l.sticker.pos).addScaledVector(f.N, 0.004);
+      const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => P.clone().addScaledVector(f.T, sx * half.x).addScaledVector(f.B, sy * half.y));
+      const tip = P.clone().addScaledVector(f.N, 0.06);
+      const arr = this.frame.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const seq = [c[0], c[1], c[1], c[2], c[2], c[3], c[3], c[0], P, tip];
+      seq.forEach((v, i) => arr.setXYZ(i, v.x, v.y, v.z));
+      arr.needsUpdate = true;
+      this.frame.geometry.setDrawRange(0, seq.length);
+      this.frame.visible = true;
+    } else this.frame.visible = false;
+
+    // dreptunghiul imaginii pe foaia UV (aceleași formule ca în shader)
+    if (l && l.kind !== 'color' && l.placement === 'uv') {
+      const W = this.compositor.width, H = this.compositor.height;
+      const a = THREE.MathUtils.degToRad(l.uv.rotation);
+      const [ox, oy] = l.uv.offset;
+      const hx = l.uv.scale / 2;
+      const hy = (l.uv.scale * (src?.aspect ?? 1) * (W / H)) / 2;
+      const corner = (sx: number, sy: number) => {
+        const lx = sx * hx, ly = sy * hy;
+        const rx = Math.cos(a) * lx - Math.sin(a) * ly, ry = Math.sin(a) * lx + Math.cos(a) * ly;
+        return new THREE.Vector3(ox + rx, 1 - (oy + ry), 0.002);
+      };
+      const c = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
+      const arr = this.uvBox.geometry.getAttribute('position') as THREE.BufferAttribute;
+      [c[0], c[1], c[1], c[2], c[2], c[3], c[3], c[0]].forEach((v, i) => arr.setXYZ(i, v.x, v.y, v.z));
+      arr.needsUpdate = true;
+      this.uvBox.visible = true;
+    } else this.uvBox.visible = false;
+  }
+
+  /** Apelat după ce o imagine s-a încărcat, ca dreptunghiul să aibă proporțiile corecte. */
+  refreshHelpers() { this.updateHelpers(); this.needsComposite = true; }
+
+  // ---------- mouse ----------
+
+  private local(e: PointerEvent | WheelEvent) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    return new THREE.Vector2(e.clientX - rect.left, e.clientY - rect.top);
+  }
+
+  private regionAt(p: THREE.Vector2): 'r3' | 'uv' | null {
+    const { r3, uv } = this.regions();
+    if (r3 && p.x >= r3.x && p.x < r3.x + r3.w) return 'r3';
+    if (uv && p.x >= uv.x && p.x < uv.x + uv.w) return 'uv';
+    return null;
+  }
+
+  private hitGarment(p: THREE.Vector2) {
+    const { r3 } = this.regions();
+    if (!r3) return null;
+    const ndc = new THREE.Vector2(((p.x - r3.x) / r3.w) * 2 - 1, -((p.y - r3.y) / r3.h) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const hit = this.raycaster.intersectObjects(this.garmentGroup.children, false)[0];
+    if (!hit || !hit.face) return null;
+    // normala netezită din vârfurile triunghiului (fața poate fi văzută din spate: o întoarcem spre cameră)
+    const n = hit.face.normal.clone();
+    if (n.dot(this.raycaster.ray.direction) > 0) n.negate();
+    return { point: hit.point, normal: n };
+  }
+
+  private uvPointAt(p: THREE.Vector2) {
+    const { uv } = this.regions();
+    if (!uv) return null;
+    const x = THREE.MathUtils.lerp(this.uvCam.left, this.uvCam.right, (p.x - uv.x) / uv.w);
+    const y = THREE.MathUtils.lerp(this.uvCam.top, this.uvCam.bottom, (p.y - uv.y) / uv.h);
+    const aspectSheet = this.compositor.height / this.compositor.width;
+    return { u: x, v: 1 - y / aspectSheet };
+  }
+
+  private onPointerDown = (e: PointerEvent) => {
+    const p = this.local(e);
+    const region = this.regionAt(p);
+    const l = this.selected;
+    this.controls.enabled = region === 'r3';
+    if (region === 'r3' && e.button === 0 && l && l.kind !== 'color' && l.placement === 'sticker') {
+      const hit = this.hitGarment(p);
+      if (hit) {
+        this.controls.enabled = false;
+        this.drag = { kind: 'sticker', id: l.id, start: p };
+        this.ev.stickerMove(l.id, hit.point.toArray() as Vec3, hit.normal.toArray() as Vec3);
+        e.preventDefault();
+      }
+    } else if (region === 'uv') {
+      if (e.button === 0 && l && l.kind !== 'color' && l.placement === 'uv') {
+        const q = this.uvPointAt(p);
+        if (q) {
+          this.drag = { kind: 'uv', id: l.id, start: p };
+          this.ev.uvMove(l.id, [q.u, q.v]);
+        }
+      } else {
+        this.drag = { kind: 'pan', start: p, startView: { cx: this.uvView.cx, cy: this.uvView.cy } };
+      }
+      e.preventDefault();
+    }
+  };
+
+  private onPointerMove = (e: PointerEvent) => {
+    const d = this.drag;
+    if (!d) return;
+    const p = this.local(e);
+    if (d.kind === 'sticker' && d.id) {
+      const hit = this.hitGarment(p);
+      if (hit) this.ev.stickerMove(d.id, hit.point.toArray() as Vec3, hit.normal.toArray() as Vec3);
+    } else if (d.kind === 'uv' && d.id) {
+      const q = this.uvPointAt(p);
+      if (q) this.ev.uvMove(d.id, [q.u, q.v]);
+    } else if (d.kind === 'pan' && d.startView) {
+      const { uv } = this.regions();
+      if (!uv) return;
+      const scale = (this.uvCam.right - this.uvCam.left) / uv.w;
+      const aspectSheet = this.compositor.height / this.compositor.width;
+      this.uvView.cx = d.startView.cx - (p.x - d.start.x) * scale;
+      this.uvView.cy = d.startView.cy + ((p.y - d.start.y) * scale) / aspectSheet;
+    }
+  };
+
+  private onPointerUp = () => {
+    this.drag = null;
+    this.controls.enabled = true;
+  };
+
+  private onWheel = (e: WheelEvent) => {
+    const p = this.local(e);
+    const region = this.regionAt(p);
+    const l = this.selected;
+    const factor = Math.exp(-e.deltaY * 0.0012);
+    if (e.ctrlKey && l && l.kind !== 'color') {
+      // Ctrl + rotiță = mărimea stratului selectat
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (l.placement === 'sticker') this.ev.stickerResize(l.id, THREE.MathUtils.clamp(l.sticker.size * factor, 2, 120));
+      else if (l.placement === 'uv') this.ev.uvResize(l.id, THREE.MathUtils.clamp(l.uv.scale * factor, 0.02, 3));
+      return;
+    }
+    if (region === 'uv') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      this.uvView.zoom = THREE.MathUtils.clamp(this.uvView.zoom * factor, 0.3, 12);
+    }
+  };
+
+  /** Un punct pe fața hainei (pentru stickerele noi): yFrac = 0 jos, 1 sus. */
+  frontPoint(yFrac = 0.72): { pos: Vec3; normal: Vec3 } {
+    const g = this.garment;
+    if (!g) return { pos: [0, 1.2, 0.15], normal: [0, 0, 1] };
+    const y = THREE.MathUtils.lerp(g.box.min.y, g.box.max.y, yFrac);
+    const origin = new THREE.Vector3(g.centerX, y, g.box.max.z + 1);
+    this.raycaster.set(origin, new THREE.Vector3(0, 0, -1));
+    const hit = this.raycaster.intersectObjects(this.garmentGroup.children, false)[0];
+    if (hit?.face) {
+      const n = hit.face.normal.clone();
+      if (n.z < 0) n.negate();
+      return { pos: hit.point.toArray() as Vec3, normal: n.toArray() as Vec3 };
+    }
+    return { pos: [g.centerX, y, g.box.max.z], normal: [0, 0, 1] };
+  }
+
+  /** Captură PNG a vederii curente (pentru miniatura proiectului). */
+  snapshot(): string {
+    return this.renderer.domElement.toDataURL('image/png');
+  }
+}
+
+/**
+ * Textura compusă ține valori sRGB într-o țintă liniară (ca să le putem exporta exact).
+ * Aici le decodăm în shader, ca iluminarea să lucreze corect.
+ */
+function srgbMap<M extends THREE.MeshStandardMaterial | THREE.MeshBasicMaterial>(mat: M): M {
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <map_fragment>',
+      `#ifdef USE_MAP
+        vec4 sampledDiffuseColor = texture2D( map, vMapUv );
+        vec3 c = sampledDiffuseColor.rgb;
+        sampledDiffuseColor.rgb = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+        diffuseColor *= sampledDiffuseColor;
+      #endif`,
+    );
+  };
+  return mat;
+}
+
+function checker(): THREE.Mesh {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 64;
+  const ctx = cv.getContext('2d')!;
+  ctx.fillStyle = '#0c1a1f'; ctx.fillRect(0, 0, 64, 64);
+  ctx.fillStyle = '#122a31'; ctx.fillRect(0, 0, 32, 32); ctx.fillRect(32, 32, 32, 32);
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(16, 16);
+  t.magFilter = THREE.NearestFilter;
+  const g = new THREE.PlaneGeometry(1, 1);
+  g.translate(0.5, 0.5, -0.01);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t }));
+  m.scale.set(1, 1, 1);
+  return m;
+}

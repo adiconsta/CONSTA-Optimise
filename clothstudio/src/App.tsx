@@ -1,0 +1,206 @@
+import { useEffect, useState } from 'react';
+import { useStudio, type Step, type ViewMode, type CameraView } from './state/store';
+import { Icon, type IconName } from './ui/Icons';
+import { ViewportPane } from './ui/ViewportPane';
+import { GarmentPanel } from './ui/GarmentPanel';
+import { DesignPanel } from './ui/DesignPanel';
+import { ExportPanel } from './ui/ExportPanel';
+import { addImageLayer, addShapeLayer, addTextLayer, newProject, openProject, saveProject } from './ui/actions';
+import { autosaveRead, autosaveWrite, autosaveClear, isDesktop } from './platform';
+import { parse, serialize } from './engine/project';
+import type { StudioDocument } from './state/types';
+
+const STEPS: { key: Step; label: string; icon: IconName }[] = [
+  { key: 'garment', label: 'HAINĂ', icon: 'hanger' },
+  { key: 'design', label: 'DESIGN', icon: 'brush' },
+  { key: 'export', label: 'EXPORT', icon: 'download' },
+];
+
+function ago(ms: number) {
+  const s = Math.max(1, Math.round((Date.now() - ms) / 1000));
+  if (s < 60) return 'acum câteva secunde';
+  const m = Math.round(s / 60);
+  if (m < 60) return m === 1 ? 'acum un minut' : `acum ${m} minute`;
+  const h = Math.round(m / 60);
+  if (h < 24) return h === 1 ? 'acum o oră' : `acum ${h} ore`;
+  const d = Math.round(h / 24);
+  return d === 1 ? 'ieri' : `acum ${d} zile`;
+}
+
+export function App() {
+  const step = useStudio((s) => s.step);
+  const setStep = useStudio((s) => s.setStep);
+  const view = useStudio((s) => s.view);
+  const setView = useStudio((s) => s.setView);
+  const setCamera = useStudio((s) => s.setCamera);
+  const showBody = useStudio((s) => s.showBody);
+  const toggleBody = useStudio((s) => s.toggleBody);
+  const showWire = useStudio((s) => s.showWire);
+  const toggleWire = useStudio((s) => s.toggleWire);
+  const light = useStudio((s) => s.light);
+  const setLight = useStudio((s) => s.setLight);
+  const undo = useStudio((s) => s.undo);
+  const redo = useStudio((s) => s.redo);
+  const canUndo = useStudio((s) => s.past.length > 0);
+  const canRedo = useStudio((s) => s.future.length > 0);
+  const docName = useStudio((s) => s.doc.name);
+  const dirty = useStudio((s) => s.dirty);
+  const toast = useStudio((s) => s.toast);
+  const [resume, setResume] = useState<{ doc: StudioDocument; mtime: number } | null>(null);
+
+  // proiectul de data trecută
+  useEffect(() => {
+    autosaveRead().then((r) => {
+      if (!r) return;
+      try {
+        const doc = parse(r.text);
+        if (doc.layers.length) setResume({ doc, mtime: r.mtime });
+      } catch { /* autosave stricat: îl ignorăm */ }
+    });
+  }, []);
+
+  // autosave la 1,5 s după ultima schimbare
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const unsub = useStudio.subscribe((s, prev) => {
+      if (s.doc === prev.doc || !s.doc.layers.length) return;
+      clearTimeout(t);
+      t = setTimeout(() => autosaveWrite(serialize(useStudio.getState().doc)), 1500);
+    });
+    return () => { unsub(); clearTimeout(t); };
+  }, []);
+
+  // scurtături
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement)?.closest('input, textarea, select');
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); saveProject(); return; }
+      if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); openProject(); return; }
+      if (typing) return;
+      if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+      else if (mod && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
+      else if (e.key === 'Delete') {
+        const s = useStudio.getState();
+        if (s.selectedId) s.removeLayer(s.selectedId);
+      } else if (e.key === 'Escape') useStudio.getState().select(null);
+      else if (e.key === '1') setView('3d');
+      else if (e.key === '2') setView('both');
+      else if (e.key === '3') setView('uv');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [undo, redo, setView]);
+
+  // avertisment la închidere cu modificări nesalvate (autosave-ul le păstrează oricum)
+  useEffect(() => {
+    const h = (e: BeforeUnloadEvent) => { if (useStudio.getState().dirty && !isDesktop) e.preventDefault(); };
+    window.addEventListener('beforeunload', h);
+    return () => window.removeEventListener('beforeunload', h);
+  }, []);
+
+  const views: { key: ViewMode; label: string; icon: IconName }[] = [
+    { key: '3d', label: '3D', icon: 'cube' },
+    { key: 'both', label: 'AMBELE', icon: 'split' },
+    { key: 'uv', label: 'UV', icon: 'grid' },
+  ];
+  const cams: { key: CameraView; label: string }[] = [
+    { key: 'front', label: 'FAȚĂ' }, { key: 'back', label: 'SPATE' }, { key: 'left', label: 'STÂNGA' }, { key: 'right', label: 'DREAPTA' },
+  ];
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="brand">
+          <span className="brand-mark" />
+          <b>CONSTA</b><span>CLOTH STUDIO</span>
+        </div>
+        <div className="doc-name">
+          {docName}{dirty && <i title="Modificări nesalvate"> •</i>}
+        </div>
+        <div className="top-actions">
+          <button className="btn ghost small" onClick={() => newProject()}><Icon name="plus" size={14} /> Nou</button>
+          <button className="btn ghost small" onClick={openProject} title="Ctrl+O"><Icon name="open" size={14} /> Deschide</button>
+          <button className="btn ghost small" onClick={saveProject} title="Ctrl+S"><Icon name="save" size={14} /> Salvează</button>
+          <span className="badge">ADMIN</span>
+        </div>
+      </header>
+
+      <div className="main">
+        <nav className="rail">
+          {STEPS.map((s) => (
+            <button key={s.key} className={step === s.key ? 'on' : ''} onClick={() => setStep(s.key)}>
+              <Icon name={s.icon} size={20} />
+              <span>{s.label}</span>
+            </button>
+          ))}
+          <div className="rail-spacer" />
+          <button onClick={openProject}>
+            <Icon name="folder" size={20} />
+            <span>PROIECTE</span>
+          </button>
+        </nav>
+
+        <section className="stage">
+          <div className="toolbar">
+            <button className="icon-btn" disabled={!canUndo} onClick={undo} title="Anulează (Ctrl+Z)"><Icon name="undo" /></button>
+            <button className="icon-btn" disabled={!canRedo} onClick={redo} title="Refă (Ctrl+Y)"><Icon name="redo" /></button>
+            <div className="view-switch">
+              {views.map((v) => (
+                <button key={v.key} className={view === v.key ? 'on' : ''} onClick={() => setView(v.key)}>
+                  <Icon name={v.icon} size={15} /> {v.label}
+                </button>
+              ))}
+            </div>
+            <button className={`pill ${showBody ? 'on' : ''}`} onClick={toggleBody}><Icon name="body" size={14} /> Corp</button>
+            <div className="cams">
+              {cams.map((c) => <button key={c.key} onClick={() => setCamera(c.key)}>{c.label}</button>)}
+            </div>
+            <div className="spacer" />
+            <button className={`pill ${showWire ? 'on' : ''}`} onClick={toggleWire}><Icon name="grid" size={14} /> Plasă UV</button>
+          </div>
+
+          <div className="stage-body">
+            <ViewportPane />
+
+            <div className="light">
+              <Icon name="sun" size={15} />
+              <span>LUMINĂ</span>
+              <input type="range" min={0} max={1} step={0.01} value={light} onChange={(e) => setLight(Number(e.target.value))}
+                style={{ ['--p' as string]: `${light * 100}%` }} />
+              <b>{Math.round(light * 100)}%</b>
+            </div>
+
+            {resume && (
+              <div className="resume">
+                <Icon name="history" size={16} />
+                <div>
+                  <p>Lucrai la <b>{resume.doc.name}</b> pe {resume.doc.garment.name}, {ago(resume.mtime)}.</p>
+                  <div className="row gap">
+                    <button className="btn primary small" onClick={() => { useStudio.getState().loadDocument(resume.doc); setResume(null); }}>CONTINUĂ</button>
+                    <button className="btn link" onClick={() => { autosaveClear(); setResume(null); }}>Începe de la zero</button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="quickbar">
+              <span>Începe designul:</span>
+              <button onClick={addTextLayer}><Icon name="text" size={15} /> TEXT</button>
+              <button onClick={addImageLayer}><Icon name="image" size={15} /> IMAGINE</button>
+              <button onClick={() => addShapeLayer('star')}><Icon name="shape" size={15} /> FORMĂ</button>
+            </div>
+          </div>
+        </section>
+
+        <aside className="panel">
+          {step === 'garment' && <GarmentPanel />}
+          {step === 'design' && <DesignPanel />}
+          {step === 'export' && <ExportPanel />}
+        </aside>
+      </div>
+
+      {toast && <div className="toast">{toast}</div>}
+    </div>
+  );
+}

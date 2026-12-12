@@ -1,0 +1,11 @@
+<UserControl x:Class="ConstaOptimise.Views.ClothStudioView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Border CornerRadius="16" ClipToBounds="True" Background="#03141A">
+            <ContentControl x:Name="Host"/>
+        </Border>
+        <TextBlock x:Name="Msg" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="520"
+                   TextAlignment="Center" Foreground="{DynamicResource Text2Brush}" FontSize="14" Visibility="Collapsed"/>
+    </Grid>
+</UserControl>

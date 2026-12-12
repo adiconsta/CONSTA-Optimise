@@ -49,6 +49,7 @@ public static class Strings
         ["nav.settings"] = ("Setări", "Settings"),
         ["nav.account"] = ("Contul meu", "My account"),
         ["nav.admin"] = ("Administrare", "Admin"),
+        ["nav.cloth"] = ("Cloth Studio", "Cloth Studio"),
 
         // ---------------- autentificare ----------------
         ["login.title"] = ("Bine ai revenit", "Welcome back"),

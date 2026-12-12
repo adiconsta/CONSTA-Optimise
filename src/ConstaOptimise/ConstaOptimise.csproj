@@ -26,12 +26,25 @@
     <PackageReference Include="System.Management" Version="10.0.2" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
     <PackageReference Include="System.Diagnostics.EventLog" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
   </ItemGroup>
 
   <ItemGroup>
     <Resource Include="Assets\icon.ico" />
     <Resource Include="Assets\logo.png" />
     <EmbeddedResource Include="Assets\overlay.html" LogicalName="overlay.html" />
+  </ItemGroup>
+
+  <!--
+    Cloth Studio (doar pentru administratori): citirea hainelor din GTA V folosește CodeWalker.Core (dexyfex).
+    Sursa nu stă în repo: build-ul de pe ramura cloth-studio o clonează în external/CodeWalker.
+    Fără ea, aplicația se compilează la fel, doar fără cititorul GTA.
+  -->
+  <PropertyGroup Condition="Exists('..\..\external\CodeWalker\CodeWalker.Core\CodeWalker.Core.csproj')">
+    <DefineConstants>$(DefineConstants);CLOTH_GTA</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('..\..\external\CodeWalker\CodeWalker.Core\CodeWalker.Core.csproj')">
+    <ProjectReference Include="..\..\external\CodeWalker\CodeWalker.Core\CodeWalker.Core.csproj" />
   </ItemGroup>
 
 </Project>

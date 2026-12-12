@@ -1,0 +1,177 @@
+using System.IO;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Windows;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
+
+namespace ConstaOptimise.ClothStudio;
+
+/// <summary>
+/// Găzduiește editorul web (React + three.js) într-un WebView2.
+/// - https://cloth.consta/ = fișierele editorului, din folderul ClothStudio de lângă aplicație
+/// - https://gta.consta/   = API-ul local: lista hainelor, modele, texturi (citite din GTA V)
+/// - mesaje JSON = dialogurile de fișiere, exportul și autosave-ul
+/// </summary>
+public static class ClothStudioHost
+{
+    public const string AppHost = "cloth.consta";
+    public const string ApiHost = "gta.consta";
+    private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+    public static string WebRoot => Path.Combine(AppContext.BaseDirectory, "ClothStudio");
+
+    public static async Task InitAsync(WebView2 web)
+    {
+        var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(GtaWardrobe.CacheDir, "WebView2"));
+        await web.EnsureCoreWebView2Async(env);
+        var core = web.CoreWebView2;
+        core.Settings.IsStatusBarEnabled = false;
+        core.Settings.AreDefaultContextMenusEnabled = false;
+        core.Settings.IsZoomControlEnabled = false;
+        core.SetVirtualHostNameToFolderMapping(AppHost, WebRoot, CoreWebView2HostResourceAccessKind.Deny);
+        core.AddWebResourceRequestedFilter($"https://{ApiHost}/*", CoreWebView2WebResourceContext.All);
+        core.WebResourceRequested += (s, e) => OnApi(core, e);
+        core.WebMessageReceived += (s, e) => OnMessage(core, e);
+        // linkurile externe se deschid în browser, nu în aplicație
+        core.NewWindowRequested += (s, e) =>
+        {
+            e.Handled = true;
+            if (e.Uri.StartsWith("https://") && !e.Uri.Contains(AppHost)) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(e.Uri) { UseShellExecute = true });
+        };
+        core.NavigationStarting += (s, e) => { if (!e.Uri.StartsWith($"https://{AppHost}/")) e.Cancel = true; };
+        _ = GtaWardrobe.EnsureLoadedAsync();
+        core.Navigate($"https://{AppHost}/index.html");
+    }
+
+    // ---------------- API-ul pentru haine ----------------
+
+    private static void OnApi(CoreWebView2 core, CoreWebView2WebResourceRequestedEventArgs e)
+    {
+        var deferral = e.GetDeferral();
+        var uri = new Uri(e.Request.Uri);
+        var q = System.Web.HttpUtility.ParseQueryString(uri.Query);
+        Task.Run(() =>
+        {
+            int status = 200; string type = "application/json"; byte[] body; bool cache = false;
+            try
+            {
+                switch (uri.AbsolutePath)
+                {
+                    case "/status":
+                        body = JsonSerializer.SerializeToUtf8Bytes(new { state = GtaWardrobe.State, message = GtaWardrobe.Message, count = GtaWardrobe.Garments.Count, gamePath = GtaWardrobe.GamePath }, Json);
+                        break;
+                    case "/list":
+                        body = JsonSerializer.SerializeToUtf8Bytes(GtaWardrobe.Garments, Json);
+                        break;
+                    case "/mesh":
+                        body = GtaWardrobe.Mesh(q["id"]); type = "application/octet-stream"; cache = true;
+                        break;
+                    case "/tex":
+                        var (w, h, px) = GtaWardrobe.Texture(q["id"], q["v"] ?? "a", int.TryParse(q["max"], out var mx) ? mx : 2048);
+                        body = GtaWardrobe.Png(w, h, px); type = "image/png"; cache = true;
+                        break;
+                    case "/thumb":
+                        body = GtaWardrobe.Thumb(q["id"]); type = "image/png"; cache = true;
+                        break;
+                    default:
+                        status = 404; body = Encoding.UTF8.GetBytes("{\"error\":\"not found\"}");
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                status = ex is FileNotFoundException ? 404 : 500;
+                body = JsonSerializer.SerializeToUtf8Bytes(new { error = ex.Message }, Json);
+                type = "application/json";
+            }
+            // răspunsul se creează pe firul interfeței (cerința WebView2)
+            Application.Current.Dispatcher.InvokeAsync(() =>
+            {
+                try
+                {
+                    var headers = $"Content-Type: {type}\nAccess-Control-Allow-Origin: https://{AppHost}" + (cache ? "\nCache-Control: max-age=86400" : "\nCache-Control: no-store");
+                    e.Response = core.Environment.CreateWebResourceResponse(new MemoryStream(body), status, status == 200 ? "OK" : "Error", headers);
+                }
+                finally { deferral.Complete(); }
+            });
+        });
+    }
+
+    // ---------------- mesaje: fișiere, export, autosave ----------------
+
+    private static string AutosavePath => Path.Combine(GtaWardrobe.CacheDir, "autosave.cstudio");
+
+    private static void OnMessage(CoreWebView2 core, CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        JsonNode msg;
+        try { msg = JsonNode.Parse(e.WebMessageAsJson); } catch { return; }
+        var id = msg?["id"]?.GetValue<int>() ?? 0;
+        var method = msg?["method"]?.GetValue<string>();
+        var args = msg?["args"] as JsonObject ?? new JsonObject();
+        object result = null; string error = null;
+        try { result = Handle(method, args); }
+        catch (Exception ex) { error = ex.Message; }
+        core.PostWebMessageAsJson(JsonSerializer.Serialize(new { id, result, error }, Json));
+    }
+
+    private static string Filter(JsonNode filters)
+    {
+        var parts = new List<string>();
+        foreach (var f in filters?.AsArray() ?? new JsonArray())
+        {
+            var exts = string.Join(";", f["extensions"].AsArray().Select(x => "*." + x.GetValue<string>()));
+            parts.Add($"{f["name"].GetValue<string>()} ({exts})|{exts}");
+        }
+        return string.Join("|", parts);
+    }
+
+    private static object Handle(string method, JsonObject a)
+    {
+        var owner = Application.Current.MainWindow;
+        switch (method)
+        {
+            case "saveFile":
+            {
+                var dlg = new Microsoft.Win32.SaveFileDialog { FileName = a["defaultPath"]?.GetValue<string>(), Filter = Filter(a["filters"]) };
+                if (dlg.ShowDialog(owner) != true) return null;
+                File.WriteAllBytes(dlg.FileName, Convert.FromBase64String(a["data"].GetValue<string>()));
+                return dlg.FileName;
+            }
+            case "openFile":
+            {
+                var dlg = new Microsoft.Win32.OpenFileDialog { Filter = Filter(a["filters"]) };
+                if (dlg.ShowDialog(owner) != true) return null;
+                return new { path = dlg.FileName, name = Path.GetFileName(dlg.FileName), data = Convert.ToBase64String(File.ReadAllBytes(dlg.FileName)) };
+            }
+            case "exportFiles":
+            {
+                var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Alege folderul pentru export" };
+                if (dlg.ShowDialog(owner) != true) return null;
+                var root = Path.GetFullPath(dlg.FolderName);
+                foreach (var f in a["files"].AsArray())
+                {
+                    var target = Path.GetFullPath(Path.Combine(root, f["path"].GetValue<string>()));
+                    if (!target.StartsWith(root + Path.DirectorySeparatorChar)) throw new InvalidOperationException("Cale invalidă");
+                    Directory.CreateDirectory(Path.GetDirectoryName(target));
+                    if (f["text"] != null) File.WriteAllText(target, f["text"].GetValue<string>(), new UTF8Encoding(false));
+                    else File.WriteAllBytes(target, Convert.FromBase64String(f["data"].GetValue<string>()));
+                }
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(root) { UseShellExecute = true });
+                return root;
+            }
+            case "autosaveWrite":
+                File.WriteAllText(AutosavePath, a["text"].GetValue<string>(), new UTF8Encoding(false));
+                return true;
+            case "autosaveRead":
+                if (!File.Exists(AutosavePath)) return null;
+                return new { text = File.ReadAllText(AutosavePath), mtime = new DateTimeOffset(File.GetLastWriteTimeUtc(AutosavePath)).ToUnixTimeMilliseconds() };
+            case "autosaveClear":
+                if (File.Exists(AutosavePath)) File.Delete(AutosavePath);
+                return true;
+            default:
+                throw new InvalidOperationException("Metodă necunoscută: " + method);
+        }
+    }
+}

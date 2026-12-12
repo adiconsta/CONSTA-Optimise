@@ -1,0 +1,64 @@
+import { useState } from 'react';
+import { useStudio } from '../state/store';
+import { gtaTextureName } from '../engine/project';
+import { Icon } from './Icons';
+import { Segmented } from './controls';
+import { exportTexture, saveProject } from './actions';
+import type { DdsFormat } from '../engine/dds';
+
+export function ExportPanel() {
+  const doc = useStudio((s) => s.doc);
+  const edit = useStudio((s) => s.edit);
+  const [format, setFormat] = useState<DdsFormat | 'auto'>('auto');
+  const [busy, setBusy] = useState(false);
+  const visible = doc.layers.some((l) => l.visible);
+
+  const run = async () => {
+    setBusy(true);
+    try { await exportTexture(format); } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="panel-scroll">
+      <div className="step-title"><small>3 / 3</small><h2>Export</h2></div>
+
+      <div className="field-label">Numele designului</div>
+      <input className="text-input" value={doc.name} onChange={(e) => edit((d) => ({ ...d, name: e.target.value }), 'docname')} />
+
+      <div className="field-label">Rezoluția texturii</div>
+      <Segmented
+        value={String(doc.textureSize) as '512' | '1024' | '2048'}
+        options={[{ value: '512', label: '512' }, { value: '1024', label: '1024' }, { value: '2048', label: '2048' }]}
+        onChange={(v) => edit((d) => ({ ...d, textureSize: Number(v) }))}
+      />
+      <p className="help">1024 e echilibrul bun pentru FiveM. 2048 arată mai bine de aproape, dar pachetul crește de 4 ori.</p>
+
+      <div className="field-label">Compresie DDS</div>
+      <Segmented<DdsFormat | 'auto'>
+        value={format}
+        options={[{ value: 'auto', label: 'Automat' }, { value: 'dxt1', label: 'DXT1' }, { value: 'dxt5', label: 'DXT5' }, { value: 'rgba', label: 'Fără' }]}
+        onChange={setFormat}
+      />
+      <p className="help">Automat: DXT1 dacă textura nu are transparență, altfel DXT5. „Fără” păstrează calitatea maximă, dar fișierul e de 6 ori mai mare.</p>
+
+      <div className="export-summary">
+        <div><span>Textura</span><b>{gtaTextureName(doc)}.dds</b></div>
+        <div><span>Haina</span><b>{doc.garment.name}</b></div>
+        <div><span>Straturi</span><b>{doc.layers.length}</b></div>
+      </div>
+
+      <div className="note muted">
+        <Icon name="info" size={14} />
+        <p>Acum exportul face textura (.dds + .png) și proiectul. Pachetul gata de dat la un server FiveM (stream/, .ytd, .ymt, .meta, fxmanifest.lua) vine în pasul următor, odată cu citirea hainelor din GTA V.</p>
+      </div>
+
+      <div className="panel-foot col">
+        <button className="btn ghost wide" onClick={saveProject}><Icon name="save" size={16} /> Salvează proiectul</button>
+        <button className="btn primary wide" disabled={!visible || busy} onClick={run}>
+          <Icon name="download" size={16} /> {busy ? 'Se exportă…' : 'Exportă textura'}
+        </button>
+        {!visible && <small className="muted center">Adaugă cel puțin un strat vizibil.</small>}
+      </div>
+    </div>
+  );
+}

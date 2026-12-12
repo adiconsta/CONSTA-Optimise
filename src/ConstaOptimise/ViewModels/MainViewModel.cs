@@ -42,6 +42,7 @@ public sealed class MainViewModel : ObservableObject
             ["account"] = () => new AccountViewModel(),
             ["settings"] = () => new SettingsViewModel(),
             ["admin"] = () => new AdminViewModel(),
+            ["cloth"] = () => new ClothStudioViewModel(),
         };
         NavigateCommand = new RelayCommand(p => Navigate(p as string));
         NavigateGroupCommand = new RelayCommand(p => NavigateGroup(p as string));
@@ -78,7 +79,7 @@ public sealed class MainViewModel : ObservableObject
         ("care", new[] { "maintenance", "stability", "bios", "profiles", "tools", "history" }),
         ("settings", new[] { "settings" }),
         ("account", new[] { "account" }),
-        ("admin", new[] { "admin" }),
+        ("admin", new[] { "admin", "cloth" }),
     };
 
     public static string GroupOf(string key) => Groups.FirstOrDefault(g => g.pages.Contains(key)).group;
@@ -152,7 +153,7 @@ public sealed class MainViewModel : ObservableObject
     public void Navigate(string key)
     {
         if (key == null || !_factories.ContainsKey(key)) return;
-        if (key == "admin" && !IsAdmin) return;
+        if ((key == "admin" || key == "cloth") && !IsAdmin) return; // Cloth Studio: doar administratorii
         if (!_pages.TryGetValue(key, out var page)) { page = _factories[key](); _pages[key] = page; }
         CurrentKey = key;
         UpdateTabs();

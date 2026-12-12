@@ -11,3 +11,6 @@ node_modules/
 # generat la build
 installer/Romanian.isl
 build.log
+
+# Cloth Studio: CodeWalker se clonează la build
+external/

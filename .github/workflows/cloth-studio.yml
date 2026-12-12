@@ -1,0 +1,102 @@
+name: Cloth Studio (build de test, fără publicare)
+
+# Rulează doar pe ramura cloth-studio. NU publică nimic pe site, nu face release și nu atinge ramura ci-logs:
+# installerul rămâne doar ca artifact în GitHub Actions, pentru administrator.
+on:
+  push:
+    branches: [cloth-studio]
+    paths: ["src/**", "clothstudio/**", "installer/**", ".github/workflows/cloth-studio.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # CodeWalker.Core (dexyfex) fixat pe un commit: citește arhivele GTA V. Nu e copiat în repo.
+  CODEWALKER_SHA: 485d56bec00262ed7fa472261cce7bbc6202b96e
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: CodeWalker.Core
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force external/CodeWalker | Out-Null
+          Set-Location external/CodeWalker
+          git init -q
+          git remote add origin https://github.com/dexyfex/CodeWalker
+          git fetch -q --depth 1 origin $env:CODEWALKER_SHA
+          git checkout -q FETCH_HEAD
+          if (-not (Test-Path CodeWalker.Core/CodeWalker.Core.csproj)) { throw "CodeWalker.Core lipsește" }
+
+      - name: Editorul (clothstudio)
+        shell: pwsh
+        run: |
+          Set-Location clothstudio
+          npm ci --no-audit --no-fund
+          npm run build *>&1 | Tee-Object -FilePath ../build.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Versiune
+        id: ver
+        shell: pwsh
+        run: |
+          [xml]$p = Get-Content src/ConstaOptimise/ConstaOptimise.csproj
+          $v = ($p.Project.PropertyGroup | Where-Object { $_.Version }).Version
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Compilează aplicația
+        shell: pwsh
+        run: |
+          dotnet publish src/ConstaOptimise/ConstaOptimise.csproj -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -o publish/app *>&1 | Tee-Object -FilePath build.log -Append
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          dotnet publish src/ConstaBench/ConstaBench.csproj -c Release -r win-x64 --self-contained true -o publish/app *>&1 | Tee-Object -FilePath build.log -Append
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Copy-Item -Recurse clothstudio/dist publish/app/ClothStudio
+          if (-not (Test-Path publish/app/ClothStudio/index.html)) { throw "Editorul lipsește din build" }
+
+      - name: Componente externe (PresentMon, PawnIO)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force publish/app/tools | Out-Null
+          New-Item -ItemType Directory -Force installer/redist | Out-Null
+          gh release download -R GameTechDev/PresentMon --pattern "PresentMon-*x64*.exe" -D pm --clobber
+          $pm = Get-ChildItem pm -Filter *.exe | Where-Object { $_.Name -notmatch "Capture|Service|Setup" } | Sort-Object { $_.Name.Length } | Select-Object -First 1
+          Copy-Item $pm.FullName publish/app/tools/PresentMon.exe
+          gh release download -R namazso/PawnIO.Setup --pattern "PawnIO_setup.exe" -D installer/redist --clobber
+          Copy-Item installer/redist/PawnIO_setup.exe publish/app/tools/PawnIO_setup.exe
+
+      - name: Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          try { Invoke-WebRequest "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/Romanian.isl" -OutFile installer/Romanian.isl }
+          catch { Copy-Item "${env:ProgramFiles(x86)}\Inno Setup 6\Default.isl" installer/Romanian.isl }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DMyAppVersion=${{ steps.ver.outputs.version }}" installer/CONSTA-Optimise.iss *>&1 | Tee-Object -FilePath build.log -Append
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CONSTA-Optimise-ClothStudio-${{ steps.ver.outputs.version }}
+          path: dist/*.exe
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: build.log
+          retention-days: 7
