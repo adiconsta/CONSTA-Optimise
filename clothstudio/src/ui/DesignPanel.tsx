@@ -6,10 +6,10 @@ import { Icon, type IconName } from './Icons';
 import { Section, ColorField, Swatches } from './controls';
 import { addPanelBorder, addGraphic, addImageLayer, addTextLayer, setBaseColor, addSticker, addPatternLayer, addPaintLayer, applyGangKit } from './actions';
 import { LayerEditor } from './LayerEditor';
+import { LayerMenu } from './LayerMenu';
 import { GANG_KITS } from '../engine/kits';
 import { PATTERNS } from '../engine/patterns';
 import { Thumb } from './Thumb';
-import { OutfitBar } from './GarmentPanel';
 import { GRAPHICS, GRAPHIC_GROUPS, type GraphicInfo } from './graphics';
 
 const KIND_ICON: Record<Layer['kind'], IconName> = { color: 'palette', image: 'image', text: 'text', shape: 'shape', pattern: 'grid', paint: 'brush' };
@@ -18,6 +18,7 @@ const KIND_ICON: Record<Layer['kind'], IconName> = { color: 'palette', image: 'i
 export function DesignPanel() {
   const [kitAll, setKitAll] = useState(true);
   const [gGroup, setGGroup] = useState<GraphicInfo['group']>('bse');
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const layers = useStudio((s) => s.doc.layers);
   const selectedId = useStudio((s) => s.selectedId);
   const select = useStudio((s) => s.select);
@@ -30,7 +31,30 @@ export function DesignPanel() {
   return (
     <div className="panel-scroll">
       <div className="step-title"><small>2 / 3</small><h2>Design</h2></div>
-      <OutfitBar />
+
+      <Section icon="layers" title="Straturile tale" subtitle={`${layers.length} ${layers.length === 1 ? 'strat' : 'straturi'}`} defaultOpen>
+        {!layers.length && <p className="empty">Încă nu ai straturi. Pornește de la un kit sau adaugă text, grafică ori un model. Click dreapta pe un strat pentru mai multe opțiuni.</p>}
+        <ul className="layer-list">
+          {[...layers].reverse().map((l) => (
+            <li key={l.id} className={`${l.id === selectedId ? 'on' : ''} ${l.visible ? '' : 'hidden'}`} onClick={() => select(l.id)} onContextMenu={(e) => { e.preventDefault(); select(l.id); setMenu({ id: l.id, x: e.clientX, y: e.clientY }); }}>
+              <span className="layer-kind" style={l.kind === 'color' ? { background: l.color } : undefined}>
+                {l.kind !== 'color' && <Icon name={KIND_ICON[l.kind]} size={14} />}
+              </span>
+              <span className="layer-name">{l.locked && <Icon name="lock" size={11} />} {l.name}</span>
+              <span className="layer-tools" onClick={(e) => e.stopPropagation()}>
+                <button title="Mai sus" onClick={() => moveLayer(l.id, 1)}><Icon name="up" size={13} /></button>
+                <button title="Mai jos" onClick={() => moveLayer(l.id, -1)}><Icon name="down" size={13} /></button>
+                <button title={l.visible ? 'Ascunde' : 'Arată'} onClick={() => updateLayer(l.id, { visible: !l.visible })}>
+                  <Icon name={l.visible ? 'eye' : 'eyeOff'} size={14} />
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      {selected && <LayerEditor key={selected.id} layer={selected} />}
+      {menu && <LayerMenu id={menu.id} x={menu.x} y={menu.y} onClose={() => setMenu(null)} />}
 
       <Section icon="crown" title="Veste și haine de gang" subtitle="Model în relief pe toată haina, chenare cusute, petec brodat pe spate" defaultOpen={!layers.length}>
         <div className="kit-grid">
@@ -104,7 +128,7 @@ export function DesignPanel() {
         <div className="chips small">
           {GRAPHIC_GROUPS.map((g) => <button key={g.key} className={gGroup === g.key ? 'on' : ''} onClick={() => setGGroup(g.key)}>{g.label}</button>)}
         </div>
-        <div className="sticker-grid">
+        <div className={gGroup === 'bse' ? 'full-grid' : 'sticker-grid'}>
           {GRAPHICS.filter((g) => g.group === gGroup).map((g) => (
             <button key={g.src} onClick={() => addGraphic(g.src, g.label, undefined, g.full, g.tile)} title={g.label} className={`gfx ${g.full ? 'full' : ''}`}>
               <img src={g.src} alt="" loading="lazy" />
@@ -123,28 +147,7 @@ export function DesignPanel() {
         </div>
       </Section>
 
-      <Section icon="layers" title="Straturile tale" subtitle={`${layers.length} ${layers.length === 1 ? 'strat' : 'straturi'}`} defaultOpen>
-        {!layers.length && <p className="empty">Încă nu ai straturi. Pornește de la un kit de gang sau adaugă text, stickere ori un model.</p>}
-        <ul className="layer-list">
-          {[...layers].reverse().map((l) => (
-            <li key={l.id} className={l.id === selectedId ? 'on' : ''} onClick={() => select(l.id)}>
-              <span className="layer-kind" style={l.kind === 'color' ? { background: l.color } : undefined}>
-                {l.kind !== 'color' && <Icon name={KIND_ICON[l.kind]} size={14} />}
-              </span>
-              <span className="layer-name">{l.name}</span>
-              <span className="layer-tools" onClick={(e) => e.stopPropagation()}>
-                <button title="Mai sus" onClick={() => moveLayer(l.id, 1)}><Icon name="up" size={13} /></button>
-                <button title="Mai jos" onClick={() => moveLayer(l.id, -1)}><Icon name="down" size={13} /></button>
-                <button title={l.visible ? 'Ascunde' : 'Arată'} onClick={() => updateLayer(l.id, { visible: !l.visible })}>
-                  <Icon name={l.visible ? 'eye' : 'eyeOff'} size={14} />
-                </button>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Section>
 
-      {selected && <LayerEditor key={selected.id} layer={selected} />}
     </div>
   );
 }

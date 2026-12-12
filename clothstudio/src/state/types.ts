@@ -155,6 +155,8 @@ export const DEFAULT_FIT: GarmentFit = { auto: true, rot: 0, scale: 1, offset: [
 /** O haină purtată în outfit, alta decât cea pe care o editezi acum (aceea stă direct în document). */
 export interface Piece {
   id: string;
+  /** ascunsă de pe ped (rămâne în lista „Hainele tale”) */
+  hidden?: boolean;
   garment: GarmentRef;
   layers: Layer[];
   textureSize: number;

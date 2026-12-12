@@ -114,6 +114,7 @@ export function ViewportPane() {
         vp.setGarment(g, doc.textureSize);
         useStudio.getState().setParts(g.partNames);
         useStudio.getState().setGarmentHasTex(!!g.baseMap);
+        if (!isDesktop || !doc.garment.id.startsWith('demo:') || doc.layers.length) useStudio.getState().setBooted();
         setLoading(null);
       } catch (e) {
         setLoading(null);
@@ -152,7 +153,7 @@ export function ViewportPane() {
   const activeId = doc.pieceId;
   useEffect(() => {
     let cancelled = false;
-    const list = others ?? [];
+    const list = (others ?? []).filter((p) => !p.hidden);
     (async () => {
       const loaded = await Promise.all(list.map(async (p) => {
         try {

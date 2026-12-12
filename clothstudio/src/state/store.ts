@@ -70,6 +70,9 @@ interface StudioState {
   setParts(p: string[]): void;
   /** haina încărcată are textura ei (din joc sau din .glb) */
   garmentHasTex: boolean;
+  /** editorul a pornit: hainele din joc și prima haină sunt încărcate */
+  booted: boolean;
+  setBooted(): void;
   /** unealta activă în viewport */
   tool: 'none' | 'picker' | 'fill';
   setTool(t: 'none' | 'picker' | 'fill'): void;
@@ -94,6 +97,10 @@ interface StudioState {
   wearGarment(g: GarmentRef, modelFile?: StudioDocument['modelFile']): void;
   switchPiece(id: string): void;
   removePiece(id: string): void;
+  /** arată / ascunde o haină de pe ped (rămâne în listă) */
+  togglePiece(id: string): void;
+  /** haină nouă: cea de acum rămâne în „Hainele tale” */
+  newPiece(): void;
   undo(): void;
   redo(): void;
   markSaved(): void;
@@ -141,6 +148,8 @@ export const useStudio = create<StudioState>((set, get) => ({
   setLight: (light) => set({ light }),
   setParts: (parts) => set({ parts }),
   garmentHasTex: true,
+  booted: false,
+  setBooted: () => set({ booted: true }),
   tool: 'none',
   setTool: (tool) => set({ tool }),
   palette: (() => { try { return JSON.parse(localStorage.getItem('cstudio-palette') ?? '[]'); } catch { return []; } })(),
@@ -234,21 +243,20 @@ export const useStudio = create<StudioState>((set, get) => ({
     const s = get();
     s.edit((d) => {
       let others = d.others ?? [];
-      // alt gen: outfit nou
+      // alt gen: piesele celuilalt gen rămân în listă, dar ascunse
       if (garment.gender !== d.garment.gender && others.length) {
-        others = [];
-        setTimeout(() => get().showToast('Outfit nou: piesele celuilalt gen au fost scoase de pe ped.'), 0);
+        others = others.map((p) => ({ ...p, hidden: true }));
       }
-      // aceeași categorie ca piesa editată: schimbăm doar haina, designul rămâne
-      if (d.garment.component === garment.component || d.garment.id === DEMO_GARMENT.id) {
-        return { ...d, garment, modelFile, baseTexture: modelFile ? d.baseTexture : undefined, others };
+      // pe ped stă o singură haină pe categorie: celelalte din aceeași categorie se ascund
+      const hideSlot = (list: Piece[]) => list.map((p) => (p.garment.component === garment.component && !p.hidden ? { ...p, hidden: true } : p));
+      // aceeași haină (doar altă textură), haina goală de pornire sau haină fără design: o schimbăm pe loc
+      if (d.garment.id === garment.id || d.garment.id === DEMO_GARMENT.id || (d.garment.component === garment.component && !d.layers.length)) {
+        return { ...d, garment, modelFile, baseTexture: modelFile ? d.baseTexture : undefined, others: hideSlot(others) };
       }
-      const slot = others.find((p) => p.garment.component === garment.component);
-      const rest = others.filter((p) => p !== slot);
-      const next: Piece = slot
-        ? { ...slot, garment, modelFile: modelFile ?? slot.modelFile }
-        : { id: newId('p'), garment, layers: [], textureSize: d.textureSize, modelFile };
-      return withActive(d, next, [...rest, activePiece(d)]);
+      // haina de acum (cu design) rămâne în „Hainele tale”; dacă e din aceeași categorie, se ascunde de pe ped
+      const keep = { ...activePiece(d), hidden: d.garment.component === garment.component };
+      const next: Piece = { id: newId('p'), garment, layers: [], textureSize: d.textureSize, modelFile };
+      return withActive(d, next, hideSlot([...others, keep]).map((p) => (p.id === keep.id ? keep : p)));
     });
     set({ selectedId: null });
   },
@@ -258,8 +266,35 @@ export const useStudio = create<StudioState>((set, get) => ({
     if ((d.pieceId ?? 'p0') === id) return;
     const p = d.others?.find((x) => x.id === id);
     if (!p) return;
-    get().edit((doc) => withActive(doc, p, [...(doc.others ?? []).filter((x) => x.id !== id), activePiece(doc)]));
+    get().edit((doc) => {
+      const rest = [...(doc.others ?? []).filter((x) => x.id !== id), activePiece(doc)]
+        .map((x) => (x.garment.component === p.garment.component && x.garment.gender === p.garment.gender ? { ...x, hidden: true } : x));
+      return withActive(doc, { ...p, hidden: false }, rest);
+    });
     set({ selectedId: null });
+  },
+
+  togglePiece: (id) => {
+    const d = get().doc;
+    if ((d.pieceId ?? 'p0') === id) { get().showToast('Asta e haina pe care o editezi: alege alta ca s-o ascunzi.'); return; }
+    const p = d.others?.find((x) => x.id === id);
+    if (!p) return;
+    if (p.hidden && p.garment.component === d.garment.component) { get().switchPiece(id); return; }
+    get().edit((doc) => ({
+      ...doc,
+      others: (doc.others ?? []).map((x) => (x.id === id ? { ...x, hidden: !x.hidden }
+        : !p.hidden ? x : x.garment.component === p.garment.component ? { ...x, hidden: true } : x)),
+    }));
+  },
+
+  newPiece: () => {
+    const d = get().doc;
+    set({ step: 'garment', selectedId: null });
+    if (d.garment.id === DEMO_GARMENT.id && !d.layers.length) return;
+    if (!d.layers.length && !(d.others ?? []).length) return;
+    // haina de acum rămâne în listă; pornim o haină goală
+    get().edit((doc) => withActive(doc, { id: newId('p'), garment: { ...DEMO_GARMENT, gender: doc.garment.gender }, layers: [], textureSize: doc.textureSize }, [...(doc.others ?? []), activePiece(doc)]));
+    get().showToast('Haina de dinainte e păstrată în „Hainele tale”. Alege haina nouă.');
   },
 
   removePiece: (id) => {
@@ -269,8 +304,8 @@ export const useStudio = create<StudioState>((set, get) => ({
       return;
     }
     const [first, ...rest] = d.others ?? [];
-    if (!first) { get().showToast('E singura haină de pe ped: alege alta în loc.'); return; }
-    get().edit((doc) => withActive(doc, first, rest));
+    if (!first) { get().showToast('E singura haină: alege alta în loc.'); return; }
+    get().edit((doc) => withActive(doc, { ...first, hidden: false }, rest));
     set({ selectedId: null });
   },
 

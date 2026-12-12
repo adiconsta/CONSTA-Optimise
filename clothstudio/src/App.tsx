@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { useStudio, type Step, type ViewMode, type CameraView } from './state/store';
 import { Icon, type IconName } from './ui/Icons';
 import { ViewportPane } from './ui/ViewportPane';
+import { OutfitBar } from './ui/GarmentPanel';
+import { BootScreen } from './ui/BootScreen';
 import { GarmentPanel } from './ui/GarmentPanel';
 import { DesignPanel } from './ui/DesignPanel';
 import { ExportPanel } from './ui/ExportPanel';
-import { addImageLayer, addShapeLayer, addTextLayer, newProject, openProject, saveProject } from './ui/actions';
+import { addImageLayer, addShapeLayer, addTextLayer, openProject, saveProject } from './ui/actions';
 import { autosaveRead, autosaveWrite, autosaveClear, isDesktop } from './platform';
 import { parse, serialize } from './engine/project';
 import type { StudioDocument } from './state/types';
@@ -117,6 +119,7 @@ export function App() {
 
   return (
     <div className="app">
+      <BootScreen />
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark" />
@@ -126,7 +129,7 @@ export function App() {
           {docName}{dirty && <i title="Modificări nesalvate"> •</i>}
         </div>
         <div className="top-actions">
-          <button className="btn ghost small" onClick={() => newProject()}><Icon name="plus" size={14} /> Nou</button>
+          <button className="btn ghost small" onClick={() => useStudio.getState().newPiece()} title="Haină nouă (cea de acum rămâne în „Hainele tale”)"><Icon name="plus" size={14} /> Nou</button>
           <button className="btn ghost small" onClick={openProject} title="Ctrl+O"><Icon name="open" size={14} /> Deschide</button>
           <button className="btn ghost small" onClick={saveProject} title="Ctrl+S"><Icon name="save" size={14} /> Salvează</button>
           <span className="badge">ADMIN</span>
@@ -177,6 +180,7 @@ export function App() {
 
           <div className="stage-body">
             <ViewportPane />
+            <OutfitBar />
 
             <div className="light">
               <Icon name="sun" size={15} />

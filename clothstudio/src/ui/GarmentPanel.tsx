@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useStudio, DEMO_GARMENT } from '../state/store';
 import { COMPONENTS, type ComponentKey, type Gender, type GarmentRef } from '../state/types';
 import { Icon } from './Icons';
-import { importModel, importBaseTexture, importClothesFolder } from './actions';
+import { importModel, importBaseTexture, importClothesFolder, newProject } from './actions';
 import { DEFAULT_FIT } from '../state/types';
 import { gtaList, gtaStatus, resetGtaList, thumbUrl, thumb3dUrl, texUrl, type GtaGarment, type GtaStatus } from '../engine/gta';
 import { render3dThumb } from '../engine/thumbs3d';
@@ -103,7 +103,6 @@ export function GarmentPanel() {
     <div className="panel-scroll">
       <div className="step-title"><small>1 / 3</small><h2>Alege haina</h2></div>
 
-      <OutfitBar />
 
       <div className="current-card">
         <span className="section-icon"><Icon name="hanger" size={18} /></span>
@@ -204,27 +203,50 @@ export function GarmentPanel() {
   );
 }
 
-/** Hainele purtate acum pe ped: click = o editezi, × = o scoți. */
+/** „Hainele tale”: tot ce ai lucrat, cu ochi ca să le pui / scoți de pe ped, click ca s-o editezi. */
 export function OutfitBar() {
   const doc = useStudio((s) => s.doc);
   const switchPiece = useStudio((s) => s.switchPiece);
   const removePiece = useStudio((s) => s.removePiece);
+  const togglePiece = useStudio((s) => s.togglePiece);
+  const newPiece = useStudio((s) => s.newPiece);
+  const [open, setOpen] = useState(true);
+  const activeId = doc.pieceId ?? 'p0';
   const pieces = [
-    { id: doc.pieceId ?? 'p0', g: doc.garment, active: true, layers: doc.layers.length },
-    ...(doc.others ?? []).map((p) => ({ id: p.id, g: p.garment, active: false, layers: p.layers.length })),
-  ].sort((a, b) => order(a.g.component) - order(b.g.component));
+    { id: activeId, g: doc.garment, hidden: false, layers: doc.layers.length },
+    ...(doc.others ?? []).map((p) => ({ id: p.id, g: p.garment, hidden: !!p.hidden, layers: p.layers.length })),
+  ].filter((p) => p.g.id !== DEMO_GARMENT.id || p.id === activeId)
+    .sort((a, b) => order(a.g.component) - order(b.g.component));
+  const reset = () => { if (window.confirm('Ștergi toate hainele din listă și începi de la zero?')) newProject(); };
   return (
-    <div className="outfit">
-      <div className="field-label">Outfit pe ped <small>· alegi o haină din altă categorie ca s-o adaugi</small></div>
-      <div className="outfit-row">
-        {pieces.map((p) => (
-          <div key={p.id} className={`outfit-chip ${p.active ? 'on' : ''}`} onClick={() => switchPiece(p.id)} title={p.active ? 'Haina pe care o editezi acum' : 'Click ca s-o editezi (sau click pe ea în 3D)'}>
-            <b>{COMPONENTS.find((c) => c.key === p.g.component)?.label ?? p.g.component}</b>
-            <small>{p.g.name}{p.layers ? ` · ${p.layers} straturi` : ''}</small>
-            {pieces.length > 1 && <button className="x" title="Scoate de pe ped" onClick={(e) => { e.stopPropagation(); removePiece(p.id); }}>×</button>}
+    <div className={`wardrobe ${open ? '' : 'closed'}`}>
+      <button className="wardrobe-head" onClick={() => setOpen(!open)}>
+        <Icon name="hanger" size={15} /> <b>Hainele tale</b> <small>{pieces.length}</small>
+        <span className="wardrobe-chev"><Icon name="chevron" size={13} /></span>
+      </button>
+      {open && (
+        <>
+          <div className="wardrobe-list">
+            {pieces.map((p) => (
+              <div key={p.id} className={`wardrobe-item ${p.id === activeId ? 'on' : ''} ${p.hidden ? 'off' : ''}`} onClick={() => switchPiece(p.id)}
+                title={p.id === activeId ? 'Haina pe care o editezi acum' : 'Click ca s-o editezi'}>
+                <button className="eye" title={p.hidden ? 'Pune pe ped' : 'Scoate de pe ped'} onClick={(e) => { e.stopPropagation(); togglePiece(p.id); }}>
+                  <Icon name={p.hidden ? 'eyeOff' : 'eye'} size={14} />
+                </button>
+                <span className="wi-text">
+                  <b>{p.g.id === DEMO_GARMENT.id ? 'Haină nouă (alege din catalog)' : COMPONENTS.find((c) => c.key === p.g.component)?.label ?? p.g.component}</b>
+                  <small>{p.g.id === DEMO_GARMENT.id ? '' : p.g.name}{p.layers ? ` · ${p.layers} straturi` : ''}</small>
+                </span>
+                {pieces.length > 1 && <button className="x" title="Șterge haina din listă" onClick={(e) => { e.stopPropagation(); removePiece(p.id); }}>×</button>}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+          <div className="wardrobe-foot">
+            <button className="btn primary small" onClick={newPiece}><Icon name="plus" size={13} /> Haină nouă</button>
+            <button className="btn ghost small" onClick={reset} title="Golește lista și începe de la zero">Golește</button>
+          </div>
+        </>
+      )}
     </div>
   );
 }
