@@ -6,7 +6,8 @@ import { mannequin, type Garment } from './garment';
 import type { Layer, StudioDocument, Vec3 } from '../state/types';
 import type { BodyPart } from './gta';
 import { paintAt, endStroke } from './paint';
-import type { CameraView, ViewMode } from '../state/store';
+import type { CameraView, ViewMode, Tool } from '../state/store';
+import { maskAt, endMask } from './mask';
 import { callHost } from '../platform';
 
 export interface ViewportEvents {
@@ -23,6 +24,10 @@ export interface ViewportEvents {
   colorPicked(hex: string): void;
   /** click pe un panou (insulă UV) cu unealta de umplere */
   panelPicked(island: number): void;
+  /** o trăsătură de radieră pe strat s-a terminat: masca ca PNG */
+  maskCommit(id: string, dataUrl: string): void;
+  /** radiera fără strat selectat */
+  eraserNeedsLayer(): void;
 }
 
 interface OtherPiece { id: string; garment: Garment; compositor: Compositor; group: THREE.Group; docKey: unknown; garmentKey: string; doc: StudioDocument }
@@ -44,8 +49,10 @@ export class Viewport {
   private others = new Map<string, OtherPiece>();
   private othersGroup = new THREE.Group();
   private downAt: THREE.Vector2 | null = null;
-  private tool: 'none' | 'picker' | 'fill' = 'none';
-  setTool(t: 'none' | 'picker' | 'fill') { this.tool = t; this.renderer.domElement.style.cursor = t === 'none' ? '' : 'crosshair'; }
+  private tool: Tool = 'none';
+  setTool(t: Tool) { this.tool = t; this.renderer.domElement.style.cursor = t === 'none' ? '' : 'crosshair'; }
+  private eraser = { size: 4, hardness: 0.6, restore: false };
+  setEraser(e: { size: number; hardness: number; restore: boolean }) { this.eraser = e; }
   private material: THREE.MeshStandardMaterial;
   private hemi: THREE.HemisphereLight;
   private key: THREE.DirectionalLight;
@@ -66,7 +73,7 @@ export class Viewport {
   private needsComposite = true;
   private raf = 0;
   private ro: ResizeObserver;
-  private drag: null | { kind: 'sticker' | 'uv' | 'pan' | 'paint'; id?: string; start: THREE.Vector2; startOffset?: [number, number]; startView?: { cx: number; cy: number } } = null;
+  private drag: null | { kind: 'sticker' | 'uv' | 'pan' | 'paint' | 'mask'; id?: string; start: THREE.Vector2; startOffset?: [number, number]; startView?: { cx: number; cy: number } } = null;
   private raycaster = new THREE.Raycaster();
   private grid!: THREE.GridHelper;
 
@@ -546,8 +553,22 @@ export class Viewport {
     const region = this.regionAt(p);
     const l = this.selected?.locked ? null : this.selected;
     this.controls.enabled = region === 'r3';
+    // radiera: șterge din stratul selectat (pe haină în 3D sau pe foaia UV)
+    if (this.tool === 'erase' && e.button === 0 && region) {
+      const q = region === 'r3' ? this.hitGarment(p)?.uv : this.uvPointAt(p);
+      if (q) {
+        this.controls.enabled = false;
+        e.preventDefault();
+        if (!this.selected) { this.ev.eraserNeedsLayer(); return; }
+        const uv = 'u' in q ? { u: q.u, v: q.v } : { u: q.x, v: q.y };
+        this.drag = { kind: 'mask', id: this.selected.id, start: p };
+        maskAt(this.selected, this.compositor.width, this.compositor.height, uv.u, uv.v, 'start', this.eraser);
+        this.needsComposite = true;
+        return;
+      }
+    }
     // pipetă / umplere pe panou: un click pe haină (3D sau foaia UV)
-    if (this.tool !== 'none' && e.button === 0 && region) {
+    if (this.tool !== 'none' && this.tool !== 'erase' && e.button === 0 && region) {
       let q: { u: number; v: number } | null = null;
       if (region === 'r3') { const h = this.hitGarment(p); if (h?.uv) q = { u: h.uv.x, v: h.uv.y }; }
       else q = this.uvPointAt(p);
@@ -597,6 +618,16 @@ export class Viewport {
     const d = this.drag;
     if (!d) return;
     const p = this.local(e);
+    if (d.kind === 'mask' && d.id && this.selected?.id === d.id) {
+      const region = this.regionAt(d.start);
+      const q = region === 'r3' ? this.hitGarment(p)?.uv : this.uvPointAt(p);
+      if (q) {
+        const uv = 'u' in q ? { u: q.u, v: q.v } : { u: q.x, v: q.y };
+        maskAt(this.selected, this.compositor.width, this.compositor.height, uv.u, uv.v, 'move', this.eraser);
+        this.needsComposite = true;
+      }
+      return;
+    }
     if (d.kind === 'paint' && d.id && this.selected?.kind === 'paint') {
       const region = this.regionAt(d.start);
       const q = region === 'r3' ? this.hitGarment(p)?.uv : this.uvPointAt(p);
@@ -642,6 +673,10 @@ export class Viewport {
     if (this.drag?.kind === 'paint' && this.drag.id) {
       const url = endStroke(this.drag.id);
       if (url) this.ev.paintCommit(this.drag.id, url);
+    }
+    if (this.drag?.kind === 'mask' && this.drag.id) {
+      const url = endMask(this.drag.id);
+      if (url) this.ev.maskCommit(this.drag.id, url);
     }
     this.drag = null;
     this.controls.enabled = true;

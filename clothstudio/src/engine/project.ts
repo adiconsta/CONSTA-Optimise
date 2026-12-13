@@ -8,8 +8,10 @@ export const PROJECT_EXT = 'cstudio';
 /** Păstrează doar imaginile folosite de straturi (recolorările vechi rămâneau în fișier și îl făceau de sute de MB). */
 export function pruneImages(doc: StudioDocument): StudioDocument {
   const used = new Set<string>();
-  for (const l of doc.layers) if (l.imageId) used.add(l.imageId);
-  for (const p of doc.others ?? []) for (const l of p.layers) if (l.imageId) used.add(l.imageId);
+  for (const l of [...doc.layers, ...(doc.others ?? []).flatMap((p) => p.layers)]) {
+    if (l.imageId) used.add(l.imageId);
+    if (l.maskId) used.add(l.maskId);
+  }
   const images: Record<string, string> = {};
   for (const k of Object.keys(doc.images ?? {})) if (used.has(k)) images[k] = doc.images[k];
   return { ...doc, images };
@@ -34,6 +36,7 @@ export function parse(text: string): StudioDocument {
     modelFile: d.modelFile,
     baseTexture: d.baseTexture,
     pieceId: d.pieceId,
+    pieceLabel: typeof d.pieceLabel === 'string' ? d.pieceLabel : undefined,
     saveId: typeof d.saveId === 'string' ? d.saveId : undefined,
     others: Array.isArray(d.others) ? d.others.map((p: { textureSize?: number }) => ({ ...p, textureSize: 2048 })) : undefined,
     updatedAt: Number(d.updatedAt) || Date.now(),

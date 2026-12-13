@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStudio } from '../state/store';
 import type { Layer } from '../state/types';
 import { STICKERS } from './stickers';
@@ -14,6 +14,31 @@ import { GRAPHICS, GRAPHIC_GROUPS, type GraphicInfo } from './graphics';
 const KIND_ICON: Record<Layer['kind'], IconName> = { color: 'palette', image: 'image', text: 'text', shape: 'shape', pattern: 'grid', paint: 'brush' };
 
 
+/** Ce secțiuni din bibliotecă ai lăsat deschise (se ține minte între deschideri). */
+const LIB_KEY = 'cstudio-lib-open';
+type LibKey = 'premium' | 'color' | 'add';
+const loadLib = (): Record<LibKey, boolean> => {
+  try { return { premium: false, color: false, add: true, ...JSON.parse(localStorage.getItem(LIB_KEY) ?? '{}') }; } catch { return { premium: false, color: false, add: true }; }
+};
+
+/**
+ * Panoul „smart”: când lucrezi pe un strat, setările lui sunt sus și biblioteca (țesături, culoare, grafice) se strânge.
+ * Când nu ai niciun strat selectat, biblioteca revine cum ai lăsat-o.
+ */
+function useLibrary(selectedId: string | null) {
+  const [saved, setSaved] = useState(loadLib);
+  const [temp, setTemp] = useState<Partial<Record<LibKey, boolean>>>({});
+  useEffect(() => { setTemp({}); }, [selectedId]);
+  const isOpen = (k: LibKey) => (selectedId ? temp[k] ?? false : saved[k]);
+  const toggle = (k: LibKey) => {
+    if (selectedId) { setTemp((t) => ({ ...t, [k]: !isOpen(k) })); return; }
+    const next = { ...saved, [k]: !saved[k] };
+    setSaved(next);
+    try { localStorage.setItem(LIB_KEY, JSON.stringify(next)); } catch { /* fără stocare */ }
+  };
+  return { isOpen, toggle };
+}
+
 export function DesignPanel() {
   const [gGroup, setGGroup] = useState<GraphicInfo['group']>('bse');
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -25,6 +50,7 @@ export function DesignPanel() {
   const removeLayer = useStudio((s) => s.removeLayer);
   const base = layers[0]?.kind === 'color' && layers[0].parts === null ? layers[0] : null;
   const selected = layers.find((l) => l.id === selectedId) ?? null;
+  const lib = useLibrary(selected?.id ?? null);
 
   return (
     <div className="panel-scroll">
@@ -54,7 +80,9 @@ export function DesignPanel() {
       {selected && <LayerEditor key={selected.id} layer={selected} />}
       {menu && <LayerMenu id={menu.id} x={menu.x} y={menu.y} onClose={() => setMenu(null)} />}
 
-      <Section icon="crown" title="Țesături premium" subtitle="Regal, marmură aurie, damasc, monogram, croco…" defaultOpen>
+      {selected && <div className="lib-divider"><span>Bibliotecă</span><small>se deschide la nevoie, ca să nu te încurce cât lucrezi pe strat</small></div>}
+
+      <Section icon="crown" title="Țesături premium" subtitle="Regal, marmură aurie, damasc, monogram, croco…" open={lib.isOpen('premium')} onToggle={() => lib.toggle('premium')}>
         <div className="premium-grid">
           {PATTERNS.filter((p) => p.premium).map((p) => (
             <button key={p.type} onClick={() => addPatternLayer(p.type)} title={p.label}>
@@ -66,13 +94,13 @@ export function DesignPanel() {
         <p className="help">Se pun pe toată haina și se repetă fără cusătură. Din stratul selectat schimbi culorile (de ex. auriu → argintiu), mărimea și varianta.</p>
       </Section>
 
-      <Section icon="palette" title="Culoare" subtitle={base ? base.color.toUpperCase() : 'Culoarea originală'}>
+      <Section icon="palette" title="Culoare" subtitle={base ? base.color.toUpperCase() : 'Culoarea originală'} open={lib.isOpen('color')} onToggle={() => lib.toggle('color')}>
         <ColorField value={base?.color ?? '#1b1e24'} onChange={setBaseColor} />
         <Swatches value={base?.color ?? ''} onChange={setBaseColor} />
         {base && <button className="link" onClick={() => removeLayer(base.id)}>Înapoi la culoarea originală</button>}
       </Section>
 
-      <Section icon="plus" title="Adaugă deasupra" subtitle="Text · Imagine · Sticker · Model · Pensulă" defaultOpen>
+      <Section icon="plus" title="Adaugă deasupra" subtitle="Text · Imagine · Grafică BSE · Stickere · Modele" open={lib.isOpen('add')} onToggle={() => lib.toggle('add')}>
         <div className="add-grid">
           <button onClick={addTextLayer}><Icon name="text" size={20} /><span>Text</span></button>
           <button onClick={addImageLayer}><Icon name="image" size={20} /><span>Imagine</span></button>

@@ -570,3 +570,42 @@ body {
 .saves-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--muted); text-align: center; }
 .saves-empty p { margin: 0; color: var(--text); font-size: 16px; }
 .saves-empty span { max-width: 420px; font-size: 13px; }
+
+/* ---------- bara de jos: Aplică / radieră ---------- */
+.stagebar {
+  position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 10px;
+  padding: 6px 6px 6px 16px; border-radius: 999px; background: rgba(8, 18, 27, 0.92); border: 1px solid var(--line-2);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45); white-space: nowrap; max-width: calc(100% - 40px);
+}
+.sb-label { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; max-width: 320px; }
+.sb-label b { color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.sb-label i { font-style: normal; color: var(--accent); }
+.sb-done, .sb-cancel { display: flex; align-items: center; gap: 6px; padding: 8px 18px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+.sb-done { background: var(--accent); color: var(--accent-ink); }
+.sb-done:hover { filter: brightness(1.08); }
+.sb-cancel { color: var(--text); border: 1px solid var(--line-2); }
+.sb-cancel:disabled { opacity: 0.4; cursor: default; }
+.sb-seg { display: flex; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); }
+.sb-seg button { padding: 5px 12px; border-radius: 999px; font-size: 12.5px; color: var(--muted); }
+.sb-seg button.on { background: rgba(200, 161, 90, 0.2); color: var(--accent); }
+.sb-slider { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.sb-slider input { width: 90px; }
+.sb-link { font-size: 12.5px; color: var(--muted); text-decoration: underline; padding: 0 4px; }
+.sb-link:hover { color: var(--text); }
+
+/* radiera în editorul de strat */
+.erase-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.erase-row .btn.on { border-color: var(--accent); color: var(--accent); background: rgba(200, 161, 90, 0.1); }
+
+/* biblioteca, când lucrezi pe un strat */
+.lib-divider { display: flex; flex-direction: column; gap: 2px; padding: 14px 6px 6px; border-top: 1px solid var(--line); margin-top: 6px; }
+.lib-divider span { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; }
+.lib-divider small { font-size: 11px; color: var(--muted); opacity: 0.75; }
+
+/* hainele tale: redenumire și confirmare */
+.wi-rename { width: 100%; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--accent); background: rgba(0, 0, 0, 0.35); color: var(--text); font-weight: 700; font-size: 13px; }
+.wi-rename:focus { outline: none; }
+.ward-confirm { border-color: #a5524a !important; background: rgba(142, 58, 50, 0.16) !important; gap: 6px; }
+.ward-confirm .wi-text b { color: #ffb3a8; }
+.ward-confirm .btn { padding: 5px 10px; }
+.ward-menu { width: 210px; }

@@ -7,6 +7,7 @@ import { base64ToBytes } from '../engine/project';
 import { loadImage } from '../engine/sources';
 import { useStudio, selectedLayer, newId } from '../state/store';
 import { markCommitted } from '../engine/paint';
+import { markMaskCommitted } from '../engine/mask';
 import { setViewport, applyPickedColor, pickPanel } from './actions';
 import { gtaStatus, loadGtaBody, loadGtaGarment } from '../engine/gta';
 import { isDesktop } from '../platform';
@@ -74,6 +75,12 @@ export function ViewportPane() {
       stickerResize: (id, size) => s().updateLayer(id, (l) => ({ sticker: { ...l.sticker, size } }), 'size'),
       uvMove: (id, offset) => s().updateLayer(id, (l) => ({ uv: { ...l.uv, offset } }), 'uvdrag'),
       uvResize: (id, scale) => s().updateLayer(id, (l) => ({ uv: { ...l.uv, scale } }), 'uvsize'),
+      maskCommit: (id, dataUrl) => {
+        const maskId = newId('msk');
+        markMaskCommitted(id, maskId);
+        s().edit((d) => ({ ...d, images: { ...d.images, [maskId]: dataUrl }, layers: d.layers.map((l) => (l.id === id ? { ...l, maskId } : l)) }));
+      },
+      eraserNeedsLayer: () => s().showToast('Alege întâi stratul din care vrei să radiezi (din „Straturile tale”)'),
       paintCommit: (id, dataUrl) => {
         // fiecare trăsătură e un pas de undo; imaginile vechi nefolosite se curăță la ștergerea stratului
         const imgId = newId('pnt');
@@ -177,6 +184,8 @@ export function ViewportPane() {
   useEffect(() => { vpRef.current?.setWire(showWire); }, [showWire]);
   const tool = useStudio((s) => s.tool);
   useEffect(() => { vpRef.current?.setTool(tool); }, [tool]);
+  const eraser = useStudio((s) => s.eraser);
+  useEffect(() => { vpRef.current?.setEraser(eraser); }, [eraser]);
   useEffect(() => { vpRef.current?.setLight(light); }, [light]);
   useEffect(() => { if (camera.nonce) vpRef.current?.setCamera(camera.view); }, [camera]);
 

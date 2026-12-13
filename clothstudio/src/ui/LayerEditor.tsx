@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStudio } from '../state/store';
 import type { Layer, Placement, ShapeType, TextParams, BlendMode, EffectType } from '../state/types';
 import { BLEND_MODES, DEFAULT_ADJUST, EFFECTS } from '../state/types';
@@ -6,6 +6,7 @@ import { Icon, type IconName } from './Icons';
 import { Slider, Segmented, Toggle, ColorField, Swatches } from './controls';
 import { replaceLayerImage, recolorGraphic, imageToEmbroidery, stretchOnGarment } from './actions';
 import { loadImage, imageHasAlpha, livePaint } from '../engine/sources';
+import { forgetMask } from '../engine/mask';
 import { FONTS } from '../engine/fonts';
 import { PATTERNS, patternInfo } from '../engine/patterns';
 import { Thumb } from './Thumb';
@@ -36,6 +37,8 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
   const parts = useStudio((s) => s.parts);
   const image = useStudio((s) => (l.imageId && l.kind === 'image' ? s.doc.images[l.imageId] : undefined));
   const [noAlpha, setNoAlpha] = useState(false);
+  const tool = useStudio((s) => s.tool);
+  const setTool = useStudio((s) => s.setTool);
 
   useEffect(() => {
     if (!image) { setNoAlpha(false); return; }
@@ -58,8 +61,12 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
     edit((d) => ({ ...d, layers: d.layers.map((x) => (x.id === l.id ? { ...x, imageId: undefined } : x)) }));
   };
 
+  // la alegerea unui strat, setările lui vin în fața ochilor
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { boxRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, []);
+
   return (
-    <div className="section open accent layer-editor">
+    <div className="section open accent layer-editor" ref={boxRef}>
       <div className="section-head static">
         <span className="section-icon"><Icon name={KIND_ICON[l.kind]} size={18} /></span>
         <span className="section-titles">
@@ -72,6 +79,12 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
       </div>
 
       <div className="section-body">
+        <div className="erase-row">
+          <button className={`btn ghost small ${tool === 'erase' ? 'on' : ''}`} onClick={() => setTool(tool === 'erase' ? 'none' : 'erase')} title="Radiezi doar din stratul ăsta (E)">
+            <Icon name="eraser" size={14} /> {tool === 'erase' ? 'Radiera e pornită' : 'Radiază din strat'}
+          </button>
+          {l.maskId && <button className="btn link" onClick={() => { forgetMask(l.id); set({ maskId: undefined }); }}>Resetează radiera</button>}
+        </div>
         {l.islands && (
           <div className="note muted">
             <Icon name="bucket" size={14} />

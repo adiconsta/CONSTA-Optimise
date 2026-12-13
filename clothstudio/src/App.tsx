@@ -7,8 +7,9 @@ import { BootScreen } from './ui/BootScreen';
 import { GarmentPanel } from './ui/GarmentPanel';
 import { DesignPanel } from './ui/DesignPanel';
 import { ExportPanel } from './ui/ExportPanel';
-import { repairMissingImages, addImageLayer, addShapeLayer, addTextLayer, openProject, saveToSaves } from './ui/actions';
+import { repairMissingImages, openProject, saveToSaves } from './ui/actions';
 import { SavesPage } from './ui/SavesPage';
+import { StageBar } from './ui/StageBar';
 import { autosaveRead, autosaveWrite, autosaveClear, isDesktop } from './platform';
 import { parse, serialize } from './engine/project';
 import type { StudioDocument } from './state/types';
@@ -186,6 +187,7 @@ export function App() {
             <div className="tools">
               <button className={`pill ${tool === 'picker' ? 'on' : ''}`} onClick={() => setTool(tool === 'picker' ? 'none' : 'picker')} title="Pipetă: ia o culoare de pe haină (I)"><Icon name="picker" size={14} /> Pipetă</button>
               <button className={`pill ${tool === 'fill' ? 'on' : ''}`} onClick={() => setTool(tool === 'fill' ? 'none' : 'fill')} title="Umple doar panoul pe care dai click (F)"><Icon name="bucket" size={14} /> Umple panou</button>
+              <button className={`pill ${tool === 'erase' ? 'on' : ''}`} onClick={() => setTool(tool === 'erase' ? 'none' : 'erase')} title="Radiezi doar din stratul selectat (E)"><Icon name="eraser" size={14} /> Radieră</button>
             </div>
             <div className="cams">
               {cams.map((c) => <button key={c.key} onClick={() => setCamera(c.key)}>{c.label}</button>)}
@@ -219,12 +221,7 @@ export function App() {
               </div>
             )}
 
-            <div className="quickbar">
-              <span>Începe designul:</span>
-              <button onClick={addTextLayer}><Icon name="text" size={15} /> TEXT</button>
-              <button onClick={addImageLayer}><Icon name="image" size={15} /> IMAGINE</button>
-              <button onClick={() => addShapeLayer('star')}><Icon name="shape" size={15} /> FORMĂ</button>
-            </div>
+            <StageBar />
           </div>
         </section>
 

@@ -208,21 +208,43 @@ export function GarmentPanel() {
   );
 }
 
-/** „Hainele tale”: tot ce ai lucrat, cu ochi ca să le pui / scoți de pe ped, click ca s-o editezi. */
+/** „Hainele tale”: tot ce ai lucrat, cu ochi ca să le pui / scoți de pe ped, click ca s-o editezi, click dreapta pentru mai mult. */
 export function OutfitBar() {
   const doc = useStudio((s) => s.doc);
   const switchPiece = useStudio((s) => s.switchPiece);
   const removePiece = useStudio((s) => s.removePiece);
   const togglePiece = useStudio((s) => s.togglePiece);
+  const renamePiece = useStudio((s) => s.renamePiece);
   const newPiece = useStudio((s) => s.newPiece);
   const [open, setOpen] = useState(true);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<{ id: string; text: string } | null>(null);
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const activeId = doc.pieceId ?? 'p0';
   const pieces = [
-    { id: activeId, g: doc.garment, hidden: false, layers: doc.layers.length },
-    ...(doc.others ?? []).map((p) => ({ id: p.id, g: p.garment, hidden: !!p.hidden, layers: p.layers.length })),
+    { id: activeId, g: doc.garment, hidden: false, layers: doc.layers.length, label: doc.pieceLabel },
+    ...(doc.others ?? []).map((p) => ({ id: p.id, g: p.garment, hidden: !!p.hidden, layers: p.layers.length, label: p.label })),
   ].filter((p) => p.g.id !== DEMO_GARMENT.id || p.id === activeId)
     .sort((a, b) => order(a.g.component) - order(b.g.component));
   const reset = () => { if (window.confirm('Ștergi toate hainele din listă și începi de la zero?')) newProject(); };
+  const title = (p: (typeof pieces)[number]) => p.label || (p.g.id === DEMO_GARMENT.id ? 'Haină nouă (alege din catalog)' : COMPONENTS.find((c) => c.key === p.g.component)?.label ?? p.g.component);
+  const finishRename = () => { if (renaming) renamePiece(renaming.id, renaming.text); setRenaming(null); };
+
+  // confirmarea și meniul se închid la click în altă parte
+  useEffect(() => {
+    if (!menu && !confirmId) return;
+    const close = (e: PointerEvent) => {
+      const t = e.target as HTMLElement;
+      if (t.closest('.ward-menu') || t.closest('.ward-confirm')) return;
+      setMenu(null); setConfirmId(null);
+    };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMenu(null); setConfirmId(null); } };
+    window.addEventListener('pointerdown', close, true);
+    window.addEventListener('keydown', key, true);
+    return () => { window.removeEventListener('pointerdown', close, true); window.removeEventListener('keydown', key, true); };
+  }, [menu, confirmId]);
+
+  const menuPiece = menu ? pieces.find((p) => p.id === menu.id) : null;
   return (
     <div className={`wardrobe ${open ? '' : 'closed'}`}>
       <button className="wardrobe-head" onClick={() => setOpen(!open)}>
@@ -232,17 +254,32 @@ export function OutfitBar() {
       {open && (
         <>
           <div className="wardrobe-list">
-            {pieces.map((p) => (
-              <div key={p.id} className={`wardrobe-item ${p.id === activeId ? 'on' : ''} ${p.hidden ? 'off' : ''}`} onClick={() => switchPiece(p.id)}
-                title={p.id === activeId ? 'Haina pe care o editezi acum' : 'Click ca s-o editezi'}>
+            {pieces.map((p) => confirmId === p.id ? (
+              <div key={p.id} className="wardrobe-item ward-confirm">
+                <span className="wi-text"><b>Ștergi „{title(p)}”?</b><small>{p.layers ? `Se pierd și cele ${p.layers} straturi.` : 'Haina iese din listă.'}</small></span>
+                <button className="btn small danger" onClick={() => { removePiece(p.id); setConfirmId(null); }}>Șterge</button>
+                <button className="btn small ghost" onClick={() => setConfirmId(null)}>Nu</button>
+              </div>
+            ) : (
+              <div key={p.id} className={`wardrobe-item ${p.id === activeId ? 'on' : ''} ${p.hidden ? 'off' : ''}`}
+                onClick={() => { if (!renaming) switchPiece(p.id); }}
+                onDoubleClick={() => setRenaming({ id: p.id, text: title(p) })}
+                onContextMenu={(e) => { e.preventDefault(); setMenu({ id: p.id, x: e.clientX, y: e.clientY }); }}
+                title={p.id === activeId ? 'Haina pe care o editezi acum · click dreapta pentru opțiuni' : 'Click ca s-o editezi · click dreapta pentru opțiuni'}>
                 <button className="eye" title={p.hidden ? 'Pune pe ped' : 'Scoate de pe ped'} onClick={(e) => { e.stopPropagation(); togglePiece(p.id); }}>
                   <Icon name={p.hidden ? 'eyeOff' : 'eye'} size={14} />
                 </button>
                 <span className="wi-text">
-                  <b>{p.g.id === DEMO_GARMENT.id ? 'Haină nouă (alege din catalog)' : COMPONENTS.find((c) => c.key === p.g.component)?.label ?? p.g.component}</b>
+                  {renaming?.id === p.id ? (
+                    <input className="wi-rename" autoFocus value={renaming.text} maxLength={40}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={(e) => setRenaming({ id: p.id, text: e.target.value })}
+                      onKeyDown={(e) => { if (e.key === 'Enter') finishRename(); if (e.key === 'Escape') setRenaming(null); e.stopPropagation(); }}
+                      onBlur={finishRename} />
+                  ) : <b>{title(p)}</b>}
                   <small>{p.g.id === DEMO_GARMENT.id ? '' : p.g.name}{p.layers ? ` · ${p.layers} straturi` : ''}</small>
                 </span>
-                {pieces.length > 1 && <button className="x" title="Șterge haina din listă" onClick={(e) => { e.stopPropagation(); removePiece(p.id); }}>×</button>}
+                {pieces.length > 1 && <button className="x" title="Șterge haina din listă" onClick={(e) => { e.stopPropagation(); setConfirmId(p.id); }}>×</button>}
               </div>
             ))}
           </div>
@@ -251,6 +288,15 @@ export function OutfitBar() {
             <button className="btn ghost small" onClick={reset} title="Golește lista și începe de la zero">Golește</button>
           </div>
         </>
+      )}
+      {menu && menuPiece && (
+        <div className="ctx-menu ward-menu" style={{ left: menu.x, top: menu.y }}>
+          <button onClick={() => { setRenaming({ id: menuPiece.id, text: title(menuPiece) }); setMenu(null); }}><Icon name="text" size={14} /> Redenumește</button>
+          {menuPiece.id !== activeId && <button onClick={() => { switchPiece(menuPiece.id); setMenu(null); }}><Icon name="brush" size={14} /> Editează</button>}
+          <button onClick={() => { togglePiece(menuPiece.id); setMenu(null); }}><Icon name={menuPiece.hidden ? 'eye' : 'eyeOff'} size={14} /> {menuPiece.hidden ? 'Pune pe ped' : 'Scoate de pe ped'}</button>
+          {menuPiece.label && <button onClick={() => { renamePiece(menuPiece.id, ''); setMenu(null); }}><Icon name="undo" size={14} /> Numele original</button>}
+          {pieces.length > 1 && <><div className="ctx-sep" /><button className="danger" onClick={() => { setConfirmId(menuPiece.id); setMenu(null); }}><Icon name="trash" size={14} /> Șterge…</button></>}
+        </div>
       )}
     </div>
   );

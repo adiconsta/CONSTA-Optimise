@@ -3,6 +3,7 @@ import type { Layer, LayerKind, StudioDocument, GarmentRef, Vec3, Piece } from '
 
 export type ViewMode = '3d' | 'both' | 'uv';
 export type Step = 'garment' | 'design' | 'export';
+export type Tool = 'none' | 'picker' | 'fill' | 'erase';
 export type CameraView = 'front' | 'back' | 'left' | 'right';
 
 let idCounter = 0;
@@ -41,7 +42,7 @@ export function makeLayer(kind: LayerKind, extra: Partial<Layer> = {}): Layer {
   };
 }
 
-type HistoryEntry = Pick<StudioDocument, 'layers' | 'images' | 'garment' | 'others' | 'textureSize' | 'modelFile' | 'baseTexture' | 'pieceId'>;
+type HistoryEntry = Pick<StudioDocument, 'layers' | 'images' | 'garment' | 'others' | 'textureSize' | 'modelFile' | 'baseTexture' | 'pieceId' | 'pieceLabel'>;
 
 interface StudioState {
   doc: StudioDocument;
@@ -77,8 +78,11 @@ interface StudioState {
   booted: boolean;
   setBooted(): void;
   /** unealta activă în viewport */
-  tool: 'none' | 'picker' | 'fill';
-  setTool(t: 'none' | 'picker' | 'fill'): void;
+  tool: Tool;
+  setTool(t: Tool): void;
+  /** radiera: mărime (% din foaie), duritate, „refă” în loc de „șterge” */
+  eraser: { size: number; hardness: number; restore: boolean };
+  setEraser(p: Partial<{ size: number; hardness: number; restore: boolean }>): void;
   /** culorile salvate (paleta gang-ului), păstrate pe PC */
   palette: string[];
   savePaletteColor(c: string): void;
@@ -100,6 +104,7 @@ interface StudioState {
   wearGarment(g: GarmentRef, modelFile?: StudioDocument['modelFile']): void;
   switchPiece(id: string): void;
   removePiece(id: string): void;
+  renamePiece(id: string, label: string): void;
   /** arată / ascunde o haină de pe ped (rămâne în listă) */
   togglePiece(id: string): void;
   /** haină nouă: cea de acum rămâne în „Hainele tale” */
@@ -110,17 +115,17 @@ interface StudioState {
 }
 
 const snapshot = (d: StudioDocument): HistoryEntry => ({
-  layers: d.layers, images: d.images, garment: d.garment, others: d.others, textureSize: d.textureSize,
+  layers: d.layers, images: d.images, garment: d.garment, others: d.others, textureSize: d.textureSize, pieceLabel: d.pieceLabel,
   modelFile: d.modelFile, baseTexture: d.baseTexture, pieceId: d.pieceId,
 });
 
 /** piesa activă, ca obiect Piece (pentru a fi mutată în listă) */
 const activePiece = (d: StudioDocument): Piece => ({
-  id: d.pieceId ?? 'p0', garment: d.garment, layers: d.layers, textureSize: d.textureSize, modelFile: d.modelFile, baseTexture: d.baseTexture,
+  id: d.pieceId ?? 'p0', label: d.pieceLabel, garment: d.garment, layers: d.layers, textureSize: d.textureSize, modelFile: d.modelFile, baseTexture: d.baseTexture,
 });
 /** documentul cu altă piesă activă */
 const withActive = (d: StudioDocument, p: Piece, others: Piece[]): StudioDocument => ({
-  ...d, pieceId: p.id, garment: p.garment, layers: p.layers, textureSize: p.textureSize, modelFile: p.modelFile, baseTexture: p.baseTexture, others,
+  ...d, pieceId: p.id, pieceLabel: p.label, garment: p.garment, layers: p.layers, textureSize: p.textureSize, modelFile: p.modelFile, baseTexture: p.baseTexture, others,
 });
 
 export const useStudio = create<StudioState>((set, get) => ({
@@ -161,6 +166,8 @@ export const useStudio = create<StudioState>((set, get) => ({
   setBooted: () => set({ booted: true }),
   tool: 'none',
   setTool: (tool) => set({ tool }),
+  eraser: { size: 4, hardness: 0.6, restore: false },
+  setEraser: (p) => set((st) => ({ eraser: { ...st.eraser, ...p } })),
   palette: (() => { try { return JSON.parse(localStorage.getItem('cstudio-palette') ?? '[]'); } catch { return []; } })(),
   savePaletteColor: (c) => set((s) => {
     const palette = [c.toLowerCase(), ...s.palette.filter((x) => x !== c.toLowerCase())].slice(0, 18);
@@ -304,6 +311,12 @@ export const useStudio = create<StudioState>((set, get) => ({
     get().showToast('Haina de dinainte e păstrată în „Hainele tale”. Alege haina nouă.');
   },
 
+  renamePiece: (id, label) => {
+    const clean = label.trim() || undefined;
+    get().edit((d) => ((d.pieceId ?? 'p0') === id
+      ? { ...d, pieceLabel: clean }
+      : { ...d, others: (d.others ?? []).map((p) => (p.id === id ? { ...p, label: clean } : p)) }));
+  },
   removePiece: (id) => {
     const d = get().doc;
     if ((d.pieceId ?? 'p0') !== id) {

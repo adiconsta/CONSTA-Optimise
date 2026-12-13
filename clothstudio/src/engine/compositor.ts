@@ -4,6 +4,7 @@
 // Apoi fiecare strat e un pas de shader care, pentru fiecare texel, știe unde se află pe haină.
 // Așa un sticker sau o proiecție „din toate părțile” trece corect peste cusăturile UV.
 import * as THREE from 'three';
+import { maskTexture } from './mask';
 import type { Garment } from './garment';
 import type { Layer, StudioDocument } from '../state/types';
 import { SourceCache, type SourceTex } from './sources';
@@ -95,6 +96,7 @@ uniform float uEffect; uniform float uFxStrength; uniform vec3 uFxColor; uniform
 uniform int uBlend;
 uniform float uFxLum;
 uniform int uHalfSide; uniform float uHalfAt; uniform float uHalfSoft;
+uniform sampler2D uMask; uniform float uUseMask;
 uniform float uDuo; uniform vec3 uDuoA; uniform vec3 uDuoB; uniform float uDuoLo; uniform float uDuoKnock;
 varying vec2 vUv;
 
@@ -304,6 +306,8 @@ void main() {
                                  b.b < 0.5 ? 2.0 * b.b * c.b : 1.0 - 2.0 * (1.0 - b.b) * (1.0 - c.b));
   else if (uBlend == 4) o = vec3(sl(b.r, c.r), sl(b.g, c.g), sl(b.b, c.b));
   else if (uBlend == 5) { vec3 hb = rgb2hsv(b), hc = rgb2hsv(c); o = hsv2rgb(vec3(hc.x, hc.y, hb.z)); }
+  // radiera: unde ai șters pe stratul ăsta, nu se mai vede
+  if (uUseMask > 0.5) a *= 1.0 - texture2D(uMask, vec2(vUv.x, 1.0 - vUv.y)).a;
   float al = clamp(a * uOpacity, 0.0, 1.0);
   gl_FragColor = vec4(mix(b, o, al), 1.0);
 }`;
@@ -390,8 +394,10 @@ export class Compositor {
   width = 1024;
   height = 1024;
 
+  private onMaskReady: () => void;
   constructor(private renderer: THREE.WebGLRenderer, onSourceReady: () => void) {
     this.sources = new SourceCache(onSourceReady);
+    this.onMaskReady = onSourceReady;
     const color = () => new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.UnsignedByteType, depthBuffer: false });
     const float = () => new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
     this.out = new THREE.WebGLRenderTarget(1024, 1024, {
@@ -426,6 +432,7 @@ export class Compositor {
         uEffect: { value: 0 }, uFxStrength: { value: 0.6 }, uFxColor: { value: new THREE.Vector3(0.9, 0.75, 0.3) }, uTexel: { value: new THREE.Vector2(1 / 1024, 1 / 1024) },
         uBlend: { value: 0 }, uFxLum: { value: 0 },
         uHalfSide: { value: 0 }, uHalfAt: { value: 0.5 }, uHalfSoft: { value: 0.01 },
+        uMask: { value: this.blank }, uUseMask: { value: 0 },
         uDuo: { value: 0 }, uDuoA: { value: new THREE.Vector3() }, uDuoB: { value: new THREE.Vector3(1, 1, 1) }, uDuoLo: { value: 0.4 }, uDuoKnock: { value: 0 },
       },
     });
@@ -541,6 +548,9 @@ export class Compositor {
       }
       u.uPrev.value = src.texture;
       u.uImg.value = s?.tex ?? this.blank;
+      const mk = maskTexture(l, doc.images, this.width, this.height, this.onMaskReady);
+      u.uMask.value = mk ?? this.blank;
+      u.uUseMask.value = mk ? 1 : 0;
       u.uOpacity.value = l.opacity;
       u.uShading.value = l.shading;
       u.uColor.value.copy(hexToRgb(l.color));

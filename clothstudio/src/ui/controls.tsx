@@ -42,10 +42,14 @@ export function Toggle({ label, value, onChange, icon }: { label: string; value:
   );
 }
 
-export function Section({ icon, title, subtitle, children, defaultOpen = false, accent }: {
+export function Section({ icon, title, subtitle, children, defaultOpen = false, accent, open: openProp, onToggle }: {
   icon: IconName; title: string; subtitle?: string; children: ReactNode; defaultOpen?: boolean; accent?: boolean;
+  /** controlat din afară (panoul „smart”); fără el secțiunea își ține singură starea */
+  open?: boolean; onToggle?(): void;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [openState, setOpenState] = useState(defaultOpen);
+  const open = openProp ?? openState;
+  const setOpen = (v: boolean) => (onToggle ? onToggle() : setOpenState(v));
   return (
     <div className={`section ${open ? 'open' : ''} ${accent ? 'accent' : ''}`}>
       <button className="section-head" onClick={() => setOpen(!open)}>
