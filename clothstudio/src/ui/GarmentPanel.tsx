@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { NumberBox } from './controls';
 import { useStudio, DEMO_GARMENT } from '../state/store';
 import { COMPONENTS, type ComponentKey, type Gender, type GarmentRef } from '../state/types';
 import { Icon } from './Icons';
@@ -331,11 +332,12 @@ function FitEditor() {
 }
 
 function Slider({ label, min, max, step, value, fmt, onChange }: { label: string; min: number; max: number; step: number; value: number; fmt(v: number): string; onChange(v: number): void }) {
+  const suffix = fmt(1).endsWith('%') ? '%' : 'cm';
   return (
     <label className="fit-slider">
       <span>{label}</span>
       <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
-      <em>{fmt(value)}</em>
+      <NumberBox value={value} min={min} max={max} step={step} scale={100} suffix={suffix} onChange={onChange} />
     </label>
   );
 }

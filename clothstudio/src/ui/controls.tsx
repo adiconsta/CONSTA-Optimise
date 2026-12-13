@@ -1,18 +1,81 @@
 import { useStudio } from '../state/store';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icons';
+
+/**
+ * Cum se scrie valoarea în căsuță: din „format” ghicim scara (0.5 → 50%, 30 → 30°), ca să tastezi exact ce vezi.
+ */
+function displayOf(format: ((v: number) => string) | undefined, unit: string) {
+  if (!format) return { scale: 1, suffix: unit.trim() };
+  const one = format(1);
+  if (one === '100%') return { scale: 100, suffix: '%' };
+  if (one === '100') return { scale: 100, suffix: '' };
+  if (one === '1°') return { scale: 1, suffix: '°' };
+  if (one.endsWith(' cm') && one.startsWith('100')) return { scale: 100, suffix: 'cm' };
+  return { scale: 1, suffix: unit.trim() };
+}
+
+const decimalsFor = (step: number) => {
+  const t = String(+step.toFixed(6));
+  return t.includes('.') ? t.split('.')[1].length : 0;
+};
+
+/** Căsuța în care scrii valoarea (Enter / clic în altă parte = aplică; săgeți sus / jos = un pas, cu Shift = 10 pași). */
+export function NumberBox({ value, min, max, step = 1, scale = 1, suffix = '', onChange, wide }: {
+  value: number; min: number; max: number; step?: number; scale?: number; suffix?: string; onChange(v: number): void; wide?: boolean;
+}) {
+  const dec = decimalsFor(step * scale);
+  const shown = (value * scale).toFixed(dec).replace(/\.0+$/, '');
+  const [text, setText] = useState(shown);
+  const [editing, setEditing] = useState(false);
+  useEffect(() => { if (!editing) setText(shown); }, [shown, editing]);
+  const clamp = (v: number) => Math.min(max, Math.max(min, v));
+  const commit = (t: string) => {
+    const n = parseFloat(t.replace(',', '.').replace(/[^0-9.+-]/g, ''));
+    if (Number.isFinite(n)) onChange(clamp(n / scale));
+    setEditing(false);
+  };
+  return (
+    <span className={`numbox ${wide ? 'wide' : ''}`}>
+      <input
+        value={editing ? text : shown}
+        inputMode="decimal"
+        onFocus={(e) => { setEditing(true); setText(shown); requestAnimationFrame(() => e.target.select()); }}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={(e) => commit(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') { (e.target as HTMLInputElement).blur(); }
+          else if (e.key === 'Escape') { setEditing(false); (e.target as HTMLInputElement).blur(); }
+          else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            const k = (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1);
+            const v = clamp(+(value + k * step).toFixed(6));
+            onChange(v);
+            setText((v * scale).toFixed(dec).replace(/\.0+$/, ''));
+          }
+          e.stopPropagation();
+        }}
+      />
+      {suffix && <i>{suffix}</i>}
+    </span>
+  );
+}
 
 export function Slider({ label, value, min, max, step = 1, unit = '', onChange, format }: {
   label: string; value: number; min: number; max: number; step?: number; unit?: string;
   onChange(v: number): void; format?(v: number): string;
 }) {
+  const { scale, suffix } = displayOf(format, unit);
+  // textele speciale (de ex. „tăiat drept”, „arc sus 20”) rămân ca indiciu sub căsuță
+  const hint = format ? format(value) : '';
+  const special = format && !/^-?[0-9.]+\s*(%|°|cm)?$/.test(hint.trim());
   return (
-    <label className="slider">
+    <label className="slider" title={special ? hint : undefined}>
       <span className="slider-label">{label}</span>
       <input type="range" min={min} max={max} step={step} value={value}
         onChange={(e) => onChange(Number(e.target.value))}
         style={{ ['--p' as string]: `${((value - min) / (max - min)) * 100}%` }} />
-      <span className="slider-value">{format ? format(value) : `${Math.round(value * 100) / 100}${unit}`}</span>
+      <NumberBox value={value} min={min} max={max} step={step} scale={scale} suffix={suffix} onChange={onChange} />
     </label>
   );
 }

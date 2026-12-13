@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { useStudio, viewportLayer } from '../state/store';
 import { addImageLayer, addShapeLayer, addTextLayer } from './actions';
 import { Icon } from './Icons';
+import { NumberBox } from './controls';
 import { forgetMask } from '../engine/mask';
 
 export function StageBar() {
@@ -63,9 +64,11 @@ export function StageBar() {
         </div>
         <label className="sb-slider">Mărime
           <input type="range" min={0.5} max={20} step={0.5} value={eraser.size} onChange={(e) => setEraser({ size: Number(e.target.value) })} style={{ ['--p' as string]: `${((eraser.size - 0.5) / 19.5) * 100}%` }} />
+          <NumberBox value={eraser.size} min={0.5} max={20} step={0.5} onChange={(size) => setEraser({ size })} />
         </label>
         <label className="sb-slider">Duritate
           <input type="range" min={0} max={1} step={0.05} value={eraser.hardness} onChange={(e) => setEraser({ hardness: Number(e.target.value) })} style={{ ['--p' as string]: `${eraser.hardness * 100}%` }} />
+          <NumberBox value={eraser.hardness} min={0} max={1} step={0.05} scale={100} suffix="%" onChange={(hardness) => setEraser({ hardness })} />
         </label>
         {vl?.maskId && <button className="sb-link" onClick={() => { forgetMask(vl.id); useStudio.getState().updateLayer(vl.id, { maskId: undefined }); }}>Resetează</button>}
         <button className="sb-done" onClick={() => setTool('none')}><Icon name="check" size={14} /> Gata</button>
