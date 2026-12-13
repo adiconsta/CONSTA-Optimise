@@ -55,7 +55,7 @@
                                     <StackPanel>
                                         <TextBlock Text="{Binding Title}" Style="{StaticResource H3}" TextWrapping="Wrap"/>
                                         <TextBlock Text="{Binding Text}" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                                        <TextBlock Text="{Binding Gain}" Style="{StaticResource Caption}" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                        <TextBlock Text="{Binding Gain}" Style="{StaticResource Caption}" Foreground="{DynamicResource SuccessBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
                                                    Visibility="{Binding HasGain, Converter={StaticResource BoolToVis}}"/>
                                     </StackPanel>
                                 </DockPanel>

@@ -130,26 +130,31 @@ public static class MaintenanceService
         var list = new List<HealthCheck>();
         HealthCheck Ok(string id, string detail) => new() { Id = id, Level = "ok", Title = Loc.T($"hc.{id}.ok"), Detail = detail };
 
-        // 1. rata de refresh a monitorului
-        foreach (var v in Q("SELECT CurrentRefreshRate, MaxRefreshRate, CurrentHorizontalResolution FROM Win32_VideoController"))
+        // 1. monitoarele: TOATE, fiecare cu frecvența lui (nu WMI Win32_VideoController, care e per placă video și des greșit)
+        try
         {
-            if (P(v, "CurrentHorizontalResolution") is not uint w || w == 0) continue;
-            uint cur = P(v, "CurrentRefreshRate") is uint c ? c : 0, max = P(v, "MaxRefreshRate") is uint m ? m : 0;
-            if (cur > 0 && max > cur + 1 && max <= 540)
-                list.Add(new() { Id = "refresh", Level = "warn", Title = Loc.T("hc.refresh.bad"), Detail = Loc.F("hc.refresh.detail", cur, max), FixText = Loc.T("hc.open"), Fix = () => { AppConfig.OpenUrl("ms-settings:display-advanced"); return Task.CompletedTask; } });
-            else if (cur > 0) list.Add(Ok("refresh", Loc.F("hc.refresh.okd", cur)));
-            break;
+            foreach (var f in DisplayService.Findings())
+                list.Add(new()
+                {
+                    Id = "refresh-" + f.Id,
+                    Level = f.Level is "bad" or "info" ? "warn" : f.Level, Title = f.Title, Detail = f.Detail ?? "",
+                    FixText = f.FixLabel, Fix = f.Fix == null ? null : () => System.Windows.Application.Current.Dispatcher.InvokeAsync(() => f.Fix()).Task.Unwrap(),
+                });
         }
+        catch { }
 
         // 2. RAM: XMP/EXPO și dual channel
-        var ram = Q("SELECT ConfiguredClockSpeed, Speed, SMBIOSMemoryType FROM Win32_PhysicalMemory");
+        var ram = Q("SELECT ConfiguredClockSpeed, Speed, SMBIOSMemoryType, PartNumber FROM Win32_PhysicalMemory");
         if (ram.Count > 0)
         {
             uint conf = ram.Select(r => P(r, "ConfiguredClockSpeed") is uint c ? c : 0u).Max();
             uint type = P(ram[0], "SMBIOSMemoryType") is uint t ? t : 0;
-            bool slow = (type == 26 && conf > 0 && conf <= 2666) || (type == 34 && conf > 0 && conf <= 4800);
+            // viteza nominală din codul de produs (ca în Verificare PC); dacă nu se știe, pragurile JEDEC
+            int rated = PcCheckService.RatedSpeedOf(ram.Select(r => P(r, "PartNumber")?.ToString()).FirstOrDefault());
+            bool slow = rated > 0 ? rated - conf >= 200 : (type == 26 && conf > 0 && conf <= 2666) || (type == 34 && conf > 0 && conf <= 4800);
             list.Add(slow
-                ? new() { Id = "xmp", Level = "warn", Title = Loc.T("hc.xmp.bad"), Detail = Loc.F("hc.xmp.detail", conf, type == 34 ? "DDR5" : "DDR4") }
+                ? new() { Id = "xmp", Level = "warn", Title = Loc.T("hc.xmp.bad"),
+                          Detail = rated > 0 ? Loc.F(rated >= conf * 1.15 ? "pc.xmp.d" : "pc.xmp.d.small", conf, rated, SystemProfile.IsAmdCpu ? "EXPO" : "XMP") : Loc.F("hc.xmp.detail", conf, type == 34 ? "DDR5" : "DDR4") }
                 : Ok("xmp", conf > 0 ? Loc.F("hc.xmp.okd", conf) : ""));
             list.Add(ram.Count == 1
                 ? new() { Id = "channel", Level = "warn", Title = Loc.T("hc.channel.bad"), Detail = Loc.T("hc.channel.detail") }
