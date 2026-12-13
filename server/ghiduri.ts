@@ -1,9 +1,9 @@
 // Ghiduri noi (decembrie 2026): optimizare PC, setări în jocuri, hardware.
 // Se adaugă în baza de date la pornirea serverului dacă slug-ul nu există încă (vezi SEED_POSTS în server.ts).
-// published: 0 = ciornă (o vede doar administratorul, se publică din Administrare → Ghiduri).
+// published: 1 = publicat; 0 = ciornă (o vede doar administratorul).
 export const GHIDURI = [
   {
-    slug: "xmp-expo-ram-viteza", category: "hw", featured: 1, published: 0, cover_key: "guides/cover-xmp.jpg",
+    slug: "xmp-expo-ram-viteza", category: "hw", featured: 1, published: 1, cover_key: "guides/cover-xmp.jpg",
     title: "XMP / EXPO: memoria RAM merge mai încet decât ai plătit",
     excerpt: "Majoritatea PC-urilor pornesc RAM-ul la viteza de bază, nu la cea de pe cutie. Cum verifici în 10 secunde și cum pornești profilul din BIOS (ASUS, MSI, Gigabyte, ASRock).",
     title_en: "XMP / EXPO: your RAM runs slower than what you paid for",
@@ -46,11 +46,11 @@ Mai ales la DDR5, placa „antrenează” memoria la prima pornire după schimba
 Două module merg mai repede decât unul singur de aceeași capacitate. Dacă ai două module, pune-le în sloturile recomandate de manual (de obicei **A2 și B2**, al doilea și al patrulea de la procesor). CONSTA Optimise îți arată în **Verificări automate** dacă memoria rulează în dual channel.`,
   },
   {
-    slug: "monitor-144-240hz-ruleaza-la-60", category: "opt", featured: 0, published: 0, cover_key: "guides/cover-hz.jpg",
+    slug: "monitor-144-240hz-ruleaza-la-60", category: "opt", featured: 0, published: 1, cover_key: "guides/cover-hz.jpg",
     title: "Monitorul de 144 / 240 Hz rulează la 60 Hz? Verifică asta",
-    excerpt: "Un monitor rapid nu ajută dacă Windows, cablul sau portul îl țin la 60 Hz. Cele 4 locuri unde se pierde frecvența și cum o readuci.",
+    excerpt: "Un monitor rapid nu ajută dacă Windows, cablul sau portul îl țin la 60 Hz. Cele 5 locuri unde se pierde frecvența și cum o readuci.",
     title_en: "Your 144 / 240 Hz monitor running at 60 Hz? Check this",
-    excerpt_en: "A fast monitor doesn't help if Windows, the cable or the port keeps it at 60 Hz. The 4 places refresh rate gets lost and how to get it back.",
+    excerpt_en: "A fast monitor doesn't help if Windows, the cable or the port keeps it at 60 Hz. The 5 places refresh rate gets lost and how to get it back.",
     body: `Ai dat bani pe un monitor de 144, 165 sau 240 Hz, dar jocurile tot par „de 60”. Se întâmplă des și aproape mereu are o cauză simplă. **Hz** înseamnă de câte ori pe secundă se schimbă imaginea pe ecran: la 240 Hz vezi de 4 ori mai multe imagini decât la 60 Hz, deci mișcarea e mult mai clară, iar inamicii apar mai repede.
 
 ## 1. Setarea din Windows
@@ -82,8 +82,8 @@ Multe jocuri au propria setare de frecvență sau rulează în fereastră. Pune 
 > CONSTA Optimise verifică **fiecare monitor** conectat, și la 2 sau mai multe monitoare. În **Întreținere → Verificări automate** vezi dacă monitorul rulează sub frecvența maximă, pe ce cablu e conectat (HDMI sau DisplayPort) și o poți corecta dintr-un click. Dacă imaginea nu apare, setarea revine singură după 15 secunde.`,
   },
   {
-    slug: "memory-integrity-vbs-fps", category: "opt", featured: 0, published: 0, cover_key: "guides/vbs-memory-integrity.jpg",
-    title: "Memory Integrity (VBS): îl oprești pentru FPS sau nu?",
+    slug: "memory-integrity-vbs-fps", category: "opt", featured: 0, published: 1, cover_key: "guides/vbs-memory-integrity.jpg",
+    title: "Memory Integrity (VBS): o oprești pentru FPS sau nu?",
     excerpt: "O protecție din Windows care costă, de obicei, câteva procente din FPS. Cât pierzi, ce riscuri ai dacă o oprești și cum decizi.",
     title_en: "Memory Integrity (VBS): turn it off for FPS or not?",
     excerpt_en: "A Windows protection that usually costs a few percent of FPS. How much you lose, the risks of turning it off and how to decide.",
@@ -116,12 +116,12 @@ O protecție în plus împotriva driverelor și programelor rău intenționate. 
 > În CONSTA Optimise: **Optimizare → FPS Boost → Verificare PC** îți arată dacă e pornită. Opțiunea de oprire e în **Optimizare → Optimizare Windows**, marcată cu risc ridicat, și se poate anula oricând din **Istoric modificări**.`,
   },
   {
-    slug: "fps-boost-explicat-sincer", category: "app", featured: 0, published: 0, cover_key: "guides/cover-fpsboost.jpg",
+    slug: "fps-boost-explicat-sincer", category: "app", featured: 0, published: 1, cover_key: "guides/cover-fpsboost.jpg",
     title: "FPS Boost, explicat sincer: ce face și cât ajută",
     excerpt: "Fără promisiuni de +50% FPS. Ce schimbă exact FPS Boost, când ajută mult, când aproape deloc și unde e de fapt câștigul mare.",
     title_en: "FPS Boost, honestly explained: what it does and how much it helps",
     excerpt_en: "No +50% FPS promises. What FPS Boost changes, when it helps a lot, when barely at all, and where the big gains really are.",
-    body: `Multe programe de „boost” promit FPS dublu. Testele independente arată altceva: pe un PC deja bine setat, astfel de programe aduc **de la 0 la câteva procente**. Noi preferăm să-ți spunem exact ce face FPS Boost și cât te poți aștepta, și să-ți arătăm cu un test măsurat.
+    body: `Multe programe de „boost” promit FPS dublu. Testele independente arată altceva: pe un PC deja bine setat, astfel de programe aduc **de la 0 la câteva procente**. Noi preferăm să-ți spunem exact ce face FPS Boost și la cât te poți aștepta, și să-ți arătăm cu un test măsurat.
 
 ## Ce face FPS Boost
 - **Planul de energie potrivit procesorului tău:** High Performance pe Intel desktop, Balanced cu modul „Cea mai bună performanță” pe AMD și pe laptopuri (acolo e varianta corectă, nu una mai „agresivă”).
@@ -156,7 +156,7 @@ Pe un PC curat, cu placa video la 100% (de exemplu 4K sau setări Ultra), FPS-ul
 FPS Boost face ca Windows să nu-ți fure performanță. Restul îl dau setările bune.`,
   },
   {
-    slug: "setari-gta-v-fivem", category: "fivem", featured: 1, published: 0, cover_key: "guides/cover-gta-setari.jpg",
+    slug: "setari-gta-v-fivem", category: "fivem", featured: 1, published: 1, cover_key: "guides/cover-gta-setari.jpg",
     title: "Cele mai bune setări pentru GTA V și FiveM, pe placa ta",
     excerpt: "Ce setări costă cel mai mult în GTA V și FiveM (Legacy și Enhanced), ce poți lăsa sus fără grijă și ce profil să alegi după placa video.",
     title_en: "The best GTA V and FiveM settings for your graphics card",
@@ -198,7 +198,7 @@ FiveM Legacy își ține **propria copie** a setărilor GTA (în CitizenFX), sep
 Pentru restul (cache, memorie, Windows) vezi și ghidul [FPS mic sau sacadat în FiveM](/ghiduri/fivem-fps-mic-sacadat).`,
   },
   {
-    slug: "setari-cs2-fps", category: "games", featured: 0, published: 0, cover_key: "guides/cover-cs2.jpg",
+    slug: "setari-cs2-fps", category: "games", featured: 0, published: 1, cover_key: "guides/cover-cs2.jpg",
     title: "CS2: setări pentru FPS maxim fără să pierzi vizibilitate",
     excerpt: "Setările folosite de jucătorii competitivi în Counter-Strike 2: ce oprești pentru FPS și ce nu cobori niciodată, ca să vezi adversarii.",
     title_en: "CS2: settings for maximum FPS without losing visibility",
@@ -234,7 +234,7 @@ CS2 depinde mult de procesor și de memorie: **XMP / EXPO** pornit și Windows c
 > În CONSTA Optimise: **Jocuri → Setări în joc** citește fișierul tău de setări din CS2 (cs2_video.txt) și îți arată fiecare setare de mai sus, cu profilul potrivit plăcii tale. Aplică doar cu jocul închis: Steam Cloud și jocul pot rescrie fișierul la ieșire.`,
   },
   {
-    slug: "dlss-fsr-frame-generation", category: "opt", featured: 0, published: 0, cover_key: "guides/cover-upscaling.jpg",
+    slug: "dlss-fsr-frame-generation", category: "opt", featured: 0, published: 1, cover_key: "guides/cover-upscaling.jpg",
     title: "DLSS, FSR și Frame Generation pe înțelesul tuturor",
     excerpt: "Ce sunt upscaling-ul și Frame Generation, de ce dau atâtea FPS, când merită și ce să alegi pe placa ta: NVIDIA, AMD sau Intel.",
     title_en: "DLSS, FSR and Frame Generation in plain words",
@@ -284,7 +284,7 @@ Placa video creează **cadre în plus între cele reale**. FPS-ul afișat creșt
 > În CONSTA Optimise: **Jocuri → Verificare jocuri** îți arată ce suportă placa ta (DLSS, Frame Generation, FSR, Reflex), iar după ce aplici o presetare în GTA V Enhanced îți spune exact ce să alegi în meniul jocului.`,
   },
   {
-    slug: "sacadari-in-jocuri-stutter", category: "opt", featured: 0, published: 0, cover_key: "guides/cover-sacadari.jpg",
+    slug: "sacadari-in-jocuri-stutter", category: "opt", featured: 0, published: 1, cover_key: "guides/cover-sacadari.jpg",
     title: "Sacadări în jocuri: de ce ai FPS mare și tot se mișcă prost",
     excerpt: "FPS-ul mediu arată bine, dar jocul „se agață”. Cauzele cele mai des întâlnite (shadere, memorie video, căldură, programe în fundal) și cum o găsești pe a ta.",
     title_en: "Game stutter: why high FPS still feels choppy",
@@ -326,7 +326,7 @@ Jocurile moderne pe un hard disk clasic sacadează la încărcarea zonelor noi. 
 > - **FPS Boost** temperează programele din fundal cât joci.`,
   },
   {
-    slug: "temperaturi-normale-procesor-placa-video", category: "hw", featured: 0, published: 0, cover_key: "guides/temperaturi-consta.jpg",
+    slug: "temperaturi-normale-procesor-placa-video", category: "hw", featured: 0, published: 1, cover_key: "guides/temperaturi-consta.jpg",
     title: "Temperaturi normale pentru procesor și placa video",
     excerpt: "Câte grade sunt normale în repaus și în joc, de la ce temperatură să te îngrijorezi și ce faci dacă PC-ul se încălzește prea tare.",
     title_en: "Normal CPU and GPU temperatures",
@@ -365,7 +365,7 @@ Jocurile moderne pe un hard disk clasic sacadează la încărcarea zonelor noi. 
 > În CONSTA Optimise: **Monitorizare → Senzori live** îți arată toate temperaturile, inclusiv hot spot și memoria video, cu istoric. **Alertele inteligente** (Setări) te anunță dacă procesorul sau placa video stau prea calde, cel mult o dată la 30 de minute.`,
   },
   {
-    slug: "driver-placa-video-actualizare-curata", category: "hw", featured: 0, published: 0, cover_key: "guides/cover-driver.jpg",
+    slug: "driver-placa-video-actualizare-curata", category: "hw", featured: 0, published: 1, cover_key: "guides/cover-driver.jpg",
     title: "Driverul plăcii video: când și cum îl actualizezi curat",
     excerpt: "Driverul greșit sau prea vechi îți poate lua FPS și stabilitate. Cum îl actualizezi corect, ce e o instalare curată și când ai nevoie de DDU.",
     title_en: "Graphics driver: when and how to update it cleanly",
@@ -403,7 +403,7 @@ Windows Update instalează uneori un driver mai vechi peste al tău. Ia driverul
 > În CONSTA Optimise: **Întreținere → Verificări automate** îți spune dacă driverul plăcii video e vechi și de când e.`,
   },
   {
-    slug: "intel-13-14-instabilitate-microcod", category: "hw", featured: 0, published: 0, cover_key: "guides/cover-intel.jpg",
+    slug: "intel-13-14-instabilitate-microcod", category: "hw", featured: 0, published: 1, cover_key: "guides/cover-intel.jpg",
     title: "Intel 13 / 14 instabil: microcodul și Intel Default Settings",
     excerpt: "Ai un i5, i7 sau i9 din generația 13 sau 14 și jocuri care se închid fără motiv? Ce e problema Vmin Shift, cum o previi și ce faci dacă procesorul e deja afectat.",
     title_en: "Unstable Intel 13th / 14th gen: microcode and Intel Default Settings",
