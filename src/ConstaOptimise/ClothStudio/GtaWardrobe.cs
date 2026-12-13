@@ -102,6 +102,14 @@ public static class GtaWardrobe
 #if CLOTH_GTA
     private static RpfManager _rpf;
 
+    /// <summary>Eliberează arhivele GTA citite (RPF-urile și indexurile de fișiere).</summary>
+    private static void UnloadGame()
+    {
+        _rpf = null;
+        try { Ylds.Clear(); } catch { }
+        try { GameYlds.Clear(); } catch { }
+    }
+
     /// <summary>Un model: din arhivele jocului (RpfFileEntry) sau un fișier de pe disc (cale).</summary>
     private static YddFile LoadYdd(object e)
     {
