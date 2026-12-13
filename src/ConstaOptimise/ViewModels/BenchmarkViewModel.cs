@@ -776,10 +776,18 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
         bool measured = before.Repeats >= 2 && after.Repeats >= 2;
         _thr = measured ? Thr(before.NoisePct, after.NoisePct) : 3;
         double thrLow = measured ? Thr(before.Low1NoisePct, after.Low1NoisePct) : 3;
-        Deltas.Add(new BenchDelta { Title = Loc.T("bench.avg"), Before = before.AvgFps.ToString("0"), After = after.AvgFps.ToString("0"), Delta = Pct(before.AvgFps, after.AvgFps), Level = Level(before.AvgFps, after.AvgFps) });
-        Deltas.Add(new BenchDelta { Title = Loc.T("bench.low1"), Before = before.Low1.ToString("0"), After = after.Low1.ToString("0"), Delta = Pct(before.Low1, after.Low1), Level = Level(before.Low1, after.Low1, false, thrLow) });
-        Deltas.Add(new BenchDelta { Title = Loc.T("bench.low01"), Before = before.Low01.ToString("0"), After = after.Low01.ToString("0"), Delta = Pct(before.Low01, after.Low01), Level = Level(before.Low01, after.Low01, false, Math.Max(thrLow, 5)) });
-        Deltas.Add(new BenchDelta { Title = Loc.T("bench.ft"), Before = before.AvgFrameTime.ToString("0.0"), After = after.AvgFrameTime.ToString("0.0"), Delta = Pct(before.AvgFrameTime, after.AvgFrameTime, true), Level = Level(before.AvgFrameTime, after.AvgFrameTime, true) });
+        double thrLow01 = measured ? Math.Max(5, Thr(before.Low01NoisePct ?? before.Low1NoisePct * 2, after.Low01NoisePct ?? after.Low1NoisePct * 2)) : 5;
+        // la testul măsurat de două ori, diferențele din marja de eroare apar neutru („≈ în marjă”), nu ca pierdere sau câștig
+        BenchDelta Mk(string title, double b, double a, string fmt, bool lower, double? thr)
+        {
+            string lvl = Level(b, a, lower, thr);
+            bool same = measured && lvl == "warn";
+            return new BenchDelta { Title = title, Before = b.ToString(fmt), After = a.ToString(fmt), Delta = same ? Loc.T("bench.inmargin") : Pct(b, a, lower), Level = same ? "same" : lvl };
+        }
+        Deltas.Add(Mk(Loc.T("bench.avg"), before.AvgFps, after.AvgFps, "0", false, null));
+        Deltas.Add(Mk(Loc.T("bench.low1"), before.Low1, after.Low1, "0", false, thrLow));
+        Deltas.Add(Mk(Loc.T("bench.low01"), before.Low01, after.Low01, "0", false, thrLow01));
+        Deltas.Add(Mk(Loc.T("bench.ft"), before.AvgFrameTime, after.AvgFrameTime, "0.0", true, null));
 
         // pe etape
         double maxFps = Math.Max(1, before.Stages.Concat(after.Stages).Select(s => s.AvgFps).DefaultIfEmpty(1).Max());
@@ -789,8 +797,10 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
             if (sb == null) continue;
             StageDeltas.Add(new BenchDelta
             {
-                Title = sa.Title, Before = sb.AvgFps.ToString("0"), After = sa.AvgFps.ToString("0"), Delta = Pct(sb.AvgFps, sa.AvgFps),
-                Level = Level(sb.AvgFps, sa.AvgFps, false, measured ? Thr(sb.NoisePct, sa.NoisePct) : null), Threshold = measured ? Thr(sb.NoisePct, sa.NoisePct) : 3,
+                Title = sa.Title, Before = sb.AvgFps.ToString("0"), After = sa.AvgFps.ToString("0"),
+                Delta = measured && Level(sb.AvgFps, sa.AvgFps, false, Thr(sb.NoisePct, sa.NoisePct)) == "warn" ? Loc.T("bench.inmargin") : Pct(sb.AvgFps, sa.AvgFps),
+                Level = measured && Level(sb.AvgFps, sa.AvgFps, false, Thr(sb.NoisePct, sa.NoisePct)) == "warn" ? "same" : Level(sb.AvgFps, sa.AvgFps, false, measured ? Thr(sb.NoisePct, sa.NoisePct) : null),
+                Threshold = measured ? Thr(sb.NoisePct, sa.NoisePct) : 3,
                 BeforeFrac = sb.AvgFps / maxFps, AfterFrac = sa.AvgFps / maxFps, Value = PctVal(sb.AvgFps, sa.AvgFps),
             });
         }
@@ -820,7 +830,14 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
                      : worst != null ? Loc.F("bench.headline.down.stage", worst.Title, worst.Delta)
                      : d <= -3 ? Loc.T("bench.headline.down") : Loc.T("bench.headline.same");
         // în marja de eroare: cifra mare nu arată ±1% ca pe o pierdere sau un câștig
-        if (measured && Math.Abs(d) < _thr) { BigDelta = "≈0%"; BigLevel = "warn"; }
+        if (measured && Math.Abs(d) < _thr) { BigDelta = "≈0%"; BigLevel = "same"; }
+        // zgomot prea mare (rulările identice au diferit cu peste 3%): testul nu poate vedea diferențe reale; spunem cinstit de ce
+        if (measured && Valid && _thr > 4.5)
+        {
+            var apps = (before.Cond?.HeavyApps ?? new()).Concat(after.Cond?.HeavyApps ?? new()).Distinct().ToList();
+            Headline = apps.Count > 0 ? Loc.F("bench.headline.noisy.apps", noise, string.Join(", ", apps)) : Loc.F("bench.headline.noisy", noise);
+            BigDelta = "?"; BigLevel = "same";
+        }
         IsMeasured = measured; NoiseText = measured ? Loc.F("bench.noise", noise) : null;
 
         BeforeSeries = before.FpsSeries; AfterSeries = after.FpsSeries;

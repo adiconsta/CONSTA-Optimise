@@ -157,7 +157,7 @@ public static class BoostAbTest
             AvgFps = M(x.AvgFps, y.AvgFps), Low1 = M(x.Low1, y.Low1), Low01 = M(x.Low01, y.Low01),
             AvgFrameTime = M(x.AvgFrameTime, y.AvgFrameTime), P99FrameTime = M(x.P99FrameTime, y.P99FrameTime),
             FpsSeries = Ser(x.FpsSeries, y.FpsSeries), Width = x.Width, Height = x.Height, Cond = x.Cond,
-            NoisePct = Math.Round(Noise(x.AvgFps, y.AvgFps), 1), Low1NoisePct = Math.Round(Noise(x.Low1, y.Low1), 1), Repeats = 2,
+            NoisePct = Math.Round(Noise(x.AvgFps, y.AvgFps), 1), Low1NoisePct = Math.Round(Noise(x.Low1, y.Low1), 1), Low01NoisePct = Math.Round(Noise(x.Low01, y.Low01), 1), Repeats = 2,
         };
         foreach (var sx in x.Stages)
         {

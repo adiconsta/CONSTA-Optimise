@@ -27,10 +27,14 @@ public static class BeforeAfterCard
         new() { Text = text, FontSize = size, FontWeight = weight, Foreground = fg, FontFamily = Font, Opacity = op, TextTrimming = TextTrimming.CharacterEllipsis };
 
     private static double Pct(double b, double a) => b > 0 ? (a - b) / b * 100 : 0;
-    private static Color LevelColor(double d) => d >= 3 ? Good : d <= -3 ? Bad : Neutral;
+    private static double _thr = 3;
+    private static Color LevelColor(double d) => d >= _thr ? Good : d <= -_thr ? Bad : Neutral;
+    private static string Big(double d) => Math.Abs(d) < _thr ? "≈0%" : (d >= 0 ? "+" : "") + d.ToString("0") + "%";
 
     public static void Render(BenchRun before, BenchRun after, bool valid, string file)
     {
+        // testul FPS Boost (măsurat de două ori): sub marja de eroare = „≈0%”, nu pierdere / câștig
+        _thr = before.Repeats >= 2 && after.Repeats >= 2 ? Math.Max(2, Math.Max(before.NoisePct ?? 0, after.NoisePct ?? 0) * 1.5) : 3;
         var root = new Grid { Width = W, Height = H };
         root.Background = new LinearGradientBrush(Bg1, Bg2, new Point(0, 0), new Point(1, 1));
         // lumină de fundal
@@ -83,7 +87,7 @@ public static class BeforeAfterCard
         double d = Pct(before.AvgFps, after.AvgFps), dl = Pct(before.Low1, after.Low1);
         var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         left.Children.Add(T(after.Game, 24, FontWeights.SemiBold, Brushes.White, 0.85));
-        left.Children.Add(T((d >= 0 ? "+" : "") + d.ToString("0") + "%", 170, FontWeights.Bold, B(LevelColor(d))));
+        left.Children.Add(T(Big(d), 170, FontWeights.Bold, B(LevelColor(d))));
         left.Children.Add(T(Loc.T("card.fps"), 24, FontWeights.SemiBold, Brushes.White, 0.85));
         var nums = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 34, 0, 0) };
         nums.Children.Add(Metric(Loc.T("bench.avg"), before.AvgFps, after.AvgFps));
@@ -118,7 +122,7 @@ public static class BeforeAfterCard
             double sd = Pct(sb.AvgFps, sa.AvgFps);
             var row = new StackPanel { Margin = new Thickness(0, 0, 0, stages.Count > 3 ? 18 : 26) };
             var top = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-            var pill = T((sd >= 0 ? "+" : "") + sd.ToString("0") + "%", 17, FontWeights.Bold, B(LevelColor(sd)));
+            var pill = T(Big(sd), 17, FontWeights.Bold, B(LevelColor(sd)));
             DockPanel.SetDock(pill, Dock.Right);
             top.Children.Add(pill);
             top.Children.Add(T(sa.Id == "all" ? Loc.T("bench.avg") : sa.Title, 17, FontWeights.SemiBold, Brushes.White, 0.9));

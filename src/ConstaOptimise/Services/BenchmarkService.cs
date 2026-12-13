@@ -46,6 +46,7 @@ public sealed class BenchRun
     /// <summary>Testul FPS Boost: rezultatul e media a două rulări identice; marja de eroare = cât au diferit între ele (%).</summary>
     public double? NoisePct { get; set; }
     public double? Low1NoisePct { get; set; }
+    public double? Low01NoisePct { get; set; }
     public int Repeats { get; set; } = 1;
 }
 
