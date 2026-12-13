@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import type { Layer } from '../state/types';
 import { livePaint, loadImage } from './sources';
 
-let last: { x: number; y: number } | null = null;
+/** ultimul punct al fiecărei trăsături (0 = cea normală, 1 = cea în oglindă, la simetrie) */
+const lasts: ({ x: number; y: number } | null)[] = [null, null];
 
 function liveFor(layer: Layer, images: Record<string, string>, width: number, height: number) {
   let live = livePaint.get(layer.id);
@@ -41,30 +42,30 @@ function dab(ctx: CanvasRenderingContext2D, x: number, y: number, layer: Layer) 
 }
 
 /** Un punct al trăsăturii, în coordonate UV (v = 0 sus). */
-export function paintAt(layer: Layer, images: Record<string, string>, width: number, height: number, u: number, v: number, phase: 'start' | 'move') {
+export function paintAt(layer: Layer, images: Record<string, string>, width: number, height: number, u: number, v: number, phase: 'start' | 'move', k = 0) {
   if (!layer.paint) return;
   const live = liveFor(layer, images, width, height);
   const ctx = live.canvas.getContext('2d')!;
   ctx.globalCompositeOperation = layer.paint.erase ? 'destination-out' : 'source-over';
   const x = u * width, y = v * height;
-  if (phase === 'start' || !last) dab(ctx, x, y, layer);
+  if (phase === 'start' || !lasts[k]) dab(ctx, x, y, layer);
   else {
     // umplem distanța dintre puncte, ca linia să fie continuă
-    const dist = Math.hypot(x - last.x, y - last.y);
+    const dist = Math.hypot(x - lasts[k].x, y - lasts[k].y);
     // un salt mare înseamnă că am trecut peste o cusătură UV: nu legăm punctele
     if (dist < width * 0.15) {
       const step = Math.max(1, layer.paint.size * 0.2);
-      for (let t = step; t <= dist; t += step) dab(ctx, last.x + ((x - last.x) * t) / dist, last.y + ((y - last.y) * t) / dist, layer);
+      for (let t = step; t <= dist; t += step) dab(ctx, lasts[k].x + ((x - lasts[k].x) * t) / dist, lasts[k].y + ((y - lasts[k].y) * t) / dist, layer);
     } else dab(ctx, x, y, layer);
   }
   ctx.globalCompositeOperation = 'source-over';
-  last = { x, y };
+  lasts[k] = { x, y };
   live.tex.needsUpdate = true;
 }
 
 /** La sfârșitul trăsăturii: desenul ca PNG, pentru document (și pentru undo). */
 export function endStroke(layerId: string): string | null {
-  last = null;
+  lasts[0] = lasts[1] = null;
   const live = livePaint.get(layerId);
   return live ? live.canvas.toDataURL('image/png') : null;
 }

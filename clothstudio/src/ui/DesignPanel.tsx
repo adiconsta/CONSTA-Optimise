@@ -8,6 +8,7 @@ import { addPanelBorder, addGraphic, addImageLayer, addTextLayer, setBaseColor, 
 import { LayerEditor } from './LayerEditor';
 import { LayerMenu, GroupMenu } from './LayerMenu';
 import { GroupEditor } from './GroupEditor';
+import { VariantBar } from './VariantBar';
 import { PATTERNS } from '../engine/patterns';
 import { Thumb } from './Thumb';
 import { GRAPHICS, GRAPHIC_GROUPS, type GraphicInfo } from './graphics';
@@ -81,6 +82,7 @@ export function DesignPanel() {
     <div className="panel-scroll">
       <div className="step-title"><small>2 / 3</small><h2>Design</h2></div>
 
+      <VariantBar />
       <Section icon="layers" title="Straturile tale" subtitle={`${layers.length} ${layers.length === 1 ? 'strat' : 'straturi'}`} defaultOpen>
         {!layers.length && <p className="empty">Încă nu ai straturi. Pornește de la un kit sau adaugă text, grafică ori un model. Click dreapta pe un strat pentru mai multe opțiuni.</p>}
         <ul className="layer-list">

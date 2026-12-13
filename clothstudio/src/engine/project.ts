@@ -8,10 +8,13 @@ export const PROJECT_EXT = 'cstudio';
 /** Păstrează doar imaginile folosite de straturi (recolorările vechi rămâneau în fișier și îl făceau de sute de MB). */
 export function pruneImages(doc: StudioDocument): StudioDocument {
   const used = new Set<string>();
-  for (const l of [...doc.layers, ...(doc.others ?? []).flatMap((p) => p.layers)]) {
+  for (const z of [...(doc.pieceZones ?? []), ...(doc.others ?? []).flatMap((p) => p.zones ?? [])]) used.add(z.maskId);
+  const variantLayers = [...(doc.pieceVariants ?? []), ...(doc.others ?? []).flatMap((p) => p.variants ?? [])].flatMap((v) => v.layers);
+  for (const l of [...doc.layers, ...(doc.others ?? []).flatMap((p) => p.layers), ...variantLayers]) {
     if (l.imageId) used.add(l.imageId);
     if (l.maskId) used.add(l.maskId);
     if (l.srcImageId) used.add(l.srcImageId);
+    if (l.clipId) used.add(l.clipId);
   }
   const images: Record<string, string> = {};
   for (const k of Object.keys(doc.images ?? {})) if (used.has(k)) images[k] = doc.images[k];
@@ -39,6 +42,9 @@ export function parse(text: string): StudioDocument {
     pieceId: d.pieceId,
     groups: d.groups && typeof d.groups === 'object' ? d.groups : undefined,
     pieceLabel: typeof d.pieceLabel === 'string' ? d.pieceLabel : undefined,
+    pieceZones: Array.isArray(d.pieceZones) ? d.pieceZones : undefined,
+    pieceVariants: Array.isArray(d.pieceVariants) ? d.pieceVariants : undefined,
+    pieceVariantId: typeof d.pieceVariantId === 'string' ? d.pieceVariantId : undefined,
     saveId: typeof d.saveId === 'string' ? d.saveId : undefined,
     others: Array.isArray(d.others) ? d.others.map((p: { textureSize?: number }) => ({ ...p, textureSize: 2048 })) : undefined,
     updatedAt: Number(d.updatedAt) || Date.now(),
@@ -63,9 +69,10 @@ export function safeName(s: string) {
 }
 
 /** Numele texturii după convenția GTA: jbib_diff_000_a_uni */
-export function gtaTextureName(doc: StudioDocument, drawable = doc.garment.index ?? 0, variant = 0) {
+export function gtaTextureName(doc: StudioDocument, drawable = doc.garment.index ?? 0, variant?: number) {
   const comp = COMPONENTS.find((c) => c.key === doc.garment.component) ?? COMPONENTS[0];
-  const letter = String.fromCharCode(97 + variant);
+  // litera texturii: cea a hainei (sau a variantei exportate), altfel „a”
+  const letter = variant !== undefined ? String.fromCharCode(97 + variant) : (doc.garment.variant ?? 'a');
   const num = String(drawable).padStart(3, '0');
   return comp.prop ? `${comp.key}_diff_${num}_${letter}` : `${comp.key}_diff_${num}_${letter}_uni`;
 }

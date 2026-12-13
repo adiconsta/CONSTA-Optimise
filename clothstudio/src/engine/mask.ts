@@ -6,7 +6,8 @@ import { loadImage } from './sources';
 
 interface LiveMask { canvas: HTMLCanvasElement; tex: THREE.Texture; maskId: string | undefined; ready: boolean }
 const live = new Map<string, LiveMask>();
-let last: { x: number; y: number } | null = null;
+/** ultimul punct al fiecărei trăsături (0 = cea normală, 1 = cea în oglindă, la simetrie) */
+const lasts: ({ x: number; y: number } | null)[] = [null, null];
 
 /** Masca e la jumătate din rezoluția texturii: destul de fină pentru margini, ușoară la salvare. */
 const sizeFor = (w: number, h: number) => ({ w: Math.max(256, Math.round(w / 2)), h: Math.max(256, Math.round(h / 2)) });
@@ -80,29 +81,29 @@ function dab(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, har
  * Un punct al radierei, în coordonate UV (aceleași ca la pensulă).
  * size = diametrul în procente din lățimea foii; restore = refaci ce ai șters.
  */
-export function maskAt(layer: Layer, width: number, height: number, u: number, v: number, phase: 'start' | 'move', o: { size: number; hardness: number; restore: boolean }) {
+export function maskAt(layer: Layer, width: number, height: number, u: number, v: number, phase: 'start' | 'move', o: { size: number; hardness: number; restore: boolean }, k = 0) {
   const m = ensureLive(layer, width, height);
   drawing.add(layer.id);
   const ctx = m.canvas.getContext('2d')!;
   ctx.globalCompositeOperation = o.restore ? 'destination-out' : 'source-over';
   const x = u * m.canvas.width, y = v * m.canvas.height;
   const r = Math.max(1, (o.size / 100) * m.canvas.width / 2);
-  if (phase === 'start' || !last) dab(ctx, x, y, r, o.hardness);
+  if (phase === 'start' || !lasts[k]) dab(ctx, x, y, r, o.hardness);
   else {
-    const dist = Math.hypot(x - last.x, y - last.y);
+    const dist = Math.hypot(x - lasts[k].x, y - lasts[k].y);
     if (dist < m.canvas.width * 0.15) {
       const step = Math.max(1, r * 0.3);
-      for (let t = step; t <= dist; t += step) dab(ctx, last.x + ((x - last.x) * t) / dist, last.y + ((y - last.y) * t) / dist, r, o.hardness);
+      for (let t = step; t <= dist; t += step) dab(ctx, lasts[k].x + ((x - lasts[k].x) * t) / dist, lasts[k].y + ((y - lasts[k].y) * t) / dist, r, o.hardness);
     } else dab(ctx, x, y, r, o.hardness);
   }
   ctx.globalCompositeOperation = 'source-over';
-  last = { x, y };
+  lasts[k] = { x, y };
   m.tex.needsUpdate = true;
 }
 
 /** Sfârșitul trăsăturii: masca ca PNG (pentru document și undo). */
 export function endMask(layerId: string): string | null {
-  last = null;
+  lasts[0] = lasts[1] = null;
   drawing.delete(layerId);
   const m = live.get(layerId);
   return m ? m.canvas.toDataURL('image/png') : null;
@@ -116,4 +117,29 @@ export function markMaskCommitted(layerId: string, maskId: string) {
 export function forgetMask(layerId: string) {
   const m = live.get(layerId);
   if (m) { m.tex.dispose(); live.delete(layerId); }
+}
+
+/* ---------- Zona pe strat (clipId): stratul se vede doar unde masca e albă ---------- */
+const clips = new Map<string, { tex: THREE.Texture; ready: boolean }>();
+export function clipTexture(layer: Layer, images: Record<string, string>, onReady: () => void): THREE.Texture | null {
+  const id = layer.clipId;
+  if (!id) return null;
+  let c = clips.get(id);
+  if (!c) {
+    const src = images[id];
+    if (!src) return null;
+    const canvas = document.createElement('canvas');
+    const tex = makeTex(canvas);
+    c = { tex, ready: false };
+    clips.set(id, c);
+    const cc = c;
+    loadImage(src).then((img) => {
+      canvas.width = img.width; canvas.height = img.height;
+      canvas.getContext('2d')!.drawImage(img, 0, 0);
+      cc.tex.needsUpdate = true; cc.ready = true;
+      onReady();
+    }).catch(() => {});
+    return null;
+  }
+  return c.ready ? c.tex : null;
 }

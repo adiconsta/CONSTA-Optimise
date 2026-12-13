@@ -8,6 +8,7 @@ import type { BodyPart } from './gta';
 import { paintAt, endStroke } from './paint';
 import type { CameraView, ViewMode, Tool } from '../state/store';
 import { maskAt, endMask } from './mask';
+import { ZoneMask } from './zone';
 import { callHost } from '../platform';
 
 export interface ViewportEvents {
@@ -28,8 +29,8 @@ export interface ViewportEvents {
   maskCommit(id: string, dataUrl: string): void;
   /** radiera fără strat selectat */
   eraserNeedsLayer(): void;
-  /** click pe o parte a hainei în modul Zonă (add = Shift / Ctrl) */
-  zonePicked(island: number, add: boolean): void;
+  /** zona s-a schimbat (alegere, baghetă, pensulă, dreptunghi) */
+  zoneChanged(): void;
 }
 
 interface OtherPiece { id: string; garment: Garment; compositor: Compositor; group: THREE.Group; docKey: unknown; garmentKey: string; doc: StudioDocument }
@@ -75,7 +76,11 @@ export class Viewport {
   private needsComposite = true;
   private raf = 0;
   private ro: ResizeObserver;
-  private drag: null | { kind: 'sticker' | 'uv' | 'pan' | 'paint' | 'mask'; id?: string; start: THREE.Vector2; startOffset?: [number, number]; startView?: { cx: number; cy: number } } = null;
+  private drag: null | {
+    kind: 'sticker' | 'uv' | 'pan' | 'paint' | 'mask' | 'zbrush' | 'zrect'; id?: string; start: THREE.Vector2;
+    startOffset?: [number, number]; startView?: { cx: number; cy: number };
+    op?: 'add' | 'sub'; uv0?: [number, number]; ev?: PointerEvent;
+  } = null;
   private raycaster = new THREE.Raycaster();
   private guide!: THREE.Line;
   private grid!: THREE.GridHelper;
@@ -176,7 +181,7 @@ export class Viewport {
     this.controls = new OrbitControls(this.camera, el);
     this.controls.target.copy(TARGET);
     this.controls.enableDamping = true;
-    this.controls.minDistance = 0.6;
+    this.controls.minDistance = 0.15;
     this.controls.maxDistance = 9;
     this.controls.update();
 
@@ -218,8 +223,18 @@ export class Viewport {
     const uvAttr = pg.getAttribute('uv');
     for (let i = 0; i < uvAttr.count; i++) uvAttr.setY(i, 1 - uvAttr.getY(i));
     this.uvPlane = new THREE.Mesh(pg, srgbMap(new THREE.MeshBasicMaterial({ map: this.compositor.out.texture })));
-    this.uvScene.add(checker(), this.uvPlane, this.uvWire, this.uvZone);
+    this.uvZone = new THREE.Mesh(pg, this.zoneMat);
+    this.uvZone.position.z = 0.0008;
     this.uvZone.renderOrder = 4;
+    this.uvZone.visible = false;
+    this.uvScene.add(checker(), this.uvPlane, this.uvWire, this.uvZone);
+    {
+      const rg = new THREE.BufferGeometry();
+      rg.setAttribute('position', new THREE.Float32BufferAttribute(new Array(12).fill(0), 3));
+      this.zoneRect = new THREE.LineLoop(rg, new THREE.LineDashedMaterial({ color: 0x5fd2e4, dashSize: 0.01, gapSize: 0.007 }));
+      this.zoneRect.visible = false;
+      this.uvScene.add(this.zoneRect);
+    }
     const bb = new THREE.BufferGeometry();
     bb.setAttribute('position', new THREE.Float32BufferAttribute(new Array(24).fill(0), 3));
     this.uvBox = new THREE.LineSegments(bb, new THREE.LineBasicMaterial({ color: 0xd6b26c }));
@@ -250,15 +265,26 @@ export class Viewport {
   }
 
   /** Pixelii texturii unei piese din outfit (pentru export). */
-  readPiece(id: string) {
+  readPiece(id: string, layers?: Layer[]) {
     const o = this.others.get(id);
     if (!o) return null;
     const full = o.doc.textureSize;
-    if (o.compositor.width >= full) return o.compositor.readPixels();
-    o.compositor.setGarment(o.garment, full); o.compositor.render(o.doc);
+    const doc = layers ? { ...o.doc, layers } : o.doc;
+    const wasSmall = o.compositor.width < full;
+    if (wasSmall) o.compositor.setGarment(o.garment, full);
+    o.compositor.render(doc);
     const px = o.compositor.readPixels();
-    o.compositor.setGarment(o.garment, Math.min(1024, full)); o.compositor.render(o.doc);
+    if (wasSmall) o.compositor.setGarment(o.garment, Math.min(1024, full));
+    if (wasSmall || layers) o.compositor.render(o.doc);
     return px;
+  }
+  /** Încarcă imaginile unor straturi (pentru export de variante care nu s-au văzut încă). */
+  async warmLayers(layers: Layer[], images: Record<string, string>) {
+    for (let i = 0; i < 20; i++) {
+      const pending = layers.some((l) => l.visible && l.kind !== 'color' && !this.compositor.sources.get(l, images));
+      if (!pending) return;
+      await new Promise((r) => setTimeout(r, 100));
+    }
   }
 
   dispose() {
@@ -278,8 +304,6 @@ export class Viewport {
     this.garmentGroup.clear();
     this.wireGroup.clear();
     this.zoneOverlays = [];
-    // altă haină = alte insule: zona veche nu mai are sens
-    if (this.zoneIds.size) { this.zoneIds = new Set(); this.zoneData.fill(0); this.zoneTex.needsUpdate = true; }
     for (const geo of g.parts) {
       const m = new THREE.Mesh(geo, this.material);
       this.garmentGroup.add(m);
@@ -292,103 +316,158 @@ export class Viewport {
       const o = new THREE.Mesh(geo, this.zoneMat);
       o.raycast = () => {};
       o.renderOrder = 5;
-      o.visible = this.zoneIds.size > 0;
+      o.visible = this.zoneOn;
       this.garmentGroup.add(o);
       this.zoneOverlays.push(o);
     }
     this.applyNormal(this.material, g);
     this.buildUvWire(g);
-    this.buildUvZone(g);
+    // altă haină = altă foaie: zona veche nu mai are sens
+    this.zone.resize(this.compositor.width, this.compositor.height);
+    this.setZoneOn(false);
     this.needsComposite = true;
     if (!this.bodyVisible) this.frameView();
   }
 
   /* ---------- Zona: lucrezi doar pe o parte a hainei (un panou, steagul, cartușierele) ---------- */
-  private zoneIds = new Set<number>();
-  private zoneData = new Uint8Array(256 * 64 * 4);
-  private zoneTex = (() => { const t = new THREE.DataTexture(this.zoneData, 256, 64); t.needsUpdate = true; return t; })();
+  readonly zone = new ZoneMask();
+  private zoneOn = false;
   private zoneMat = new THREE.ShaderMaterial({
-    uniforms: { uZone: { value: null as THREE.Texture | null }, uDim: { value: 0.72 } },
-    vertexShader: `attribute float island; varying float vI;
-      void main() { vI = island; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform sampler2D uZone; uniform float uDim; varying float vI;
+    uniforms: { uZone: { value: this.zone.tex }, uDim: { value: 0.7 } },
+    vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D uZone; uniform float uDim; varying vec2 vUv;
       void main() {
-        float id = floor(vI + 0.5);
-        float on = texture2D(uZone, vec2((mod(id, 256.0) + 0.5) / 256.0, (floor(id / 256.0) + 0.5) / 64.0)).r;
-        if (on > 0.5) discard;
-        gl_FragColor = vec4(0.02, 0.05, 0.08, uDim);
+        float m = texture2D(uZone, vec2(vUv.x, 1.0 - vUv.y)).a;
+        // în zonă: o tentă turcoaz abia vizibilă; în afară: întunecat
+        vec4 inside = vec4(0.37, 0.82, 0.89, 0.07);
+        vec4 outside = vec4(0.02, 0.05, 0.08, uDim);
+        gl_FragColor = mix(outside, inside, m);
       }`,
     transparent: true, depthWrite: false, depthFunc: THREE.LessEqualDepth, side: THREE.DoubleSide,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   });
   private zoneOverlays: THREE.Mesh[] = [];
-  private uvZone = new THREE.Mesh(new THREE.BufferGeometry(), this.zoneMat);
+  private uvZone!: THREE.Mesh;
+  private zoneRect: THREE.LineLoop | null = null;
 
-  private buildUvZone(g: Garment) {
-    const pos: number[] = [], isl: number[] = [];
+  currentGarment() { return this.garment; }
+
+  /** Arată / ascunde întunecarea din afara zonei. */
+  setZoneOn(on: boolean) {
+    this.zoneOn = on;
+    this.zoneOverlays.forEach((o) => (o.visible = on));
+    if (this.uvZone) this.uvZone.visible = on;
+  }
+  /** „Vezi doar zona”: restul hainei aproape dispare. */
+  setZoneIsolate(on: boolean) { this.zoneMat.uniforms.uDim.value = on ? 0.95 : 0.7; }
+
+  /** Setările uneltei Zonă, din bara de jos. */
+  private zoneTool: { mode: 'part' | 'wand' | 'brush' | 'rect'; op: 'new' | 'add' | 'sub'; tolerance: number; size: number; whole: boolean } =
+    { mode: 'part', op: 'new', tolerance: 30, size: 3, whole: false };
+  setZoneTool(t: Partial<Viewport['zoneTool']>) { this.zoneTool = { ...this.zoneTool, ...t }; }
+
+  /** Părțile (insulele) care sunt în mare parte în zonă. */
+  zoneIslands(): number[] {
+    const g = this.garment;
+    if (!g) return [];
+    const d = this.zone.data();
+    const count = new Map<number, [number, number]>();
     for (const geo of g.parts) {
       const uv = geo.getAttribute('uv'), il = geo.getAttribute('island');
       if (!uv || !il) continue;
-      const idx = geo.getIndex();
-      const n = idx ? idx.count : uv.count;
-      for (let i = 0; i < n; i++) {
-        const k = idx ? idx.getX(i) : i;
-        pos.push(uv.getX(k), 1 - uv.getY(k), 0.0008);
-        isl.push(il.getX(k));
+      for (let i = 0; i < il.count; i++) {
+        const id = Math.round(il.getX(i));
+        const c = count.get(id) ?? [0, 0];
+        c[1]++;
+        if (this.zone.inside(uv.getX(i), uv.getY(i), d)) c[0]++;
+        count.set(id, c);
       }
     }
-    this.uvZone.geometry.dispose();
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('island', new THREE.Float32BufferAttribute(isl, 1));
-    this.uvZone.geometry = geo;
-    this.uvZone.visible = this.zoneIds.size > 0;
+    return [...count.entries()].filter(([, [a, n]]) => a / n > 0.5).map(([id]) => id);
   }
 
-  /** Alege zona (insulele UV). Întoarce unde se află: dreptunghiul pe foaie și un punct 3D pentru stickere. */
-  setZone(ids: number[]): { u0: number; v0: number; u1: number; v1: number; pos: Vec3; normal: Vec3; sizeCm: number } | null {
-    this.zoneIds = new Set(ids);
-    this.zoneData.fill(0);
-    for (const id of ids) if (id >= 0 && id < 256 * 64) this.zoneData[id * 4] = 255;
-    this.zoneTex.needsUpdate = true;
-    this.zoneMat.uniforms.uZone.value = this.zoneTex;
-    const on = ids.length > 0;
-    this.zoneOverlays.forEach((o) => (o.visible = on));
-    this.uvZone.visible = on;
+  /** Unde e zona: dreptunghiul pe foaie și un punct 3D (pentru stickere și cameră). */
+  zoneInfo(): { u0: number; v0: number; u1: number; v1: number; pos: Vec3; normal: Vec3; sizeCm: number } | null {
     const g = this.garment;
-    if (!on || !g) return null;
-    let u0 = Infinity, v0 = Infinity, u1 = -Infinity, v1 = -Infinity, n = 0;
-    const c = new THREE.Vector3(), nrm = new THREE.Vector3();
-    const p3 = new THREE.Vector3(), n3 = new THREE.Vector3();
+    const b = this.zone.bounds();
+    if (!g || !b) return null;
+    const d = this.zone.data();
+    const c = new THREE.Vector3(), nrm = new THREE.Vector3(), p3 = new THREE.Vector3(), n3 = new THREE.Vector3();
     const min = new THREE.Vector3(Infinity, Infinity, Infinity), max = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
+    let n = 0;
     for (const geo of g.parts) {
-      const uv = geo.getAttribute('uv'), il = geo.getAttribute('island'), ps = geo.getAttribute('position'), ns = geo.getAttribute('normal');
-      if (!uv || !il) continue;
-      for (let i = 0; i < il.count; i++) {
-        if (!this.zoneIds.has(Math.round(il.getX(i)))) continue;
-        const u = uv.getX(i), v = uv.getY(i);
-        if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v;
+      const uv = geo.getAttribute('uv'), ps = geo.getAttribute('position'), ns = geo.getAttribute('normal');
+      if (!uv) continue;
+      for (let i = 0; i < uv.count; i++) {
+        if (!this.zone.inside(uv.getX(i), uv.getY(i), d)) continue;
         p3.fromBufferAttribute(ps, i); c.add(p3); min.min(p3); max.max(p3);
         if (ns) { n3.fromBufferAttribute(ns, i); nrm.add(n3); }
         n++;
       }
     }
-    if (!n) return null;
+    if (!n) {
+      // zonă mică, fără vârfuri înăuntru (de ex. un petec desenat cu pensula): mijlocul hainei
+      const fp = this.frontPoint(0.7, 'front');
+      return fp ? { ...b, pos: fp.pos, normal: fp.normal, sizeCm: 10 } : null;
+    }
     c.divideScalar(n);
     if (nrm.lengthSq() < 1e-6) nrm.set(0, 0, 1);
     nrm.normalize();
-    // punctul de pe suprafață cel mai apropiat de mijlocul zonei, privit din direcția ei
     const hit = this.castOnGarment(c.clone().addScaledVector(nrm, 0.4), nrm.clone().negate());
-    // mărimea stickerului: latura cea mai mică a zonei (din fața ei), ca să încapă în ea
     const size = max.clone().sub(min);
     const dims = [size.x, size.y, size.z].sort((x, y) => x - y);
     const ext = dims[1] > 0.005 ? dims[1] : dims[2];
-    return {
-      u0, v0, u1, v1,
-      pos: hit?.pos ?? (c.toArray() as Vec3),
-      normal: hit?.normal ?? (nrm.toArray() as Vec3),
-      sizeCm: Math.max(2, Math.round(ext * 100 * 0.9)),
-    };
+    return { ...b, pos: hit?.pos ?? (c.toArray() as Vec3), normal: hit?.normal ?? (nrm.toArray() as Vec3), sizeCm: Math.max(2, Math.round(ext * 100 * 0.9)) };
+  }
+
+  /** Camera se apropie de zonă, din fața ei. */
+  focusOn(pos: Vec3, normal: Vec3, sizeCm: number) {
+    const P = new THREE.Vector3(...pos), N = new THREE.Vector3(...normal).normalize();
+    const dist = THREE.MathUtils.clamp((sizeCm / 100) * 3.2, 0.3, 3);
+    this.controls.target.copy(P);
+    this.camera.position.copy(P).addScaledVector(N, dist).add(new THREE.Vector3(0, dist * 0.08, 0));
+    this.controls.update();
+  }
+
+  /** Simetrie stânga-dreapta pentru pensulă, radieră și pensula de zonă (doar când lucrezi pe haina 3D). */
+  private symmetry = false;
+  setSymmetry(on: boolean) { this.symmetry = on; }
+  /** Punctul în oglindă (față de mijlocul hainei), ca UV. */
+  private mirrorUv(p: THREE.Vector2): { u: number; v: number } | null {
+    const g = this.garment;
+    const hit = this.hitGarment(p);
+    if (!g || !hit) return null;
+    const mp = hit.point.clone(); mp.x = 2 * g.centerX - mp.x;
+    const mn = hit.normal.clone(); mn.x = -mn.x;
+    this.raycaster.set(mp.clone().addScaledVector(mn, 0.05), mn.clone().negate());
+    const h2 = this.raycaster.intersectObjects(this.garmentGroup.children, false)[0];
+    if (!h2?.uv || h2.distance > 0.12) return null;
+    return { u: h2.uv.x, v: h2.uv.y };
+  }
+  private brushMirror(region: string | null, p: THREE.Vector2, op: 'add' | 'sub', phase: 'start' | 'move') {
+    if (!this.symmetry || region !== 'r3') return;
+    const m = this.mirrorUv(p);
+    if (m) this.zone.brush(m.u, m.v, this.zoneTool.size, op, phase, 1);
+  }
+
+  /** O operație din unealta Zonă, într-un punct de pe foaie (u, v) și pe partea `island`. */
+  private zoneAt(u: number, v: number, island: number, e: PointerEvent) {
+    const t = this.zoneTool;
+    const op: 'add' | 'sub' = e.altKey || t.op === 'sub' ? 'sub' : 'add';
+    const fresh = !e.altKey && !e.shiftKey && !e.ctrlKey && t.op === 'new';
+    if (fresh) this.zone.clear();
+    const g = this.garment;
+    if (t.mode === 'part' && g && island >= 0) this.zone.islands(g, [island], op);
+    else if (t.mode === 'wand') {
+      const px = this.compositor.readPixels();
+      this.zone.wand(px, u, v, t.tolerance, op, !t.whole && g && island >= 0 ? { g, ids: [island] } : undefined);
+    }
+    this.zoneChanged();
+  }
+  private zoneChanged() {
+    const any = !!this.zone.bounds();
+    this.setZoneOn(any);
+    this.ev.zoneChanged();
   }
 
   /** Foaia UV se încadrează pe zonă (sau înapoi pe toată foaia). */
@@ -572,6 +651,7 @@ export class Viewport {
     this.uvPlane.scale.set(1, aspectSheet, 1);
     this.uvWire.scale.set(1, aspectSheet, 1);
     this.uvZone.scale.set(1, aspectSheet, 1);
+    this.zoneRect?.scale.set(1, aspectSheet, 1);
     this.uvBox.scale.set(1, aspectSheet, 1);
     this.uvCam.left = cx - viewW / 2;
     this.uvCam.right = cx + viewW / 2;
@@ -693,13 +773,33 @@ export class Viewport {
     const region = this.regionAt(p);
     const l = this.selected?.locked ? null : this.selected;
     this.controls.enabled = region === 'r3';
-    // zona: click pe o parte a hainei (3D sau foaia UV) o alege; Shift / Ctrl adaugă
+    // zona: parte / baghetă = click; pensulă = trăsătură; dreptunghi = tragi pe foaia UV
     if (this.tool === 'zone' && e.button === 0 && region) {
       const q = region === 'r3' ? this.hitGarment(p)?.uv : this.uvPointAt(p);
+      const t = this.zoneTool;
+      if (t.mode === 'rect' && region === 'uv') {
+        const q2 = this.uvPointAt(p);
+        if (q2) {
+          e.preventDefault();
+          this.drag = { kind: 'zrect', start: p, uv0: [q2.u, q2.v], ev: e } as never;
+          return;
+        }
+      }
       if (q) {
         const uv = 'u' in q ? { u: q.u, v: q.v } : { u: q.x, v: q.y };
-        const id = this.compositor.islandAt(uv.u, uv.v);
-        if (id >= 0) { e.preventDefault(); this.ev.zonePicked(id, e.shiftKey || e.ctrlKey || e.metaKey); return; }
+        e.preventDefault();
+        this.controls.enabled = false;
+        if (t.mode === 'brush') {
+          const op = e.altKey || t.op === 'sub' ? 'sub' : 'add';
+          if (t.op === 'new' && !e.shiftKey && !e.altKey && !this.zone.bounds()) this.zone.clear();
+          this.zone.brush(uv.u, uv.v, t.size, op, 'start');
+          this.brushMirror(region, p, op, 'start');
+          this.setZoneOn(true);
+          this.drag = { kind: 'zbrush', start: p, op } as never;
+          return;
+        }
+        this.zoneAt(uv.u, uv.v, this.compositor.islandAt(uv.u, uv.v), e);
+        return;
       }
     }
     // radiera: șterge din stratul selectat (pe haină în 3D sau pe foaia UV)
@@ -712,6 +812,7 @@ export class Viewport {
         const uv = 'u' in q ? { u: q.u, v: q.v } : { u: q.x, v: q.y };
         this.drag = { kind: 'mask', id: this.selected.id, start: p };
         maskAt(this.selected, this.compositor.width, this.compositor.height, uv.u, uv.v, 'start', this.eraser);
+        if (this.symmetry && region === 'r3') { const m = this.mirrorUv(p); if (m) maskAt(this.selected, this.compositor.width, this.compositor.height, m.u, m.v, 'start', this.eraser, 1); }
         this.needsComposite = true;
         return;
       }
@@ -736,6 +837,7 @@ export class Viewport {
         this.controls.enabled = false;
         this.drag = { kind: 'paint', id: l.id, start: p };
         paintAt(l, this.doc?.images ?? {}, this.compositor.width, this.compositor.height, uv.u, uv.v, 'start');
+        if (this.symmetry && region === 'r3') { const m = this.mirrorUv(p); if (m) paintAt(l, this.doc?.images ?? {}, this.compositor.width, this.compositor.height, m.u, m.v, 'start', 1); }
         this.needsComposite = true;
         e.preventDefault();
         return;
@@ -767,12 +869,36 @@ export class Viewport {
     const d = this.drag;
     if (!d) return;
     const p = this.local(e);
+    if (d.kind === 'zbrush') {
+      const region = this.regionAt(d.start);
+      const q = region === 'r3' ? this.hitGarment(p)?.uv : this.uvPointAt(p);
+      if (q) {
+        const uv = 'u' in q ? { u: q.u, v: q.v } : { u: q.x, v: q.y };
+        this.zone.brush(uv.u, uv.v, this.zoneTool.size, d.op ?? 'add', 'move');
+        this.brushMirror(region, p, d.op ?? 'add', 'move');
+      }
+      return;
+    }
+    if (d.kind === 'zrect' && d.uv0 && this.zoneRect) {
+      const q = this.uvPointAt(p);
+      if (q) {
+        const [a, b] = d.uv0;
+        const arr = this.zoneRect.geometry.getAttribute('position') as THREE.BufferAttribute;
+        arr.set([a, 1 - b, 0.002, q.u, 1 - b, 0.002, q.u, 1 - q.v, 0.002, a, 1 - q.v, 0.002]);
+        arr.needsUpdate = true;
+        this.zoneRect.computeLineDistances();
+        this.zoneRect.visible = true;
+        d.startOffset = [q.u, q.v];
+      }
+      return;
+    }
     if (d.kind === 'mask' && d.id && this.selected?.id === d.id) {
       const region = this.regionAt(d.start);
       const q = region === 'r3' ? this.hitGarment(p)?.uv : this.uvPointAt(p);
       if (q) {
         const uv = 'u' in q ? { u: q.u, v: q.v } : { u: q.x, v: q.y };
         maskAt(this.selected, this.compositor.width, this.compositor.height, uv.u, uv.v, 'move', this.eraser);
+        if (this.symmetry && region === 'r3') { const m = this.mirrorUv(p); if (m) maskAt(this.selected, this.compositor.width, this.compositor.height, m.u, m.v, 'move', this.eraser, 1); }
         this.needsComposite = true;
       }
       return;
@@ -783,6 +909,7 @@ export class Viewport {
       if (q) {
         const uv = 'u' in q ? { u: q.u, v: q.v } : { u: q.x, v: q.y };
         paintAt(this.selected, this.doc?.images ?? {}, this.compositor.width, this.compositor.height, uv.u, uv.v, 'move');
+        if (this.symmetry && region === 'r3') { const m = this.mirrorUv(p); if (m) paintAt(this.selected, this.doc?.images ?? {}, this.compositor.width, this.compositor.height, m.u, m.v, 'move', 1); }
         this.needsComposite = true;
       }
       return;
@@ -829,6 +956,19 @@ export class Viewport {
     if (this.drag?.kind === 'mask' && this.drag.id) {
       const url = endMask(this.drag.id);
       if (url) this.ev.maskCommit(this.drag.id, url);
+    }
+    if (this.drag?.kind === 'zbrush') { this.zone.endBrush(); this.zoneChanged(); }
+    if (this.drag?.kind === 'zrect' && this.drag.uv0) {
+      const d = this.drag;
+      if (this.zoneRect) this.zoneRect.visible = false;
+      const end = d.startOffset;
+      if (end && Math.abs(end[0] - d.uv0![0]) > 0.002 && Math.abs(end[1] - d.uv0![1]) > 0.002) {
+        const t = this.zoneTool, ev0 = d.ev!;
+        const op: 'add' | 'sub' = ev0.altKey || t.op === 'sub' ? 'sub' : 'add';
+        if (!ev0.altKey && !ev0.shiftKey && !ev0.ctrlKey && t.op === 'new') this.zone.clear();
+        this.zone.rect(d.uv0![0], d.uv0![1], end[0], end[1], op);
+        this.zoneChanged();
+      }
     }
     this.drag = null;
     this.guide.visible = false;

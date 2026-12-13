@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { useStudio } from '../state/store';
+import { useMemo, useState } from 'react';
+import { exportChecks } from './exportCheck';
+import { useStudio, variantsOf } from '../state/store';
 import { gtaTextureName } from '../engine/project';
 import { Icon } from './Icons';
 import { Segmented } from './controls';
-import { exportTexture, exportFivem, saveProject, exportPoster, exportTurntable } from './actions';
+import { exportTexture, exportFivem, saveProject, exportPoster, exportTurntable, variantLetter, repairMissingImages } from './actions';
 import { isDesktop } from '../platform';
 import type { DdsFormat } from '../engine/dds';
 
@@ -16,13 +17,19 @@ export function ExportPanel() {
 
   const run = async () => {
     setBusy(true);
-    try { await exportTexture(format); } finally { setBusy(false); }
+    try { await exportTexture(format, allVariants); } finally { setBusy(false); }
   };
   const runFivem = async () => {
     setBusy(true);
-    try { await exportFivem(format); } finally { setBusy(false); }
+    try { await exportFivem(format, allVariants); } finally { setBusy(false); }
   };
   const pieces = 1 + (doc.others?.length ?? 0);
+  const [allVariants, setAllVariants] = useState(true);
+  const checks = useMemo(() => exportChecks(doc), [doc]);
+  const variantPieces = [
+    ...(doc.pieceVariants?.length ? [{ name: doc.pieceLabel || doc.garment.name, base: doc.garment.variant, vars: variantsOf(doc).map((v) => v.name) }] : []),
+    ...(doc.others ?? []).filter((p) => p.variants?.length).map((p) => ({ name: p.label || p.garment.name, base: p.garment.variant, vars: p.variants!.map((v) => v.name) })),
+  ];
   const showBody = useStudio((s) => s.showBody);
   const [pTitle, setPTitle] = useState('BLACK SEA ELITE');
   const [pSub, setPSub] = useState(doc.name === 'Design nou' ? '' : doc.name);
@@ -37,6 +44,30 @@ export function ExportPanel() {
     <>
     <div className="panel-scroll">
       <div className="step-title"><small>3 / 3</small><h2>Export</h2></div>
+
+      <div className="export-check">
+        <div className="field-label">Verificare înainte de export</div>
+        {checks.map((c, i) => (
+          <div key={i} className={`ec-item ${c.level}`}>
+            <span className="ec-dot" />
+            <span>{c.text}</span>
+            {c.fix === 'repair' && <button className="btn link" onClick={() => repairMissingImages()}>Repară</button>}
+          </div>
+        ))}
+      </div>
+
+      {variantPieces.length > 0 && (
+        <div className="variants-export">
+          <label className="sb-check"><input type="checkbox" checked={allVariants} onChange={(e) => setAllVariants(e.target.checked)} /> Exportă toate variantele</label>
+          {allVariants && variantPieces.map((p, i) => (
+            <div key={i} className="ve-piece">
+              <b>{p.name}</b>
+              {p.vars.map((v, k) => <span key={k}>{v} → textura <i>{variantLetter(p.base, k).toUpperCase()}</i></span>)}
+            </div>
+          ))}
+          {allVariants && <p className="help">În pachetul FiveM, fiecare variantă înlocuiește o textură a hainei din joc (A, B, C…), deci în joc o alegi ca pe orice culoare a hainei.</p>}
+        </div>
+      )}
 
       <div className="field-label">Numele designului</div>
       <input className="text-input" value={doc.name} onChange={(e) => edit((d) => ({ ...d, name: e.target.value }), 'docname')} />

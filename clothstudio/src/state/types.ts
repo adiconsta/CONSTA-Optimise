@@ -120,6 +120,8 @@ export interface Layer {
   imageId?: string; // cheie în Document.images
   /** radiera: masca stratului (alb = șters), cheie în Document.images */
   maskId?: string;
+  /** zona stratului: se vede doar unde masca (cheie în Document.images) e albă */
+  clipId?: string;
   /** imaginea originală, de dinainte de „Scoate fundalul” (ca să poți reface cu alte setări) */
   srcImageId?: string;
   /** grupul din care face parte (Document.groups) */
@@ -159,12 +161,23 @@ export interface GarmentFit {
 export const DEFAULT_FIT: GarmentFit = { auto: true, rot: 0, scale: 1, offset: [0, 0, 0] };
 
 /** O haină purtată în outfit, alta decât cea pe care o editezi acum (aceea stă direct în document). */
+/** O variantă a hainei (ex. Capo / Soldat / Boss): aceeași haină, alte straturi / culori. */
+export interface Variant { id: string; name: string; layers: Layer[] }
+
+/** O zonă salvată (de ex. „Steag”, „Cartușiere”), ca s-o alegi din nou dintr-un click. */
+export interface SavedZone { id: string; name: string; maskId: string }
+
 export interface LayerGroup { name: string; linked?: boolean; collapsed?: boolean }
 
 export interface Piece {
   id: string;
   /** numele dat de tine (click dreapta → Redenumește) */
   label?: string;
+  /** zonele salvate pe haina asta */
+  zones?: SavedZone[];
+  /** variantele hainei (straturile variantei active sunt în `layers`) */
+  variants?: Variant[];
+  variantId?: string;
   /** ascunsă de pe ped (rămâne în lista „Hainele tale”) */
   hidden?: boolean;
   garment: GarmentRef;
@@ -190,6 +203,11 @@ export interface StudioDocument {
   pieceId?: string;
   /** numele dat de tine piesei editate acum */
   pieceLabel?: string;
+  /** zonele salvate pe piesa editată acum */
+  pieceZones?: SavedZone[];
+  /** variantele piesei editate acum (straturile celei active sunt în `layers`) */
+  pieceVariants?: Variant[];
+  pieceVariantId?: string;
   /** restul hainelor purtate pe ped (outfit) */
   others?: Piece[];
   /** grupurile de straturi: id -> nume, dacă se mută împreună, dacă e strâns în listă */

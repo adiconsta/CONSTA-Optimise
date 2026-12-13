@@ -8,6 +8,7 @@ import type { ShapeType, GarmentRef, ComponentKey, Gender, PatternType, Layer } 
 import { patternInfo } from '../engine/patterns';
 import { GANG_KITS, type GangKit } from '../engine/kits';
 import { encodeDdsAsync, type DdsFormat } from '../engine/dds';
+import { variantsOf, pieceVariants } from '../state/store';
 
 let vp: Viewport | null = null;
 export const setViewport = (v: Viewport | null) => { vp = v; };
@@ -199,13 +200,28 @@ export function newProject(garment?: GarmentRef) {
   autosaveClear();
 }
 
-export async function exportTexture(format: DdsFormat | 'auto') {
+export async function exportTexture(format: DdsFormat | 'auto', allVariants = true) {
   if (!vp) return;
   const s = st();
   if (!s.doc.layers.some((l) => l.visible)) { s.showToast('Adaugă cel puțin un strat vizibil.'); return; }
+  let files: Awaited<ReturnType<typeof buildExport>> = [];
+  if (allVariants && s.doc.pieceVariants?.length) {
+    const vars = variantsOf(s.doc);
+    for (let k = 0; k < vars.length; k++) {
+      await vp.warmLayers(vars[k].layers, s.doc.images);
+      vp.compositor.render({ ...s.doc, layers: vars[k].layers });
+      const pxv = vp.compositor.readPixels();
+      const garment = { ...s.doc.garment, variant: variantLetter(s.doc.garment.variant, k) };
+      files = files.concat(await buildExport({ ...s.doc, garment, name: `${s.doc.name} - ${vars[k].name}`, layers: vars[k].layers }, pxv, { format }));
+    }
+    vp.compositor.render(s.doc);
+    const where = await exportFiles(files);
+    if (where) s.showToast(`Exportate ${vars.length} variante în ` + where);
+    return;
+  }
   vp.compositor.render(s.doc);
   const px = vp.compositor.readPixels();
-  const files = await buildExport(s.doc, px, { format });
+  files = await buildExport(s.doc, px, { format });
   const where = await exportFiles(files);
   if (where) s.showToast('Exportat în ' + where);
 }
@@ -351,27 +367,40 @@ export function applyGangKit(id: string, wholeOutfit = false) {
  * cu desenul tău în loc) și resursa gata de pus în folderul resources al serverului.
  * Hainele importate din mod-uri se copiază cu tot pachetul lor (inclusiv fizica .yld și .ymt).
  */
-export async function exportFivem(format: DdsFormat | 'auto') {
+/** Litera texturii pentru varianta k a hainei (varianta 1 = litera hainei, apoi următoarele). */
+export const variantLetter = (base: string | undefined, k: number) => String.fromCharCode(((base ?? 'a').charCodeAt(0) - 97 + k) % 26 + 97);
+
+export async function exportFivem(format: DdsFormat | 'auto', allVariants = true) {
   if (!vp) return;
   const s = st();
   const d = s.doc;
   const all = [
-    { id: d.pieceId ?? 'p0', garment: d.garment, layers: d.layers, active: true },
-    ...(d.others ?? []).map((p) => ({ id: p.id, garment: p.garment, layers: p.layers, active: false })),
+    { id: d.pieceId ?? 'p0', garment: d.garment, active: true, current: d.pieceVariantId, variants: d.pieceVariants?.length ? variantsOf(d) : [{ id: '', name: '', layers: d.layers }] },
+    ...(d.others ?? []).map((p) => ({ id: p.id, garment: p.garment, active: false, current: p.variantId, variants: p.variants?.length ? pieceVariants(p) : [{ id: '', name: '', layers: p.layers }] })),
   ];
   const skipped = all.filter((p) => !p.garment.id.startsWith('gta:'));
   const pieces: { id: string; variant: string; dds: string; name: string }[] = [];
   for (const p of all) {
-    if (!p.garment.id.startsWith('gta:') || !p.layers.some((l) => l.visible)) continue;
-    let px;
-    if (p.active) { vp.compositor.render(d); px = vp.compositor.readPixels(); }
-    else px = vp.readPiece(p.id);
-    if (!px) continue;
-    const fmt: DdsFormat = format === 'auto' ? 'bc7' : format;
-    if (fmt === 'bc7') s.showToast(`Comprim ${p.garment.name} în BC7…`);
-    const dds = await encodeDdsAsync(px.width, px.height, px.data, fmt);
-    pieces.push({ id: p.garment.id.slice(4), variant: p.garment.variant ?? 'a', dds: bytesToBase64(dds), name: p.garment.name });
+    if (!p.garment.id.startsWith('gta:')) continue;
+    const vars = allVariants ? p.variants : [p.variants.find((v) => v.id === p.current) ?? p.variants[0]];
+    for (let k = 0; k < vars.length; k++) {
+      const v = vars[k];
+      if (!v.layers.some((l) => l.visible)) continue;
+      let px;
+      if (p.active) {
+        await vp.warmLayers(v.layers, d.images);
+        vp.compositor.render({ ...d, layers: v.layers });
+        px = vp.compositor.readPixels();
+      } else px = vp.readPiece(p.id, v.layers);
+      if (!px) continue;
+      const fmt: DdsFormat = format === 'auto' ? 'bc7' : format;
+      const label = p.garment.name + (v.name ? ` · ${v.name}` : '');
+      if (fmt === 'bc7') s.showToast(`Comprim ${label} în BC7…`);
+      const dds = await encodeDdsAsync(px.width, px.height, px.data, fmt);
+      pieces.push({ id: p.garment.id.slice(4), variant: variantLetter(p.garment.variant, allVariants ? k : 0), dds: bytesToBase64(dds), name: label });
+    }
   }
+  if (vp) vp.compositor.render(d);
   if (!pieces.length) { s.showToast('Nicio haină din joc sau din mod-uri cu design de exportat.'); return; }
   const name = safeName(d.name).toLowerCase().replace(/[^a-z0-9_]+/g, '_') || 'consta_outfit';
   const readme = [
@@ -627,46 +656,121 @@ export function copyGroupToOutfit(gid: string) {
 
 /* ---------- Zona: lucrezi doar pe o parte a hainei ---------- */
 
-/** Click pe o parte a hainei în modul Zonă: o alege (sau o adaugă / scoate cu Shift). */
-export function pickZone(island: number, add: boolean) {
+/** Viewport-ul a schimbat masca zonei: actualizăm ce știe editorul despre ea. */
+export function zoneChanged(frame = false) {
   if (!vp) return;
-  const cur = st().zone;
-  const ids = add ? (cur.includes(island) ? cur.filter((x) => x !== island) : [...cur, island]) : (cur.length === 1 && cur[0] === island ? [] : [island]);
-  const info = vp.setZone(ids);
-  st().setZone(ids, info);
-  vp.frameUv(info);
+  const info = vp.zoneInfo();
+  if (!info) { st().setZone(null); return; }
+  const wasEmpty = !st().zone;
+  st().setZone({ parts: vp.zoneIslands().length, info, clip: { id: newId('zone'), url: vp.zone.toDataUrl() } });
+  if (wasEmpty || frame) vp.frameUv(info);
 }
 
+export function setZoneTool(t: Parameters<NonNullable<typeof vp>['setZoneTool']>[0]) { vp?.setZoneTool(t); }
+export function setSymmetry(on: boolean) { vp?.setSymmetry(on); }
+export function setZoneIsolate(on: boolean) { vp?.setZoneIsolate(on); }
+
 export function clearZone() {
-  vp?.setZone([]);
+  vp?.zone.clear();
+  vp?.setZoneOn(false);
+  vp?.setZoneIsolate(false);
   vp?.frameUv(null);
-  st().setZone([], null);
+  st().setZone(null);
   if (st().tool === 'zone') st().setTool('none');
+}
+
+export function invertZone() {
+  if (!vp) return;
+  vp.zone.invert();
+  vp.setZoneOn(true);
+  zoneChanged();
+}
+
+/** Adaugă la zonă părțile care seamănă cu cele alese (toate cartușierele, ambele mâneci…). */
+export function zoneSimilarParts() {
+  const g = vp?.currentGarment();
+  if (!vp || !g) return;
+  const ids = vp.zoneIslands();
+  if (!ids.length) { st().showToast('Alege întâi o parte întreagă (unealta „Parte”).'); return; }
+  const all = vp.zone.similarIslands(g, ids);
+  const extra = all.filter((x) => !ids.includes(x));
+  if (!extra.length) { st().showToast('N-am găsit alte părți la fel pe haina asta.'); return; }
+  vp.zone.islands(g, extra, 'add');
+  vp.setZoneOn(true);
+  zoneChanged(true);
+  st().showToast(`Am adăugat ${extra.length} ${extra.length === 1 ? 'parte la fel' : 'părți la fel'}.`);
+}
+
+export function frameZone() {
+  const z = st().zone;
+  if (!vp || !z) return;
+  vp.frameUv(z.info);
+  vp.focusOn(z.info.pos, z.info.normal, z.info.sizeCm);
 }
 
 /** Stratul selectat rămâne doar pe zonă. */
 export function layerToZone(layerId: string) {
   const z = st().zone;
-  if (!z.length) return;
-  st().updateLayer(layerId, { islands: [...z] });
+  if (!z) return;
+  st().edit((d) => ({
+    ...d,
+    images: d.images[z.clip.id] ? d.images : { ...d.images, [z.clip.id]: z.clip.url },
+    layers: d.layers.map((l) => (l.id === layerId ? { ...l, clipId: z.clip.id } : l)),
+  }));
+}
+
+export function layerFreeOfZone(layerId: string) {
+  st().updateLayer(layerId, { clipId: undefined });
 }
 
 /** Imaginea stratului acoperă exact zona (pe foaia UV): steaguri, petece, etichete. */
 export async function stretchOnZone(layerId: string) {
   const s = st();
   const l = s.doc.layers.find((x) => x.id === layerId);
-  const zi = s.zoneInfo;
-  if (!l || !zi || !vp) return;
+  const z = s.zone;
+  if (!l || !z || !vp) return;
   const src = l.imageId ? s.doc.images[l.imageId] : undefined;
   let aspect = 1;
   if (src) { const img = await loadImage(src); aspect = img.height / img.width; }
-  const b = vp.uvBounds();
-  const sheetAspect = b?.sheetAspect ?? 1;
+  const sheetAspect = vp.uvBounds()?.sheetAspect ?? 1;
+  const zi = z.info;
   const bw = zi.u1 - zi.u0, bh = zi.v1 - zi.v0;
-  const scale = Math.max(bw, bh / (aspect * sheetAspect)) * 1.02;
-  st().updateLayer(layerId, {
-    placement: 'uv', islands: [...s.zone],
-    uv: { ...l.uv, offset: [(zi.u0 + zi.u1) / 2, (zi.v0 + zi.v1) / 2], scale, rotation: 0, repeat: false },
-  }, 'zone-' + layerId);
-  st().showToast('Imaginea acoperă acum zona aleasă. Dacă e întoarsă, schimbă Rotația la 90° / 180°.');
+  // partea zonei e culcată pe foaie (mai înaltă decât lată, iar imaginea e lată): o întoarcem cu 90°
+  const tall = bh / sheetAspect > bw * 1.25 && aspect < 0.85;
+  const fitW = tall ? bh : bw, fitH = tall ? bw : bh;
+  const scale = Math.max(fitW, fitH / (aspect * sheetAspect)) * 1.02;
+  st().edit((d) => ({
+    ...d,
+    images: d.images[z.clip.id] ? d.images : { ...d.images, [z.clip.id]: z.clip.url },
+    layers: d.layers.map((x) => (x.id === layerId ? {
+      ...x, placement: 'uv' as const, clipId: z.clip.id,
+      uv: { ...x.uv, offset: [(zi.u0 + zi.u1) / 2, (zi.v0 + zi.v1) / 2] as [number, number], scale, rotation: tall ? 90 : 0, repeat: false },
+    } : x)),
+  }));
+  st().showToast('Imaginea acoperă acum zona. Dacă e întoarsă greșit, pune Rotația 90 / -90 / 180.');
+}
+
+/** Salvează zona pe haina asta, cu un nume (o alegi apoi dintr-un click). */
+export function saveZone(name: string) {
+  const z = st().zone;
+  if (!z) return;
+  const id = newId('zs');
+  st().edit((d) => ({
+    ...d,
+    images: { ...d.images, [z.clip.id]: z.clip.url },
+    pieceZones: [...(d.pieceZones ?? []), { id, name: name.trim() || `Zona ${(d.pieceZones?.length ?? 0) + 1}`, maskId: z.clip.id }],
+  }));
+  st().showToast('Zona e salvată pe haina asta.');
+}
+
+export async function loadSavedZone(maskId: string) {
+  const src = st().doc.images[maskId];
+  if (!vp || !src) return;
+  await vp.zone.load(src);
+  vp.setZoneOn(true);
+  zoneChanged(true);
+}
+
+export function removeSavedZone(id: string) {
+  st().edit((d) => ({ ...d, pieceZones: (d.pieceZones ?? []).filter((z) => z.id !== id) }));
 }

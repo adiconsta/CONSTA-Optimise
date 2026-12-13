@@ -2,13 +2,13 @@
 // - lucrezi pe un strat → „Aplică” (termini cu stratul) sau „Anulează” (revii la cum era când l-ai ales);
 // - ai radiera pornită → mărime, duritate, șterge / refă;
 // - altfel → începe designul (Text, Imagine, Formă).
-import { useEffect, useRef } from 'react';
-import { useStudio, viewportLayer } from '../state/store';
+import { useEffect, useRef, useState } from 'react';
+import { useStudio, viewportLayer, type ZoneToolSettings } from '../state/store';
 import { addImageLayer, addShapeLayer, addTextLayer } from './actions';
 import { Icon } from './Icons';
 import { NumberBox } from './controls';
 import { forgetMask } from '../engine/mask';
-import { clearZone } from './actions';
+import { clearZone, invertZone, zoneSimilarParts, frameZone, saveZone, loadSavedZone, removeSavedZone } from './actions';
 
 export function StageBar() {
   const tool = useStudio((s) => s.tool);
@@ -18,12 +18,13 @@ export function StageBar() {
   const step = useStudio((s) => s.step);
   const sel = useStudio((s) => s.doc.layers.find((l) => l.id === s.selectedId) ?? null);
   const vl = useStudio(viewportLayer);
+  const symmetry = useStudio((s) => s.symmetry);
+  const setSymmetry = useStudio((s) => s.setSymmetry);
   const selectedId = useStudio((s) => s.selectedId);
   const selectedGroup = useStudio((s) => s.selectedGroup);
   const groupName = useStudio((s) => (s.selectedGroup ? s.doc.groups?.[s.selectedGroup]?.name : undefined));
   const focusKey = selectedId ?? (selectedGroup ? 'g:' + selectedGroup : null);
   const changed = useStudio((s) => s.past.length);
-  const zone = useStudio((s) => s.zone);
 
   // de unde am început cu stratul ăsta: „Anulează” se întoarce aici
   const mark = useRef<{ id: string | null; at: number }>({ id: null, at: 0 });
@@ -60,18 +61,7 @@ export function StageBar() {
     return () => window.removeEventListener('keydown', k);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (tool === 'zone') {
-    return (
-      <div className="stagebar zone">
-        <span className="sb-label"><Icon name="target" size={15} />
-          {zone.length ? <>Zonă: <b>{zone.length} {zone.length === 1 ? 'parte' : 'părți'}</b></> : <>Dă click pe o parte a hainei</>}
-          <i className="sb-hint">Shift + click = încă una</i>
-        </span>
-        {zone.length > 0 && <button className="sb-link" onClick={() => clearZone()}>Ieși din zonă</button>}
-        <button className="sb-done" onClick={() => setTool('none')} disabled={!zone.length}><Icon name="check" size={14} /> Lucrez aici</button>
-      </div>
-    );
-  }
+  if (tool === 'zone') return <ZoneBar />;
 
   if (tool === 'erase') {
     return (
@@ -89,6 +79,7 @@ export function StageBar() {
           <input type="range" min={0} max={1} step={0.05} value={eraser.hardness} onChange={(e) => setEraser({ hardness: Number(e.target.value) })} style={{ ['--p' as string]: `${eraser.hardness * 100}%` }} />
           <NumberBox value={eraser.hardness} min={0} max={1} step={0.05} scale={100} suffix="%" onChange={(hardness) => setEraser({ hardness })} />
         </label>
+        <label className="sb-check" title="Radiezi pe o parte și se radiază și pe cealaltă (pe haina 3D)"><input type="checkbox" checked={symmetry} onChange={(e) => setSymmetry(e.target.checked)} /> simetrie</label>
         {vl?.maskId && <button className="sb-link" onClick={() => { forgetMask(vl.id); useStudio.getState().updateLayer(vl.id, { maskId: undefined }); }}>Resetează</button>}
         <button className="sb-done" onClick={() => setTool('none')}><Icon name="check" size={14} /> Gata</button>
       </div>
@@ -115,16 +106,113 @@ export function StageBar() {
   );
 }
 
+const ZMODES: { v: ZoneToolSettings['mode']; label: string; icon: string; tip: string }[] = [
+  { v: 'part', label: 'Parte', icon: 'hanger', tip: 'Click = o parte întreagă a hainei (panou, steag, cartușieră)' },
+  { v: 'wand', label: 'Baghetă', icon: 'wand', tip: 'Click = tot ce are culoarea asemănătoare (în aceeași parte sau pe toată haina)' },
+  { v: 'brush', label: 'Pensulă', icon: 'brush', tip: 'Pictezi zona cu mâna (Alt = scazi)' },
+  { v: 'rect', label: 'Dreptunghi', icon: 'grid', tip: 'Tragi un dreptunghi pe foaia UV' },
+];
+
+/** Unealta Zonă: cum alegi (parte, baghetă, pensulă, dreptunghi), cum combini (nouă, adaugă, scade) și ce faci cu ea. */
+function ZoneBar() {
+  const zt = useStudio((s) => s.zoneTool);
+  const set = useStudio((s) => s.setZoneTool);
+  const zone = useStudio((s) => s.zone);
+  const symmetry = useStudio((s) => s.symmetry);
+  const setSymmetry = useStudio((s) => s.setSymmetry);
+  const setTool = useStudio((s) => s.setTool);
+  return (
+    <div className="stagebar zone wide">
+      <div className="sb-seg" title="Cum alegi zona">
+        {ZMODES.map((m) => (
+          <button key={m.v} className={zt.mode === m.v ? 'on' : ''} onClick={() => set({ mode: m.v })} title={m.tip}>
+            <Icon name={m.icon} size={13} /> {m.label}
+          </button>
+        ))}
+      </div>
+      <div className="sb-seg small" title="Shift = adaugă, Alt = scade, oricare ar fi alegerea de aici">
+        {(['new', 'add', 'sub'] as const).map((o) => (
+          <button key={o} className={zt.op === o ? 'on' : ''} onClick={() => set({ op: o })}>{o === 'new' ? 'Nouă' : o === 'add' ? '+ Adaugă' : '− Scade'}</button>
+        ))}
+      </div>
+      {zt.mode === 'wand' && (
+        <>
+          <label className="sb-slider">Toleranță
+            <NumberBox value={zt.tolerance} min={0} max={100} step={1} onChange={(tolerance) => set({ tolerance })} />
+          </label>
+          <label className="sb-check"><input type="checkbox" checked={zt.whole} onChange={(e) => set({ whole: e.target.checked })} /> pe toată haina</label>
+        </>
+      )}
+      {zt.mode === 'brush' && (
+        <>
+          <label className="sb-slider">Mărime
+            <NumberBox value={zt.size} min={0.3} max={20} step={0.1} onChange={(size) => set({ size })} />
+          </label>
+          <label className="sb-check" title="Pictezi pe o parte și se pune și pe cealaltă (doar pe haina 3D)"><input type="checkbox" checked={symmetry} onChange={(e) => setSymmetry(e.target.checked)} /> simetrie</label>
+        </>
+      )}
+      <span className="sb-sep" />
+      <span className="sb-label">{zone ? <>Zonă: <b>{zone.parts ? `${zone.parts} ${zone.parts === 1 ? 'parte' : 'părți'}` : 'aleasă'}</b></> : 'Alege pe haină'}</span>
+      {zone && (
+        <>
+          <button className="sb-link" onClick={zoneSimilarParts} title="Adaugă părțile care seamănă cu cele alese (de ex. toate cartușierele)">+ la fel</button>
+          <button className="sb-link" onClick={invertZone} title="Tot ce nu e în zonă devine zona">Inversează</button>
+          <button className="sb-link" onClick={() => clearZone()}>Golește</button>
+        </>
+      )}
+      <button className="sb-done" onClick={() => setTool('none')} disabled={!zone}><Icon name="check" size={14} /> Lucrez aici</button>
+    </div>
+  );
+}
+
 /** Cât timp lucrezi pe o zonă: o etichetă sus în scenă, ca să știi că straturile noi merg doar acolo. */
 export function ZoneChip() {
   const zone = useStudio((s) => s.zone);
   const tool = useStudio((s) => s.tool);
   const setTool = useStudio((s) => s.setTool);
-  if (!zone.length || tool === 'zone') return null;
+  const isolate = useStudio((s) => s.zoneIsolate);
+  const setIsolate = useStudio((s) => s.setZoneIsolate);
+  const saved = useStudio((s) => s.doc.pieceZones ?? []);
+  const [naming, setNaming] = useState<string | null>(null);
+  const [list, setList] = useState(false);
+  if (tool === 'zone' || (!zone && !saved.length)) return null;
+  if (!zone) {
+    // fără zonă activă, dar cu zone salvate pe haina asta: le poți alege direct
+    return (
+      <div className="zone-chip quiet">
+        <Icon name="target" size={14} />
+        <span>Zone salvate:</span>
+        {saved.slice(0, 5).map((z) => <button key={z.id} onClick={() => loadSavedZone(z.maskId)}>{z.name}</button>)}
+      </div>
+    );
+  }
   return (
     <div className="zone-chip">
       <Icon name="target" size={14} />
-      <span>Lucrezi doar pe <b>{zone.length} {zone.length === 1 ? 'parte' : 'părți'}</b> · straturile noi se pun doar aici</span>
+      <span>Lucrezi pe zonă{zone.parts ? <> · <b>{zone.parts} {zone.parts === 1 ? 'parte' : 'părți'}</b></> : null}</span>
+      <button onClick={frameZone} title="Camera și foaia UV se apropie de zonă">Apropie</button>
+      <button className={isolate ? 'on' : ''} onClick={() => setIsolate(!isolate)} title="Restul hainei aproape dispare">Doar zona</button>
+      {naming === null
+        ? <button onClick={() => setNaming('')} title="Păstrezi zona pe haina asta, ca s-o alegi din nou dintr-un click">Salvează</button>
+        : <input className="zc-name" autoFocus placeholder="Nume (ex. Steag)" value={naming} maxLength={30}
+            onChange={(e) => setNaming(e.target.value)}
+            onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') { saveZone(naming); setNaming(null); } if (e.key === 'Escape') setNaming(null); }}
+            onBlur={() => setNaming(null)} />}
+      {saved.length > 0 && (
+        <span className="zc-saved">
+          <button onClick={() => setList(!list)}>Salvate ({saved.length}) ▾</button>
+          {list && (
+            <div className="zc-list" onMouseLeave={() => setList(false)}>
+              {saved.map((z) => (
+                <div key={z.id}>
+                  <button onClick={() => { loadSavedZone(z.maskId); setList(false); }}>{z.name}</button>
+                  <button className="x" title="Șterge zona salvată" onClick={() => removeSavedZone(z.id)}>×</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </span>
+      )}
       <button onClick={() => setTool('zone')}>Schimbă</button>
       <button onClick={() => clearZone()}>Ieși</button>
     </div>

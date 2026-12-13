@@ -4,7 +4,7 @@ import type { Layer, Placement, ShapeType, TextParams, BlendMode, EffectType } f
 import { BLEND_MODES, DEFAULT_ADJUST, EFFECTS } from '../state/types';
 import { Icon, type IconName } from './Icons';
 import { Slider, Segmented, Toggle, ColorField, Swatches } from './controls';
-import { replaceLayerImage, recolorGraphic, imageToEmbroidery, stretchOnGarment, removeLayerBackground, alignSticker, layerToZone, stretchOnZone, type AlignPreset } from './actions';
+import { replaceLayerImage, recolorGraphic, imageToEmbroidery, stretchOnGarment, removeLayerBackground, alignSticker, layerToZone, layerFreeOfZone, stretchOnZone, type AlignPreset } from './actions';
 import { loadImage, imageHasAlpha, livePaint } from '../engine/sources';
 import { forgetMask } from '../engine/mask';
 import { FONTS } from '../engine/fonts';
@@ -50,6 +50,8 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
   const [noAlpha, setNoAlpha] = useState(false);
   const tool = useStudio((s) => s.tool);
   const zone = useStudio((s) => s.zone);
+  const symmetry = useStudio((s) => s.symmetry);
+  const setSymmetry = useStudio((s) => s.setSymmetry);
   const setTool = useStudio((s) => s.setTool);
 
   useEffect(() => {
@@ -91,11 +93,12 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
       </div>
 
       <div className="section-body">
-        {zone.length > 0 && (
+        {(zone || l.clipId) && (
           <div className="zone-row">
-            <span><Icon name="target" size={13} /> Zona aleasă ({zone.length})</span>
-            <button className="btn ghost small" onClick={() => layerToZone(l.id)} title="Stratul se vede doar pe zona aleasă">Doar pe zonă</button>
-            {l.kind === 'image' && <button className="btn primary small" onClick={() => stretchOnZone(l.id)} title="Imaginea acoperă exact zona (steag, petec, etichetă)">Întinde pe zonă</button>}
+            <span><Icon name="target" size={13} /> {l.clipId ? 'Stratul stă doar pe o zonă' : 'Ai o zonă aleasă'}</span>
+            {zone && l.clipId !== zone.clip.id && <button className="btn ghost small" onClick={() => layerToZone(l.id)} title="Stratul se vede doar pe zona aleasă acum">Doar pe zona aleasă</button>}
+            {zone && l.kind === 'image' && <button className="btn primary small" onClick={() => stretchOnZone(l.id)} title="Imaginea acoperă exact zona (steag, petec, etichetă)">Întinde pe zonă</button>}
+            {l.clipId && <button className="btn link" onClick={() => layerFreeOfZone(l.id)} title="Stratul se vede din nou pe toată haina">Scoate din zonă</button>}
           </div>
         )}
         <div className="erase-row">
@@ -244,6 +247,7 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
               options={[{ value: 'brush', label: 'Pensulă', icon: 'brush' }, { value: 'erase', label: 'Radieră', icon: 'eraser' }]}
               onChange={(v) => setPaint({ erase: v === 'erase' })}
             />
+            <Toggle label="Simetrie stânga-dreapta (pe haina 3D)" value={symmetry} onChange={setSymmetry} />
             <Slider label="Mărime" min={2} max={200} value={l.paint.size} unit=" px" onChange={(size) => setPaint({ size }, 'psize')} />
             <Slider label="Duritate" min={0} max={1} step={0.01} value={l.paint.hardness} format={(v) => `${Math.round(v * 100)}%`} onChange={(hardness) => setPaint({ hardness }, 'phard')} />
             <ColorField value={l.paint.color} onChange={(color) => setPaint({ color }, 'pcolor')} />

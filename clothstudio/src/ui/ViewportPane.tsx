@@ -8,7 +8,7 @@ import { loadImage } from '../engine/sources';
 import { useStudio, viewportLayer, newId } from '../state/store';
 import { markCommitted } from '../engine/paint';
 import { markMaskCommitted } from '../engine/mask';
-import { setViewport, applyPickedColor, pickPanel, moveStickerTo, resizeStickerTo, moveUvTo, pickZone } from './actions';
+import { setViewport, applyPickedColor, pickPanel, moveStickerTo, resizeStickerTo, moveUvTo, zoneChanged } from './actions';
 import { gtaStatus, loadGtaBody, loadGtaGarment } from '../engine/gta';
 import { isDesktop } from '../platform';
 
@@ -80,7 +80,7 @@ export function ViewportPane() {
         markMaskCommitted(id, maskId);
         s().edit((d) => ({ ...d, images: { ...d.images, [maskId]: dataUrl }, layers: d.layers.map((l) => (l.id === id ? { ...l, maskId } : l)) }));
       },
-      zonePicked: (id, add) => pickZone(id, add),
+      zoneChanged: () => zoneChanged(),
       eraserNeedsLayer: () => s().showToast('Alege întâi stratul din care vrei să radiezi (din „Straturile tale”)'),
       paintCommit: (id, dataUrl) => {
         // fiecare trăsătură e un pas de undo; imaginile vechi nefolosite se curăță la ștergerea stratului
@@ -185,6 +185,12 @@ export function ViewportPane() {
   useEffect(() => { vpRef.current?.setWire(showWire); }, [showWire]);
   const tool = useStudio((s) => s.tool);
   useEffect(() => { vpRef.current?.setTool(tool); }, [tool]);
+  const zoneTool = useStudio((s) => s.zoneTool);
+  useEffect(() => { vpRef.current?.setZoneTool(zoneTool); }, [zoneTool]);
+  const symmetry = useStudio((s) => s.symmetry);
+  useEffect(() => { vpRef.current?.setSymmetry(symmetry); }, [symmetry]);
+  const zoneIsolate = useStudio((s) => s.zoneIsolate);
+  useEffect(() => { vpRef.current?.setZoneIsolate(zoneIsolate); }, [zoneIsolate]);
   const relief = useStudio((s) => s.relief);
   useEffect(() => { vpRef.current?.setNormalStrength(relief); }, [relief]);
   const eraser = useStudio((s) => s.eraser);
