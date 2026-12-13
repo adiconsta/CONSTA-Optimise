@@ -159,7 +159,7 @@ public static class DisplayService
 
     // ---------------- schimbarea frecvenței ----------------
     /// <summary>Pune monitorul pe frecvența cerută, la rezoluția curentă. Întoarce modul de dinainte (pentru revenire) sau null dacă nu se poate.</summary>
-    public static Native.DEVMODE? SetRefresh(string gdi, int hz)
+    internal static Native.DEVMODE? SetRefresh(string gdi, int hz)
     {
         var cur = new Native.DEVMODE { dmSize = (short)Marshal.SizeOf<Native.DEVMODE>() };
         if (!Native.EnumDisplaySettings(gdi, Native.ENUM_CURRENT_SETTINGS, ref cur)) return null;
@@ -176,7 +176,7 @@ public static class DisplayService
         return null;
     }
 
-    public static void Restore(string gdi, Native.DEVMODE previous)
+    internal static void Restore(string gdi, Native.DEVMODE previous)
     {
         previous.dmFields = 0x40000 | 0x80000 | 0x100000 | 0x400000;
         Native.ChangeDisplaySettingsEx(gdi, ref previous, IntPtr.Zero, Native.CDS_UPDATEREGISTRY, IntPtr.Zero);
