@@ -3,7 +3,7 @@ import type { Variant, LayerGroup, Layer, LayerKind, StudioDocument, GarmentRef,
 
 export type ViewMode = '3d' | 'both' | 'uv';
 export type Step = 'garment' | 'design' | 'export';
-export interface ZoneToolSettings { mode: 'part' | 'wand' | 'brush' | 'rect'; op: 'new' | 'add' | 'sub'; tolerance: number; size: number; whole: boolean }
+export interface ZoneToolSettings { mode: 'part' | 'face' | 'wand' | 'brush' | 'rect'; op: 'new' | 'add' | 'sub'; tolerance: number; size: number; whole: boolean; quad: boolean }
 export interface ZoneState { parts: number; info: ZoneInfo; clip: { id: string; url: string } }
 export interface ZoneInfo { u0: number; v0: number; u1: number; v1: number; pos: [number, number, number]; normal: [number, number, number]; sizeCm: number }
 export type Tool = 'none' | 'picker' | 'fill' | 'erase' | 'zone';
@@ -251,7 +251,7 @@ export const useStudio = create<StudioState>((set, get) => ({
 
   zone: null,
   setZone: (zone) => set(zone ? { zone } : { zone, zoneIsolate: false }),
-  zoneTool: { mode: 'part', op: 'new', tolerance: 30, size: 3, whole: false },
+  zoneTool: { mode: 'part', op: 'new', tolerance: 30, size: 3, whole: false, quad: true },
   setZoneTool: (p) => set((st) => ({ zoneTool: { ...st.zoneTool, ...p } })),
   symmetry: false,
   setSymmetry: (symmetry) => set({ symmetry }),

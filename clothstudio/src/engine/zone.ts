@@ -80,6 +80,25 @@ export class ZoneMask {
     this.touch();
   }
 
+  /** Triunghiuri date direct în UV (pătratele / triunghiurile din plasa hainei). */
+  tris(list: [number, number][][], o: ZoneOp) {
+    this.op(o);
+    const ctx = this.ctx;
+    ctx.fillStyle = ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.2;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (const t of list) {
+      ctx.moveTo(t[0][0] * this.w, t[0][1] * this.h);
+      for (let i = 1; i < t.length; i++) ctx.lineTo(t[i][0] * this.w, t[i][1] * this.h);
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.stroke();
+    ctx.globalCompositeOperation = 'source-over';
+    this.touch();
+  }
+
   /** Dreptunghi pe foaie (coordonate UV 0..1). */
   rect(u0: number, v0: number, u1: number, v1: number, o: ZoneOp) {
     this.op(o);
@@ -245,4 +264,89 @@ function islandStats(g: Garment): IslandStat[] {
     const dims = [d.x, d.y, d.z].sort((x, y) => y - x) as [number, number, number];
     return { id, uvArea: s.uvArea, area3: s.area3, dims };
   });
+}
+
+/* ---------- Fețele plasei: găsim triunghiul de sub cursor și „pătratul” din care face parte ---------- */
+
+interface FaceIndex {
+  geos: { uv: THREE.BufferAttribute; idx: (i: number) => number; tris: number; nb: Map<string, number[]> }[];
+  grid: Map<number, [number, number][]>; // celulă -> [geo, triunghi]
+}
+const GRID = 96;
+const faceCache = new WeakMap<Garment, FaceIndex>();
+
+function faceIndex(g: Garment): FaceIndex {
+  let fi = faceCache.get(g);
+  if (fi) return fi;
+  const geos: FaceIndex['geos'] = [];
+  const grid = new Map<number, [number, number][]>();
+  g.parts.forEach((geo, gi) => {
+    const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
+    const index = geo.getIndex();
+    const idx = (i: number) => (index ? index.getX(i) : i);
+    const n = Math.floor((index ? index.count : uv.count) / 3);
+    const nb = new Map<string, number[]>();
+    for (let t = 0; t < n; t++) {
+      const v = [idx(t * 3), idx(t * 3 + 1), idx(t * 3 + 2)];
+      for (let e = 0; e < 3; e++) {
+        const a = v[e], b = v[(e + 1) % 3];
+        const k = a < b ? `${a}-${b}` : `${b}-${a}`;
+        const arr = nb.get(k); if (arr) arr.push(t); else nb.set(k, [t]);
+      }
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const k of v) { const x = uv.getX(k), y = uv.getY(k); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      const cx0 = Math.max(0, Math.floor(x0 * GRID)), cx1 = Math.min(GRID - 1, Math.floor(x1 * GRID));
+      const cy0 = Math.max(0, Math.floor(y0 * GRID)), cy1 = Math.min(GRID - 1, Math.floor(y1 * GRID));
+      for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+        const c = cy * GRID + cx;
+        const arr = grid.get(c); if (arr) arr.push([gi, t]); else grid.set(c, [[gi, t]]);
+      }
+    }
+    geos.push({ uv, idx, tris: n, nb });
+  });
+  fi = { geos, grid };
+  faceCache.set(g, fi);
+  return fi;
+}
+
+function triUv(fi: FaceIndex, gi: number, t: number): [number, number][] {
+  const G = fi.geos[gi];
+  return [0, 1, 2].map((k) => { const v = G.idx(t * 3 + k); return [G.uv.getX(v), G.uv.getY(v)] as [number, number]; });
+}
+
+/** Triunghiul de pe foaie care conține punctul (u, v). */
+export function faceAtUv(g: Garment, u: number, v: number): { gi: number; t: number } | null {
+  const fi = faceIndex(g);
+  const c = Math.min(GRID - 1, Math.max(0, Math.floor(v * GRID))) * GRID + Math.min(GRID - 1, Math.max(0, Math.floor(u * GRID)));
+  for (const [gi, t] of fi.grid.get(c) ?? []) {
+    const [a, b, d] = triUv(fi, gi, t);
+    const den = (b[1] - d[1]) * (a[0] - d[0]) + (d[0] - b[0]) * (a[1] - d[1]);
+    if (Math.abs(den) < 1e-12) continue;
+    const l1 = ((b[1] - d[1]) * (u - d[0]) + (d[0] - b[0]) * (v - d[1])) / den;
+    const l2 = ((d[1] - a[1]) * (u - d[0]) + (a[0] - d[0]) * (v - d[1])) / den;
+    if (l1 >= -1e-4 && l2 >= -1e-4 && l1 + l2 <= 1 + 1e-4) return { gi, t };
+  }
+  return null;
+}
+
+/**
+ * Fața aleasă ca „pătrat”: triunghiul + vecinul de peste latura lui cea mai lungă (diagonala),
+ * dacă și pentru vecin e tot latura cea mai lungă. Altfel doar triunghiul.
+ */
+export function quadOf(g: Garment, gi: number, t: number, quad = true): [number, number][][] {
+  const fi = faceIndex(g);
+  const G = fi.geos[gi];
+  const tri = triUv(fi, gi, t);
+  if (!quad) return [tri];
+  const longest = (tt: number) => {
+    const p = triUv(fi, gi, tt);
+    let best = -1, e = 0;
+    for (let k = 0; k < 3; k++) { const a = p[k], b = p[(k + 1) % 3]; const l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (l > best) { best = l; e = k; } }
+    const a = G.idx(tt * 3 + e), b = G.idx(tt * 3 + ((e + 1) % 3));
+    return a < b ? `${a}-${b}` : `${b}-${a}`;
+  };
+  const key = longest(t);
+  const other = (G.nb.get(key) ?? []).find((x) => x !== t);
+  if (other === undefined || longest(other) !== key) return [tri];
+  return [tri, triUv(fi, gi, other)];
 }

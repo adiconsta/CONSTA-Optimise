@@ -663,7 +663,9 @@ export function zoneChanged(frame = false) {
   if (!info) { st().setZone(null); return; }
   const wasEmpty = !st().zone;
   st().setZone({ parts: vp.zoneIslands().length, info, clip: { id: newId('zone'), url: vp.zone.toDataUrl() } });
-  if (wasEmpty || frame) vp.frameUv(info);
+  // încadrarea automată doar la Parte / Baghetă; la pătrate, pensulă și dreptunghi foaia stă pe loc cât alegi
+  const mode = st().zoneTool.mode;
+  if (frame || (wasEmpty && (mode === 'part' || mode === 'wand'))) vp.frameUv(info);
 }
 
 export function setZoneTool(t: Parameters<NonNullable<typeof vp>['setZoneTool']>[0]) { vp?.setZoneTool(t); }
@@ -769,6 +771,21 @@ export async function loadSavedZone(maskId: string) {
   await vp.zone.load(src);
   vp.setZoneOn(true);
   zoneChanged(true);
+}
+
+/** Umple zona cu o culoare (un strat nou, deasupra, care stă doar pe zonă). */
+export function fillZone(color?: string) {
+  const s = st();
+  const z = s.zone;
+  if (!z) return;
+  const c = color ?? s.palette[0] ?? '#c8a15a';
+  const layer = makeLayer('color', { name: 'Umplere zonă', color: c, shading: 0.85, clipId: z.clip.id });
+  st().edit((d) => ({
+    ...d,
+    images: d.images[z.clip.id] ? d.images : { ...d.images, [z.clip.id]: z.clip.url },
+    layers: [...d.layers, layer],
+  }));
+  st().select(layer.id);
 }
 
 export function removeSavedZone(id: string) {

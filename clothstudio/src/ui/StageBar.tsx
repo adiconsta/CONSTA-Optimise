@@ -8,7 +8,7 @@ import { addImageLayer, addShapeLayer, addTextLayer } from './actions';
 import { Icon } from './Icons';
 import { NumberBox } from './controls';
 import { forgetMask } from '../engine/mask';
-import { clearZone, invertZone, zoneSimilarParts, frameZone, saveZone, loadSavedZone, removeSavedZone } from './actions';
+import { fillZone, clearZone, invertZone, zoneSimilarParts, frameZone, saveZone, loadSavedZone, removeSavedZone } from './actions';
 
 export function StageBar() {
   const tool = useStudio((s) => s.tool);
@@ -108,9 +108,10 @@ export function StageBar() {
 
 const ZMODES: { v: ZoneToolSettings['mode']; label: string; icon: string; tip: string }[] = [
   { v: 'part', label: 'Parte', icon: 'hanger', tip: 'Click = o parte întreagă a hainei (panou, steag, cartușieră)' },
+  { v: 'face', label: 'Pătrat', icon: 'grid', tip: 'Click = un pătrat din plasa hainei (ținut apăsat și tras = mai multe)' },
   { v: 'wand', label: 'Baghetă', icon: 'wand', tip: 'Click = tot ce are culoarea asemănătoare (în aceeași parte sau pe toată haina)' },
   { v: 'brush', label: 'Pensulă', icon: 'brush', tip: 'Pictezi zona cu mâna (Alt = scazi)' },
-  { v: 'rect', label: 'Dreptunghi', icon: 'grid', tip: 'Tragi un dreptunghi pe foaia UV' },
+  { v: 'rect', label: 'Dreptunghi', icon: 'shape', tip: 'Tragi un dreptunghi pe foaia UV' },
 ];
 
 /** Unealta Zonă: cum alegi (parte, baghetă, pensulă, dreptunghi), cum combini (nouă, adaugă, scade) și ce faci cu ea. */
@@ -143,6 +144,9 @@ function ZoneBar() {
           <label className="sb-check"><input type="checkbox" checked={zt.whole} onChange={(e) => set({ whole: e.target.checked })} /> pe toată haina</label>
         </>
       )}
+      {zt.mode === 'face' && (
+        <label className="sb-check" title="Bifat: un pătrat întreg (2 triunghiuri). Nebifat: un singur triunghi"><input type="checkbox" checked={zt.quad} onChange={(e) => set({ quad: e.target.checked })} /> pătrat întreg</label>
+      )}
       {zt.mode === 'brush' && (
         <>
           <label className="sb-slider">Mărime
@@ -158,6 +162,7 @@ function ZoneBar() {
           <button className="sb-link" onClick={zoneSimilarParts} title="Adaugă părțile care seamănă cu cele alese (de ex. toate cartușierele)">+ la fel</button>
           <button className="sb-link" onClick={invertZone} title="Tot ce nu e în zonă devine zona">Inversează</button>
           <button className="sb-link" onClick={() => clearZone()}>Golește</button>
+          <FillButton />
         </>
       )}
       <button className="sb-done" onClick={() => setTool('none')} disabled={!zone}><Icon name="check" size={14} /> Lucrez aici</button>
@@ -213,8 +218,21 @@ export function ZoneChip() {
           )}
         </span>
       )}
+      <FillButton />
       <button onClick={() => setTool('zone')}>Schimbă</button>
       <button onClick={() => clearZone()}>Ieși</button>
     </div>
+  );
+}
+
+/** „Umple”: culoarea aleasă intră ca strat nou, doar pe zonă. */
+function FillButton() {
+  const palette = useStudio((s) => s.palette);
+  const [color, setColor] = useState(palette[0] ?? '#c8a15a');
+  return (
+    <span className="fill-btn" title="Umple zona cu culoarea aleasă (strat nou, doar pe zonă)">
+      <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
+      <button onClick={() => fillZone(color)}><Icon name="bucket" size={13} /> Umple</button>
+    </span>
   );
 }

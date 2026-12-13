@@ -8,7 +8,7 @@ import type { BodyPart } from './gta';
 import { paintAt, endStroke } from './paint';
 import type { CameraView, ViewMode, Tool } from '../state/store';
 import { maskAt, endMask } from './mask';
-import { ZoneMask } from './zone';
+import { ZoneMask, faceAtUv, quadOf } from './zone';
 import { callHost } from '../platform';
 
 export interface ViewportEvents {
@@ -77,7 +77,7 @@ export class Viewport {
   private raf = 0;
   private ro: ResizeObserver;
   private drag: null | {
-    kind: 'sticker' | 'uv' | 'pan' | 'paint' | 'mask' | 'zbrush' | 'zrect'; id?: string; start: THREE.Vector2;
+    kind: 'sticker' | 'uv' | 'pan' | 'paint' | 'mask' | 'zbrush' | 'zrect' | 'zface'; id?: string; start: THREE.Vector2;
     startOffset?: [number, number]; startView?: { cx: number; cy: number };
     op?: 'add' | 'sub'; uv0?: [number, number]; ev?: PointerEvent;
   } = null;
@@ -362,8 +362,21 @@ export class Viewport {
   setZoneIsolate(on: boolean) { this.zoneMat.uniforms.uDim.value = on ? 0.95 : 0.7; }
 
   /** Setările uneltei Zonă, din bara de jos. */
-  private zoneTool: { mode: 'part' | 'wand' | 'brush' | 'rect'; op: 'new' | 'add' | 'sub'; tolerance: number; size: number; whole: boolean } =
-    { mode: 'part', op: 'new', tolerance: 30, size: 3, whole: false };
+  private zoneTool: { mode: 'part' | 'face' | 'wand' | 'brush' | 'rect'; op: 'new' | 'add' | 'sub'; tolerance: number; size: number; whole: boolean; quad: boolean } =
+    { mode: 'part', op: 'new', tolerance: 30, size: 3, whole: false, quad: true };
+  private faceSeen = new Set<string>();
+  /** Pătratul (sau triunghiul) din plasă de sub punctul (u, v) intră în zonă / iese din ea. */
+  private zoneFace(u: number, v: number, op: 'add' | 'sub') {
+    const g = this.garment;
+    if (!g) return;
+    const f = faceAtUv(g, u, v);
+    if (!f) return;
+    const key = `${f.gi}:${f.t}`;
+    if (this.faceSeen.has(key)) return;
+    const tris = quadOf(g, f.gi, f.t, this.zoneTool.quad);
+    this.faceSeen.add(key);
+    this.zone.tris(tris, op);
+  }
   setZoneTool(t: Partial<Viewport['zoneTool']>) { this.zoneTool = { ...this.zoneTool, ...t }; }
 
   /** Părțile (insulele) care sunt în mare parte în zonă. */
@@ -789,6 +802,15 @@ export class Viewport {
         const uv = 'u' in q ? { u: q.u, v: q.v } : { u: q.x, v: q.y };
         e.preventDefault();
         this.controls.enabled = false;
+        if (t.mode === 'face') {
+          const op = e.altKey || t.op === 'sub' ? 'sub' : 'add';
+          if (t.op === 'new' && !e.shiftKey && !e.altKey && !e.ctrlKey) this.zone.clear();
+          this.faceSeen.clear();
+          this.zoneFace(uv.u, uv.v, op);
+          this.setZoneOn(true);
+          this.drag = { kind: 'zface', start: p, op };
+          return;
+        }
         if (t.mode === 'brush') {
           const op = e.altKey || t.op === 'sub' ? 'sub' : 'add';
           if (t.op === 'new' && !e.shiftKey && !e.altKey && !this.zone.bounds()) this.zone.clear();
@@ -879,6 +901,12 @@ export class Viewport {
       }
       return;
     }
+    if (d.kind === 'zface') {
+      const region = this.regionAt(d.start);
+      const q = region === 'r3' ? this.hitGarment(p)?.uv : this.uvPointAt(p);
+      if (q) { const uv = 'u' in q ? { u: q.u, v: q.v } : { u: q.x, v: q.y }; this.zoneFace(uv.u, uv.v, d.op ?? 'add'); }
+      return;
+    }
     if (d.kind === 'zrect' && d.uv0 && this.zoneRect) {
       const q = this.uvPointAt(p);
       if (q) {
@@ -958,6 +986,7 @@ export class Viewport {
       if (url) this.ev.maskCommit(this.drag.id, url);
     }
     if (this.drag?.kind === 'zbrush') { this.zone.endBrush(); this.zoneChanged(); }
+    if (this.drag?.kind === 'zface') { this.faceSeen.clear(); this.zoneChanged(); }
     if (this.drag?.kind === 'zrect' && this.drag.uv0) {
       const d = this.drag;
       if (this.zoneRect) this.zoneRect.visible = false;
