@@ -1,6 +1,7 @@
 // CONSTA-Optimise — site + API licențe + update-uri. Bun, un singur fișier (Railway Function).
 import { SQL, S3Client } from "bun";
 import { AsyncLocalStorage } from "node:async_hooks";
+import { GHIDURI } from "./ghiduri";
 
 const E = Bun.env;
 const DB_URL = E.DATABASE_URL || "sqlite://consta-dev.db";
@@ -658,6 +659,7 @@ const CATS: Record<string, { ro: string; en: string; icon: string; c1: string; c
   fivem: { ro: "FiveM / GTA V", en: "FiveM / GTA V", icon: "🚗", c1: "#ff7a18", c2: "#ffb800" },
   opt: { ro: "Optimizare", en: "Optimization", icon: "⚡", c1: "#0a84ff", c2: "#5e5ce6" },
   hw: { ro: "Hardware", en: "Hardware", icon: "🧩", c1: "#11998e", c2: "#38ef7d" },
+  games: { ro: "Jocuri", en: "Games", icon: "🎮", c1: "#f7971e", c2: "#ff5e62" },
   app: { ro: "Aplicația", en: "The app", icon: "🖥️", c1: "#00b3ff", c2: "#0052d4" },
   news: { ro: "Noutăți", en: "News", icon: "📣", c1: "#ff416c", c2: "#ff4b2b" },
 };
@@ -1783,9 +1785,9 @@ async function seedPosts() {
 await seedPosts();
 // ghidurile adăugate ulterior în SEED_POSTS se adaugă și dacă există deja alte ghiduri
 try {
-  for (const p of SEED_POSTS) {
+  for (const p of [...SEED_POSTS, ...GHIDURI] as any[]) {
     const [ex] = await db`SELECT id FROM posts WHERE slug = ${p.slug}`;
-    if (!ex) await db`INSERT INTO posts ${db({ id: rid(10).toLowerCase(), cover_key: null, ...p, body_en: null, published: 1, created: now(), updated: now(), author: "consta" })}`;
+    if (!ex) await db`INSERT INTO posts ${db({ id: rid(10).toLowerCase(), cover_key: null, ...p, body_en: null, published: p.published ?? 1, created: now(), updated: now(), author: "consta" })}`;
   }
 } catch (e) { console.error("seed new posts:", e); }
 // coperțile noi pentru ghidurile de bază; o copertă încărcată din Administrare (în bucket) rămâne neatinsă
