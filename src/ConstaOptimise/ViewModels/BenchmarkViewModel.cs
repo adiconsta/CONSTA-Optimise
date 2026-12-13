@@ -91,6 +91,7 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
         SceneCommand = new AsyncRelayCommand(RunSceneAsync, () => !IsRunning && BenchmarkService.SceneAvailable);
         FullCommand = new AsyncRelayCommand(RunFullAsync, () => !IsRunning && BenchmarkService.SceneAvailable);
         GoBoostCommand = new RelayCommand(() => Nav("boost"));
+        GoPresetsCommand = new RelayCommand(() => Nav("gamecheck"));
         GoCheckCommand = new RelayCommand(() => Nav("gamecheck"));
         SaveCardCommand = new RelayCommand(SaveCard, () => HasCompare);
         BoostCommand = new AsyncRelayCommand(RunBoostAsync, () => !IsRunning && BenchmarkService.SceneAvailable);
@@ -255,6 +256,7 @@ public sealed class BenchmarkViewModel : ObservableObject, IPageActivated
 
     // ---------------- testul cu repornire ----------------
     public AsyncRelayCommand RestartTestCommand { get; }
+    public RelayCommand GoPresetsCommand { get; }
 
     private async Task StartRestartTestAsync()
     {

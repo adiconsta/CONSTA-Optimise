@@ -47,13 +47,15 @@ public static class BoostAbTest
     // optimizările care au efect imediat (fără repornire); valoarea standard Windows = „oprit” la toate
     private static readonly string[] LiveTweaks = { "power", "gamedvr", "bgapps" };
     public const string GameName = "CONSTA Bench · Test FPS Boost";
-    public const int WarmupSeconds = 20;
-    public const int Runs = 4;
+    public const int WarmupSeconds = 15;
+    public const int Runs = 2;
+    /// <summary>Secunde pe etapă la testul FPS Boost (testul complet folosește 15).</summary>
+    public const int Seconds = 12;
 
     public sealed class Result { public BenchRun Without, With; public List<string> Applied = new(); }
 
     /// <summary>Durata estimată, în secunde (4 rulări × 4 etape + încărcare + încălzire).</summary>
-    public static int EstimatedSeconds => Runs * (BenchmarkService.StageSeconds * 4 + 18) + WarmupSeconds;
+    public static int EstimatedSeconds => Runs * (Seconds * 4 + 16) + WarmupSeconds;
 
     public static async Task<Result> RunAsync(BenchPreset preset, Action<int, string> stage)
     {
@@ -88,7 +90,7 @@ public static class BoostAbTest
                 guard?.Dispose();
                 guard = new BackgroundGuard(p.Id, p.ProcessName, null);
                 guard.Start();
-            }, warmup);
+            }, warmup, Seconds);
             guard?.Dispose(); guard = null;
             if (r != null) r.Cond = cond;
             return r;
@@ -96,29 +98,24 @@ public static class BoostAbTest
 
         try
         {
+            // 1. fără FPS Boost (cu încălzire nemăsurată înainte: placa video ajunge la temperatura de lucru, shaderele se încarcă)
             stage(1, Loc.T("boost.ab.prepA"));
             await Set(false);
-            var a1 = await Run(1, false, WarmupSeconds);
-            if (a1 == null) return null;
+            var a = await Run(1, false, WarmupSeconds);
+            if (a == null) return null;
 
+            // 2. cu FPS Boost, imediat după (PC-ul e deja cald, aceeași scenă, același traseu)
             stage(2, Loc.T("boost.ab.prepB"));
             await Set(true);
-            var b1 = await Run(2, true, 0);
-            if (b1 == null) return null;
-            var b2 = await Run(3, true, 0);
-            if (b2 == null) return null;
-
-            stage(4, Loc.T("boost.ab.prepA"));
-            await Set(false);
-            var a2 = await Run(4, false, 0);
-            if (a2 == null) return null;
+            var b = await Run(2, true, 0);
+            if (b == null) return null;
 
             res.Applied = applied.Distinct().ToList();
             res.Applied.Add(Loc.T("boost.ab.prio"));
             res.Applied.Add(Loc.T("gm.did.guard"));
-            res.Without = Average(a1, a2, "before");
-            res.Without.Cond = a2.Cond ?? a1.Cond; // condițiile după încălzire, comparabile cu cele de la „cu”
-            res.With = Average(b1, b2, "after");
+            Paired(a, b);
+            res.Without = a;
+            res.With = b;
             res.With.BoostApplied = res.Applied;
             return res;
         }
@@ -132,6 +129,37 @@ public static class BoostAbTest
                 BoostService.RestorePower(power);
                 foreach (var t in tweaks) t.Refresh();
             });
+        }
+    }
+
+    /// <summary>
+    /// Marja de eroare dintr-o singură pereche de rulări: camera trece prin aceleași locuri la aceleași secunde, deci comparăm
+    /// secundă cu secundă (test pereche). Cât de mult „sare” diferența de la o secundă la alta arată zgomotul; marja = 2 erori standard.
+    /// </summary>
+    private static void Paired(BenchRun a, BenchRun b)
+    {
+        static double? Noise(double[] x, double[] y)
+        {
+            int n = Math.Min(x?.Length ?? 0, y?.Length ?? 0);
+            if (n < 5) return null;
+            var d = new double[n];
+            double meanA = 0;
+            for (int i = 0; i < n; i++) { d[i] = y[i] - x[i]; meanA += x[i]; }
+            meanA /= n;
+            double md = d.Average(), sd = Math.Sqrt(d.Sum(v => (v - md) * (v - md)) / (n - 1));
+            return meanA > 0 ? Math.Round(Math.Max(1.0, 2 * sd / Math.Sqrt(n) / meanA * 100), 1) : null;
+        }
+        double noise = Noise(a.FpsSeries, b.FpsSeries) ?? 3;
+        // 1% / 0.1% low depind de câteva cadre: mult mai variabile decât media
+        foreach (var r in new[] { a, b })
+        {
+            r.NoisePct = noise; r.Low1NoisePct = Math.Round(noise * 2.5, 1); r.Low01NoisePct = Math.Round(noise * 5, 1); r.Repeats = 2;
+        }
+        foreach (var sb in b.Stages)
+        {
+            var sa = a.Stages.FirstOrDefault(s => s.Id == sb.Id);
+            if (sa == null) continue;
+            sa.NoisePct = sb.NoisePct = Noise(sa.FpsSeries, sb.FpsSeries) ?? noise;
         }
     }
 
