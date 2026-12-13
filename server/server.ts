@@ -59,6 +59,24 @@ const sha = (s: string) => new Bun.CryptoHasher("sha256").update(s).digest("hex"
 const audit = (actor: string, action: string, detail = "") =>
   db`INSERT INTO audit ${db({ id: rid(8), at: now(), actor, action, detail: detail.slice(0, 500) })}`.catch(() => {});
 
+// ---------------- Cloth Studio: acces dat de administrator, pe utilizator ----------------
+/** Administratorii au mereu acces; ceilalți doar dacă le-a dat adminul (app_settings „cloth:<id>”). */
+async function clothAllowed(u: { id: string; role: string }) {
+  if (u.role === "admin") return true;
+  const [x] = await db`SELECT v FROM app_settings WHERE k = ${"cloth:" + u.id}`;
+  return !!x;
+}
+async function setCloth(actor: string, userId: string, on: boolean) {
+  await db`DELETE FROM app_settings WHERE k = ${"cloth:" + userId}`;
+  if (on) await db`INSERT INTO app_settings ${db({ k: "cloth:" + userId, v: String(now()) })}`;
+  const [x] = await db`SELECT email FROM users WHERE id = ${userId}`;
+  await audit(actor, on ? "cloth-grant" : "cloth-revoke", x?.email || userId);
+}
+async function clothUsers(): Promise<Set<string>> {
+  const rows = await db`SELECT k FROM app_settings WHERE k LIKE 'cloth:%'`;
+  return new Set(rows.map((r: any) => String(r.k).slice(6)));
+}
+
 // ---------------- Cont administrator (fără email) ----------------
 const ADMIN_USER = (E.ADMIN_USER || "").toLowerCase().trim();
 // fondatorul: contul lui normal primește automat drepturi complete de administrator (site, aplicație, bot)
@@ -557,14 +575,16 @@ async function adminPage(ctx: { u: User; token: string }, url: URL) {
     const list = q ? await db`SELECT * FROM users WHERE role <> 'admin' AND (lower(email) LIKE ${"%" + q + "%"} OR lower(coalesce(name,'')) LIKE ${"%" + q + "%"}) ORDER BY created DESC LIMIT 100` : await db`SELECT * FROM users WHERE role <> 'admin' ORDER BY created DESC LIMIT 100`;
     const lmap = new Map(lics.map((l: any) => [l.user_id, l]));
     const devAll = await db`SELECT * FROM devices`;
+    const clothSet = await clothUsers();
     body = `<form class="row" style="margin-bottom:16px"><input type="hidden" name="tab" value="users"><input name="q" value="${esc(q)}" placeholder="${t("Caută după email sau nume")}" style="max-width:360px"><button class="btn g">${t("Caută")}</button></form><div class="glass" style="padding:6px 18px"><table><tr><th>${t("Utilizator")}</th><th>${t("Licență")}</th><th>${t("Creat")}</th><th></th></tr>` +
       list.map((u: any) => {
         const l: any = lmap.get(u.id) || null, ud = devAll.filter((d: any) => d.user_id === u.id);
-        return `<tr><td><b>${esc(u.email)}</b><br><span class="t3" style="font-size:13px">${esc(u.name || "")}</span></td><td>${pillFor(u, l)}${l ? `<br><span class="t3" style="font-size:12px">ID ${esc(l.lid)} · ${ud.length}/${l.max_devices} PC${l.note ? " · " + esc(l.note) : ""}</span>` : ""}</td><td class="t3">${fmtDate(num(u.created))}</td>
+        return `<tr><td><b>${esc(u.email)}</b>${clothSet.has(u.id) ? ` <span class="pill p-adm" style="font-size:11px">Cloth Studio</span>` : ""}<br><span class="t3" style="font-size:13px">${esc(u.name || "")}</span></td><td>${pillFor(u, l)}${l ? `<br><span class="t3" style="font-size:12px">ID ${esc(l.lid)} · ${ud.length}/${l.max_devices} PC${l.note ? " · " + esc(l.note) : ""}</span>` : ""}</td><td class="t3">${fmtDate(num(u.created))}</td>
 <td>${u.role === "admin" ? "" : `<details><summary>${t("Gestionează")}</summary>
 <form method="post" action="/admin/grant">${csrfField(T)}<input type="hidden" name="uid" value="${esc(u.id)}"><div class="mini"><div><label>${t("Tip")}</label><select name="mode"><option value="lifetime">${t("Pe viață")}</option><option value="days">${t("Zile")}</option></select></div><div><label>${t("Zile")}</label><input name="days" type="number" value="30" min="1"></div><div><label>${t("PC-uri")}</label><input name="devices" type="number" value="${l?.max_devices || 2}" min="1"></div><div><label>${t("Notă")}</label><input name="note" value="${esc(l?.note || "")}" placeholder="${t("ex: plătit Revolut")}"></div><button class="btn a s">${l ? t("Actualizează") : t("Activează")}</button></div></form>
 <div class="row" style="margin-top:12px">${l ? `<form method="post" action="/admin/revoke">${csrfField(T)}<input type="hidden" name="uid" value="${esc(u.id)}"><input type="hidden" name="revoked" value="${l.revoked ? 0 : 1}"><button class="btn ${l.revoked ? "g" : "d"} s">${l.revoked ? t("Reactivează") : t("Suspendă")}</button></form>` : ""}
 <form method="post" action="/admin/resetpass" data-confirm="${tf("Generez o parolă nouă pentru {0}?", esc(u.email))}">${csrfField(T)}<input type="hidden" name="uid" value="${esc(u.id)}"><button class="btn g s">${t("Resetează parola")}</button></form></div>
+<div class="row" style="margin-top:12px;align-items:center;gap:12px"><span class="t3" style="font-size:13px">${t("Cloth Studio")}: ${clothSet.has(u.id) ? `<span class="pill p-ok">${t("Are acces")}</span>` : `<span class="pill p-no">${t("Fără acces")}</span>`}</span><form method="post" action="/admin/cloth"${clothSet.has(u.id) ? ` data-confirm="${tf("Scoți accesul la Cloth Studio pentru {0}?", esc(u.email))}"` : ""}>${csrfField(T)}<input type="hidden" name="uid" value="${esc(u.id)}"><input type="hidden" name="on" value="${clothSet.has(u.id) ? 0 : 1}"><button class="btn ${clothSet.has(u.id) ? "d" : "a"} s">${clothSet.has(u.id) ? t("Scoate accesul") : t("Dă acces la Cloth Studio")}</button></form></div>
 ${ud.map((d: any) => `<div class="row" style="margin-top:10px"><span class="t3" style="font-size:13px">${esc(d.name)} · ${esc(d.machine)} · ${fmtDate(num(d.last_seen))}</span><form method="post" action="/admin/device/remove">${csrfField(T)}<input type="hidden" name="id" value="${esc(d.id)}"><button class="btn d s">${t("Scoate")}</button></form></div>`).join("")}</details>`}</td></tr>`;
       }).join("") + `</table></div>`;
   } else if (tab === "legal") {
@@ -979,7 +999,7 @@ async function legalPage(ctx: any, kind: "terms" | "privacy" | "about") {
 // ---------------- API aplicație ----------------
 async function appToken(u: User, l: Lic | null, machine: string) {
   const t = now();
-  return signToken({ v: 1, uid: u.id, email: u.email, name: u.name || "", role: u.role, lid: l?.lid || "ADMIN", lexp: u.role === "admin" && !l ? 0 : l!.expires, tr: l?.note === "trial" && u.role !== "admin" ? 1 : 0, mid: machine, iat: t, exp: t + TOKEN_DAYS * DAY });
+  return signToken({ v: 1, uid: u.id, email: u.email, name: u.name || "", role: u.role, lid: l?.lid || "ADMIN", lexp: u.role === "admin" && !l ? 0 : l!.expires, tr: l?.note === "trial" && u.role !== "admin" ? 1 : 0, cs: (await clothAllowed(u)) ? 1 : 0, mid: machine, iat: t, exp: t + TOKEN_DAYS * DAY });
 }
 async function bearerDevice(r: Request, body?: any) {
   const tok = body?.refreshToken || (r.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
@@ -1116,12 +1136,16 @@ async function api(r: Request, url: URL, srv: any): Promise<Response> {
   if (!dv) return json({ error: "auth", message: t("Sesiune expirată. Autentifică-te din nou.") }, 401);
   const { d, u } = dv;
 
-  // ---- canalul de update al administratorilor (vezi adminRelease) ----
+  // ---- canalul Cloth Studio (build-urile din ramura cloth-studio): administratorii + cei cărora le-a dat acces ----
   if (p === "/api/app/admin-latest" || p === "/api/app/admin-download") {
-    if (u.role !== "admin") return json({ error: "forbidden" }, 403);
+    const allowed = await clothAllowed(u);
+    if (p === "/api/app/admin-latest" && !allowed) return json({ version: null, cloth: false });
+    if (!allowed) return json({ error: "forbidden" }, 403);
     const rel = await adminRelease();
-    if (!rel) return json({ version: null });
-    if (p === "/api/app/admin-latest") return json({ version: rel.version, notes: rel.notes, size: rel.size, sha256: rel.sha256, date: rel.created });
+    if (!rel) return json({ version: null, cloth: true });
+    // pentru utilizatori, update-ul apare ca „Acces Cloth Studio” (fără notele tehnice ale build-urilor de test)
+    const notes = u.role === "admin" ? rel.notes : `${t("Acces Cloth Studio")}\n${t("Ai primit acces la Cloth Studio: editorul de haine pentru FiveM, direct în CONSTA Optimise.")}`;
+    if (p === "/api/app/admin-latest") return json({ version: rel.version, notes, size: rel.size, sha256: rel.sha256, date: rel.created, cloth: true, title: u.role === "admin" ? null : t("Acces Cloth Studio") });
     return json({ url: store.url(rel.file_key), version: rel.version, sha256: rel.sha256, size: rel.size });
   }
 
@@ -1188,10 +1212,11 @@ async function api(r: Request, url: URL, srv: any): Promise<Response> {
       const q = String(b.q || "").toLowerCase().trim();
       const list = await db`SELECT id, email, name, role, created FROM users WHERE lower(email) LIKE ${"%" + q + "%"} ORDER BY created DESC LIMIT 100`;
       const out = [];
+      const cl = await clothUsers();
       for (const x of list) {
         const l = await getLic(x.id), st = licState(x as User, l);
         const [{ c }] = await db`SELECT COUNT(*) AS c FROM devices WHERE user_id = ${x.id}`;
-        out.push({ id: x.id, email: x.email, name: x.name || "", role: x.role, created: num(x.created), state: st, label: licLabel(x as User, l), lid: l?.lid || "", devices: num(c), maxDevices: l?.max_devices || 0, note: l?.note || "" });
+        out.push({ id: x.id, email: x.email, name: x.name || "", role: x.role, created: num(x.created), state: st, label: licLabel(x as User, l), lid: l?.lid || "", devices: num(c), maxDevices: l?.max_devices || 0, note: l?.note || "", cloth: x.role === "admin" || cl.has(x.id) });
       }
       return json({ users: out });
     }
@@ -1200,6 +1225,7 @@ async function api(r: Request, url: URL, srv: any): Promise<Response> {
       return json({ ok: true });
     }
     if (p === "/api/admin/revoke") { await setRevoked(u.email, String(b.userId), !!b.revoked); return json({ ok: true }); }
+    if (p === "/api/admin/cloth") { await setCloth(u.email, String(b.userId), !!b.on); return json({ ok: true }); }
     if (p === "/api/admin/theme") { await setTheme(String(b.theme), u.email); return json({ ok: true, theme: await getTheme() }); }
     if (p === "/api/admin/stats") {
       const [{ c: uc }] = await db`SELECT COUNT(*) AS c FROM users`;
@@ -1343,6 +1369,7 @@ async function web(r: Request, url: URL, srv: any): Promise<Response> {
     if (!form) return redirect("/admin");
     if (p === "/admin/grant") { await grant(u.email, f("uid"), { lifetime: f("mode") === "lifetime", days: num(f("days")), devices: num(f("devices")), note: f("note") }); return back("users", "ok", t("Licență salvată.")); }
     if (p === "/admin/revoke") { await setRevoked(u.email, f("uid"), f("revoked") === "1"); return back("users", "ok", t(f("revoked") === "1" ? "Licență suspendată." : "Licență reactivată.")); }
+    if (p === "/admin/cloth") { await setCloth(u.email, f("uid"), f("on") === "1"); return back("users", "ok", t(f("on") === "1" ? "Acces Cloth Studio dat. Primește update-ul în aplicație." : "Acces Cloth Studio scos.")); }
     if (p === "/admin/device/remove") { await db`DELETE FROM devices WHERE id = ${f("id")}`; await audit(u.email, "device-remove", f("id")); return back("users", "ok", t("PC scos.")); }
     if (p === "/admin/resetpass") {
       const pw = rid(5);

@@ -275,7 +275,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void ShowUpdate(UpdateInfo u)
     {
-        UpdateVersion = u.Version;
+        UpdateVersion = string.IsNullOrEmpty(u.Title) ? u.Version : $"{u.Version} · {u.Title}";
         UpdateNotes = UpdateInfo.FormatNotes(u.Notes);
         UpdateIsMajor = u.IsMajor;
         // le păstrăm ca să le arătăm o singură dată după repornire, doar la update-urile mari
