@@ -63,31 +63,31 @@ public sealed class BackgroundGuard : IDisposable
                 _t0 = now;
 
                 var seen = new HashSet<int>();
-                foreach (var p in Process.GetProcesses())
+                // un singur apel de sistem pentru toate procesele (timp de procesor, sesiune, nume), fără să deschidem fiecare proces:
+                // pe procesoarele mai slabe, deschiderea a sute de procese la fiecare 2 s putea produce mici sacadări
+                foreach (var (pid, cpuTime, session, name) in Snapshot())
                 {
-                    using (p)
-                    {
-                        int pid = p.Id;
-                        if (pid <= 4 || pid == _gamePid || pid == Environment.ProcessId) continue;
-                        TimeSpan t;
-                        try { if (p.SessionId != _session) continue; t = p.TotalProcessorTime; } catch { continue; }
-                        seen.Add(pid);
-                        double cpu = _prev.TryGetValue(pid, out var t1) && wallMs > 0 ? (t - t1).TotalMilliseconds * 100 / wallMs : 0;
-                        _prev[pid] = t;
+                    if (pid <= 4 || pid == _gamePid || pid == Environment.ProcessId || session != _session) continue;
+                    seen.Add(pid);
+                    var t = TimeSpan.FromTicks(cpuTime);
+                    double cpu = _prev.TryGetValue(pid, out var t1) && wallMs > 0 ? (t - t1).TotalMilliseconds * 100 / wallMs : 0;
+                    _prev[pid] = t;
 
-                        if (_restrained.ContainsKey(pid))
-                        {
-                            _quiet[pid] = cpu < 2 ? _quiet.GetValueOrDefault(pid) + 1 : 0;
-                            if (_quiet[pid] >= QuietToRelease) Release(p);
-                            continue;
-                        }
-                        if (sysCpu >= SystemBusy && cpu >= HogCpu && Allowed(p))
-                        {
-                            _hits[pid] = _hits.GetValueOrDefault(pid) + 1;
-                            if (_hits[pid] >= HitsToRestrain) Restrain(p);
-                        }
-                        else _hits.Remove(pid);
+                    if (_restrained.ContainsKey(pid))
+                    {
+                        _quiet[pid] = cpu < 2 ? _quiet.GetValueOrDefault(pid) + 1 : 0;
+                        if (_quiet[pid] >= QuietToRelease) { try { using var p = Process.GetProcessById(pid); Release(p); } catch { _restrained.Remove(pid); } }
+                        continue;
                     }
+                    if (sysCpu >= SystemBusy && cpu >= HogCpu && !Skip.IsMatch(name) && !BoostService.Protected.Contains(name))
+                    {
+                        _hits[pid] = _hits.GetValueOrDefault(pid) + 1;
+                        if (_hits[pid] >= HitsToRestrain)
+                        {
+                            try { using var p = Process.GetProcessById(pid); if (Allowed(p)) Restrain(p); } catch { }
+                        }
+                    }
+                    else _hits.Remove(pid);
                 }
                 foreach (var dead in _prev.Keys.Where(k => !seen.Contains(k)).ToList())
                 {
@@ -96,6 +96,47 @@ public sealed class BackgroundGuard : IDisposable
             }
             catch { }
         }
+    }
+
+    // ---------------- lista proceselor dintr-un singur apel (NtQuerySystemInformation / SystemProcessInformation) ----------------
+    private IntPtr _buf = IntPtr.Zero;
+    private int _bufLen;
+
+    private List<(int pid, long cpu, int session, string name)> Snapshot()
+    {
+        var list = new List<(int, long, int, string)>(512);
+        if (_buf == IntPtr.Zero) { _bufLen = 1 << 20; _buf = System.Runtime.InteropServices.Marshal.AllocHGlobal(_bufLen); }
+        for (int tries = 0; tries < 4; tries++)
+        {
+            int st = Native.NtQuerySystemInformation(5, _buf, _bufLen, out int need);
+            if (st == unchecked((int)0xC0000004)) // STATUS_INFO_LENGTH_MISMATCH: buffer mai mare
+            {
+                System.Runtime.InteropServices.Marshal.FreeHGlobal(_buf);
+                _bufLen = Math.Max(_bufLen * 2, need + (1 << 16));
+                _buf = System.Runtime.InteropServices.Marshal.AllocHGlobal(_bufLen);
+                continue;
+            }
+            if (st != 0) return list;
+            long off = 0;
+            while (true)
+            {
+                IntPtr e = _buf + (int)off;
+                uint next = (uint)System.Runtime.InteropServices.Marshal.ReadInt32(e, 0);
+                long user = System.Runtime.InteropServices.Marshal.ReadInt64(e, 40), kernel = System.Runtime.InteropServices.Marshal.ReadInt64(e, 48);
+                int len = (ushort)System.Runtime.InteropServices.Marshal.ReadInt16(e, 56);
+                IntPtr nameBuf = System.Runtime.InteropServices.Marshal.ReadIntPtr(e, 64);
+                int pid = (int)System.Runtime.InteropServices.Marshal.ReadIntPtr(e, 80).ToInt64();
+                int session = System.Runtime.InteropServices.Marshal.ReadInt32(e, 100);
+                string name = len > 0 && nameBuf != IntPtr.Zero ? System.Runtime.InteropServices.Marshal.PtrToStringUni(nameBuf, len / 2) : "";
+                if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name = name[..^4];
+                list.Add((pid, user + kernel, session, name));
+                if (next == 0) break;
+                off += next;
+                if (off >= _bufLen) break;
+            }
+            return list;
+        }
+        return list;
     }
 
     private bool Allowed(Process p)
@@ -152,6 +193,7 @@ public sealed class BackgroundGuard : IDisposable
     public void Dispose()
     {
         _timer?.Dispose();
+        lock (_lock) { if (_buf != IntPtr.Zero) { System.Runtime.InteropServices.Marshal.FreeHGlobal(_buf); _buf = IntPtr.Zero; } }
         lock (_lock)
         {
             foreach (var pid in _restrained.Keys.ToList())

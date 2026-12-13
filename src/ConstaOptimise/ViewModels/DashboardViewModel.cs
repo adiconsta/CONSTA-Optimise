@@ -63,8 +63,10 @@ public sealed class DashboardViewModel : ObservableObject, IDisposable, IPageAct
             else
             {
                 double d = before.AvgFps > 0 ? (after.AvgFps - before.AvgFps) / before.AvgFps * 100 : 0;
-                BaBig = (d >= 0 ? "+" : "") + d.ToString("0") + "%";
-                BaLevel = d >= 3 ? "ok" : d <= -3 ? "bad" : "warn";
+                // testul FPS Boost e măsurat de două ori: sub marja lui de eroare arătăm „≈0%”, nu un minus / plus fals
+                double thr = before.Repeats >= 2 && after.Repeats >= 2 ? Math.Max(2, Math.Max(before.NoisePct ?? 0, after.NoisePct ?? 0) * 1.5) : 3;
+                BaBig = Math.Abs(d) < thr ? "≈0%" : (d >= 0 ? "+" : "") + d.ToString("0") + "%";
+                BaLevel = d >= thr ? "ok" : d <= -thr ? "bad" : "same";
                 BaTitle = Loc.T("dash.ba.t4");
                 BaText = Loc.F("dash.ba.d4", before.AvgFps.ToString("0"), after.AvgFps.ToString("0"), before.Low1.ToString("0"), after.Low1.ToString("0"));
                 BaButton = Loc.T("dash.ba.b4");

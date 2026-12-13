@@ -36,11 +36,21 @@ public sealed class BoolToBrush : IValueConverter
 /// <summary>"ok" / "warn" / "bad" → culoare (Soft = fundal translucid).</summary>
 public sealed class LevelToBrush : IValueConverter
 {
+    private static readonly System.Windows.Media.SolidColorBrush Info = Frozen(0xFF, 0x4C, 0x8D, 0xFF), InfoSoft = Frozen(0x33, 0x4C, 0x8D, 0xFF),
+        Same = Frozen(0xFF, 0xA8, 0xAE, 0xB8), SameSoft = Frozen(0x26, 0xA8, 0xAE, 0xB8);
+    private static System.Windows.Media.SolidColorBrush Frozen(byte a, byte r, byte g, byte b)
+    {
+        var br = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(a, r, g, b));
+        br.Freeze();
+        return br;
+    }
     public bool Soft { get; set; }
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         string l = value as string;
-        if (l == "info") return Application.Current.FindResource(Soft ? "AccentSoftBrush" : "AccentTextBrush");
+        // „info” = sfat, nu problemă: albastru fix, ca să nu semene cu roșul de eroare (accentul temei poate fi roșu, ex. ediția de Crăciun)
+        if (l == "info") return Soft ? InfoSoft : Info;
+        if (l == "same") return Soft ? SameSoft : Same;
         string key = l == "bad" || l == "high" ? "Danger" : l == "warn" || l == "medium" ? "Warning" : "Success";
         return Application.Current.FindResource(key + (Soft ? "SoftBrush" : "Brush"));
     }
