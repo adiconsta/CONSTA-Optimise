@@ -1,8 +1,10 @@
 // Grafică din pachetul gratuit „FREE graphic pack 2” (DesignFamilyMarket), pregătită ca forme recolorabile.
-export interface GraphicInfo { src: string; label: string; group: 'bse' | 'sea' | 'mafia' | 'night' | 'crest' | 'beasts' | 'misc'; /** în culori (nu se recolorează) */ full?: boolean; /** se pune pe toată haina, repetat */ tile?: boolean }
+export interface GraphicInfo { src: string; label: string; group: 'bse' | 'vesta' | 'nasturi' | 'sea' | 'mafia' | 'night' | 'crest' | 'beasts' | 'misc'; /** în culori (nu se recolorează) */ full?: boolean; /** se pune pe toată haina, repetat */ tile?: boolean }
 
 export const GRAPHIC_GROUPS: { key: GraphicInfo['group']; label: string }[] = [
   { key: 'bse', label: 'BSE' },
+  { key: 'vesta', label: 'Vestă tactică' },
+  { key: 'nasturi', label: 'Nasturi' },
   { key: 'sea', label: 'Marea Neagră' },
   { key: 'mafia', label: 'Mafie' },
   { key: 'night', label: 'Cazino și noapte' },
@@ -44,6 +46,21 @@ BSE.push({ src: 'graphics/bse-model-baroc.webp', label: 'Model baroc BSE', group
 BSE.push({ src: 'graphics/bse-model-valuri-noapte.webp', label: 'Valuri de noapte', group: 'bse', full: true, tile: true });
 BSE.push({ src: 'graphics/bse-model-damasc-coroane.webp', label: 'Damasc cu coroane', group: 'bse', full: true, tile: true });
 BSE.push({ src: 'graphics/bse-model-camo.webp', label: 'Camuflaj marin', group: 'bse', full: true, tile: true });
+// ornamente lungi (benzi) și tapiserii baroce
+for (const [n, label] of [['bse-ornament-busola', 'Ornament cu busolă'], ['bse-ornament-argint', 'Ornament argintiu cu dragoni'], ['bse-ornament-soare', 'Ornament cu soare și trident'],
+  ['bse-tapiserie-soare', 'Tapiserie soare și grifoni'], ['bse-tapiserie-luna', 'Tapiserie lună și craniu'], ['bse-tapiserie-hipocampi', 'Tapiserie hipocampi']]) {
+  BSE.push({ src: `graphics/${n}.webp`, label, group: 'bse', full: true });
+}
+// vesta tactică: petece (steag, etichete, PVC, blazon) și materiale pe toată vesta
+for (const [n, label] of [['vesta-steag-ro', 'Steag România (brodat)'], ['vesta-steag-ancora', 'Steag cu ancoră'], ['vesta-eticheta-bse', 'Etichetă BSE (coyote)'],
+  ['vesta-pvc-craniu', 'Petec PVC craniu căpitan'], ['vesta-indicativ', 'Indicativ BSE-01'], ['vesta-blazon-spate', 'Blazon de spate (lei)'], ['vesta-banda-spate', 'Bandă spate BSE (reflectorizant)']]) {
+  BSE.push({ src: `graphics/${n}.webp`, label, group: 'vesta', full: true });
+}
+for (const [n, label] of [['vesta-model-camo', 'Camuflaj Marea Neagră'], ['vesta-model-cordura', 'Cordura neagră'], ['vesta-model-molle', 'Chingi MOLLE']]) {
+  BSE.push({ src: `graphics/${n}.webp`, label, group: 'vesta', full: true, tile: true });
+}
+// nasturi aurii (decupați unul câte unul)
+for (let i = 1; i <= 30; i++) BSE.push({ src: `graphics/nasture-${String(i).padStart(2, '0')}.webp`, label: `Nasture ${i}`, group: 'nasturi', full: true });
 // gravuri care se repetă pe toată haina, recolorabile (aur, alb, argint…)
 for (const [n, label] of [['ancore', 'Gravură ancore și valuri'], ['kraken', 'Gravură kraken și corăbii'], ['serpi', 'Gravură șerpi de mare'],
   ['lei', 'Gravură lei și coroane'], ['lei-aur', 'Gravură lei (fină)'], ['harta', 'Gravură hartă veche'],

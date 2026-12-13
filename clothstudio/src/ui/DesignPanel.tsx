@@ -175,14 +175,15 @@ export function DesignPanel() {
         <div className="chips small">
           {GRAPHIC_GROUPS.map((g) => <button key={g.key} className={gGroup === g.key ? 'on' : ''} onClick={() => setGGroup(g.key)}>{g.label}</button>)}
         </div>
-        <div className={gGroup === 'bse' ? 'full-grid' : 'sticker-grid'}>
+        <div className={gGroup === 'bse' || gGroup === 'vesta' || gGroup === 'nasturi' ? `full-grid ${gGroup === 'nasturi' ? 'dense' : ''}` : 'sticker-grid'}>
           {GRAPHICS.filter((g) => g.group === gGroup).map((g) => (
             <button key={g.src} onClick={() => addGraphic(g.src, g.label, undefined, g.full, g.tile)} title={g.label} className={`gfx ${g.full ? 'full' : ''}`}>
               <img src={g.src} alt="" loading="lazy" />
             </button>
           ))}
         </div>
-        {gGroup !== 'misc' && gGroup !== 'bse' && <small className="credit">Embleme: game-icons.net (CC BY 3.0)</small>}
+        {gGroup === 'vesta' && <p className="help tiny">Pentru steag: Zonă → alege steagul de pe vestă → pune petecul → „Întinde pe zonă”. Camuflajul, cordura și chingile se pun pe toată vesta (sau doar în zonă).</p>}
+        {!['misc', 'bse', 'vesta', 'nasturi'].includes(gGroup) && <small className="credit">Embleme: game-icons.net (CC BY 3.0)</small>}
         <div className="field-label">Modele pe toată haina</div>
         <div className="pattern-grid">
           {PATTERNS.filter((p) => !p.premium).map((p) => (
