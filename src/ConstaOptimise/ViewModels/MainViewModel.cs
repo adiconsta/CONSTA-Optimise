@@ -31,6 +31,7 @@ public sealed class MainViewModel : ObservableObject
             ["library"] = () => new LibraryViewModel(),
             ["fivem"] = () => new FiveMViewModel(),
             ["gamecheck"] = () => new GameCheckViewModel(Navigate),
+            ["gamesettings"] = () => new GameSettingsViewModel(Navigate),
             ["stability"] = () => new StabilityViewModel(),
             ["boost"] = () => new BoostViewModel(),
             ["optimize"] = () => new OptimizeViewModel(),
@@ -70,7 +71,7 @@ public sealed class MainViewModel : ObservableObject
     public static readonly (string group, string[] pages)[] Groups =
     {
         ("home", new[] { "dashboard" }),
-        ("games", new[] { "library", "gamecheck", "fivem" }),
+        ("games", new[] { "library", "gamesettings", "gamecheck", "fivem" }),
         ("optimize", new[] { "boost", "optimize", "startup", "cleaner", "apps" }),
         ("bench", new[] { "bench" }),
         ("monitor", new[] { "sensors", "specs", "network" }),
