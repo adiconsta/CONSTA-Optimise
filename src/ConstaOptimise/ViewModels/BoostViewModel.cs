@@ -83,7 +83,7 @@ public sealed class BoostViewModel : ObservableObject, IPageActivated
         foreach (var x in list) (x.IsOk ? PcOk : PcIssues).Add(x);
         int bad = list.Count(x => x.Level == "bad"), warn = list.Count(x => x.Level == "warn");
         PcAllOk = bad + warn == 0;
-        PcSummary = PcAllOk ? Loc.T("pc.sum.ok") : Loc.F("pc.sum.issues", bad + warn);
+        PcSummary = PcAllOk ? Loc.T("pc.sum.ok") : bad + warn == 1 ? Loc.T("pc.sum.issue1") : Loc.F("pc.sum.issues", bad + warn);
         OnPropertyChanged(nameof(PcOkText));
     }
 

@@ -46,6 +46,7 @@ public sealed class BenchRun
     /// <summary>Testul FPS Boost: rezultatul e media a două rulări identice; marja de eroare = cât au diferit între ele (%).</summary>
     public double? NoisePct { get; set; }
     public double? Low1NoisePct { get; set; }
+    public double? Low01NoisePct { get; set; }
     public int Repeats { get; set; } = 1;
 }
 
@@ -245,22 +246,22 @@ public static class BenchmarkService
 
     /// <summary>Testul complet pe 4 etape (ca 3DMark). Null dacă a fost întrerupt (ESC).</summary>
     /// <param name="warmup">Secunde de încălzire nemăsurate înainte de prima etapă (0 = doar încălzirea scurtă obișnuită).</param>
-    public static async Task<BenchRun> RunStagesAsync(string label, BenchPreset preset = null, string game = null, Action<Process> onStart = null, int warmup = 0)
+    public static async Task<BenchRun> RunStagesAsync(string label, BenchPreset preset = null, string game = null, Action<Process> onStart = null, int warmup = 0, int seconds = StageSeconds)
     {
         // plafonul de FPS NVIDIA (pentru G-Sync) ar limita și scena de test: îl ridicăm pe durata testului și îl punem la loc
         uint? cap = null;
         try { if (Settings.Current.FpsCapSaved || TweakCatalog.All.Any(t => t.Id == "fpscap")) { cap = await Task.Run(() => NvidiaDrs.GetGlobal(NvidiaDrs.FRL_FPS_ID)); if (cap > 0) await Task.Run(() => NvidiaDrs.SetGlobal(NvidiaDrs.FRL_FPS_ID, null)); } }
         catch { cap = null; }
-        try { return await RunStagesCoreAsync(label, preset, game, onStart, warmup); }
+        try { return await RunStagesCoreAsync(label, preset, game, onStart, warmup, seconds); }
         finally { if (cap > 0) { try { await Task.Run(() => NvidiaDrs.SetGlobal(NvidiaDrs.FRL_FPS_ID, cap)); } catch { } } }
     }
 
-    private static async Task<BenchRun> RunStagesCoreAsync(string label, BenchPreset preset, string game, Action<Process> onStart, int warmup)
+    private static async Task<BenchRun> RunStagesCoreAsync(string label, BenchPreset preset, string game, Action<Process> onStart, int warmup, int seconds)
     {
         string outFile = Path.Combine(Path.GetTempPath(), $"consta-stages-{Guid.NewGuid():N}.json");
         string scene = BenchSceneService.Ready ? $" --scene \"{BenchSceneService.Dir}\"" : "";
         string render = preset != null && BenchSceneService.Ready ? $" --render {preset.Render}" : "";
-        var psi = new ProcessStartInfo(ScenePath, $"--out \"{outFile}\" --stages --seconds {StageSeconds}{scene}{render}{(warmup > 0 ? $" --warmup {warmup}" : "")}") { UseShellExecute = false };
+        var psi = new ProcessStartInfo(ScenePath, $"--out \"{outFile}\" --stages --seconds {seconds}{scene}{render}{(warmup > 0 ? $" --warmup {warmup}" : "")}") { UseShellExecute = false };
         using var p = Process.Start(psi) ?? throw new InvalidOperationException("ConstaBench");
         try { onStart?.Invoke(p); } catch { }
         await p.WaitForExitAsync();

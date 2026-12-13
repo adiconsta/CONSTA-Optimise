@@ -1,0 +1,214 @@
+<UserControl x:Class="ConstaOptimise.Views.GameSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:ConstaOptimise.Controls"
+             xmlns:l="clr-namespace:ConstaOptimise.Core">
+    <UserControl.Resources>
+        <!-- alegerea jocului: pastile -->
+        <Style x:Key="GamePill" TargetType="ListBoxItem">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{StaticResource Text2Brush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="bd" CornerRadius="12" Padding="16,9" Margin="0,0,8,8" Background="#0DFFFFFF" BorderThickness="1" BorderBrush="{StaticResource HairlineBrush}">
+                            <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{StaticResource TextBrush}"/></Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer Style="{StaticResource Page}">
+        <StackPanel>
+            <TextBlock Text="{l:T gs.kicker}" Style="{StaticResource Caption}" FontWeight="SemiBold"/>
+            <TextBlock Text="{l:T gs.title}" Style="{StaticResource Title}"/>
+            <TextBlock Text="{l:T gs.sub}" Style="{StaticResource Subtitle}" TextWrapping="Wrap" Margin="0,0,0,18"/>
+
+            <TextBlock Text="{l:T gs.loading}" Style="{StaticResource Caption}" Visibility="{Binding Loading, Converter={StaticResource BoolToVis}}"/>
+
+            <!-- niciun joc găsit -->
+            <c:GlassCard Padding="24" Visibility="{Binding Empty, Converter={StaticResource BoolToVis}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{l:T gs.empty.go}" Command="{Binding GameCheckCommand}" VerticalAlignment="Center"/>
+                    <StackPanel Margin="0,0,16,0">
+                        <TextBlock Text="{l:T gs.empty}" Style="{StaticResource H3}"/>
+                        <TextBlock Text="{l:T gs.empty.d}" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+            </c:GlassCard>
+
+            <!-- jocurile -->
+            <ListBox ItemsSource="{Binding GamesList}" SelectedItem="{Binding Selected}" ItemContainerStyle="{StaticResource GamePill}"
+                     Background="Transparent" BorderThickness="0" Margin="0,0,0,10" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+            </ListBox>
+
+            <TextBlock Text="{Binding Error}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" Margin="0,0,0,10"
+                       Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"/>
+
+            <Grid Visibility="{Binding HasGame, Converter={StaticResource BoolToVis}}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="380"/><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+
+                <!-- ============ stânga: profilul ============ -->
+                <c:GlassCard Padding="22" VerticalAlignment="Top">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,12">
+                            <Border Width="46" Height="46" CornerRadius="14" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,14,0">
+                                <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource IconFont}" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{l:T gs.profile}" Style="{StaticResource H3}"/>
+                                <TextBlock Text="{Binding ProfileName}" Style="{StaticResource Caption}" FontSize="13"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock Text="{l:T gs.profile.d}" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <TextBlock Text="{Binding Hardware}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+
+                        <ItemsControl ItemsSource="{Binding Profiles}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Command="{Binding DataContext.ProfileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
+                                            Cursor="Hand" Margin="0,0,0,10" HorizontalContentAlignment="Stretch">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="bd" CornerRadius="14" Padding="16,13" Background="#0BFFFFFF" BorderThickness="1" BorderBrush="{StaticResource HairlineBrush}">
+                                                    <ContentPresenter/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Background" Value="#16FFFFFF"/></Trigger>
+                                                    <DataTrigger Binding="{Binding Active}" Value="True">
+                                                        <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                                        <Setter TargetName="bd" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                                    </DataTrigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                        <DockPanel>
+                                            <Grid Width="20" Height="20" Margin="0,0,14,0" VerticalAlignment="Center">
+                                                <Ellipse Stroke="{StaticResource Text3Brush}" StrokeThickness="1.5"/>
+                                                <Ellipse Margin="5" Fill="{DynamicResource AccentBrush}" Visibility="{Binding Active, Converter={StaticResource BoolToVis}}"/>
+                                            </Grid>
+                                            <Border DockPanel.Dock="Right" Padding="9,2" VerticalAlignment="Center" Margin="10,0,0,0">
+                                                <Border.Style>
+                                                    <Style TargetType="Border" BasedOn="{StaticResource Pill}">
+                                                        <Setter Property="Background" Value="#22FFFFFF"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Badge}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                                            <DataTrigger Binding="{Binding Recommended}" Value="True"><Setter Property="Background" Value="{StaticResource SuccessSoftBrush}"/></DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding Badge}" FontSize="11" FontWeight="Bold">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{StaticResource Text2Brush}"/>
+                                                            <Style.Triggers><DataTrigger Binding="{Binding Recommended}" Value="True"><Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/></DataTrigger></Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                                                <TextBlock Text="{Binding Req}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Border CornerRadius="14" Padding="16,13" Background="#0BFFFFFF" Margin="0,4,0,10">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding ChangedText}" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                                <TextBlock Text="{l:T gs.changed}" Style="{StaticResource Caption}" FontSize="13"/>
+                            </DockPanel>
+                        </Border>
+                        <Border CornerRadius="14" Padding="16,11" Background="#0BFFFFFF" Visibility="{Binding HasBackup, Converter={StaticResource BoolToVis}}">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Command="{Binding RestoreCommand}" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE7A7;" FontFamily="{StaticResource IconFont}" Margin="0,1,8,0"/>
+                                        <TextBlock Text="{l:T gs.restore}"/>
+                                    </StackPanel>
+                                </Button>
+                                <TextBlock Text="{l:T gs.restore.d}" Style="{StaticResource Caption}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            </DockPanel>
+                        </Border>
+                        <TextBlock Text="{Binding FileText}" Style="{StaticResource Caption}" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip="{Binding FileText}" Margin="2,12,0,0"/>
+                    </StackPanel>
+                </c:GlassCard>
+
+                <!-- ============ dreapta: setările ============ -->
+                <c:GlassCard Grid.Column="2" Padding="0" VerticalAlignment="Top">
+                    <DockPanel>
+                        <!-- antet + taburi -->
+                        <DockPanel DockPanel.Dock="Top" Margin="24,20,24,6">
+                            <Border DockPanel.Dock="Right" CornerRadius="12" Background="#0DFFFFFF" Padding="3">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource SegButton}" Content="{l:T gs.tab.display}" GroupName="gstab" IsChecked="{Binding TabDisplay}"
+                                                 Visibility="{Binding HasDisplay, Converter={StaticResource BoolToVis}}"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Content="{l:T gs.tab.graphics}" GroupName="gstab" IsChecked="{Binding TabGraphics}"/>
+                                    <RadioButton Style="{StaticResource SegButton}" Content="{l:T gs.tab.advanced}" GroupName="gstab" IsChecked="{Binding TabAdvanced}"
+                                                 Visibility="{Binding HasAdvanced, Converter={StaticResource BoolToVis}}"/>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{Binding Selected.Title}" Style="{StaticResource H3}" FontSize="19" VerticalAlignment="Center"/>
+                        </DockPanel>
+
+                        <!-- bara de jos -->
+                        <Border DockPanel.Dock="Bottom" Background="#14000000" CornerRadius="0,0,22,22" Padding="24,14" BorderThickness="0,1,0,0" BorderBrush="{StaticResource HairlineBrush}">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button Style="{StaticResource GlassButton}" Content="{l:T gs.reset}" Command="{Binding ResetCommand}" Margin="0,0,10,0"/>
+                                    <Button Style="{StaticResource PrimaryButton}" Content="{l:T gs.apply}" Command="{Binding ApplyCommand}"/>
+                                </StackPanel>
+                                <DockPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{StaticResource WarningBrush}"
+                                             Visibility="{Binding Running, Converter={StaticResource BoolToVis}}"/>
+                                    <TextBlock Text="{Binding FooterText}" Style="{StaticResource Caption}" FontSize="13" TextWrapping="Wrap"/>
+                                </DockPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- rândurile -->
+                        <ItemsControl ItemsSource="{Binding TabRows}" Margin="24,6,24,8">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderThickness="0,0,0,1" BorderBrush="{StaticResource HairlineBrush}" Padding="0,14">
+                                        <DockPanel>
+                                            <ComboBox DockPanel.Dock="Right" Width="220" Style="{StaticResource GlassCombo}" VerticalAlignment="Center" Margin="16,0,0,0"
+                                                      ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" DisplayMemberPath="Label"/>
+                                            <StackPanel>
+                                                <WrapPanel>
+                                                    <TextBlock Text="{Binding Label}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,0,10,0"/>
+                                                    <Border Style="{StaticResource Pill}" Padding="8,1" VerticalAlignment="Center" Background="{Binding CostLevel, Converter={StaticResource LevelSoftBrush}}">
+                                                        <TextBlock Text="{Binding CostText}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding CostLevel, Converter={StaticResource LevelBrush}}"/>
+                                                    </Border>
+                                                    <Border Style="{StaticResource Pill}" Padding="8,1" Margin="6,0,0,0" VerticalAlignment="Center" Background="{DynamicResource AccentSoftBrush}"
+                                                            Visibility="{Binding IsChanged, Converter={StaticResource BoolToVis}}">
+                                                        <TextBlock Text="{Binding InGameText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
+                                                    </Border>
+                                                </WrapPanel>
+                                                <TextBlock Text="{Binding Desc}" Style="{StaticResource Caption}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </DockPanel>
+                </c:GlassCard>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

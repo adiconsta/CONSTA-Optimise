@@ -159,4 +159,15 @@ internal static class Native
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     public static extern bool EnumDisplaySettings(string deviceName, int modeNum, ref DEVMODE devMode);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern int ChangeDisplaySettingsEx(string deviceName, ref DEVMODE devMode, IntPtr hwnd, uint flags, IntPtr lParam);
+    public const uint CDS_UPDATEREGISTRY = 0x1, CDS_TEST = 0x2;
+    public const int DISP_CHANGE_SUCCESSFUL = 0;
+
+    // ---------------- Display Configuration API: numele real al fiecărui monitor, conexiunea, EDID-ul ----------------
+    public const uint QDC_ONLY_ACTIVE_PATHS = 0x2;
+    [DllImport("user32.dll")] public static extern int GetDisplayConfigBufferSizes(uint flags, out uint numPaths, out uint numModes);
+    [DllImport("user32.dll")] public static extern int QueryDisplayConfig(uint flags, ref uint numPaths, IntPtr paths, ref uint numModes, IntPtr modes, IntPtr topology);
+    [DllImport("user32.dll")] public static extern int DisplayConfigGetDeviceInfo(IntPtr packet);
 }

@@ -18,7 +18,8 @@ public partial class ConfirmDialog : Window
         };
     }
 
-    public static bool Show(string title, string message, string okText, bool showCancel = true, string cancelText = null)
+    /// <param name="timeoutSeconds">Dacă e peste 0: fără răspuns în atâtea secunde, fereastra se închide singură cu „Nu” (ex. confirmarea unei frecvențe noi a ecranului).</param>
+    public static bool Show(string title, string message, string okText, bool showCancel = true, string cancelText = null, int timeoutSeconds = 0)
     {
         var d = new ConfirmDialog();
         d.TitleText.Text = title;
@@ -31,6 +32,21 @@ public partial class ConfirmDialog : Window
         if (cancelText != null) d.CancelButton.Content = cancelText;
         var owner = Application.Current?.MainWindow;
         if (owner != null && owner.IsVisible && owner != d) d.Owner = owner; else d.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        if (timeoutSeconds > 0)
+        {
+            string cancel = d.CancelButton.Content?.ToString();
+            int left = timeoutSeconds;
+            d.CancelButton.Content = $"{cancel} ({left})";
+            var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            t.Tick += (_, _) =>
+            {
+                left--;
+                d.CancelButton.Content = $"{cancel} ({left})";
+                if (left <= 0) { t.Stop(); if (d.IsVisible) d.DialogResult = false; }
+            };
+            d.Closed += (_, _) => t.Stop();
+            t.Start();
+        }
         return d.ShowDialog() == true;
     }
 

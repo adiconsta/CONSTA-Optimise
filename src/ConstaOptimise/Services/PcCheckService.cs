@@ -80,19 +80,14 @@ public static class PcCheckService
     // ---------------- frecvența ecranului ----------------
     private static void Refresh(List<PcCheckItem> list)
     {
-        var cur = new Native.DEVMODE { dmSize = (short)System.Runtime.InteropServices.Marshal.SizeOf<Native.DEVMODE>() };
-        if (!Native.EnumDisplaySettings(null, Native.ENUM_CURRENT_SETTINGS, ref cur) || cur.dmDisplayFrequency <= 1) return;
-        int max = cur.dmDisplayFrequency;
-        var m = new Native.DEVMODE { dmSize = cur.dmSize };
-        for (int i = 0; Native.EnumDisplaySettings(null, i, ref m); i++)
-            if (m.dmPelsWidth == cur.dmPelsWidth && m.dmPelsHeight == cur.dmPelsHeight && m.dmDisplayFrequency > max) max = m.dmDisplayFrequency;
-        if (max - cur.dmDisplayFrequency < 10) { list.Add(Ok("hz", Loc.F("pc.hz.ok", cur.dmDisplayFrequency))); return; }
-        list.Add(new PcCheckItem
-        {
-            Id = "hz", Level = "warn", Title = Loc.F("pc.hz.t", cur.dmDisplayFrequency, max),
-            Text = Loc.F("pc.hz.d", cur.dmDisplayFrequency, max), Gain = Loc.T("pc.hz.g"),
-            FixLabel = Loc.T("pc.hz.fix"), Fix = () => { Open("ms-settings:display-advanced"); return Task.FromResult(false); },
-        });
+        // toate monitoarele, fiecare cu frecvența lui, conexiunea și ce declară în EDID (aceeași sursă ca pagina Întreținere)
+        foreach (var f in DisplayService.Findings())
+            list.Add(new PcCheckItem
+            {
+                Id = "mon-" + f.Id, Level = f.Level, Title = f.Title, Text = f.Detail,
+                Gain = f.Level is "bad" or "warn" && f.Id.StartsWith("hz") ? Loc.T("pc.hz.g") : null,
+                FixLabel = f.FixLabel, Fix = f.Fix,
+            });
     }
 
     // ---------------- RAM: XMP / EXPO și dual channel ----------------
@@ -123,14 +118,20 @@ public static class PcCheckService
         if (cfg <= 0 || rated <= 0) return;
         if (Math.Abs(cfg * 2 - rated) < 150) cfg *= 2; // unele BIOS-uri raportează MHz în loc de MT/s
         string kind = md.type == 34 ? "DDR5" : md.type == 26 ? "DDR4" : "RAM";
+        // diferență mare (ex. DDR5 4800 → 6000, DDR4 2133 → 3200) = câștig real; diferență mică (2933 → 3200) = câștig de 1–3%,
+        // iar pe unele plăci (Intel H / B cu procesoare non-K) memoria e blocată la viteza procesorului și nu se poate urca deloc
+        bool big = rated >= cfg * 1.15;
         if (rated - cfg >= 200)
             list.Add(new PcCheckItem
             {
-                Id = "xmp", Level = "bad", Title = Loc.F("pc.xmp.t", kind, cfg, rated),
-                Text = Loc.F("pc.xmp.d", cfg, rated, SystemProfile.IsAmdCpu ? "EXPO" : "XMP"), Gain = Loc.T("pc.xmp.g"),
+                Id = "xmp", Level = big ? "bad" : "warn", Title = Loc.F("pc.xmp.t", kind, cfg, rated),
+                Text = Loc.F(big ? "pc.xmp.d" : "pc.xmp.d.small", cfg, rated, SystemProfile.IsAmdCpu ? "EXPO" : "XMP"),
+                Gain = Loc.T(big ? "pc.xmp.g" : "pc.xmp.g.small"),
             });
         else list.Add(Ok("xmp", Loc.F("pc.xmp.ok", kind, cfg)));
     }
+
+    public static int RatedSpeedOf(string part) => RatedSpeed(part?.Trim());
 
     private static int RatedSpeed(string part)
     {
