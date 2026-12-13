@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { saves, type SaveEntry, type SavePreview, type SaveVersion } from '../platform';
 import { useStudio } from '../state/store';
-import { openSave, openSaveVersion, saveProject, saveToSaves } from './actions';
+import { addSaveToCurrent, openSave, openSaveVersion, openSavesTogether, saveProject, saveToSaves } from './actions';
 import { Icon } from './Icons';
 
 function when(ms: number) {
@@ -44,6 +44,72 @@ function Turntable({ frames }: { frames: string[] }) {
   );
 }
 
+
+/** Planșa: salvările bifate una lângă alta, rotite împreună (tragi de oricare, se rotesc toate). */
+function CompareBoard({ ids, list, onBack, onTogether, onOpen }: {
+  ids: string[]; list: SaveEntry[]; onBack: () => void; onTogether: () => void; onOpen: (id: string) => void;
+}) {
+  const [previews, setPreviews] = useState<Record<string, SavePreview | null>>({});
+  const [i, setI] = useState(0);
+  const [auto, setAuto] = useState(true);
+  const drag = useRef<{ x: number; i: number } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    ids.forEach((id) => saves.preview(id).then((p) => {
+      if (!alive) return;
+      p?.frames?.forEach((f) => { const im = new Image(); im.src = f; });
+      setPreviews((x) => ({ ...x, [id]: p }));
+    }).catch(() => { if (alive) setPreviews((x) => ({ ...x, [id]: null })); }));
+    return () => { alive = false; };
+  }, [ids]);
+  useEffect(() => {
+    if (!auto) return;
+    const t = setInterval(() => setI((x) => (x + 1) % 24), 140);
+    return () => clearInterval(t);
+  }, [auto]);
+  const frameOf = (id: string) => {
+    const f = previews[id]?.frames ?? [];
+    const cover = list.find((x) => x.id === id)?.meta?.cover;
+    if (!f.length) return cover;
+    return f[Math.floor((i / 24) * f.length) % f.length];
+  };
+  return (
+    <div className="board">
+      <div className="board-bar">
+        <button className="btn ghost small" onClick={onBack}><Icon name="arrowLeft" size={14} /> Înapoi la salvări</button>
+        <span className="muted">Trage de oricare ca să le rotești pe toate deodată</span>
+        <span className="spacer" />
+        <button className={`btn ghost small ${auto ? 'on' : ''}`} onClick={() => setAuto((a) => !a)}>{auto ? 'Oprește rotirea' : 'Rotește singur'}</button>
+        <button className="btn primary small" onClick={onTogether} title="Un design nou cu toate hainele pe același ped; salvările rămân neschimbate">
+          <Icon name="hanger" size={14} /> Pune pe același ped
+        </button>
+      </div>
+      <div className="board-grid" style={{ gridTemplateColumns: `repeat(${Math.min(ids.length, 4)}, minmax(0, 1fr))` }}
+        onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); drag.current = { x: e.clientX, i }; setAuto(false); }}
+        onPointerMove={(e) => {
+          if (!drag.current) return;
+          const step = Math.round((e.clientX - drag.current.x) / 14);
+          setI((((drag.current.i - step) % 24) + 24) % 24);
+        }}
+        onPointerUp={() => { drag.current = null; }}>
+        {ids.map((id) => {
+          const e = list.find((x) => x.id === id);
+          const p = previews[id];
+          const src = frameOf(id);
+          return (
+            <div key={id} className="board-cell">
+              <div className="board-img">{src ? <img src={src} alt="" draggable={false} /> : <Icon name="hanger" size={28} />}</div>
+              <b>{p?.name ?? e?.meta?.name ?? id}</b>
+              <span className="muted">{(p?.pieces ?? e?.meta?.pieces ?? []).join(', ')}</span>
+              <button className="btn ghost small" onPointerDown={(ev) => ev.stopPropagation()} onClick={() => onOpen(id)}><Icon name="open" size={13} /> Deschide doar pe asta</button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function SavesPage({ onClose }: { onClose: () => void }) {
   const docName = useStudio((s) => s.doc.name);
   const saveId = useStudio((s) => s.doc.saveId);
@@ -54,6 +120,10 @@ export function SavesPage({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
   const [versions, setVersions] = useState<SaveVersion[]>([]);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [board, setBoard] = useState(false);
+  const togglePick = (id: string) => setPicked((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id].slice(-6)));
+  const together = async () => { if (await openSavesTogether(picked)) onClose(); };
 
   const reload = async (select?: string) => {
     const l = await saves.list();
@@ -73,10 +143,10 @@ export function SavesPage({ onClose }: { onClose: () => void }) {
   }, [sel]);
 
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (board) setBoard(false); else onClose(); } };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
-  }, [onClose]);
+  }, [onClose, board]);
 
   const current = list?.find((x) => x.id === sel);
 
@@ -113,7 +183,10 @@ export function SavesPage({ onClose }: { onClose: () => void }) {
         </div>
       </header>
 
-      {list && !list.length ? (
+      {board && list ? (
+        <CompareBoard ids={picked} list={list} onBack={() => setBoard(false)} onTogether={together}
+          onOpen={async (id) => { if (await openSave(id)) onClose(); }} />
+      ) : list && !list.length ? (
         <div className="saves-empty">
           <Icon name="save" size={28} />
           <p>Nu ai nicio salvare încă.</p>
@@ -129,9 +202,27 @@ export function SavesPage({ onClose }: { onClose: () => void }) {
                 <b>{s.meta?.name ?? s.id}</b>
                 <span>{when(s.mtime)} · {s.meta?.pieces?.length ?? 1} {(s.meta?.pieces?.length ?? 1) === 1 ? 'haină' : 'haine'}</span>
                 {s.id === saveId && <i className="save-tag">deschis acum</i>}
+                <span role="checkbox" aria-checked={picked.includes(s.id)} tabIndex={0}
+                  className={`save-pick ${picked.includes(s.id) ? 'on' : ''}`}
+                  title="Bifează două sau mai multe ca să le vezi împreună"
+                  onClick={(e) => { e.stopPropagation(); togglePick(s.id); }}
+                  onDoubleClick={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); togglePick(s.id); } }}>
+                  {picked.includes(s.id) ? picked.indexOf(s.id) + 1 : ''}
+                </span>
               </button>
             ))}
           </div>
+          {picked.length > 0 && (
+            <div className="pick-bar">
+              <span><b>{picked.length}</b> {picked.length === 1 ? 'salvare bifată: mai bifează una' : 'salvări bifate'}</span>
+              <button className="btn ghost small" disabled={picked.length < 2} onClick={() => setBoard(true)}><Icon name="columns" size={14} /> Compară pe planșă</button>
+              <button className="btn primary small" disabled={picked.length < 2} onClick={together} title="Un design nou cu toate hainele pe același ped; salvările rămân neschimbate">
+                <Icon name="hanger" size={14} /> Pune pe același ped
+              </button>
+              <button className="icon-btn" onClick={() => setPicked([])} title="Debifează tot">✕</button>
+            </div>
+          )}
 
           <div className="saves-preview">
             {current ? (
@@ -144,6 +235,12 @@ export function SavesPage({ onClose }: { onClose: () => void }) {
                 )}
                 <div className="save-actions">
                   <button className="btn primary" onClick={async () => { if (await openSave(current.id)) onClose(); }}><Icon name="open" size={15} /> Deschide</button>
+                  {current.id !== saveId && (
+                    <button className="btn ghost" onClick={async () => { if (await addSaveToCurrent(current.id)) onClose(); }}
+                      title="Hainele din salvarea asta se pun pe ped lângă designul deschis acum (Ctrl+Z ca să anulezi)">
+                      <Icon name="plus" size={15} /> Adaugă la designul deschis
+                    </button>
+                  )}
                   {confirmDel ? (
                     <button className="btn danger" onClick={async () => { await saves.remove(current.id); setSel(null); reload(); }}>Sigur ștergi?</button>
                   ) : (

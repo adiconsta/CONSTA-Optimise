@@ -718,3 +718,40 @@ body {
 .full-grid.dense { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .btn.exit-btn { border: 1px solid rgba(224, 102, 90, 0.45); color: #f1b2a9; background: rgba(142, 58, 50, 0.12); }
 .btn.exit-btn:hover { background: rgba(142, 58, 50, 0.3); color: #fff; }
+
+/* Salvări: bifează mai multe → planșă / același ped */
+.saves-body { position: relative; }
+.save-pick {
+  position: absolute; top: 14px; right: 14px; width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center;
+  border: 1.5px solid rgba(255, 255, 255, 0.45); background: rgba(9, 19, 28, 0.7); color: var(--accent-ink); font-size: 12px; font-weight: 700;
+  opacity: 0; transition: opacity 0.15s, background 0.15s; cursor: pointer;
+}
+.save-card:hover .save-pick, .save-pick.on, .save-pick:focus-visible { opacity: 1; }
+.save-pick:hover { border-color: var(--accent); }
+.save-pick.on { background: var(--accent); border-color: var(--accent); }
+.save-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.saves-body:has(.save-pick.on) .save-pick { opacity: 1; }
+.pick-bar {
+  position: absolute; left: 20px; bottom: 18px; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px;
+  border-radius: 12px; border: 1px solid rgba(200, 161, 90, 0.5); background: #0d1a25; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  font-size: 12.5px; color: var(--text);
+}
+.pick-bar b { color: var(--accent); }
+.saves-grid { padding-bottom: 80px; }
+.save-actions { flex-wrap: wrap; }
+
+.board { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.board-bar { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.board-bar .muted { color: var(--muted); font-size: 12px; }
+.board-bar .spacer { flex: 1; }
+.board-bar .btn.on { border-color: var(--accent); }
+.board-grid { flex: 1; min-height: 0; display: grid; gap: 14px; padding: 18px 20px; cursor: ew-resize; user-select: none; touch-action: none; }
+.board-cell { min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.board-cell b { font-size: 14px; color: var(--text); }
+.board-cell .muted { color: var(--muted); font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-cell .btn { cursor: pointer; margin-top: 2px; }
+.board-img {
+  flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; border-radius: 12px; color: var(--muted);
+  background: radial-gradient(ellipse at 50% 35%, rgba(200, 161, 90, 0.08), transparent 70%), rgba(0, 0, 0, 0.18); border: 1px solid var(--line);
+}
+.board-img img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }

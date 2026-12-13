@@ -4,7 +4,7 @@ import { useStudio, makeLayer, newId, emptyDocument } from '../state/store';
 import { openFile, saveFile, exportFiles, autosaveClear, callHost, saves } from '../platform';
 import { parse, serialize, safeName, buildExport, PROJECT_EXT, bytesToBase64 } from '../engine/project';
 import { loadImage } from '../engine/sources';
-import type { ShapeType, GarmentRef, ComponentKey, Gender, PatternType, Layer } from '../state/types';
+import type { ShapeType, GarmentRef, ComponentKey, Gender, PatternType, Layer, Piece, StudioDocument, Variant } from '../state/types';
 import { patternInfo } from '../engine/patterns';
 import { GANG_KITS, type GangKit } from '../engine/kits';
 import { encodeDdsAsync, type DdsFormat } from '../engine/dds';
@@ -176,6 +176,112 @@ export async function openSave(id: string) {
     const doc = parse(await saves.read(id));
     st().loadDocument({ ...doc, saveId: id });
     st().showToast('Deschis: ' + doc.name);
+    return true;
+  } catch (e) {
+    st().showToast((e as Error).message);
+    return false;
+  }
+}
+
+/** Toate hainele unui design (cea editată + restul outfit-ului), ca listă. */
+function piecesOf(d: StudioDocument): Piece[] {
+  const active: Piece = {
+    id: d.pieceId ?? 'p0', label: d.pieceLabel, zones: d.pieceZones, variants: d.pieceVariants, variantId: d.pieceVariantId,
+    garment: d.garment, layers: d.layers, textureSize: d.textureSize, modelFile: d.modelFile, baseTexture: d.baseTexture,
+  };
+  return [active, ...(d.others ?? [])];
+}
+
+/**
+ * Pune hainele din `src` (altă salvare) în `target`, lângă cele existente.
+ * Imaginile / grupurile / id-urile care s-ar bate cap în cap primesc id-uri noi.
+ * Pe ped stă o haină pe categorie: dacă locul e ocupat (sau e alt gen), haina adusă intră ascunsă în „Hainele tale”.
+ */
+function mergeDesign(target: StudioDocument, src: StudioDocument, srcName: string): { doc: StudioDocument; added: number; hidden: string[] } {
+  const images = { ...target.images };
+  const imgMap = new Map<string, string>();
+  for (const [k, v] of Object.entries(src.images ?? {})) {
+    let id = k;
+    if (images[k] !== undefined && images[k] !== v) id = newId('img');
+    images[id] = v;
+    imgMap.set(k, id);
+  }
+  const im = (k?: string) => (k ? imgMap.get(k) ?? k : k);
+  const groups = { ...(target.groups ?? {}) };
+  const grpMap = new Map<string, string>();
+  for (const [k, g] of Object.entries(src.groups ?? {})) {
+    const id = groups[k] ? newId('g') : k;
+    groups[id] = g;
+    grpMap.set(k, id);
+  }
+  const usedLayer = new Set(piecesOf(target).flatMap((p) => [...p.layers, ...(p.variants ?? []).flatMap((v) => v.layers)]).map((l) => l.id));
+  const layerMap = new Map<string, string>();
+  const fixLayer = (l: Layer): Layer => {
+    let id = layerMap.get(l.id);
+    if (!id) { id = usedLayer.has(l.id) ? newId('l') : l.id; layerMap.set(l.id, id); }
+    return { ...l, id, imageId: im(l.imageId), maskId: im(l.maskId), srcImageId: im(l.srcImageId), clipId: im(l.clipId), group: l.group ? grpMap.get(l.group) ?? l.group : l.group };
+  };
+  const fixVariant = (v: Variant): Variant => ({ ...v, layers: v.layers.map(fixLayer) });
+
+  const gender = target.garment.gender;
+  const shown = piecesOf(target).filter((p, i) => i === 0 || !p.hidden);
+  const taken = new Set(shown.filter((p) => p.garment.gender === gender).map((p) => p.garment.component));
+  const hidden: string[] = [];
+  const incoming: Piece[] = [];
+  for (const p of piecesOf(src)) {
+    if (src.others?.some((o) => o.id === p.id) && p.hidden) continue; // hainele ascunse din salvare nu le aducem
+    if (!p.layers.length && !(p.variants ?? []).length && p.garment.id.startsWith('demo:')) continue; // haina goală de pornire
+    const hide = p.garment.gender !== gender || taken.has(p.garment.component);
+    if (!hide) taken.add(p.garment.component);
+    const label = p.label ?? `${p.garment.name} (${srcName})`;
+    if (hide) hidden.push(label);
+    incoming.push({
+      ...p, id: newId('p'), label, hidden: hide,
+      layers: p.layers.map(fixLayer),
+      variants: p.variants?.map(fixVariant),
+      zones: p.zones?.map((z) => ({ ...z, maskId: im(z.maskId) ?? z.maskId })),
+    });
+  }
+  return { doc: { ...target, images, groups, others: [...(target.others ?? []), ...incoming] }, added: incoming.length, hidden };
+}
+
+function mergeToast(added: number, hidden: string[]) {
+  if (!added) return 'Salvarea nu are nicio haină cu design de adăugat.';
+  if (!hidden.length) return added === 1 ? 'Haina a fost pusă pe ped, lângă celelalte.' : `${added} haine au fost puse pe ped, lângă celelalte.`;
+  return `${hidden.join(', ')}: e aceeași categorie (sau alt gen) cu o haină deja pe ped, așa că am pus-o ascunsă în „Hainele tale”. Apasă pe ochi ca s-o vezi în locul celeilalte.`;
+}
+
+/** Adaugă hainele dintr-o salvare în designul deschis acum (se poate da Undo). */
+export async function addSaveToCurrent(id: string) {
+  try {
+    const src = parse(await saves.read(id));
+    let res: ReturnType<typeof mergeDesign> | null = null;
+    st().edit((d) => { res = mergeDesign(d, src, src.name); return res.doc; });
+    const r = res as ReturnType<typeof mergeDesign> | null;
+    if (r) st().showToast(mergeToast(r.added, r.hidden));
+    return true;
+  } catch (e) {
+    st().showToast((e as Error).message);
+    return false;
+  }
+}
+
+/** Deschide mai multe salvări împreună, ca un design nou (salvările rămân neschimbate). */
+export async function openSavesTogether(ids: string[]) {
+  try {
+    const docs = await Promise.all(ids.map(async (id) => parse(await saves.read(id))));
+    let doc: StudioDocument = { ...docs[0], saveId: undefined };
+    let added = 0;
+    const hidden: string[] = [];
+    for (const d of docs.slice(1)) {
+      const r = mergeDesign(doc, d, d.name);
+      doc = r.doc; added += r.added; hidden.push(...r.hidden);
+    }
+    doc = { ...doc, name: docs.map((d) => d.name).join(' + ').slice(0, 60), updatedAt: Date.now() };
+    st().loadDocument(doc);
+    useStudio.setState({ dirty: true });
+    st().showToast(hidden.length ? mergeToast(added, hidden)
+      : 'Toate hainele sunt pe același ped. E un design nou: salvează-l dacă vrei să-l păstrezi (salvările de la care ai pornit rămân neschimbate).');
     return true;
   } catch (e) {
     st().showToast((e as Error).message);
