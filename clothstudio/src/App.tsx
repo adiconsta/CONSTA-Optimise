@@ -10,7 +10,7 @@ import { ExportPanel } from './ui/ExportPanel';
 import { repairMissingImages, openProject, saveToSaves, nudgeSelected } from './ui/actions';
 import { SavesPage } from './ui/SavesPage';
 import { StageBar, ZoneChip } from './ui/StageBar';
-import { autosaveRead, autosaveWrite, autosaveClear, isDesktop } from './platform';
+import { autosaveRead, autosaveWrite, autosaveClear, isDesktop, callHost } from './platform';
 import { parse, serialize } from './engine/project';
 import type { StudioDocument } from './state/types';
 
@@ -57,6 +57,11 @@ export function App() {
   const [resume, setResume] = useState<{ doc: StudioDocument; mtime: number } | null>(null);
   const [savesOpen, setSavesOpen] = useState(false);
   // „Salvează”: actualizează salvarea deschisă; un design nou primește întâi un nume, în Salvări
+  // „Ieși”: salvăm acum ce e de salvat, apoi aplicația închide editorul de tot
+  const exitStudio = async () => {
+    try { await autosaveWrite(serialize(useStudio.getState().doc)); } catch { /* fără salvare automată */ }
+    callHost('exitStudio').catch(() => {});
+  };
   const quickSave = () => { if (useStudio.getState().doc.saveId) saveToSaves(); else setSavesOpen(true); };
   const quickSaveRef = useRef(quickSave); quickSaveRef.current = quickSave;
 
@@ -150,7 +155,11 @@ export function App() {
           <button className="btn ghost small" onClick={() => useStudio.getState().newPiece()} title="Haină nouă (cea de acum rămâne în „Hainele tale”)"><Icon name="plus" size={14} /> Nou</button>
           <button className="btn ghost small" onClick={openProject} title="Ctrl+O"><Icon name="open" size={14} /> Deschide</button>
           <button className="btn ghost small" onClick={quickSave} title="Salvează în Salvări (Ctrl+S)"><Icon name="save" size={14} /> Salvează</button>
-          <span className="badge">ADMIN</span>
+          {isDesktop && (
+            <button className="btn exit-btn small" onClick={exitStudio} title="Închide Cloth Studio și eliberează memoria și placa video (lucrul tău rămâne salvat)">
+              <Icon name="power" size={14} /> Ieși
+            </button>
+          )}
         </div>
       </header>
 

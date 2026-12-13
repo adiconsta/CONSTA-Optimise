@@ -13,7 +13,16 @@ public partial class ClothStudioView : UserControl
     {
         InitializeComponent();
         Loaded += OnLoaded;
-        Unloaded += (_, _) => Host.Content = null; // îl eliberăm ca să-l putem pune la loc data viitoare
+        Unloaded += async (_, _) =>
+        {
+            Host.Content = null; // îl eliberăm ca să-l putem pune la loc data viitoare
+            // cât ești pe altă pagină, editorul doarme: fără procesor și placă video, cu memorie redusă
+            if (DataContext is ClothStudioViewModel vm && vm.Web?.CoreWebView2 is { } core)
+            {
+                try { core.MemoryUsageTargetLevel = Microsoft.Web.WebView2.Core.CoreWebView2MemoryUsageTargetLevel.Low; } catch { }
+                try { await core.TrySuspendAsync(); } catch { }
+            }
+        };
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -27,6 +36,10 @@ public partial class ClothStudioView : UserControl
         }
         vm.Web ??= new WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, 3, 20, 26) };
         Host.Content = vm.Web;
+        if (vm.Web.CoreWebView2 is { } core)
+        {
+            try { core.Resume(); core.MemoryUsageTargetLevel = Microsoft.Web.WebView2.Core.CoreWebView2MemoryUsageTargetLevel.Normal; } catch { }
+        }
         if (vm.Started) return;
         vm.Started = true;
         Msg.Text = "Pornesc editorul…";

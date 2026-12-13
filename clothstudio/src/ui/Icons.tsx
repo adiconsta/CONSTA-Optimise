@@ -1,5 +1,6 @@
 // Iconițe simple, desenate cu linii (stil uniform, 24×24).
 const P: Record<string, string> = {
+  power: 'M12 3v8M7.1 6.6a7 7 0 1 0 9.8 0',
   wand: 'M4 20 15 9M14 4v2M18 6l-1.4 1.4M20 10h-2M18 14l-1.4-1.4M10 6 8.6 4.6M15 9l1-1',
   target: 'M12 3v3M12 18v3M3 12h3M18 12h3M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z',
   picker: 'M19 3a2 2 0 0 0-2.8 0l-2.7 2.7-1.4-1.4-1.4 1.4 1.4 1.4-7.4 7.4V18h3.5l7.4-7.4 1.4 1.4 1.4-1.4-1.4-1.4L21 5.8a2 2 0 0 0 0-2.8z',

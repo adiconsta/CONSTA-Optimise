@@ -314,6 +314,13 @@ public static class ClothStudioHost
                 if (dlg.ShowDialog(owner) != true) return null;
                 return new { added = GtaWardrobe.ImportFolder(dlg.FolderName), folder = dlg.FolderName };
             }
+            case "exitStudio":
+                // butonul „Ieși” din editor: închidem pagina și eliberăm tot (după ce răspundem editorului)
+                System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (System.Windows.Application.Current?.MainWindow?.DataContext is ViewModels.MainViewModel m) m.CloseClothStudio();
+                }), System.Windows.Threading.DispatcherPriority.Background);
+                return true;
             case "log":
                 GtaWardrobe.Log("editor: " + a["text"]?.GetValue<string>());
                 return true;

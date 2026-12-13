@@ -716,3 +716,5 @@ body {
 .fill-btn button { display: flex; align-items: center; gap: 5px; padding: 4px 10px 4px 4px; font-size: 12px; color: var(--text); border: 0 !important; }
 .zone-chip .fill-btn button { border: 0; }
 .full-grid.dense { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.btn.exit-btn { border: 1px solid rgba(224, 102, 90, 0.45); color: #f1b2a9; background: rgba(142, 58, 50, 0.12); }
+.btn.exit-btn:hover { background: rgba(142, 58, 50, 0.3); color: #fff; }

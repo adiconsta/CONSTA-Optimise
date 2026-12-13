@@ -69,6 +69,27 @@ public static class GtaWardrobe
     }
 
     /// <summary>Pornește citirea jocului o singură dată (în fundal).</summary>
+    /// <summary>
+    /// La ieșirea din Cloth Studio: eliberăm arhivele jocului, lista hainelor și modelele din memorie.
+    /// Data viitoare când intri, se citesc din nou (câteva secunde).
+    /// </summary>
+    public static void Unload()
+    {
+        lock (Gate)
+        {
+            if (State == "loading") return; // încă citește: lăsăm să termine, nu rupem la jumătate
+            _init = null;
+            State = "idle";
+            Message = "";
+            Garments = Array.Empty<GarmentInfo>();
+            Ydds.Clear();
+            Ytds.Clear();
+            MeshCache.Clear();
+            UnloadGame();
+        }
+        Log("Cloth Studio închis: memoria eliberată");
+    }
+
     public static Task EnsureLoadedAsync()
     {
         lock (Gate)
@@ -528,6 +549,7 @@ public static class GtaWardrobe
         return (w, h, px);
     }
 #else
+    private static void UnloadGame() { }
     public static (int w, int h, byte[] rgba)? NormalMap(string id, int maxSize) => null;
     private static void Load()
     {

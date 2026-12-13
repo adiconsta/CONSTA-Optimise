@@ -156,12 +156,26 @@ public sealed class MainViewModel : ObservableObject
         // tokenul spune ce era la ultima reîmprospătare; serverul (canalul de update) are ultimul cuvânt
         bool cloth = t != null && (t.IsAdmin || (UpdateService.ClothChecked ? UpdateService.ClothAccess : t.HasCloth));
         CanCloth = cloth && UpdateService.IsClothBuild;
-        if (!CanCloth && CurrentKey == "cloth" && _factories != null) NavigateGroup("home");
+        if (!CanCloth && _factories != null && (_pages.ContainsKey("cloth") || CurrentKey == "cloth")) CloseClothStudio();
         OnPropertyChanged(nameof(Initial));
     }
 
+    /// <summary>Ieși din Cloth Studio: înapoi unde erai înainte și tot editorul se închide, ca să nu consume resurse.</summary>
+    public void CloseClothStudio()
+    {
+        var back = _beforeCloth != null && _beforeCloth != "cloth" && _factories.ContainsKey(_beforeCloth) ? _beforeCloth : null;
+        if (back != null) Navigate(back); else NavigateGroup("home");
+        if (_pages.Remove("cloth", out var p) && p is IDisposable d) { try { d.Dispose(); } catch { } }
+        // memoria WebView2 și a arhivelor GTA se întoarce sistemului
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+    }
+    private string _beforeCloth;
+
     public void Navigate(string key)
     {
+        if (key == "cloth" && CurrentKey != "cloth") _beforeCloth = CurrentKey;
         if (key == null || !_factories.ContainsKey(key)) return;
         if (key == "admin" && !IsAdmin) return;
         if (key == "cloth" && !CanCloth) return; // Cloth Studio: adminul și cei cărora le-a dat acces
