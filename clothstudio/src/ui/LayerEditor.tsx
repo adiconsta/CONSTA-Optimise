@@ -4,7 +4,7 @@ import type { Layer, Placement, ShapeType, TextParams, BlendMode, EffectType } f
 import { BLEND_MODES, DEFAULT_ADJUST, EFFECTS } from '../state/types';
 import { Icon, type IconName } from './Icons';
 import { Slider, Segmented, Toggle, ColorField, Swatches } from './controls';
-import { replaceLayerImage, recolorGraphic, imageToEmbroidery, stretchOnGarment, removeLayerBackground, alignSticker, type AlignPreset } from './actions';
+import { replaceLayerImage, recolorGraphic, imageToEmbroidery, stretchOnGarment, removeLayerBackground, alignSticker, layerToZone, stretchOnZone, type AlignPreset } from './actions';
 import { loadImage, imageHasAlpha, livePaint } from '../engine/sources';
 import { forgetMask } from '../engine/mask';
 import { FONTS } from '../engine/fonts';
@@ -49,6 +49,7 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
   const image = useStudio((s) => (l.imageId && l.kind === 'image' ? s.doc.images[l.imageId] : undefined));
   const [noAlpha, setNoAlpha] = useState(false);
   const tool = useStudio((s) => s.tool);
+  const zone = useStudio((s) => s.zone);
   const setTool = useStudio((s) => s.setTool);
 
   useEffect(() => {
@@ -90,6 +91,13 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
       </div>
 
       <div className="section-body">
+        {zone.length > 0 && (
+          <div className="zone-row">
+            <span><Icon name="target" size={13} /> Zona aleasă ({zone.length})</span>
+            <button className="btn ghost small" onClick={() => layerToZone(l.id)} title="Stratul se vede doar pe zona aleasă">Doar pe zonă</button>
+            {l.kind === 'image' && <button className="btn primary small" onClick={() => stretchOnZone(l.id)} title="Imaginea acoperă exact zona (steag, petec, etichetă)">Întinde pe zonă</button>}
+          </div>
+        )}
         <div className="erase-row">
           <button className={`btn ghost small ${tool === 'erase' ? 'on' : ''}`} onClick={() => setTool(tool === 'erase' ? 'none' : 'erase')} title="Radiezi doar din stratul ăsta (E)">
             <Icon name="eraser" size={14} /> {tool === 'erase' ? 'Radiera e pornită' : 'Radiază din strat'}

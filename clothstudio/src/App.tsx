@@ -9,7 +9,7 @@ import { DesignPanel } from './ui/DesignPanel';
 import { ExportPanel } from './ui/ExportPanel';
 import { repairMissingImages, openProject, saveToSaves, nudgeSelected } from './ui/actions';
 import { SavesPage } from './ui/SavesPage';
-import { StageBar } from './ui/StageBar';
+import { StageBar, ZoneChip } from './ui/StageBar';
 import { autosaveRead, autosaveWrite, autosaveClear, isDesktop } from './platform';
 import { parse, serialize } from './engine/project';
 import type { StudioDocument } from './state/types';
@@ -196,6 +196,7 @@ export function App() {
             <div className="tools">
               <button className={`pill ${tool === 'picker' ? 'on' : ''}`} onClick={() => setTool(tool === 'picker' ? 'none' : 'picker')} title="Pipetă: ia o culoare de pe haină (I)"><Icon name="picker" size={14} /> Pipetă</button>
               <button className={`pill ${tool === 'fill' ? 'on' : ''}`} onClick={() => setTool(tool === 'fill' ? 'none' : 'fill')} title="Umple doar panoul pe care dai click (F)"><Icon name="bucket" size={14} /> Umple panou</button>
+              <button className={`pill ${tool === 'zone' ? 'on' : ''}`} onClick={() => setTool(tool === 'zone' ? 'none' : 'zone')} title="Alegi o parte a hainei (un panou, steagul, cartușierele) și lucrezi doar pe ea (Z)"><Icon name="target" size={14} /> Zonă</button>
               <button className={`pill ${tool === 'erase' ? 'on' : ''}`} onClick={() => setTool(tool === 'erase' ? 'none' : 'erase')} title="Radiezi doar din stratul selectat (E)"><Icon name="eraser" size={14} /> Radieră</button>
             </div>
             <div className="cams">
@@ -236,6 +237,7 @@ export function App() {
             )}
 
             <StageBar />
+            <ZoneChip />
           </div>
         </section>
 

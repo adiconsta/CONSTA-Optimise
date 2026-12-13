@@ -8,7 +8,7 @@ import { loadImage } from '../engine/sources';
 import { useStudio, viewportLayer, newId } from '../state/store';
 import { markCommitted } from '../engine/paint';
 import { markMaskCommitted } from '../engine/mask';
-import { setViewport, applyPickedColor, pickPanel, moveStickerTo, resizeStickerTo, moveUvTo } from './actions';
+import { setViewport, applyPickedColor, pickPanel, moveStickerTo, resizeStickerTo, moveUvTo, pickZone } from './actions';
 import { gtaStatus, loadGtaBody, loadGtaGarment } from '../engine/gta';
 import { isDesktop } from '../platform';
 
@@ -80,6 +80,7 @@ export function ViewportPane() {
         markMaskCommitted(id, maskId);
         s().edit((d) => ({ ...d, images: { ...d.images, [maskId]: dataUrl }, layers: d.layers.map((l) => (l.id === id ? { ...l, maskId } : l)) }));
       },
+      zonePicked: (id, add) => pickZone(id, add),
       eraserNeedsLayer: () => s().showToast('Alege întâi stratul din care vrei să radiezi (din „Straturile tale”)'),
       paintCommit: (id, dataUrl) => {
         // fiecare trăsătură e un pas de undo; imaginile vechi nefolosite se curăță la ștergerea stratului

@@ -28,6 +28,8 @@ export interface ViewportEvents {
   maskCommit(id: string, dataUrl: string): void;
   /** radiera fără strat selectat */
   eraserNeedsLayer(): void;
+  /** click pe o parte a hainei în modul Zonă (add = Shift / Ctrl) */
+  zonePicked(island: number, add: boolean): void;
 }
 
 interface OtherPiece { id: string; garment: Garment; compositor: Compositor; group: THREE.Group; docKey: unknown; garmentKey: string; doc: StudioDocument }
@@ -216,7 +218,8 @@ export class Viewport {
     const uvAttr = pg.getAttribute('uv');
     for (let i = 0; i < uvAttr.count; i++) uvAttr.setY(i, 1 - uvAttr.getY(i));
     this.uvPlane = new THREE.Mesh(pg, srgbMap(new THREE.MeshBasicMaterial({ map: this.compositor.out.texture })));
-    this.uvScene.add(checker(), this.uvPlane, this.uvWire);
+    this.uvScene.add(checker(), this.uvPlane, this.uvWire, this.uvZone);
+    this.uvZone.renderOrder = 4;
     const bb = new THREE.BufferGeometry();
     bb.setAttribute('position', new THREE.Float32BufferAttribute(new Array(24).fill(0), 3));
     this.uvBox = new THREE.LineSegments(bb, new THREE.LineBasicMaterial({ color: 0xd6b26c }));
@@ -274,6 +277,9 @@ export class Viewport {
     this.garment = g;
     this.garmentGroup.clear();
     this.wireGroup.clear();
+    this.zoneOverlays = [];
+    // altă haină = alte insule: zona veche nu mai are sens
+    if (this.zoneIds.size) { this.zoneIds = new Set(); this.zoneData.fill(0); this.zoneTex.needsUpdate = true; }
     for (const geo of g.parts) {
       const m = new THREE.Mesh(geo, this.material);
       this.garmentGroup.add(m);
@@ -281,10 +287,121 @@ export class Viewport {
       this.wireGroup.add(w);
     }
     this.compositor.setGarment(g, textureSize);
+    // zona: un strat peste haină care întunecă tot ce nu e în zona aleasă (nu se lovește la click)
+    for (const geo of g.parts) {
+      const o = new THREE.Mesh(geo, this.zoneMat);
+      o.raycast = () => {};
+      o.renderOrder = 5;
+      o.visible = this.zoneIds.size > 0;
+      this.garmentGroup.add(o);
+      this.zoneOverlays.push(o);
+    }
     this.applyNormal(this.material, g);
     this.buildUvWire(g);
+    this.buildUvZone(g);
     this.needsComposite = true;
     if (!this.bodyVisible) this.frameView();
+  }
+
+  /* ---------- Zona: lucrezi doar pe o parte a hainei (un panou, steagul, cartușierele) ---------- */
+  private zoneIds = new Set<number>();
+  private zoneData = new Uint8Array(256 * 64 * 4);
+  private zoneTex = (() => { const t = new THREE.DataTexture(this.zoneData, 256, 64); t.needsUpdate = true; return t; })();
+  private zoneMat = new THREE.ShaderMaterial({
+    uniforms: { uZone: { value: null as THREE.Texture | null }, uDim: { value: 0.72 } },
+    vertexShader: `attribute float island; varying float vI;
+      void main() { vI = island; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D uZone; uniform float uDim; varying float vI;
+      void main() {
+        float id = floor(vI + 0.5);
+        float on = texture2D(uZone, vec2((mod(id, 256.0) + 0.5) / 256.0, (floor(id / 256.0) + 0.5) / 64.0)).r;
+        if (on > 0.5) discard;
+        gl_FragColor = vec4(0.02, 0.05, 0.08, uDim);
+      }`,
+    transparent: true, depthWrite: false, depthFunc: THREE.LessEqualDepth, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  });
+  private zoneOverlays: THREE.Mesh[] = [];
+  private uvZone = new THREE.Mesh(new THREE.BufferGeometry(), this.zoneMat);
+
+  private buildUvZone(g: Garment) {
+    const pos: number[] = [], isl: number[] = [];
+    for (const geo of g.parts) {
+      const uv = geo.getAttribute('uv'), il = geo.getAttribute('island');
+      if (!uv || !il) continue;
+      const idx = geo.getIndex();
+      const n = idx ? idx.count : uv.count;
+      for (let i = 0; i < n; i++) {
+        const k = idx ? idx.getX(i) : i;
+        pos.push(uv.getX(k), 1 - uv.getY(k), 0.0008);
+        isl.push(il.getX(k));
+      }
+    }
+    this.uvZone.geometry.dispose();
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('island', new THREE.Float32BufferAttribute(isl, 1));
+    this.uvZone.geometry = geo;
+    this.uvZone.visible = this.zoneIds.size > 0;
+  }
+
+  /** Alege zona (insulele UV). Întoarce unde se află: dreptunghiul pe foaie și un punct 3D pentru stickere. */
+  setZone(ids: number[]): { u0: number; v0: number; u1: number; v1: number; pos: Vec3; normal: Vec3; sizeCm: number } | null {
+    this.zoneIds = new Set(ids);
+    this.zoneData.fill(0);
+    for (const id of ids) if (id >= 0 && id < 256 * 64) this.zoneData[id * 4] = 255;
+    this.zoneTex.needsUpdate = true;
+    this.zoneMat.uniforms.uZone.value = this.zoneTex;
+    const on = ids.length > 0;
+    this.zoneOverlays.forEach((o) => (o.visible = on));
+    this.uvZone.visible = on;
+    const g = this.garment;
+    if (!on || !g) return null;
+    let u0 = Infinity, v0 = Infinity, u1 = -Infinity, v1 = -Infinity, n = 0;
+    const c = new THREE.Vector3(), nrm = new THREE.Vector3();
+    const p3 = new THREE.Vector3(), n3 = new THREE.Vector3();
+    const min = new THREE.Vector3(Infinity, Infinity, Infinity), max = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
+    for (const geo of g.parts) {
+      const uv = geo.getAttribute('uv'), il = geo.getAttribute('island'), ps = geo.getAttribute('position'), ns = geo.getAttribute('normal');
+      if (!uv || !il) continue;
+      for (let i = 0; i < il.count; i++) {
+        if (!this.zoneIds.has(Math.round(il.getX(i)))) continue;
+        const u = uv.getX(i), v = uv.getY(i);
+        if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v;
+        p3.fromBufferAttribute(ps, i); c.add(p3); min.min(p3); max.max(p3);
+        if (ns) { n3.fromBufferAttribute(ns, i); nrm.add(n3); }
+        n++;
+      }
+    }
+    if (!n) return null;
+    c.divideScalar(n);
+    if (nrm.lengthSq() < 1e-6) nrm.set(0, 0, 1);
+    nrm.normalize();
+    // punctul de pe suprafață cel mai apropiat de mijlocul zonei, privit din direcția ei
+    const hit = this.castOnGarment(c.clone().addScaledVector(nrm, 0.4), nrm.clone().negate());
+    // mărimea stickerului: latura cea mai mică a zonei (din fața ei), ca să încapă în ea
+    const size = max.clone().sub(min);
+    const dims = [size.x, size.y, size.z].sort((x, y) => x - y);
+    const ext = dims[1] > 0.005 ? dims[1] : dims[2];
+    return {
+      u0, v0, u1, v1,
+      pos: hit?.pos ?? (c.toArray() as Vec3),
+      normal: hit?.normal ?? (nrm.toArray() as Vec3),
+      sizeCm: Math.max(2, Math.round(ext * 100 * 0.9)),
+    };
+  }
+
+  /** Foaia UV se încadrează pe zonă (sau înapoi pe toată foaia). */
+  frameUv(b: { u0: number; v0: number; u1: number; v1: number } | null) {
+    if (!b) { this.uvView = { cx: 0.5, cy: 0.5, zoom: 0.9 }; return; }
+    const aspectSheet = this.compositor.height / this.compositor.width;
+    const { uv } = this.regions();
+    const w = uv?.w ?? 600, h = uv?.h ?? 600;
+    const bw = Math.max(0.02, b.u1 - b.u0), bh = Math.max(0.02, (b.v1 - b.v0) * aspectSheet);
+    // viewH = max(aspect, h/w) / zoom; vrem ca zona să încapă cu margine
+    const base = Math.max(aspectSheet, h / w);
+    const needH = Math.max(bh, bw * (h / w)) * 1.35;
+    this.uvView = { cx: (b.u0 + b.u1) / 2, cy: 1 - (b.v0 + b.v1) / 2, zoom: THREE.MathUtils.clamp(base / needH, 0.3, 12) };
   }
 
   /** Relieful original din joc (normal map): cutele și cusăturile se văd și peste design. */
@@ -454,6 +571,7 @@ export class Viewport {
     const viewW = viewH * (w / h);
     this.uvPlane.scale.set(1, aspectSheet, 1);
     this.uvWire.scale.set(1, aspectSheet, 1);
+    this.uvZone.scale.set(1, aspectSheet, 1);
     this.uvBox.scale.set(1, aspectSheet, 1);
     this.uvCam.left = cx - viewW / 2;
     this.uvCam.right = cx + viewW / 2;
@@ -575,6 +693,15 @@ export class Viewport {
     const region = this.regionAt(p);
     const l = this.selected?.locked ? null : this.selected;
     this.controls.enabled = region === 'r3';
+    // zona: click pe o parte a hainei (3D sau foaia UV) o alege; Shift / Ctrl adaugă
+    if (this.tool === 'zone' && e.button === 0 && region) {
+      const q = region === 'r3' ? this.hitGarment(p)?.uv : this.uvPointAt(p);
+      if (q) {
+        const uv = 'u' in q ? { u: q.u, v: q.v } : { u: q.x, v: q.y };
+        const id = this.compositor.islandAt(uv.u, uv.v);
+        if (id >= 0) { e.preventDefault(); this.ev.zonePicked(id, e.shiftKey || e.ctrlKey || e.metaKey); return; }
+      }
+    }
     // radiera: șterge din stratul selectat (pe haină în 3D sau pe foaia UV)
     if (this.tool === 'erase' && e.button === 0 && region) {
       const q = region === 'r3' ? this.hitGarment(p)?.uv : this.uvPointAt(p);
@@ -590,7 +717,7 @@ export class Viewport {
       }
     }
     // pipetă / umplere pe panou: un click pe haină (3D sau foaia UV)
-    if (this.tool !== 'none' && this.tool !== 'erase' && e.button === 0 && region) {
+    if (this.tool !== 'none' && this.tool !== 'erase' && this.tool !== 'zone' && e.button === 0 && region) {
       let q: { u: number; v: number } | null = null;
       if (region === 'r3') { const h = this.hitGarment(p); if (h?.uv) q = { u: h.uv.x, v: h.uv.y }; }
       else q = this.uvPointAt(p);

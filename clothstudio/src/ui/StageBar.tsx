@@ -8,6 +8,7 @@ import { addImageLayer, addShapeLayer, addTextLayer } from './actions';
 import { Icon } from './Icons';
 import { NumberBox } from './controls';
 import { forgetMask } from '../engine/mask';
+import { clearZone } from './actions';
 
 export function StageBar() {
   const tool = useStudio((s) => s.tool);
@@ -22,6 +23,7 @@ export function StageBar() {
   const groupName = useStudio((s) => (s.selectedGroup ? s.doc.groups?.[s.selectedGroup]?.name : undefined));
   const focusKey = selectedId ?? (selectedGroup ? 'g:' + selectedGroup : null);
   const changed = useStudio((s) => s.past.length);
+  const zone = useStudio((s) => s.zone);
 
   // de unde am început cu stratul ăsta: „Anulează” se întoarce aici
   const mark = useRef<{ id: string | null; at: number }>({ id: null, at: 0 });
@@ -49,10 +51,27 @@ export function StageBar() {
         const s = useStudio.getState();
         s.setTool(s.tool === 'erase' ? 'none' : 'erase');
       }
+      if (e.key.toLowerCase() === 'z' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const s = useStudio.getState();
+        s.setTool(s.tool === 'zone' ? 'none' : 'zone');
+      }
     };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (tool === 'zone') {
+    return (
+      <div className="stagebar zone">
+        <span className="sb-label"><Icon name="target" size={15} />
+          {zone.length ? <>Zonă: <b>{zone.length} {zone.length === 1 ? 'parte' : 'părți'}</b></> : <>Dă click pe o parte a hainei</>}
+          <i className="sb-hint">Shift + click = încă una</i>
+        </span>
+        {zone.length > 0 && <button className="sb-link" onClick={() => clearZone()}>Ieși din zonă</button>}
+        <button className="sb-done" onClick={() => setTool('none')} disabled={!zone.length}><Icon name="check" size={14} /> Lucrez aici</button>
+      </div>
+    );
+  }
 
   if (tool === 'erase') {
     return (
@@ -92,6 +111,22 @@ export function StageBar() {
       <button onClick={addTextLayer}><Icon name="text" size={15} /> TEXT</button>
       <button onClick={addImageLayer}><Icon name="image" size={15} /> IMAGINE</button>
       <button onClick={() => addShapeLayer('star')}><Icon name="shape" size={15} /> FORMĂ</button>
+    </div>
+  );
+}
+
+/** Cât timp lucrezi pe o zonă: o etichetă sus în scenă, ca să știi că straturile noi merg doar acolo. */
+export function ZoneChip() {
+  const zone = useStudio((s) => s.zone);
+  const tool = useStudio((s) => s.tool);
+  const setTool = useStudio((s) => s.setTool);
+  if (!zone.length || tool === 'zone') return null;
+  return (
+    <div className="zone-chip">
+      <Icon name="target" size={14} />
+      <span>Lucrezi doar pe <b>{zone.length} {zone.length === 1 ? 'parte' : 'părți'}</b> · straturile noi se pun doar aici</span>
+      <button onClick={() => setTool('zone')}>Schimbă</button>
+      <button onClick={() => clearZone()}>Ieși</button>
     </div>
   );
 }

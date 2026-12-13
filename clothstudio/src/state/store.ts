@@ -3,7 +3,8 @@ import type { LayerGroup, Layer, LayerKind, StudioDocument, GarmentRef, Vec3, Pi
 
 export type ViewMode = '3d' | 'both' | 'uv';
 export type Step = 'garment' | 'design' | 'export';
-export type Tool = 'none' | 'picker' | 'fill' | 'erase';
+export interface ZoneInfo { u0: number; v0: number; u1: number; v1: number; pos: [number, number, number]; normal: [number, number, number]; sizeCm: number }
+export type Tool = 'none' | 'picker' | 'fill' | 'erase' | 'zone';
 export type CameraView = 'front' | 'back' | 'left' | 'right';
 
 let idCounter = 0;
@@ -112,6 +113,10 @@ interface StudioState {
   togglePiece(id: string): void;
   /** haină nouă: cea de acum rămâne în „Hainele tale” */
   newPiece(): void;
+  /** Zona: părțile hainei pe care lucrezi acum (insule UV); straturile noi se pun doar acolo */
+  zone: number[];
+  zoneInfo: ZoneInfo | null;
+  setZone(ids: number[], info: ZoneInfo | null): void;
   /** straturi selectate cu Ctrl+click (pentru grupare) */
   multi: string[];
   toggleMulti(id: string): void;
@@ -197,6 +202,9 @@ export const useStudio = create<StudioState>((set, get) => ({
   }),
   setGarmentHasTex: (garmentHasTex) => set({ garmentHasTex }),
   select: (selectedId) => set({ selectedId, multi: [], selectedGroup: null }),
+  zone: [],
+  zoneInfo: null,
+  setZone: (zone, zoneInfo) => set({ zone, zoneInfo }),
   multi: [],
   toggleMulti: (id) => set((s) => {
     const base = s.multi.length ? s.multi : s.selectedId ? [s.selectedId] : [];
@@ -271,7 +279,14 @@ export const useStudio = create<StudioState>((set, get) => ({
       layers: d.layers.map((l) => (l.id === id ? { ...l, ...(typeof patch === 'function' ? patch(l) : patch) } : l)),
     }), mergeKey ? `${id}:${mergeKey}` : undefined),
 
-  addLayer: (layer, image) => {
+  addLayer: (layerIn, image) => {
+    // în modul Zonă, stratul nou stă doar pe zona aleasă (și stickerul pornește din mijlocul ei)
+    const z = get().zone, zi = get().zoneInfo;
+    let layer = layerIn;
+    if (z.length && layer.kind !== 'color' && !layer.islands?.length) {
+      layer = { ...layer, islands: [...z] };
+      if (zi && layer.placement === 'sticker') layer = { ...layer, sticker: { ...layer.sticker, pos: zi.pos, normal: zi.normal, size: Math.min(layer.sticker.size, zi.sizeCm) } };
+    }
     get().edit((d) => ({
       ...d,
       images: image ? { ...d.images, [image.id]: image.dataUrl } : d.images,
@@ -286,7 +301,7 @@ export const useStudio = create<StudioState>((set, get) => ({
       // imaginile rămân (pot fi folosite de celelalte haine sau de undo); cele nefolosite se scot la salvare
       return { ...d, layers: d.layers.filter((l) => l.id !== id) };
     });
-    if (get().selectedId === id) set({ selectedId: null, selectedGroup: null, multi: [] });
+    if (get().selectedId === id) set({ selectedId: null, selectedGroup: null, multi: [], zone: [], zoneInfo: null });
   },
 
   duplicateLayer: (id) => {
@@ -312,7 +327,7 @@ export const useStudio = create<StudioState>((set, get) => ({
       return { ...d, layers };
     }),
 
-  loadDocument: (doc) => set({ doc, past: [], future: [], selectedId: null, selectedGroup: null, multi: [], dirty: false, step: doc.layers.length ? 'design' : 'garment' }),
+  loadDocument: (doc) => set({ doc, past: [], future: [], selectedId: null, selectedGroup: null, multi: [], zone: [], zoneInfo: null, dirty: false, step: doc.layers.length ? 'design' : 'garment' }),
 
   setGarment: (garment, modelFile) =>
     get().edit((d) => ({ ...d, garment, modelFile })),
@@ -336,7 +351,7 @@ export const useStudio = create<StudioState>((set, get) => ({
       const next: Piece = { id: newId('p'), garment, layers: [], textureSize: d.textureSize, modelFile };
       return withActive(d, next, hideSlot([...others, keep]).map((p) => (p.id === keep.id ? keep : p)));
     });
-    set({ selectedId: null, selectedGroup: null, multi: [] });
+    set({ selectedId: null, selectedGroup: null, multi: [], zone: [], zoneInfo: null });
   },
 
   switchPiece: (id) => {
@@ -349,7 +364,7 @@ export const useStudio = create<StudioState>((set, get) => ({
         .map((x) => (x.garment.component === p.garment.component && x.garment.gender === p.garment.gender ? { ...x, hidden: true } : x));
       return withActive(doc, { ...p, hidden: false }, rest);
     });
-    set({ selectedId: null, selectedGroup: null, multi: [] });
+    set({ selectedId: null, selectedGroup: null, multi: [], zone: [], zoneInfo: null });
   },
 
   togglePiece: (id) => {
@@ -390,7 +405,7 @@ export const useStudio = create<StudioState>((set, get) => ({
     const [first, ...rest] = d.others ?? [];
     if (!first) { get().showToast('E singura haină: alege alta în loc.'); return; }
     get().edit((doc) => withActive(doc, { ...first, hidden: false }, rest));
-    set({ selectedId: null, selectedGroup: null, multi: [] });
+    set({ selectedId: null, selectedGroup: null, multi: [], zone: [], zoneInfo: null });
   },
 
   undo: () => {

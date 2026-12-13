@@ -624,3 +624,49 @@ export function copyGroupToOutfit(gid: string) {
   });
   st().showToast(`Grupul a fost copiat pe ${(st().doc.others ?? []).length} haine`);
 }
+
+/* ---------- Zona: lucrezi doar pe o parte a hainei ---------- */
+
+/** Click pe o parte a hainei în modul Zonă: o alege (sau o adaugă / scoate cu Shift). */
+export function pickZone(island: number, add: boolean) {
+  if (!vp) return;
+  const cur = st().zone;
+  const ids = add ? (cur.includes(island) ? cur.filter((x) => x !== island) : [...cur, island]) : (cur.length === 1 && cur[0] === island ? [] : [island]);
+  const info = vp.setZone(ids);
+  st().setZone(ids, info);
+  vp.frameUv(info);
+}
+
+export function clearZone() {
+  vp?.setZone([]);
+  vp?.frameUv(null);
+  st().setZone([], null);
+  if (st().tool === 'zone') st().setTool('none');
+}
+
+/** Stratul selectat rămâne doar pe zonă. */
+export function layerToZone(layerId: string) {
+  const z = st().zone;
+  if (!z.length) return;
+  st().updateLayer(layerId, { islands: [...z] });
+}
+
+/** Imaginea stratului acoperă exact zona (pe foaia UV): steaguri, petece, etichete. */
+export async function stretchOnZone(layerId: string) {
+  const s = st();
+  const l = s.doc.layers.find((x) => x.id === layerId);
+  const zi = s.zoneInfo;
+  if (!l || !zi || !vp) return;
+  const src = l.imageId ? s.doc.images[l.imageId] : undefined;
+  let aspect = 1;
+  if (src) { const img = await loadImage(src); aspect = img.height / img.width; }
+  const b = vp.uvBounds();
+  const sheetAspect = b?.sheetAspect ?? 1;
+  const bw = zi.u1 - zi.u0, bh = zi.v1 - zi.v0;
+  const scale = Math.max(bw, bh / (aspect * sheetAspect)) * 1.02;
+  st().updateLayer(layerId, {
+    placement: 'uv', islands: [...s.zone],
+    uv: { ...l.uv, offset: [(zi.u0 + zi.u1) / 2, (zi.v0 + zi.v1) / 2], scale, rotation: 0, repeat: false },
+  }, 'zone-' + layerId);
+  st().showToast('Imaginea acoperă acum zona aleasă. Dacă e întoarsă, schimbă Rotația la 90° / 180°.');
+}
