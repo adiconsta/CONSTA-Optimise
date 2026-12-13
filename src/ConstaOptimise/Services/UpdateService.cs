@@ -8,8 +8,10 @@ public sealed class UpdateInfo
 {
     public string Version { get; init; }
     public string Notes { get; init; }
-    /// <summary>Versiune de pe canalul administratorilor (build de test), nu de pe canalul public.</summary>
+    /// <summary>Versiune de pe canalul Cloth Studio (build-urile din ramura cloth-studio), nu de pe canalul public.</summary>
     public bool Admin { get; init; }
+    /// <summary>Titlul update-ului, când nu e doar o versiune (ex. „Acces Cloth Studio”).</summary>
+    public string Title { get; init; }
     /// <summary>Update mare = versiune x.y.0. Reparațiile mici (x.y.1, x.y.2) se instalează fără listă de noutăți.</summary>
     public bool IsMajor => IsMajorVersion(Version);
     public static bool IsMajorVersion(string v) => System.Version.TryParse(v, out var x) && x.Build <= 0;
@@ -47,6 +49,17 @@ public sealed class UpdateInfo
 public static class UpdateService
 {
     public static UpdateInfo Available { get; private set; }
+    /// <summary>Ce a spus serverul ultima dată despre accesul la Cloth Studio (null = încă nu știm).</summary>
+    public static bool ClothAccess { get; private set; }
+    /// <summary>Serverul a răspuns măcar o dată despre accesul la Cloth Studio.</summary>
+    public static bool ClothChecked { get; private set; }
+    public static event Action ClothAccessChanged;
+    /// <summary>Build-ul ăsta are Cloth Studio (vine de pe ramura cloth-studio).</summary>
+#if CLOTH_GTA
+    public static bool IsClothBuild => true;
+#else
+    public static bool IsClothBuild => false;
+#endif
     public static event Action<UpdateInfo> Found;
     public static bool LastCheckFailed { get; private set; }
 
@@ -58,14 +71,27 @@ public static class UpdateService
         string v = r.Ok ? r.Str("version") : null;
         System.Version.TryParse(v ?? "", out var remote);
 
-        // administratorii au și un canal separat, cu build-urile de test (nu apare pe site și nici pe Discord)
-        if (AccountService.Current?.IsAdmin == true && AccountService.RefreshToken != null)
+        // canalul Cloth Studio: administratorii și cei cărora adminul le-a dat acces (serverul decide, pe cont)
+        if (AccountService.RefreshToken != null)
         {
             var a = await ApiClient.PostAsync("/api/app/admin-latest", new { refreshToken = AccountService.RefreshToken });
+            if (a.Ok)
+            {
+                ClothAccess = a.Body.TryGetProperty("cloth", out var c) ? c.ValueKind == System.Text.Json.JsonValueKind.True : AccountService.Current?.IsAdmin == true;
+                ClothChecked = true;
+                ClothAccessChanged?.Invoke();
+            }
             string av = a.Ok ? a.Str("version") : null;
             if (av != null && System.Version.TryParse(av, out var adminVer) && adminVer > AppConfig.Version && (remote == null || adminVer > remote))
             {
-                Available = new UpdateInfo { Version = av, Notes = a.Str("notes") ?? "", Size = a.Num("size"), Admin = true };
+                Available = new UpdateInfo { Version = av, Notes = a.Str("notes") ?? "", Size = a.Num("size"), Admin = true, Title = a.Str("title") };
+                Found?.Invoke(Available);
+                return Available;
+            }
+            // accesul a fost scos: build-ul cu Cloth Studio se înlocuiește cu versiunea publică (chiar dacă are număr mai mic)
+            if (a.Ok && !ClothAccess && IsClothBuild && remote != null && remote != AppConfig.Version)
+            {
+                Available = new UpdateInfo { Version = v, Notes = r.Str("notes") ?? "", Size = r.Num("size"), Title = Loc.T("upd.cloth.removed") };
                 Found?.Invoke(Available);
                 return Available;
             }

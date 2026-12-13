@@ -17,6 +17,9 @@ public sealed class AdminUser
     public int Devices { get; init; }
     public int MaxDevices { get; init; }
     public string Note { get; init; }
+    /// <summary>Are acces la Cloth Studio (îl primește ca update în aplicație).</summary>
+    public bool Cloth { get; init; }
+    public string ClothButton => Loc.T(Cloth ? "adm.cloth.remove" : "adm.cloth.give");
     public bool HasLicense => !string.IsNullOrEmpty(LicenseId);
     public bool IsRevoked => State == "revoked";
     public string StateText => Loc.T("adm.state." + State);
@@ -52,6 +55,15 @@ public sealed class AdminViewModel : ObservableObject, IPageActivated
             Toast.Show(Loc.T(next == "christmas" ? "xmas.adm.on" : "xmas.adm.off"), ToastKind.Success);
         });
         WebCommand = new RelayCommand(() => AppConfig.OpenUrl(AppConfig.ApiBase + "/admin/login"));
+        ClothCommand = new AsyncRelayCommand(async p =>
+        {
+            if (p is not AdminUser u) return;
+            bool on = !u.Cloth;
+            if (!on && !ConfirmDialog.Show(Loc.T("adm.cloth.remove"), Loc.F("adm.cloth.remove.msg", u.Email), Loc.T("adm.cloth.remove"))) return;
+            var r = await Call("/api/admin/cloth", new { userId = u.Id, on });
+            if (r.Ok) Toast.Show(Loc.F(on ? "adm.cloth.given" : "adm.cloth.removed", u.Email), ToastKind.Success);
+            await LoadAsync();
+        });
     }
 
     public AsyncRelayCommand SearchCommand { get; }
@@ -59,6 +71,7 @@ public sealed class AdminViewModel : ObservableObject, IPageActivated
     public AsyncRelayCommand DaysCommand { get; }
     public AsyncRelayCommand RevokeCommand { get; }
     public RelayCommand WebCommand { get; }
+    public AsyncRelayCommand ClothCommand { get; }
 
     private string _query = ""; public string Query { get => _query; set => Set(ref _query, value); }
     private int _days = 30; public int Days { get => _days; set => Set(ref _days, value); }
@@ -97,8 +110,9 @@ public sealed class AdminViewModel : ObservableObject, IPageActivated
             {
                 string S(string n) => u.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : "";
                 int I(string n) => u.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
+                bool B(string n) => u.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.True;
                 if (S("role") == "admin") continue;
-                Users.Add(new AdminUser { Id = S("id"), Email = S("email"), Name = S("name"), State = S("state"), Label = S("label"), LicenseId = S("lid"), Devices = I("devices"), MaxDevices = I("maxDevices"), Note = S("note") });
+                Users.Add(new AdminUser { Id = S("id"), Email = S("email"), Name = S("name"), State = S("state"), Label = S("label"), LicenseId = S("lid"), Devices = I("devices"), MaxDevices = I("maxDevices"), Note = S("note"), Cloth = B("cloth") });
             }
         }
         Loading = false;

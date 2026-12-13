@@ -80,6 +80,13 @@ public static class Strings
         // ---------------- update ----------------
         ["upd.banner"] = ("Versiune nouă disponibilă:", "New version available:"),
         ["upd.notes"] = ("Ce e nou", "What's new"),
+        ["upd.cloth.removed"] = ("Accesul la Cloth Studio a fost scos", "Cloth Studio access was removed"),
+        ["adm.cloth.give"] = ("Dă acces Cloth Studio", "Give Cloth Studio"),
+        ["adm.cloth.remove"] = ("Scoate Cloth Studio", "Remove Cloth Studio"),
+        ["adm.cloth.tip"] = ("Primește în aplicație update-ul „Acces Cloth Studio” (editorul de haine FiveM). Îl poți scoate oricând.", "They get the \"Cloth Studio access\" update in the app (FiveM clothing editor). You can remove it anytime."),
+        ["adm.cloth.remove.msg"] = ("Scoți accesul la Cloth Studio pentru {0}? Aplicația lui revine la versiunea publică la următorul update.", "Remove Cloth Studio access for {0}? Their app goes back to the public version on the next update."),
+        ["adm.cloth.given"] = ("{0} are acces la Cloth Studio. Îi apare update-ul în aplicație.", "{0} now has Cloth Studio. The update will show up in their app."),
+        ["adm.cloth.removed"] = ("Accesul la Cloth Studio a fost scos pentru {0}.", "Cloth Studio access removed for {0}."),
         ["upd.install"] = ("Actualizează", "Update"),
         ["upd.sec.new"] = ("✨  NOUTĂȚI", "✨  NEW"),
         ["upd.sec.imp"] = ("⚡  ÎMBUNĂTĂȚIRI", "⚡  IMPROVEMENTS"),

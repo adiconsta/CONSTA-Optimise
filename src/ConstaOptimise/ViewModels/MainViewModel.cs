@@ -54,6 +54,7 @@ public sealed class MainViewModel : ObservableObject
 
         AccountService.Changed += () => System.Windows.Application.Current?.Dispatcher.InvokeAsync(RefreshAccount);
         UpdateService.Found += u => System.Windows.Application.Current?.Dispatcher.InvokeAsync(() => ShowUpdate(u));
+        UpdateService.ClothAccessChanged += () => System.Windows.Application.Current?.Dispatcher.InvokeAsync(RefreshAccount);
         Loc.Changed += () => { RefreshAccount(); Rerender(); };
         RefreshAccount();
         Navigate("dashboard");
@@ -100,7 +101,7 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Intră în grup pe pagina folosită ultima dată acolo (sau pe prima).</summary>
     public void NavigateGroup(string group)
     {
-        if (group == "cloth" && !IsAdmin) return;
+        if (group == "cloth" && !CanCloth) return;
         var g = Groups.FirstOrDefault(x => x.group == group);
         if (g.pages == null) return;
         Navigate(_lastInGroup.TryGetValue(group, out var last) ? last : g.pages[0]);
@@ -133,6 +134,8 @@ public sealed class MainViewModel : ObservableObject
     private string _userName; public string UserName { get => _userName; set => Set(ref _userName, value); }
     private string _licenseText; public string LicenseText { get => _licenseText; set => Set(ref _licenseText, value); }
     private bool _isAdmin; public bool IsAdmin { get => _isAdmin; set => Set(ref _isAdmin, value); }
+    /// <summary>Cloth Studio: administratorii și cei cărora adminul le-a dat acces (doar în build-ul care îl conține).</summary>
+    private bool _canCloth; public bool CanCloth { get => _canCloth; set => Set(ref _canCloth, value); }
     public string Initial => string.IsNullOrEmpty(UserName) ? "?" : UserName.Substring(0, 1).ToUpperInvariant();
     public System.Windows.Media.ImageSource Avatar => DiscordService.Avatar;
     public bool HasAvatar => DiscordService.Avatar != null;
@@ -150,13 +153,18 @@ public sealed class MainViewModel : ObservableObject
         UserName = t?.DisplayName ?? "";
         LicenseText = t?.LicenseLabel ?? "";
         IsAdmin = t?.IsAdmin == true;
+        // tokenul spune ce era la ultima reîmprospătare; serverul (canalul de update) are ultimul cuvânt
+        bool cloth = t != null && (t.IsAdmin || (UpdateService.ClothChecked ? UpdateService.ClothAccess : t.HasCloth));
+        CanCloth = cloth && UpdateService.IsClothBuild;
+        if (!CanCloth && CurrentKey == "cloth" && _factories != null) NavigateGroup("home");
         OnPropertyChanged(nameof(Initial));
     }
 
     public void Navigate(string key)
     {
         if (key == null || !_factories.ContainsKey(key)) return;
-        if ((key == "admin" || key == "cloth") && !IsAdmin) return; // Cloth Studio: doar administratorii
+        if (key == "admin" && !IsAdmin) return;
+        if (key == "cloth" && !CanCloth) return; // Cloth Studio: adminul și cei cărora le-a dat acces
         if (!_pages.TryGetValue(key, out var page)) { page = _factories[key](); _pages[key] = page; }
         CurrentKey = key;
         UpdateTabs();
@@ -278,7 +286,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void ShowUpdate(UpdateInfo u)
     {
-        UpdateVersion = u.Version;
+        UpdateVersion = string.IsNullOrEmpty(u.Title) ? u.Version : $"{u.Version} · {u.Title}";
         UpdateNotes = UpdateInfo.FormatNotes(u.Notes);
         UpdateIsMajor = u.IsMajor;
         // le păstrăm ca să le arătăm o singură dată după repornire, doar la update-urile mari
