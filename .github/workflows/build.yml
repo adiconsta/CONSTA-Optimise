@@ -93,7 +93,9 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DMyAppVersion=${{ steps.ver.outputs.version }}" installer/CONSTA-Optimise.iss *>&1 | Tee-Object -FilePath build.log -Append
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      # copia installerului în GitHub Actions; dacă spațiul pentru artefacte e plin, nu oprește publicarea
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: CONSTA-Optimise-Setup-${{ steps.ver.outputs.version }}
           path: dist/*.exe
