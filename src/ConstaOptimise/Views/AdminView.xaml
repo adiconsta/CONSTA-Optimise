@@ -55,6 +55,8 @@
                                     <TextBlock Text="{Binding Initial}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Style="{StaticResource SmallButton}" Content="{Binding ClothButton}" ToolTip="{l:T adm.cloth.tip}" Margin="0,0,12,0"
+                                            Command="{Binding DataContext.ClothCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
                                     <Button Style="{StaticResource SmallButton}" Content="{l:T adm.lifetime}" Margin="0,0,6,0" Command="{Binding DataContext.LifetimeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
                                     <Button Style="{StaticResource SmallButton}" Content="{l:T adm.adddays}" Margin="0,0,6,0" Command="{Binding DataContext.DaysCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
                                     <Button Style="{StaticResource DangerButton}" Content="{l:T adm.suspend}" Visibility="{Binding HasLicense, Converter={StaticResource BoolToVis}}"
@@ -64,6 +66,7 @@
                                     <WrapPanel>
                                         <TextBlock Text="{Binding Email}" Style="{StaticResource H3}" Margin="0,0,8,0"/>
                                         <Border Style="{StaticResource Pill}" Padding="8,1" Background="{Binding IsRevoked, Converter={StaticResource StateBrush}}"><TextBlock Text="{Binding StateText}" FontSize="11" FontWeight="SemiBold"/></Border>
+                                        <Border Style="{StaticResource Pill}" Padding="8,1" Margin="6,0,0,0" Background="#33C8A15A" Visibility="{Binding Cloth, Converter={StaticResource BoolToVis}}"><TextBlock Text="Cloth Studio" FontSize="11" FontWeight="SemiBold" Foreground="#E8C98A"/></Border>
                                     </WrapPanel>
                                     <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0"><Run Text="{Binding Label, Mode=OneWay}"/>  <Run Text="{Binding DevicesText, Mode=OneWay}"/>  <Run Text="{Binding Note, Mode=OneWay}"/></TextBlock>
                                 </StackPanel>
