@@ -11,6 +11,7 @@ export function LayerMenu({ id, x, y, onClose }: { id: string; x: number; y: num
   const s = useStudio.getState();
   const l = useStudio((st) => st.doc.layers.find((q) => q.id === id));
   const others = useStudio((st) => st.doc.others ?? []);
+  const multi = useStudio((st) => st.multi);
 
   useEffect(() => {
     const close = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) onClose(); };
@@ -59,6 +60,11 @@ export function LayerMenu({ id, x, y, onClose }: { id: string; x: number; y: num
     { label: 'Fără efecte și ajustări', run: () => set({ effect: undefined, adjust: undefined, blend: undefined }) },
     ...(others.length ? ['sep' as const, { label: `Copiază pe celelalte haine (${others.length})`, icon: 'copy' as IconName, run: copyToOutfit }] : []),
     'sep',
+    ...(multi.length > 1 ? [{ label: `Grupează cele ${multi.length} straturi`, icon: 'layers' as IconName, run: () => s.groupLayers(multi) }] : []),
+    ...(l.group
+      ? [{ label: 'Scoate din grup', icon: 'layers' as IconName, run: () => s.edit((d) => ({ ...d, layers: d.layers.map((q) => (q.id === id ? { ...q, group: undefined } : q)) })) }]
+      : multi.length > 1 ? [] : [{ label: 'Pune într-un grup nou', icon: 'layers' as IconName, run: () => s.groupLayers([id]) }]),
+    'sep',
     { label: 'Șterge', icon: 'trash', danger: true, run: () => s.removeLayer(id) },
   ];
 
@@ -75,6 +81,47 @@ export function LayerMenu({ id, x, y, onClose }: { id: string; x: number; y: num
             <span className="ctx-ic">{it.icon && <Icon name={it.icon} size={14} />}</span>
             {it.label}
             {it.on && <span className="ctx-check"><Icon name="check" size={12} /></span>}
+          </button>
+        ))}
+    </div>
+  );
+}
+
+
+/** Meniul de click dreapta pe un grup. */
+export function GroupMenu({ gid, x, y, onClose }: { gid: string; x: number; y: number; onClose(): void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const s = useStudio.getState();
+  const g = useStudio((st) => st.doc.groups?.[gid]);
+  const others = useStudio((st) => (st.doc.others ?? []).length);
+  useEffect(() => {
+    const close = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) onClose(); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('pointerdown', close, true);
+    window.addEventListener('keydown', key, true);
+    return () => { window.removeEventListener('pointerdown', close, true); window.removeEventListener('keydown', key, true); };
+  }, [onClose]);
+  if (!g) return null;
+  const items: Item[] = [
+    { label: 'Duplică grupul', icon: 'copy', run: () => s.duplicateGroup(gid) },
+    ...(others ? [{ label: `Copiază pe celelalte haine (${others})`, icon: 'copy' as IconName, run: () => import('./actions').then((a) => a.copyGroupToOutfit(gid)) }] : []),
+    { label: g.linked === false ? 'Se mută împreună' : 'Se mută separat', icon: 'layers', run: () => s.updateGroup(gid, { linked: g.linked === false }) },
+    { label: g.collapsed ? 'Arată straturile' : 'Strânge în listă', icon: 'chevron', run: () => s.updateGroup(gid, { collapsed: !g.collapsed }) },
+    'sep',
+    { label: 'Desfă grupul (straturile rămân)', run: () => s.ungroup(gid) },
+    { label: 'Șterge grupul cu straturi', icon: 'trash', danger: true, run: () => { if (window.confirm(`Ștergi grupul „${g.name}” cu toate straturile lui?`)) s.removeGroup(gid); } },
+  ];
+  const top = Math.min(y, window.innerHeight - items.length * 30 - 20);
+  const left = Math.min(x, window.innerWidth - 250);
+  return (
+    <div className="ctx-menu" ref={ref} style={{ top: Math.max(8, top), left }} onContextMenu={(e) => e.preventDefault()}>
+      <div className="ctx-title">{g.name}</div>
+      {items.map((it, i) => it === 'sep'
+        ? <div key={i} className="ctx-sep" />
+        : (
+          <button key={i} className={`${it.danger ? 'danger' : ''} ${it.on ? 'on' : ''}`} onClick={() => { it.run(); onClose(); }}>
+            <span className="ctx-ic">{it.icon && <Icon name={it.icon} size={14} />}</span>
+            {it.label}
           </button>
         ))}
     </div>

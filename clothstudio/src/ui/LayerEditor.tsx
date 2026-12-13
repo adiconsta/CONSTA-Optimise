@@ -4,7 +4,7 @@ import type { Layer, Placement, ShapeType, TextParams, BlendMode, EffectType } f
 import { BLEND_MODES, DEFAULT_ADJUST, EFFECTS } from '../state/types';
 import { Icon, type IconName } from './Icons';
 import { Slider, Segmented, Toggle, ColorField, Swatches } from './controls';
-import { replaceLayerImage, recolorGraphic, imageToEmbroidery, stretchOnGarment } from './actions';
+import { replaceLayerImage, recolorGraphic, imageToEmbroidery, stretchOnGarment, removeLayerBackground, alignSticker, type AlignPreset } from './actions';
 import { loadImage, imageHasAlpha, livePaint } from '../engine/sources';
 import { forgetMask } from '../engine/mask';
 import { FONTS } from '../engine/fonts';
@@ -25,6 +25,17 @@ const TEXT_PRESETS: { label: string; p: Partial<TextParams> }[] = [
   { label: 'Neon', p: { color: '#7df9ff', gradient: null, outline: '#003b46', outlineWidth: 3, shadow: 14, shadowColor: '#00e5ff' } },
   { label: 'Gheață', p: { color: '#e8fbff', gradient: '#5ab8e6', outline: '#0b2a3d', outlineWidth: 4, shadow: 4, shadowColor: '#000000' } },
   { label: 'Simplu', p: { gradient: null, outlineWidth: 0, shadow: 0 } },
+];
+
+const ALIGN: { key: AlignPreset; label: string; tip: string }[] = [
+  { key: 'chest', label: 'Piept', tip: 'Centrat pe piept' },
+  { key: 'heart', label: 'Inimă', tip: 'Pe piept, în stânga (unde e inima)' },
+  { key: 'chestR', label: 'Piept dreapta', tip: 'Pe piept, în dreapta' },
+  { key: 'centerH', label: 'Centrează', tip: 'Pe mijloc, la aceeași înălțime' },
+  { key: 'back', label: 'Spate', tip: 'Centrat pe spate' },
+  { key: 'nape', label: 'Sus pe spate', tip: 'Sub guler, pe spate' },
+  { key: 'sleeveL', label: 'Mânecă stânga', tip: 'Pe umărul / mâneca stângă' },
+  { key: 'sleeveR', label: 'Mânecă dreapta', tip: 'Pe umărul / mâneca dreaptă' },
 ];
 
 const KIND_ICON: Record<Layer['kind'], IconName> = { color: 'palette', image: 'image', text: 'text', shape: 'shape', pattern: 'grid', paint: 'brush' };
@@ -249,7 +260,13 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
 
             {l.placement === 'sticker' && (
               <>
-                <p className="help">Pus pe haină din punctul în care dai click, ca un abțibild. Trage-l pe model ca să-l muți.</p>
+                <p className="help">Pus pe haină din punctul în care dai click, ca un abțibild. Trage-l pe model ca să-l muți (se lipește singur pe mijloc); săgețile îl mută fin, Shift + săgeți mai mult.</p>
+                <div className="field-label">Aliniere rapidă</div>
+                <div className="align-grid">
+                  {ALIGN.map((a) => (
+                    <button key={a.key} onClick={() => alignSticker(l.id, a.key)} title={a.tip}>{a.label}</button>
+                  ))}
+                </div>
                 <Slider label="Mărime" min={2} max={120} step={0.5} value={l.sticker.size} unit=" cm" onChange={(size) => setSticker({ size }, 'size')} />
                 <Slider label="Rotație" min={-180} max={180} value={l.sticker.rotation} unit="°" onChange={(rotation) => setSticker({ rotation }, 'rot')} />
                 <div className="row gap">
@@ -294,6 +311,12 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
 
             {l.kind === 'image' && (
               <>
+                {!l.graphic && (
+                  <div className="row gap bg-row">
+                    <button className="btn ghost small" onClick={() => removeLayerBackground(l.id)} title="Găsește culoarea fundalului pe margini și o scoate"><Icon name="eraser" size={14} /> Scoate fundalul</button>
+                    <button className="btn link" onClick={() => removeLayerBackground(l.id, true)} title="Scoate și zonele de aceeași culoare din interior (golurile din litere, inele)">și golurile dinăuntru</button>
+                  </div>
+                )}
                 <button className="btn ghost small" onClick={() => stretchOnGarment(l.id)} title="Imaginea acoperă toată haina, oricum ar fi împăturită (bandane, eșarfe)"><Icon name="grid" size={14} /> Întinde pe toată haina</button>
                 {l.graphic ? (
                   <>
@@ -308,7 +331,7 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
                   </>
                 )}
                 {noAlpha && l.placement === 'sticker' && (
-                  <p className="warn"><Icon name="warn" size={14} /> Imaginea nu are transparență, așa că apare ca un dreptunghi plin. Folosește un PNG cu fundal transparent.</p>
+                  <p className="warn"><Icon name="warn" size={14} /> Imaginea nu are transparență, așa că apare ca un dreptunghi plin. Apasă „Scoate fundalul” de mai sus.</p>
                 )}
               </>
             )}

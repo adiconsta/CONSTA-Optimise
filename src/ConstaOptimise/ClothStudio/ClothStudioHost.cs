@@ -73,6 +73,12 @@ public static class ClothStudioHost
                         var (w, h, px) = GtaWardrobe.Texture(q["id"], q["v"] ?? "a", int.TryParse(q["max"], out var mx) ? mx : 2048);
                         body = GtaWardrobe.Png(w, h, px); type = "image/png"; cache = true;
                         break;
+                    case "/nrm":
+                    {
+                        var nm = GtaWardrobe.NormalMap(q["id"], int.TryParse(q["max"], out var nmx) ? nmx : 2048) ?? throw new FileNotFoundException("haina n-are normal map");
+                        body = GtaWardrobe.Png(nm.w, nm.h, nm.rgba); type = "image/png"; cache = true;
+                        break;
+                    }
                     case "/thumb3d":
                         body = GtaWardrobe.Thumb3d(q["id"]) ?? throw new FileNotFoundException("încă nu e făcută");
                         type = "image/webp"; cache = true;
@@ -113,6 +119,34 @@ public static class ClothStudioHost
     {
         if (string.IsNullOrWhiteSpace(id)) return null;
         return Regex.IsMatch(id, @"^[A-Za-z0-9_\-]{1,80}$") ? id : null;
+    }
+
+    /// <summary>Înainte să suprascriem o salvare, cea veche intră în Versiuni\&lt;id&gt; (ultimele 30), cu o copertă mică.</summary>
+    private static void KeepVersion(string id)
+    {
+        try
+        {
+            var cur = Path.Combine(SavesDir, id + ".cstudio");
+            if (!File.Exists(cur)) return;
+            var dir = Path.Combine(SavesDir, "Versiuni", id);
+            Directory.CreateDirectory(dir);
+            var ver = File.GetLastWriteTime(cur).ToString("yyyyMMdd-HHmmss");
+            File.Copy(cur, Path.Combine(dir, ver + ".cstudio"), true);
+            var pf = Path.Combine(SavesDir, id + ".preview.json");
+            if (File.Exists(pf))
+            {
+                var p = JsonNode.Parse(File.ReadAllText(pf));
+                var meta = new JsonObject { ["name"] = p?["name"]?.GetValue<string>(), ["cover"] = p?["frames"]?.AsArray().FirstOrDefault()?.GetValue<string>() };
+                File.WriteAllText(Path.Combine(dir, ver + ".json"), meta.ToJsonString(), new UTF8Encoding(false));
+            }
+            foreach (var old in new DirectoryInfo(dir).GetFiles("*.cstudio").OrderByDescending(f => f.Name).Skip(30))
+            {
+                old.Delete();
+                var m = Path.ChangeExtension(old.FullName, ".json");
+                if (File.Exists(m)) File.Delete(m);
+            }
+        }
+        catch (Exception ex) { GtaWardrobe.Log("Versiune salvare: " + ex.Message); }
     }
 
     private static object SavesList()
@@ -289,6 +323,7 @@ public static class ClothStudioHost
             {
                 Directory.CreateDirectory(SavesDir);
                 var id = SafeSaveId(a["id"]?.GetValue<string>()) ?? DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                KeepVersion(id);
                 File.WriteAllText(Path.Combine(SavesDir, id + ".cstudio"), a["text"].GetValue<string>(), new UTF8Encoding(false));
                 File.WriteAllText(Path.Combine(SavesDir, id + ".preview.json"), a["preview"]?.ToJsonString() ?? "{}", new UTF8Encoding(false));
                 return new { id };
@@ -297,6 +332,32 @@ public static class ClothStudioHost
             {
                 var id = SafeSaveId(a["id"]?.GetValue<string>()) ?? throw new InvalidOperationException("Salvare invalidă");
                 var bytes = File.ReadAllBytes(Path.Combine(SavesDir, id + ".cstudio"));
+                if (bytes.Length > 20_000_000) bytes = PruneProject(bytes);
+                return new { text = Encoding.UTF8.GetString(bytes) };
+            }
+            case "savesVersions":
+            {
+                var id = SafeSaveId(a["id"]?.GetValue<string>()) ?? throw new InvalidOperationException("Salvare invalidă");
+                var dir = Path.Combine(SavesDir, "Versiuni", id);
+                if (!Directory.Exists(dir)) return Array.Empty<object>();
+                return new DirectoryInfo(dir).GetFiles("*.cstudio").OrderByDescending(f => f.Name).Select(f =>
+                {
+                    var ver = Path.GetFileNameWithoutExtension(f.Name);
+                    string cover = null, name = null;
+                    try
+                    {
+                        var m = Path.Combine(dir, ver + ".json");
+                        if (File.Exists(m)) { var j = JsonNode.Parse(File.ReadAllText(m)); cover = j?["cover"]?.GetValue<string>(); name = j?["name"]?.GetValue<string>(); }
+                    }
+                    catch { }
+                    return (object)new { ver, size = f.Length, mtime = new DateTimeOffset(f.LastWriteTimeUtc).ToUnixTimeMilliseconds(), cover, name };
+                }).ToList();
+            }
+            case "savesReadVersion":
+            {
+                var id = SafeSaveId(a["id"]?.GetValue<string>()) ?? throw new InvalidOperationException("Salvare invalidă");
+                var ver = SafeSaveId(a["ver"]?.GetValue<string>()) ?? throw new InvalidOperationException("Versiune invalidă");
+                var bytes = File.ReadAllBytes(Path.Combine(SavesDir, "Versiuni", id, ver + ".cstudio"));
                 if (bytes.Length > 20_000_000) bytes = PruneProject(bytes);
                 return new { text = Encoding.UTF8.GetString(bytes) };
             }

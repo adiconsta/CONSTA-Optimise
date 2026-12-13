@@ -5,10 +5,10 @@ import type { GarmentRef, StudioDocument } from '../state/types';
 import { DEFAULT_FIT } from '../state/types';
 import { base64ToBytes } from '../engine/project';
 import { loadImage } from '../engine/sources';
-import { useStudio, selectedLayer, newId } from '../state/store';
+import { useStudio, viewportLayer, newId } from '../state/store';
 import { markCommitted } from '../engine/paint';
 import { markMaskCommitted } from '../engine/mask';
-import { setViewport, applyPickedColor, pickPanel } from './actions';
+import { setViewport, applyPickedColor, pickPanel, moveStickerTo, resizeStickerTo, moveUvTo } from './actions';
 import { gtaStatus, loadGtaBody, loadGtaGarment } from '../engine/gta';
 import { isDesktop } from '../platform';
 
@@ -58,7 +58,7 @@ export function ViewportPane() {
   const vpRef = useRef<Viewport | null>(null);
   const [loading, setLoading] = useState<string | null>(null);
   const doc = useStudio((s) => s.doc);
-  const sel = useStudio(selectedLayer);
+  const sel = useStudio(viewportLayer);
   const view = useStudio((s) => s.view);
   const showBody = useStudio((s) => s.showBody);
   const showWire = useStudio((s) => s.showWire);
@@ -71,9 +71,9 @@ export function ViewportPane() {
       selectPiece: (id) => s().switchPiece(id),
       colorPicked: (hex) => applyPickedColor(hex),
       panelPicked: (id) => pickPanel(id),
-      stickerMove: (id, pos, normal) => s().updateLayer(id, (l) => ({ sticker: { ...l.sticker, pos, normal } }), 'drag'),
-      stickerResize: (id, size) => s().updateLayer(id, (l) => ({ sticker: { ...l.sticker, size } }), 'size'),
-      uvMove: (id, offset) => s().updateLayer(id, (l) => ({ uv: { ...l.uv, offset } }), 'uvdrag'),
+      stickerMove: (id, pos, normal) => moveStickerTo(id, pos, normal),
+      stickerResize: (id, size) => resizeStickerTo(id, size),
+      uvMove: (id, offset) => moveUvTo(id, offset),
       uvResize: (id, scale) => s().updateLayer(id, (l) => ({ uv: { ...l.uv, scale } }), 'uvsize'),
       maskCommit: (id, dataUrl) => {
         const maskId = newId('msk');
@@ -184,6 +184,8 @@ export function ViewportPane() {
   useEffect(() => { vpRef.current?.setWire(showWire); }, [showWire]);
   const tool = useStudio((s) => s.tool);
   useEffect(() => { vpRef.current?.setTool(tool); }, [tool]);
+  const relief = useStudio((s) => s.relief);
+  useEffect(() => { vpRef.current?.setNormalStrength(relief); }, [relief]);
   const eraser = useStudio((s) => s.eraser);
   useEffect(() => { vpRef.current?.setEraser(eraser); }, [eraser]);
   useEffect(() => { vpRef.current?.setLight(light); }, [light]);

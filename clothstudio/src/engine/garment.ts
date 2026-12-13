@@ -10,6 +10,8 @@ export interface Garment {
   partNames: string[];
   /** textura originală (diffuse); null dacă modelul nu are */
   baseMap: THREE.Texture | null;
+  /** normal map-ul original (cutele, cusăturile din joc); doar la hainele din GTA */
+  normalMap?: THREE.Texture | null;
   box: THREE.Box3;
   /** centrul pe X, folosit pentru oglindirea stânga/dreapta */
   centerX: number;

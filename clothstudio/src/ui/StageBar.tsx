@@ -3,7 +3,7 @@
 // - ai radiera pornită → mărime, duritate, șterge / refă;
 // - altfel → începe designul (Text, Imagine, Formă).
 import { useEffect, useRef } from 'react';
-import { useStudio } from '../state/store';
+import { useStudio, viewportLayer } from '../state/store';
 import { addImageLayer, addShapeLayer, addTextLayer } from './actions';
 import { Icon } from './Icons';
 import { forgetMask } from '../engine/mask';
@@ -15,15 +15,19 @@ export function StageBar() {
   const setEraser = useStudio((s) => s.setEraser);
   const step = useStudio((s) => s.step);
   const sel = useStudio((s) => s.doc.layers.find((l) => l.id === s.selectedId) ?? null);
+  const vl = useStudio(viewportLayer);
   const selectedId = useStudio((s) => s.selectedId);
+  const selectedGroup = useStudio((s) => s.selectedGroup);
+  const groupName = useStudio((s) => (s.selectedGroup ? s.doc.groups?.[s.selectedGroup]?.name : undefined));
+  const focusKey = selectedId ?? (selectedGroup ? 'g:' + selectedGroup : null);
   const changed = useStudio((s) => s.past.length);
 
   // de unde am început cu stratul ăsta: „Anulează” se întoarce aici
   const mark = useRef<{ id: string | null; at: number }>({ id: null, at: 0 });
-  useEffect(() => { mark.current = { id: selectedId, at: useStudio.getState().past.length }; }, [selectedId]);
-  const dirty = !!sel && changed > mark.current.at;
+  useEffect(() => { mark.current = { id: focusKey, at: useStudio.getState().past.length }; }, [focusKey]);
+  const dirty = !!focusKey && changed > mark.current.at;
 
-  const apply = () => { setTool('none'); useStudio.getState().select(null); };
+  const apply = () => { setTool('none'); useStudio.getState().select(null); useStudio.getState().selectGroup(null); };
   const cancel = () => {
     const s = useStudio.getState;
     while (s().past.length > mark.current.at) {
@@ -33,12 +37,13 @@ export function StageBar() {
     }
     setTool('none');
     s().select(null);
+    s().selectGroup(null);
   };
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.closest('input, textarea, select')) return;
-      if (e.key === 'Enter' && useStudio.getState().selectedId) { e.preventDefault(); apply(); }
+      if (e.key === 'Enter' && (useStudio.getState().selectedId || useStudio.getState().selectedGroup)) { e.preventDefault(); apply(); }
       if (e.key.toLowerCase() === 'e' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         const s = useStudio.getState();
         s.setTool(s.tool === 'erase' ? 'none' : 'erase');
@@ -51,7 +56,7 @@ export function StageBar() {
   if (tool === 'erase') {
     return (
       <div className="stagebar erase">
-        <span className="sb-label"><Icon name="eraser" size={15} /> Radieră pe <b>{sel ? sel.name : '— alege un strat'}</b></span>
+        <span className="sb-label"><Icon name="eraser" size={15} /> Radieră pe <b>{vl ? vl.name : '— alege un strat'}</b></span>
         <div className="sb-seg">
           <button className={!eraser.restore ? 'on' : ''} onClick={() => setEraser({ restore: false })} title="Ascunde stratul unde treci">Șterge</button>
           <button className={eraser.restore ? 'on' : ''} onClick={() => setEraser({ restore: true })} title="Readuce ce ai șters">Refă</button>
@@ -62,16 +67,16 @@ export function StageBar() {
         <label className="sb-slider">Duritate
           <input type="range" min={0} max={1} step={0.05} value={eraser.hardness} onChange={(e) => setEraser({ hardness: Number(e.target.value) })} style={{ ['--p' as string]: `${eraser.hardness * 100}%` }} />
         </label>
-        {sel?.maskId && <button className="sb-link" onClick={() => { forgetMask(sel.id); useStudio.getState().updateLayer(sel.id, { maskId: undefined }); }}>Resetează</button>}
+        {vl?.maskId && <button className="sb-link" onClick={() => { forgetMask(vl.id); useStudio.getState().updateLayer(vl.id, { maskId: undefined }); }}>Resetează</button>}
         <button className="sb-done" onClick={() => setTool('none')}><Icon name="check" size={14} /> Gata</button>
       </div>
     );
   }
 
-  if (sel && step === 'design') {
+  if ((sel || groupName) && step === 'design') {
     return (
       <div className="stagebar apply">
-        <span className="sb-label">Editezi <b>{sel.name}</b>{dirty ? <i> · modificat</i> : null}</span>
+        <span className="sb-label">Editezi {sel ? <b>{sel.name}</b> : <>grupul <b>{groupName}</b></>}{dirty ? <i> · modificat</i> : null}</span>
         <button className="sb-cancel" onClick={cancel} disabled={!dirty} title="Revii la cum era stratul când l-ai ales">Anulează</button>
         <button className="sb-done" onClick={apply} title="Termini cu stratul (Enter)"><Icon name="check" size={14} /> Aplică</button>
       </div>

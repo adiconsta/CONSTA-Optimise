@@ -1,8 +1,8 @@
 // „Salvări”: designurile salvate pe PC, cu previzualizare 3D care se rotește (trage cu mouse-ul) înainte să le deschizi.
 import { useEffect, useRef, useState } from 'react';
-import { saves, type SaveEntry, type SavePreview } from '../platform';
+import { saves, type SaveEntry, type SavePreview, type SaveVersion } from '../platform';
 import { useStudio } from '../state/store';
-import { openSave, saveProject, saveToSaves } from './actions';
+import { openSave, openSaveVersion, saveProject, saveToSaves } from './actions';
 import { Icon } from './Icons';
 
 function when(ms: number) {
@@ -53,6 +53,7 @@ export function SavesPage({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState(docName === 'Design nou' ? '' : docName);
   const [busy, setBusy] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
+  const [versions, setVersions] = useState<SaveVersion[]>([]);
 
   const reload = async (select?: string) => {
     const l = await saves.list();
@@ -63,10 +64,11 @@ export function SavesPage({ onClose }: { onClose: () => void }) {
   useEffect(() => { reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    setPreview(null); setConfirmDel(false);
+    setPreview(null); setConfirmDel(false); setVersions([]);
     if (!sel) return;
     let alive = true;
     saves.preview(sel).then((p) => { if (alive) setPreview(p); }).catch(() => {});
+    saves.versions(sel).then((v) => { if (alive) setVersions(v); }).catch(() => {});
     return () => { alive = false; };
   }, [sel]);
 
@@ -78,9 +80,9 @@ export function SavesPage({ onClose }: { onClose: () => void }) {
 
   const current = list?.find((x) => x.id === sel);
 
-  const saveNow = async () => {
+  const saveNow = async (asNew = false) => {
     setBusy(true);
-    const ok = await saveToSaves(name || 'Design');
+    const ok = await saveToSaves(name || 'Design', asNew);
     setBusy(false);
     if (ok) reload(useStudio.getState().doc.saveId);
   };
@@ -95,9 +97,14 @@ export function SavesPage({ onClose }: { onClose: () => void }) {
         <div className="saves-new">
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Numele designului (ex. BSE iarnă)" maxLength={60}
             onKeyDown={(e) => { if (e.key === 'Enter') saveNow(); }} autoFocus={!saveId} />
-          <button className="btn primary" disabled={busy} onClick={saveNow}>
+          <button className="btn primary" disabled={busy} onClick={() => saveNow()} title={saveId ? 'Suprascrie salvarea deschisă (versiunea veche rămâne în istoric)' : undefined}>
             <Icon name="save" size={15} /> {saveId ? 'Actualizează salvarea' : 'Salvează designul de acum'}
           </button>
+          {saveId && (
+            <button className="btn ghost" disabled={busy} onClick={() => saveNow(true)} title="O salvare separată, cu numele scris în stânga; cea deschisă rămâne neschimbată">
+              <Icon name="copy" size={15} /> Salvează ca design nou
+            </button>
+          )}
         </div>
         <div className="saves-tools">
           {saves.inApp() && <button className="btn ghost small" onClick={() => saves.openFolder()}><Icon name="folder" size={14} /> Deschide folderul</button>}
@@ -143,6 +150,20 @@ export function SavesPage({ onClose }: { onClose: () => void }) {
                     <button className="btn ghost" onClick={() => setConfirmDel(true)}><Icon name="trash" size={15} /> Șterge</button>
                   )}
                 </div>
+                {!!versions.length && (
+                  <div className="save-versions">
+                    <div className="field-label">Istoric ({versions.length} {versions.length === 1 ? 'versiune mai veche' : 'versiuni mai vechi'})</div>
+                    <ul>
+                      {versions.map((v) => (
+                        <li key={v.ver}>
+                          <span className="sv-cover">{v.cover ? <img src={v.cover} alt="" /> : <Icon name="history" size={14} />}</span>
+                          <span className="sv-text"><b>{when(v.mtime)}</b><small>{(v.size / 1048576).toFixed(1)} MB</small></span>
+                          <button className="btn ghost small" onClick={async () => { if (await openSaveVersion(current.id, v.ver)) onClose(); }}>Deschide</button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {useStudio.getState().dirty && <p className="save-warn"><Icon name="warn" size={13} /> Designul de acum are modificări nesalvate: salvează-l înainte să deschizi altul.</p>}
               </>
             ) : <div className="tt empty">Alege o salvare</div>}

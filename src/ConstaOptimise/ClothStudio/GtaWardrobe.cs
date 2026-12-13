@@ -412,7 +412,7 @@ public static class GtaWardrobe
         var entry = FindTexture(id, variant) ?? throw new FileNotFoundException("Nu găsesc textura originală a variantei " + variant.ToUpperInvariant());
         var ytd = LoadYtd(entry) ?? throw new InvalidDataException("Textura originală nu se poate citi");
         var list = ytd.TextureDict.Textures.data_items.ToList();
-        var main = list.OrderByDescending(t => t.Width * t.Height).First();
+        var main = list.OrderBy(t => IsAuxTexture(t.Name) ? 1 : 0).ThenByDescending(t => t.Width * t.Height).First();
         var nt = DDSIO.GetTexture(dds);
         nt.Name = main.Name;
         nt.NameHash = main.NameHash;
@@ -450,7 +450,7 @@ public static class GtaWardrobe
         var entry = FindTexture(id, variant) ?? throw new FileNotFoundException("Textura lipsește");
         var ytd = LoadYtd(entry);
         // unele .ytd au mai multe texturi: luăm diffuse-ul (cea mai mare)
-        var tex = ytd?.TextureDict?.Textures?.data_items?.OrderByDescending(t => t.Width * t.Height).FirstOrDefault() ?? throw new InvalidDataException("Textura e goală");
+        var tex = ytd?.TextureDict?.Textures?.data_items?.OrderBy(t => IsAuxTexture(t.Name) ? 1 : 0).ThenByDescending(t => t.Width * t.Height).FirstOrDefault() ?? throw new InvalidDataException("Textura e goală");
         int mip = 0, w = tex.Width, h = tex.Height;
         while ((w > maxSize || h > maxSize) && mip < tex.Levels - 1) { mip++; w = Math.Max(1, w >> 1); h = Math.Max(1, h >> 1); }
         var px = DDSIO.GetPixels(tex, mip);
@@ -461,7 +461,74 @@ public static class GtaWardrobe
         }
         return (w, h, px);
     }
+    private static bool IsAuxTexture(string n)
+    {
+        n = (n ?? "").ToLowerInvariant();
+        return n.Contains("normal") || n.Contains("spec") || n.EndsWith("_n") || n.EndsWith("_s");
+    }
+
+    /// <summary>
+    /// Normal map-ul original al hainei (cutele, cusăturile), din .ydd (dicționarul încorporat) sau dintr-un .ytd cu același nume.
+    /// Întoarce RGBA cu normala în RGB (convenția DirectX: verde în jos), sau null dacă haina n-are.
+    /// </summary>
+    public static (int w, int h, byte[] rgba)? NormalMap(string id, int maxSize)
+    {
+        var (g, dlc, name) = SplitId(id);
+        if (!Ydds.TryGetValue($"{g}|{dlc}|{name}.ydd", out var o)) return null;
+        var drawable = LoadYdd(o)?.Drawables?.FirstOrDefault();
+        var sg = drawable?.ShaderGroup;
+        if (sg == null) return null;
+        string want = null;
+        foreach (var sh in sg.Shaders?.data_items ?? Array.Empty<ShaderFX>())
+        {
+            var pl = sh?.ParametersList;
+            if (pl?.Parameters == null || pl.Hashes == null) continue;
+            for (int i = 0; i < pl.Parameters.Length && i < pl.Hashes.Length; i++)
+                if ((uint)pl.Hashes[i] == 1186448975u && pl.Parameters[i]?.Data is TextureBase tb && !string.IsNullOrEmpty(tb.Name)) { want = tb.Name; break; }
+            if (want != null) break;
+        }
+        Texture tex = null;
+        var embedded = sg.TextureDictionary?.Textures?.data_items;
+        if (embedded != null)
+            tex = embedded.FirstOrDefault(t => want != null && string.Equals(t.Name, want, StringComparison.OrdinalIgnoreCase))
+               ?? embedded.FirstOrDefault(t => (t.Name ?? "").Contains("normal", StringComparison.OrdinalIgnoreCase) || (t.Name ?? "").EndsWith("_n", StringComparison.OrdinalIgnoreCase));
+        if (tex == null && want != null && Ytds.TryGetValue($"{g}|{dlc}|{want}.ytd", out var ye))
+        {
+            var ytd = LoadYtd(ye);
+            tex = ytd?.TextureDict?.Textures?.data_items?.FirstOrDefault();
+        }
+        if (tex == null) return null;
+
+        int mip = 0, w = tex.Width, h = tex.Height;
+        while ((w > maxSize || h > maxSize) && mip < tex.Levels - 1) { mip++; w = Math.Max(1, w >> 1); h = Math.Max(1, h >> 1); }
+        var px = DDSIO.GetPixels(tex, mip);
+        if (px == null || px.Length < w * h * 4) return null;
+
+        // BC5 / DXT5nm: doar X și Y sunt salvate; refacem Z (albastrul)
+        var fmt = tex.Format.ToString();
+        long sumR = 0, sumB = 0;
+        int n = w * h;
+        for (int i = 0; i < n; i++) { sumR += px[i * 4]; sumB += px[i * 4 + 2]; }
+        bool xInAlpha = fmt.Contains("DXT5") && sumR / n > 240;
+        bool rebuildZ = fmt.Contains("ATI2") || xInAlpha || sumB / n < 60;
+        if (rebuildZ)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                int k = i * 4;
+                double x = (xInAlpha ? px[k + 3] : px[k]) / 127.5 - 1, y = px[k + 1] / 127.5 - 1;
+                double z = Math.Sqrt(Math.Max(0, 1 - x * x - y * y));
+                px[k] = (byte)Math.Round((x + 1) * 127.5);
+                px[k + 2] = (byte)Math.Round((z + 1) * 127.5);
+                px[k + 3] = 255;
+            }
+        }
+        else for (int i = 0; i < n; i++) px[i * 4 + 3] = 255;
+        Log($"normal map {id}: {tex.Name} {tex.Width}x{tex.Height} {fmt}{(rebuildZ ? " (Z refăcut)" : "")}");
+        return (w, h, px);
+    }
 #else
+    public static (int w, int h, byte[] rgba)? NormalMap(string id, int maxSize) => null;
     private static void Load()
     {
         State = "missing";

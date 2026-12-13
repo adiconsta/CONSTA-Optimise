@@ -75,6 +75,7 @@ export class Viewport {
   private ro: ResizeObserver;
   private drag: null | { kind: 'sticker' | 'uv' | 'pan' | 'paint' | 'mask'; id?: string; start: THREE.Vector2; startOffset?: [number, number]; startView?: { cx: number; cy: number } } = null;
   private raycaster = new THREE.Raycaster();
+  private guide!: THREE.Line;
   private grid!: THREE.GridHelper;
 
   /**
@@ -199,8 +200,14 @@ export class Viewport {
     fg.setAttribute('position', new THREE.Float32BufferAttribute(new Array(8 * 3 + 6).fill(0), 3));
     this.frame = new THREE.LineSegments(fg, new THREE.LineBasicMaterial({ color: 0xd6b26c, depthTest: false, transparent: true }));
     this.frame.renderOrder = 10;
+    // ghidajul de centru: apare cât timp stickerul e lipit pe mijloc
+    const gg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1, 0)]);
+    this.guide = new THREE.Line(gg, new THREE.LineDashedMaterial({ color: 0x5fd2e4, dashSize: 0.02, gapSize: 0.015, depthTest: false, transparent: true, opacity: 0.9 }));
+    this.guide.renderOrder = 11;
+    this.guide.visible = false;
     this.frame.visible = false;
     this.scene.add(this.frame);
+    this.scene.add(this.guide);
 
     // foaia UV
     const pg = new THREE.PlaneGeometry(1, 1);
@@ -274,9 +281,23 @@ export class Viewport {
       this.wireGroup.add(w);
     }
     this.compositor.setGarment(g, textureSize);
+    this.applyNormal(this.material, g);
     this.buildUvWire(g);
     this.needsComposite = true;
     if (!this.bodyVisible) this.frameView();
+  }
+
+  /** Relieful original din joc (normal map): cutele și cusăturile se văd și peste design. */
+  private normalStrength = 1;
+  private applyNormal(mat: THREE.MeshStandardMaterial, g: Garment | null) {
+    const map = this.normalStrength > 0 ? g?.normalMap ?? null : null;
+    if (mat.normalMap !== map) { mat.normalMap = map; mat.needsUpdate = true; }
+    mat.normalScale.set(this.normalStrength, this.normalStrength);
+  }
+  setNormalStrength(v: number) {
+    this.normalStrength = v;
+    this.applyNormal(this.material, this.garment);
+    for (const o of this.others.values()) o.group.children.forEach((m) => this.applyNormal((m as THREE.Mesh).material as THREE.MeshStandardMaterial, o.garment));
   }
 
   setDoc(doc: StudioDocument, selected: Layer | null) {
@@ -318,6 +339,7 @@ export class Viewport {
         // piesele care nu se editează acum se văd la 1024 (memoria plăcii video); la export se fac la calitate întreagă
         compositor.setGarment(it.garment, Math.min(1024, it.doc.textureSize));
         const mat = srgbMap(new THREE.MeshStandardMaterial({ map: compositor.out.texture, roughness: 0.88, metalness: 0, side: THREE.DoubleSide }));
+        this.applyNormal(mat, it.garment);
         const group = new THREE.Group();
         for (const geo of it.garment.parts) { const m = new THREE.Mesh(geo, mat); m.userData.pieceId = it.id; group.add(m); }
         this.othersGroup.add(group);
@@ -640,7 +662,10 @@ export class Viewport {
     }
     if (d.kind === 'sticker' && d.id) {
       const hit = this.hitGarment(p);
-      if (hit) this.ev.stickerMove(d.id, hit.point.toArray() as Vec3, hit.normal.toArray() as Vec3);
+      if (hit) {
+        const snapped = this.snapCenter(hit.point, hit.normal);
+        this.ev.stickerMove(d.id, snapped.pos, snapped.normal);
+      }
     } else if (d.kind === 'uv' && d.id) {
       const q = this.uvPointAt(p);
       if (q) this.ev.uvMove(d.id, [q.u, q.v]);
@@ -679,6 +704,7 @@ export class Viewport {
       if (url) this.ev.maskCommit(this.drag.id, url);
     }
     this.drag = null;
+    this.guide.visible = false;
     this.controls.enabled = true;
   };
 
@@ -703,6 +729,72 @@ export class Viewport {
   };
 
   /** Un punct pe haină (pentru stickerele noi): yFrac = 0 jos, 1 sus; side = față sau spate. */
+  /** Raza aruncată pe haina editată: punctul și normala (întoarsă spre direcția din care venim). */
+  private castOnGarment(origin: THREE.Vector3, dir: THREE.Vector3): { pos: Vec3; normal: Vec3 } | null {
+    this.raycaster.set(origin, dir.clone().normalize());
+    const hit = this.raycaster.intersectObjects(this.garmentGroup.children, false)[0];
+    if (!hit?.face) return null;
+    const n = hit.face.normal.clone();
+    if (n.dot(dir) > 0) n.negate();
+    return { pos: hit.point.toArray() as Vec3, normal: n.toArray() as Vec3 };
+  }
+
+  /** La tragere: aproape de mijlocul pieptului / spatelui, stickerul se lipește pe centru (cu ghidaj). */
+  private snapCenter(point: THREE.Vector3, normal: THREE.Vector3): { pos: Vec3; normal: Vec3 } {
+    const g = this.garment;
+    const plain = { pos: point.toArray() as Vec3, normal: normal.toArray() as Vec3 };
+    if (!g || Math.abs(normal.z) < 0.6) { this.guide.visible = false; return plain; }
+    const tol = Math.max(0.006, (g.box.max.x - g.box.min.x) * 0.012);
+    if (Math.abs(point.x - g.centerX) > tol) { this.guide.visible = false; return plain; }
+    const dirZ = normal.z > 0 ? -1 : 1;
+    const hit = this.castOnGarment(new THREE.Vector3(g.centerX, point.y, point.z - dirZ * 0.5), new THREE.Vector3(0, 0, dirZ));
+    if (!hit) { this.guide.visible = false; return plain; }
+    this.guide.position.set(g.centerX, g.box.min.y, hit.pos[2] - dirZ * 0.004);
+    this.guide.scale.set(1, g.box.max.y - g.box.min.y, 1);
+    this.guide.computeLineDistances();
+    this.guide.visible = true;
+    return hit;
+  }
+
+  /** Locuri gata făcute pentru un sticker: piept, inimă, spate, ceafă, mâneci. */
+  presetPoint(preset: 'chest' | 'heart' | 'chestR' | 'back' | 'nape' | 'sleeveL' | 'sleeveR' | 'centerH', cur?: Vec3): { pos: Vec3; normal: Vec3 } | null {
+    const g = this.garment;
+    if (!g) return null;
+    const b = g.box;
+    const Y = (f: number) => THREE.MathUtils.lerp(b.min.y, b.max.y, f);
+    const front = (x: number, y: number) => this.castOnGarment(new THREE.Vector3(x, y, b.max.z + 1), new THREE.Vector3(0, 0, -1));
+    const back = (x: number, y: number) => this.castOnGarment(new THREE.Vector3(x, y, b.min.z - 1), new THREE.Vector3(0, 0, 1));
+    const half = Math.min(0.11, (b.max.x - b.min.x) * 0.12);
+    switch (preset) {
+      case 'chest': return front(g.centerX, Y(0.74));
+      case 'heart': return front(g.centerX + half, Y(0.78)); // stânga purtătorului = +x
+      case 'chestR': return front(g.centerX - half, Y(0.78));
+      case 'back': return back(g.centerX, Y(0.66));
+      case 'nape': return back(g.centerX, Y(0.88));
+      case 'sleeveL': return this.castOnGarment(new THREE.Vector3(b.max.x + 1, Y(0.8), (b.min.z + b.max.z) / 2), new THREE.Vector3(-1, 0, 0));
+      case 'sleeveR': return this.castOnGarment(new THREE.Vector3(b.min.x - 1, Y(0.8), (b.min.z + b.max.z) / 2), new THREE.Vector3(1, 0, 0));
+      case 'centerH': {
+        if (!cur) return null;
+        return cur[2] >= (b.min.z + b.max.z) / 2 ? front(g.centerX, cur[1]) : back(g.centerX, cur[1]);
+      }
+    }
+  }
+
+  /** Pune un punct înapoi pe suprafața hainei (după o mutare în spațiu). */
+  projectOnGarment(pos: Vec3, normal: Vec3): { pos: Vec3; normal: Vec3 } | null {
+    const N = new THREE.Vector3(...normal).normalize();
+    return this.castOnGarment(new THREE.Vector3(...pos).addScaledVector(N, 0.15), N.clone().negate())
+      ?? this.castOnGarment(new THREE.Vector3(...pos).addScaledVector(N, -0.15), N.clone());
+  }
+
+  /** Mutare fină cu săgețile: dx / dy în metri, pe suprafața hainei. */
+  nudgeSticker(pos: Vec3, normal: Vec3, dx: number, dy: number): { pos: Vec3; normal: Vec3 } | null {
+    const N = new THREE.Vector3(...normal).normalize();
+    const { T, B } = stickerFrame(N, 0);
+    const target = new THREE.Vector3(...pos).addScaledVector(T, dx).addScaledVector(B, dy);
+    return this.castOnGarment(target.clone().addScaledVector(N, 0.15), N.clone().negate());
+  }
+
   frontPoint(yFrac = 0.72, side: 'front' | 'back' = 'front', xFrac = 0.5): { pos: Vec3; normal: Vec3 } {
     const g = this.garment;
     const dirZ = side === 'front' ? -1 : 1;

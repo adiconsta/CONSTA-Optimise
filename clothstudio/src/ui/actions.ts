@@ -7,7 +7,7 @@ import { loadImage } from '../engine/sources';
 import type { ShapeType, GarmentRef, ComponentKey, Gender, PatternType, Layer } from '../state/types';
 import { patternInfo } from '../engine/patterns';
 import { GANG_KITS, type GangKit } from '../engine/kits';
-import { encodeDds, hasAlpha, type DdsFormat } from '../engine/dds';
+import { encodeDdsAsync, type DdsFormat } from '../engine/dds';
 
 let vp: Viewport | null = null;
 export const setViewport = (v: Viewport | null) => { vp = v; };
@@ -85,6 +85,26 @@ export async function replaceLayerImage(layerId: string) {
   }));
 }
 
+/** Scoate fundalul imaginii stratului (pas de undo). */
+export async function removeLayerBackground(layerId: string, holes = false, tolerance = 30) {
+  const l = st().doc.layers.find((x) => x.id === layerId);
+  // pornim mereu de la imaginea originală (dacă ai mai scos fundalul o dată), ca setările să se poată schimba
+  const origId = l?.srcImageId && st().doc.images[l.srcImageId] ? l.srcImageId : l?.imageId;
+  const src = origId ? st().doc.images[origId] : undefined;
+  if (!l || !src) return;
+  st().showToast('Scot fundalul…');
+  const { removeBackground } = await import('../engine/bgremove');
+  const r = await removeBackground(src, tolerance, holes);
+  if (r.already) { st().showToast('Imaginea nu are fundal de scos (marginile sunt deja transparente).'); return; }
+  const id = newId('img');
+  st().edit((d) => ({
+    ...d,
+    images: { ...d.images, [id]: r.dataUrl },
+    layers: d.layers.map((x) => (x.id === layerId ? { ...x, imageId: id, srcImageId: origId, graphic: undefined } : x)),
+  }));
+  st().showToast(holes ? 'Fundal scos, inclusiv golurile dinăuntru.' : 'Fundal scos. Dacă au rămas pete în interior (litere, inele), apasă „și golurile dinăuntru”.');
+}
+
 export function addTextLayer() {
   const l = makeLayer('text');
   l.sticker = { ...l.sticker, ...stickerDefaults(), size: 22 };
@@ -115,11 +135,11 @@ export async function saveProject() {
 }
 
 /** Salvează designul (tot outfit-ul) în „Salvări”, cu 24 de imagini pentru previzualizarea 3D care se rotește. */
-export async function saveToSaves(name?: string) {
+export async function saveToSaves(name?: string, asNew = false) {
   if (!vp) return;
   const s0 = st();
   const docName = (name ?? s0.doc.name).trim() || 'Design';
-  const saveId = s0.doc.saveId ?? `${safeName(docName).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'design'}-${Date.now().toString(36)}`;
+  const saveId = (!asNew && s0.doc.saveId) || `${safeName(docName).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'design'}-${Date.now().toString(36)}`;
   useStudio.setState({ doc: { ...s0.doc, name: docName, saveId, updatedAt: Date.now() } });
   const d = st().doc;
   const frames: string[] = [];
@@ -132,6 +152,19 @@ export async function saveToSaves(name?: string) {
     return true;
   } catch (e) {
     st().showToast('Nu s-a putut salva: ' + (e as Error).message);
+    return false;
+  }
+}
+
+/** Deschide o versiune mai veche a unei salvări (salvarea ei următoare o face din nou versiunea curentă). */
+export async function openSaveVersion(id: string, ver: string) {
+  try {
+    const doc = parse(await saves.readVersion(id, ver));
+    st().loadDocument({ ...doc, saveId: id });
+    st().showToast('Ai deschis o versiune mai veche. Dacă o salvezi, devine cea curentă (cea de acum rămâne în istoric).');
+    return true;
+  } catch (e) {
+    st().showToast((e as Error).message);
     return false;
   }
 }
@@ -334,8 +367,10 @@ export async function exportFivem(format: DdsFormat | 'auto') {
     if (p.active) { vp.compositor.render(d); px = vp.compositor.readPixels(); }
     else px = vp.readPiece(p.id);
     if (!px) continue;
-    const fmt: DdsFormat = format === 'auto' ? (hasAlpha(px.data) ? 'dxt5' : 'dxt1') : format;
-    pieces.push({ id: p.garment.id.slice(4), variant: p.garment.variant ?? 'a', dds: bytesToBase64(encodeDds(px.width, px.height, px.data, fmt)), name: p.garment.name });
+    const fmt: DdsFormat = format === 'auto' ? 'bc7' : format;
+    if (fmt === 'bc7') s.showToast(`Comprim ${p.garment.name} în BC7…`);
+    const dds = await encodeDdsAsync(px.width, px.height, px.data, fmt);
+    pieces.push({ id: p.garment.id.slice(4), variant: p.garment.variant ?? 'a', dds: bytesToBase64(dds), name: p.garment.name });
   }
   if (!pieces.length) { s.showToast('Nicio haină din joc sau din mod-uri cu design de exportat.'); return; }
   const name = safeName(d.name).toLowerCase().replace(/[^a-z0-9_]+/g, '_') || 'consta_outfit';
@@ -475,4 +510,117 @@ export async function stretchOnGarment(layerId: string) {
     uv: { ...l.uv, offset: [(b.u0 + b.u1) / 2, (b.v0 + b.v1) / 2], scale, rotation: 0, repeat: false },
   }, 'stretch-' + layerId);
   st().showToast('Imaginea acoperă acum toată haina (Foaie UV). Poți ajusta mărimea și rotația.');
+}
+
+/* ---------- grupuri, aliniere și mutare fină ---------- */
+
+/** Membrii care se mișcă împreună cu stratul (dacă e într-un grup legat). */
+function linkedMembers(id: string, force = false): Layer[] {
+  const d = st().doc;
+  const l = d.layers.find((x) => x.id === id);
+  const g = l?.group ? d.groups?.[l.group] : undefined;
+  if (!l || !g || (g.linked === false && !force)) return [];
+  return d.layers.filter((x) => x.group === l.group && x.id !== id);
+}
+
+/** Stickerul (și restul grupului lui) ajunge în pos / normal. */
+export function moveStickerTo(id: string, pos: [number, number, number], normal: [number, number, number], mergeKey = 'drag', force = false) {
+  const d = st().doc;
+  const l = d.layers.find((x) => x.id === id);
+  if (!l) return;
+  const others = linkedMembers(id, force);
+  if (!others.length || !vp) { st().updateLayer(id, (x) => ({ sticker: { ...x.sticker, pos, normal } }), mergeKey); return; }
+  const delta = [pos[0] - l.sticker.pos[0], pos[1] - l.sticker.pos[1], pos[2] - l.sticker.pos[2]];
+  const moved = new Map<string, Partial<Layer>>();
+  moved.set(id, { sticker: { ...l.sticker, pos, normal } });
+  for (const m of others) {
+    if (m.placement === 'sticker') {
+      const p = vp.projectOnGarment([m.sticker.pos[0] + delta[0], m.sticker.pos[1] + delta[1], m.sticker.pos[2] + delta[2]], m.sticker.normal);
+      if (p) moved.set(m.id, { sticker: { ...m.sticker, pos: p.pos, normal: p.normal } });
+    }
+  }
+  st().edit((doc) => ({ ...doc, layers: doc.layers.map((x) => (moved.has(x.id) ? { ...x, ...moved.get(x.id) } : x)) }), `${id}:${mergeKey}`);
+}
+
+/** Mărimea stickerului; grupul se mărește tot, păstrând distanțele (față de stratul tras). */
+export function resizeStickerTo(id: string, size: number, force = false) {
+  const d = st().doc;
+  const l = d.layers.find((x) => x.id === id);
+  if (!l) return;
+  const others = linkedMembers(id, force);
+  if (!others.length || !vp) { st().updateLayer(id, (x) => ({ sticker: { ...x.sticker, size } }), 'size'); return; }
+  const f = size / Math.max(0.01, l.sticker.size);
+  const a = l.sticker.pos;
+  const out = new Map<string, Partial<Layer>>();
+  out.set(id, { sticker: { ...l.sticker, size } });
+  for (const m of others) {
+    if (m.placement === 'sticker') {
+      const p = vp.projectOnGarment([a[0] + (m.sticker.pos[0] - a[0]) * f, a[1] + (m.sticker.pos[1] - a[1]) * f, a[2] + (m.sticker.pos[2] - a[2]) * f], m.sticker.normal);
+      out.set(m.id, { sticker: { ...m.sticker, size: Math.max(1, m.sticker.size * f), ...(p ? { pos: p.pos, normal: p.normal } : {}) } });
+    } else if (m.placement === 'uv') out.set(m.id, { uv: { ...m.uv, scale: m.uv.scale * f } });
+  }
+  st().edit((doc) => ({ ...doc, layers: doc.layers.map((x) => (out.has(x.id) ? { ...x, ...out.get(x.id) } : x)) }), `${id}:size`);
+}
+
+/** Pe foaia UV: mutarea se aplică și membrilor grupului puși pe foaie. */
+export function moveUvTo(id: string, offset: [number, number]) {
+  const l = st().doc.layers.find((x) => x.id === id);
+  if (!l) return;
+  const dx = offset[0] - l.uv.offset[0], dy = offset[1] - l.uv.offset[1];
+  const others = linkedMembers(id).filter((m) => m.placement === 'uv');
+  const ids = new Set([id, ...others.map((m) => m.id)]);
+  st().edit((doc) => ({
+    ...doc,
+    layers: doc.layers.map((x) => (ids.has(x.id) ? { ...x, uv: { ...x.uv, offset: x.id === id ? offset : [x.uv.offset[0] + dx, x.uv.offset[1] + dy] as [number, number] } } : x)),
+  }), `${id}:uvdrag`);
+}
+
+export type AlignPreset = 'chest' | 'heart' | 'chestR' | 'back' | 'nape' | 'sleeveL' | 'sleeveR' | 'centerH';
+
+/** Locurile gata făcute: stratul (cu grupul lui) sare acolo. */
+export function alignSticker(id: string, preset: AlignPreset, force = false) {
+  const l = st().doc.layers.find((x) => x.id === id);
+  if (!l || !vp) return;
+  const p = vp.presetPoint(preset, l.sticker.pos);
+  if (!p) { st().showToast('Nu am găsit locul ăsta pe haina asta.'); return; }
+  if (l.placement !== 'sticker') st().updateLayer(id, { placement: 'sticker' });
+  moveStickerTo(id, p.pos, p.normal, 'align', force);
+}
+
+/** Săgețile: mutare fină (Shift = pas mare). */
+export function nudgeSelected(dx: number, dy: number, big: boolean) {
+  const s = st();
+  const ids = s.selectedGroup
+    ? s.doc.layers.filter((l) => l.group === s.selectedGroup).map((l) => l.id)
+    : s.selectedId ? [s.selectedId] : [];
+  const anchor = s.doc.layers.find((l) => l.id === ids[0]);
+  if (!anchor || anchor.locked) return false;
+  if (anchor.placement === 'sticker' && vp) {
+    const step = big ? 0.02 : 0.004;
+    const p = vp.nudgeSticker(anchor.sticker.pos, anchor.sticker.normal, dx * step, dy * step);
+    if (p) moveStickerTo(anchor.id, p.pos, p.normal, 'nudge', !!s.selectedGroup);
+    return true;
+  }
+  if (anchor.placement === 'uv') {
+    const step = big ? 0.01 : 0.002;
+    moveUvTo(anchor.id, [anchor.uv.offset[0] + dx * step, anchor.uv.offset[1] - dy * step]); // pe foaie, sus = v mai mic
+    return true;
+  }
+  return false;
+}
+
+/** Copiază grupul pe celelalte haine din outfit. */
+export function copyGroupToOutfit(gid: string) {
+  const members = st().doc.layers.filter((l) => l.group === gid);
+  if (!members.length) return;
+  st().edit((d) => {
+    const groups = { ...(d.groups ?? {}) };
+    const others = (d.others ?? []).map((p) => {
+      const ng = newId('g');
+      groups[ng] = { ...(d.groups?.[gid] ?? { name: 'Grup' }) };
+      return { ...p, layers: [...p.layers, ...members.map((m) => ({ ...structuredClone(m), id: newId(), group: ng }))] };
+    });
+    return { ...d, groups, others };
+  });
+  st().showToast(`Grupul a fost copiat pe ${(st().doc.others ?? []).length} haine`);
 }

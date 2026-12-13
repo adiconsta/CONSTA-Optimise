@@ -44,6 +44,7 @@ export const resetGtaList = () => { listCache = null; };
 export const thumbUrl = (id: string) => `${GTA_API}/thumb?id=${encodeURIComponent(id)}`;
 export const thumb3dUrl = (id: string) => `${GTA_API}/thumb3d?id=${encodeURIComponent(id)}`;
 export const texUrl = (id: string, v: string, max = 2048) => `${GTA_API}/tex?id=${encodeURIComponent(id)}&v=${v}&max=${max}`;
+export const nrmUrl = (id: string, max = 2048) => `${GTA_API}/nrm?id=${encodeURIComponent(id)}&max=${max}`;
 
 /** Decodează formatul CSM1 trimis de aplicație: o geometrie pe piesă. */
 /** ce am găsit în ultimul model citit (pentru jurnal) */
@@ -112,7 +113,7 @@ const PART_NAMES: Record<string, string> = { jbib: 'Geaca', accs: 'Tricoul', upp
 /** O haină din joc, gata pentru editor (modelul + textura variantei alese). */
 export async function loadGtaGarment(id: string, variant: string, maxTex = 2048): Promise<Garment> {
   const comp = id.split('|')[2]?.split('_')[0] ?? '';
-  const [parts, baseMap] = await Promise.all([fetchMesh(id), loadTexture(texUrl(id, variant, maxTex), false)]);
+  const [parts, baseMap, normalMap] = await Promise.all([fetchMesh(id), loadTexture(texUrl(id, variant, maxTex), false), loadTexture(nrmUrl(id, maxTex), false)]);
   if (!parts.length) throw new Error('Haina nu are geometrie');
   const box = new THREE.Box3();
   parts.forEach((g) => box.union(g.boundingBox!));
@@ -121,6 +122,7 @@ export async function loadGtaGarment(id: string, variant: string, maxTex = 2048)
     parts,
     partNames: parts.map((_, i) => (parts.length === 1 ? label : `${label} ${i + 1}`)),
     baseMap,
+    normalMap,
     box,
     centerX: 0, // pedul e simetric față de x = 0
   };

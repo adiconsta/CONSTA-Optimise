@@ -120,6 +120,10 @@ export interface Layer {
   imageId?: string; // cheie în Document.images
   /** radiera: masca stratului (alb = șters), cheie în Document.images */
   maskId?: string;
+  /** imaginea originală, de dinainte de „Scoate fundalul” (ca să poți reface cu alte setări) */
+  srcImageId?: string;
+  /** grupul din care face parte (Document.groups) */
+  group?: string;
   text?: TextParams;
   shape?: ShapeParams;
   pattern?: PatternParams;
@@ -155,6 +159,8 @@ export interface GarmentFit {
 export const DEFAULT_FIT: GarmentFit = { auto: true, rot: 0, scale: 1, offset: [0, 0, 0] };
 
 /** O haină purtată în outfit, alta decât cea pe care o editezi acum (aceea stă direct în document). */
+export interface LayerGroup { name: string; linked?: boolean; collapsed?: boolean }
+
 export interface Piece {
   id: string;
   /** numele dat de tine (click dreapta → Redenumește) */
@@ -186,6 +192,8 @@ export interface StudioDocument {
   pieceLabel?: string;
   /** restul hainelor purtate pe ped (outfit) */
   others?: Piece[];
+  /** grupurile de straturi: id -> nume, dacă se mută împreună, dacă e strâns în listă */
+  groups?: Record<string, LayerGroup>;
   /** id-ul din „Salvări” (salvarea de pe PC), ca „Salvează” să actualizeze aceeași salvare */
   saveId?: string;
   updatedAt: number;

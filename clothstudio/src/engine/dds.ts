@@ -1,7 +1,7 @@
 // Scrierea texturilor în formatul DDS (cel din care se construiește .ytd-ul pentru GTA V).
 // DXT1 / DXT5 (BC1 / BC3) cu mipmap-uri, sau necomprimat (A8R8G8B8).
 
-export type DdsFormat = 'dxt1' | 'dxt5' | 'rgba';
+export type DdsFormat = 'dxt1' | 'dxt5' | 'rgba' | 'bc7';
 
 interface Mip { w: number; h: number; data: Uint8Array }
 
@@ -129,8 +129,9 @@ export function hasAlpha(rgba: Uint8Array) {
   return false;
 }
 
-/** Fișier .dds complet. Rândul 0 al imaginii = sus. */
+/** Fișier .dds complet. Rândul 0 al imaginii = sus. (BC7: folosește encodeDdsAsync.) */
 export function encodeDds(width: number, height: number, rgba: Uint8Array, format: DdsFormat): Uint8Array {
+  if (format === 'bc7') throw new Error('BC7 se face cu encodeDdsAsync');
   const mips = buildMips(width, height, rgba);
   const bodies = mips.map((m) => {
     if (format === 'rgba') {
@@ -140,9 +141,15 @@ export function encodeDds(width: number, height: number, rgba: Uint8Array, forma
       }
       return b;
     }
-    return compress(m, format);
+    return compress(m, format as 'dxt1' | 'dxt5');
   });
-  const header = new DataView(new ArrayBuffer(128));
+  return writeDds(width, height, format, bodies);
+}
+
+function writeDds(width: number, height: number, format: DdsFormat, bodies: Uint8Array[]): Uint8Array {
+  const dx10 = format === 'bc7';
+  const headerSize = dx10 ? 148 : 128;
+  const header = new DataView(new ArrayBuffer(headerSize));
   const u32 = (off: number, v: number) => header.setUint32(off, v >>> 0, true);
   u32(0, 0x20534444); // "DDS "
   u32(4, 124);
@@ -152,22 +159,29 @@ export function encodeDds(width: number, height: number, rgba: Uint8Array, forma
   u32(16, width);
   u32(20, compressed ? bodies[0].length : width * 4);
   u32(24, 0);
-  u32(28, mips.length);
+  u32(28, bodies.length);
   // pixel format @ 76
   u32(76, 32);
   if (compressed) {
     u32(80, 0x4);
-    u32(84, format === 'dxt1' ? 0x31545844 : 0x35545844); // "DXT1" / "DXT5"
+    u32(84, dx10 ? 0x30315844 : format === 'dxt1' ? 0x31545844 : 0x35545844); // "DX10" / "DXT1" / "DXT5"
   } else {
     u32(80, 0x41);
     u32(88, 32);
     u32(92, 0x00ff0000); u32(96, 0x0000ff00); u32(100, 0x000000ff); u32(104, 0xff000000);
   }
   u32(108, 0x1000 | 0x400000 | 0x8);
-  const total = 128 + bodies.reduce((s, b) => s + b.length, 0);
+  if (dx10) {
+    u32(128, 98); // DXGI_FORMAT_BC7_UNORM
+    u32(132, 3); // TEXTURE2D
+    u32(136, 0);
+    u32(140, 1); // arraySize
+    u32(144, 0);
+  }
+  const total = headerSize + bodies.reduce((s, b) => s + b.length, 0);
   const out = new Uint8Array(total);
   out.set(new Uint8Array(header.buffer), 0);
-  let o = 128;
+  let o = headerSize;
   for (const b of bodies) { out.set(b, o); o += b.length; }
   return out;
 }
@@ -180,4 +194,37 @@ export async function encodePng(width: number, height: number, rgba: Uint8Array)
   ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0);
   const blob = await new Promise<Blob>((res) => cv.toBlob((b) => res(b!), 'image/png'));
   return new Uint8Array(await blob.arrayBuffer());
+}
+
+/** Ca encodeDds, dar BC7 se comprimă pe mai multe fire (Web Workers), fără să înghețe editorul. */
+export async function encodeDdsAsync(width: number, height: number, rgba: Uint8Array, format: DdsFormat, onProgress?: (f: number) => void): Promise<Uint8Array> {
+  if (format !== 'bc7') return encodeDds(width, height, rgba, format);
+  const mips = buildMips(width, height, rgba);
+  const threads = Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 4) - 1));
+  const workers = Array.from({ length: threads }, () => new Worker(new URL('./bc7.worker.ts', import.meta.url), { type: 'module' }));
+  try {
+    const totalRows = mips.reduce((s, m) => s + Math.max(1, Math.ceil(m.h / 4)), 0);
+    let doneRows = 0;
+    const bodies: Uint8Array[] = [];
+    for (const m of mips) {
+      const rows = Math.max(1, Math.ceil(m.h / 4));
+      const per = Math.ceil(rows / threads);
+      const parts = await Promise.all(workers.map((wk, i) => {
+        const rowStart = i * per, rowEnd = Math.min(rows, rowStart + per);
+        if (rowStart >= rowEnd) return Promise.resolve(new Uint8Array(0));
+        return new Promise<Uint8Array>((resolve, reject) => {
+          wk.onmessage = (e: MessageEvent<{ out: Uint8Array }>) => { doneRows += rowEnd - rowStart; onProgress?.(doneRows / totalRows); resolve(e.data.out); };
+          wk.onerror = (e) => reject(new Error('BC7: ' + e.message));
+          wk.postMessage({ w: m.w, h: m.h, data: m.data, rowStart, rowEnd, job: i });
+        });
+      }));
+      const body = new Uint8Array(parts.reduce((s, p) => s + p.length, 0));
+      let o = 0;
+      for (const p of parts) { body.set(p, o); o += p.length; }
+      bodies.push(body);
+    }
+    return writeDds(width, height, 'bc7', bodies);
+  } finally {
+    workers.forEach((w) => w.terminate());
+  }
 }

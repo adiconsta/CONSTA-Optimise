@@ -7,7 +7,7 @@ import { BootScreen } from './ui/BootScreen';
 import { GarmentPanel } from './ui/GarmentPanel';
 import { DesignPanel } from './ui/DesignPanel';
 import { ExportPanel } from './ui/ExportPanel';
-import { repairMissingImages, openProject, saveToSaves } from './ui/actions';
+import { repairMissingImages, openProject, saveToSaves, nudgeSelected } from './ui/actions';
 import { SavesPage } from './ui/SavesPage';
 import { StageBar } from './ui/StageBar';
 import { autosaveRead, autosaveWrite, autosaveClear, isDesktop } from './platform';
@@ -52,6 +52,8 @@ export function App() {
   const docName = useStudio((s) => s.doc.name);
   const dirty = useStudio((s) => s.dirty);
   const toast = useStudio((s) => s.toast);
+  const relief = useStudio((s) => s.relief);
+  const setRelief = useStudio((s) => s.setRelief);
   const [resume, setResume] = useState<{ doc: StudioDocument; mtime: number } | null>(null);
   const [savesOpen, setSavesOpen] = useState(false);
   // „Salvează”: actualizează salvarea deschisă; un design nou primește întâi un nume, în Salvări
@@ -93,6 +95,13 @@ export function App() {
       if (typing) return;
       if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
       else if (mod && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
+      else if (e.key.startsWith('Arrow') && !mod) {
+        const st = useStudio.getState();
+        if (!st.selectedId && !st.selectedGroup) return;
+        const dx = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        const dy = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0;
+        if (nudgeSelected(dx, dy, e.shiftKey)) e.preventDefault();
+      }
       else if (e.key === 'Delete') {
         const s = useStudio.getState();
         if (s.selectedId) s.removeLayer(s.selectedId);
@@ -206,6 +215,11 @@ export function App() {
               <input type="range" min={0} max={1} step={0.01} value={light} onChange={(e) => setLight(Number(e.target.value))}
                 style={{ ['--p' as string]: `${light * 100}%` }} />
               <b>{Math.round(light * 100)}%</b>
+              <span className="light-sep" />
+              <span title="Relieful original al hainei din joc: cute, cusături, textura materialului">RELIEF</span>
+              <input type="range" min={0} max={2} step={0.05} value={relief} onChange={(e) => setRelief(Number(e.target.value))}
+                style={{ ['--p' as string]: `${relief * 50}%` }} />
+              <b>{Math.round(relief * 100)}%</b>
             </div>
 
             {resume && (

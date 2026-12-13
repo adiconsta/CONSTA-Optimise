@@ -52,10 +52,10 @@ export function ExportPanel() {
       <div className="field-label">Compresie DDS</div>
       <Segmented<DdsFormat | 'auto'>
         value={format}
-        options={[{ value: 'auto', label: 'Automat' }, { value: 'dxt1', label: 'DXT1' }, { value: 'dxt5', label: 'DXT5' }, { value: 'rgba', label: 'Fără' }]}
+        options={[{ value: 'auto', label: 'BC7 (cel mai bun)' }, { value: 'dxt1', label: 'DXT1' }, { value: 'dxt5', label: 'DXT5' }, { value: 'rgba', label: 'Fără' }]}
         onChange={setFormat}
       />
-      <p className="help">Automat: DXT1 dacă textura nu are transparență, altfel DXT5. „Fără” păstrează calitatea maximă, dar fișierul e de 6 ori mai mare.</p>
+      <p className="help">BC7: 16 nuanțe pe fiecare bloc de 4×4 pixeli (DXT are 4), așa că auriul, degradeurile și logo-urile fine ies curate în joc; fișierul are aceeași mărime ca DXT5. DXT1 / DXT5 rămân pentru compatibilitate; „Fără” e calitate maximă, dar de 4 ori mai mare.</p>
 
       <div className="present">
         <div className="field-label">Prezentare (afiș și video 360°)</div>

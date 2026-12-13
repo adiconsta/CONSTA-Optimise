@@ -124,7 +124,8 @@ export interface SaveEntry { id: string; size: number; mtime: number; meta?: { n
 export interface SavePreview { name: string; pieces: string[]; frames: string[]; savedAt: number }
 
 const SAVES_KEY = 'cstudio-saves';
-type LocalSave = { id: string; text: string; preview: SavePreview; mtime: number };
+type LocalSave = { id: string; text: string; preview: SavePreview; mtime: number; versions?: { ver: string; text: string; cover?: string; name?: string; mtime: number }[] };
+export interface SaveVersion { ver: string; size: number; mtime: number; cover?: string | null; name?: string | null }
 const localSaves = (): LocalSave[] => { try { return JSON.parse(localStorage.getItem(SAVES_KEY) ?? '[]'); } catch { return []; } };
 const storeLocal = (l: LocalSave[]) => { try { localStorage.setItem(SAVES_KEY, JSON.stringify(l)); } catch { /* plin */ } };
 
@@ -135,7 +136,10 @@ export const saves = {
   },
   async write(id: string, text: string, preview: SavePreview): Promise<string> {
     if (webview) return (await call<{ id: string }>('savesWrite', { id, text, preview })).id;
-    storeLocal([...localSaves().filter((x) => x.id !== id), { id, text, preview, mtime: Date.now() }]);
+    const all = localSaves();
+    const old = all.find((x) => x.id === id);
+    const versions = old ? [{ ver: String(old.mtime), text: old.text, cover: old.preview.frames[0], name: old.preview.name, mtime: old.mtime }, ...(old.versions ?? [])].slice(0, 30) : [];
+    storeLocal([...all.filter((x) => x.id !== id), { id, text, preview, mtime: Date.now(), versions }]);
     return id;
   },
   async read(id: string): Promise<string> {
@@ -147,6 +151,16 @@ export const saves = {
   async preview(id: string): Promise<SavePreview | null> {
     if (webview) return call<SavePreview | null>('savesPreview', { id });
     return localSaves().find((s) => s.id === id)?.preview ?? null;
+  },
+  async versions(id: string): Promise<SaveVersion[]> {
+    if (webview) return (await call<SaveVersion[]>('savesVersions', { id })) ?? [];
+    return (localSaves().find((x) => x.id === id)?.versions ?? []).map((v) => ({ ver: v.ver, size: v.text.length, mtime: v.mtime, cover: v.cover, name: v.name }));
+  },
+  async readVersion(id: string, ver: string): Promise<string> {
+    if (webview) return (await call<{ text: string }>('savesReadVersion', { id, ver })).text;
+    const v = localSaves().find((x) => x.id === id)?.versions?.find((q) => q.ver === ver);
+    if (!v) throw new Error('Versiunea nu mai există');
+    return v.text;
   },
   async remove(id: string) {
     if (webview) { await call('savesDelete', { id }); return; }

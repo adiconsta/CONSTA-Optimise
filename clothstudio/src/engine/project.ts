@@ -1,7 +1,7 @@
 // Fișierul de proiect (.cstudio) și exportul.
 import type { StudioDocument } from '../state/types';
 import { COMPONENTS } from '../state/types';
-import { encodeDds, encodePng, hasAlpha, type DdsFormat } from './dds';
+import { encodeDdsAsync, encodePng, type DdsFormat } from './dds';
 
 export const PROJECT_EXT = 'cstudio';
 
@@ -11,6 +11,7 @@ export function pruneImages(doc: StudioDocument): StudioDocument {
   for (const l of [...doc.layers, ...(doc.others ?? []).flatMap((p) => p.layers)]) {
     if (l.imageId) used.add(l.imageId);
     if (l.maskId) used.add(l.maskId);
+    if (l.srcImageId) used.add(l.srcImageId);
   }
   const images: Record<string, string> = {};
   for (const k of Object.keys(doc.images ?? {})) if (used.has(k)) images[k] = doc.images[k];
@@ -36,6 +37,7 @@ export function parse(text: string): StudioDocument {
     modelFile: d.modelFile,
     baseTexture: d.baseTexture,
     pieceId: d.pieceId,
+    groups: d.groups && typeof d.groups === 'object' ? d.groups : undefined,
     pieceLabel: typeof d.pieceLabel === 'string' ? d.pieceLabel : undefined,
     saveId: typeof d.saveId === 'string' ? d.saveId : undefined,
     others: Array.isArray(d.others) ? d.others.map((p: { textureSize?: number }) => ({ ...p, textureSize: 2048 })) : undefined,
@@ -73,9 +75,9 @@ export interface ExportOptions { format: DdsFormat | 'auto' }
 export async function buildExport(doc: StudioDocument, px: { width: number; height: number; data: Uint8Array }, opts: ExportOptions) {
   const folder = safeName(doc.name);
   const tex = gtaTextureName(doc);
-  const fmt: DdsFormat = opts.format === 'auto' ? (hasAlpha(px.data) ? 'dxt5' : 'dxt1') : opts.format;
+  const fmt: DdsFormat = opts.format === 'auto' ? 'bc7' : opts.format;
   const png = await encodePng(px.width, px.height, px.data);
-  const dds = encodeDds(px.width, px.height, px.data, fmt);
+  const dds = await encodeDdsAsync(px.width, px.height, px.data, fmt);
   const readme = [
     `${doc.name} — exportat din CONSTA Cloth Studio`,
     '',

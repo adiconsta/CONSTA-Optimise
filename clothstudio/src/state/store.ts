@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Layer, LayerKind, StudioDocument, GarmentRef, Vec3, Piece } from './types';
+import type { LayerGroup, Layer, LayerKind, StudioDocument, GarmentRef, Vec3, Piece } from './types';
 
 export type ViewMode = '3d' | 'both' | 'uv';
 export type Step = 'garment' | 'design' | 'export';
@@ -42,7 +42,7 @@ export function makeLayer(kind: LayerKind, extra: Partial<Layer> = {}): Layer {
   };
 }
 
-type HistoryEntry = Pick<StudioDocument, 'layers' | 'images' | 'garment' | 'others' | 'textureSize' | 'modelFile' | 'baseTexture' | 'pieceId' | 'pieceLabel'>;
+type HistoryEntry = Pick<StudioDocument, 'layers' | 'images' | 'garment' | 'others' | 'textureSize' | 'modelFile' | 'baseTexture' | 'pieceId' | 'pieceLabel' | 'groups'>;
 
 interface StudioState {
   doc: StudioDocument;
@@ -68,6 +68,9 @@ interface StudioState {
   toggleBody(): void;
   toggleWire(): void;
   setLight(v: number): void;
+  /** cât de tare se vede relieful original al hainei (normal map), 0..2 */
+  relief: number;
+  setRelief(v: number): void;
   setParts(p: string[]): void;
   /** haina încărcată are textura ei (din joc sau din .glb) */
   garmentHasTex: boolean;
@@ -109,6 +112,17 @@ interface StudioState {
   togglePiece(id: string): void;
   /** haină nouă: cea de acum rămâne în „Hainele tale” */
   newPiece(): void;
+  /** straturi selectate cu Ctrl+click (pentru grupare) */
+  multi: string[];
+  toggleMulti(id: string): void;
+  /** grupul selectat (click pe numele grupului) */
+  selectedGroup: string | null;
+  selectGroup(id: string | null): void;
+  groupLayers(ids: string[], name?: string): void;
+  ungroup(gid: string): void;
+  updateGroup(gid: string, patch: Partial<LayerGroup>): void;
+  removeGroup(gid: string): void;
+  duplicateGroup(gid: string): void;
   undo(): void;
   redo(): void;
   markSaved(): void;
@@ -116,7 +130,7 @@ interface StudioState {
 
 const snapshot = (d: StudioDocument): HistoryEntry => ({
   layers: d.layers, images: d.images, garment: d.garment, others: d.others, textureSize: d.textureSize, pieceLabel: d.pieceLabel,
-  modelFile: d.modelFile, baseTexture: d.baseTexture, pieceId: d.pieceId,
+  modelFile: d.modelFile, baseTexture: d.baseTexture, pieceId: d.pieceId, groups: d.groups,
 });
 
 /** piesa activă, ca obiect Piece (pentru a fi mutată în listă) */
@@ -154,6 +168,8 @@ export const useStudio = create<StudioState>((set, get) => ({
   }),
   toggleWire: () => set((s) => ({ showWire: !s.showWire })),
   setLight: (light) => set({ light }),
+  relief: (() => { try { const v = Number(localStorage.getItem('cstudio-relief')); return Number.isFinite(v) && localStorage.getItem('cstudio-relief') !== null ? v : 1; } catch { return 1; } })(),
+  setRelief: (relief) => { try { localStorage.setItem('cstudio-relief', String(relief)); } catch { /* fără stocare */ } set({ relief }); },
   setParts: (parts) => set({ parts }),
   garmentHasTex: true,
   favorites: (() => { try { return JSON.parse(localStorage.getItem('cstudio-fav') ?? '[]'); } catch { return []; } })(),
@@ -180,7 +196,55 @@ export const useStudio = create<StudioState>((set, get) => ({
     return { palette };
   }),
   setGarmentHasTex: (garmentHasTex) => set({ garmentHasTex }),
-  select: (selectedId) => set({ selectedId }),
+  select: (selectedId) => set({ selectedId, multi: [], selectedGroup: null }),
+  multi: [],
+  toggleMulti: (id) => set((s) => {
+    const base = s.multi.length ? s.multi : s.selectedId ? [s.selectedId] : [];
+    const multi = base.includes(id) ? base.filter((x) => x !== id) : [...base, id];
+    return { multi, selectedId: multi.length === 1 ? multi[0] : null, selectedGroup: null };
+  }),
+  selectedGroup: null,
+  selectGroup: (selectedGroup) => set({ selectedGroup, selectedId: null, multi: [] }),
+  groupLayers: (ids, name) => {
+    if (ids.length < 1) return;
+    const gid = newId('g');
+    get().edit((d) => {
+      const n = Object.keys(d.groups ?? {}).length + 1;
+      // membrii vin unul lângă altul în listă, unde era cel mai de sus
+      const members = d.layers.filter((l) => ids.includes(l.id)).map((l) => ({ ...l, group: gid }));
+      const top = Math.max(...d.layers.map((l, i) => (ids.includes(l.id) ? i : -1)));
+      const before = d.layers.slice(0, top + 1).filter((l) => !ids.includes(l.id));
+      const after = d.layers.slice(top + 1);
+      return { ...d, layers: [...before, ...members, ...after], groups: { ...(d.groups ?? {}), [gid]: { name: name ?? `Grup ${n}`, linked: true } } };
+    });
+    set({ multi: [], selectedId: null, selectedGroup: gid });
+  },
+  ungroup: (gid) => {
+    get().edit((d) => {
+      const groups = { ...(d.groups ?? {}) };
+      delete groups[gid];
+      return { ...d, groups, layers: d.layers.map((l) => (l.group === gid ? { ...l, group: undefined } : l)) };
+    });
+    set({ selectedGroup: null });
+  },
+  updateGroup: (gid, patch) => get().edit((d) => ({ ...d, groups: { ...(d.groups ?? {}), [gid]: { ...(d.groups?.[gid] ?? { name: 'Grup' }), ...patch } } }), 'group-' + gid),
+  removeGroup: (gid) => {
+    get().edit((d) => {
+      const groups = { ...(d.groups ?? {}) };
+      delete groups[gid];
+      return { ...d, groups, layers: d.layers.filter((l) => l.group !== gid) };
+    });
+    set({ selectedGroup: null, selectedId: null });
+  },
+  duplicateGroup: (gid) => {
+    const ng = newId('g');
+    get().edit((d) => {
+      const members = d.layers.filter((l) => l.group === gid).map((l) => ({ ...structuredClone(l), id: newId(), group: ng }));
+      const g = d.groups?.[gid];
+      return { ...d, layers: [...d.layers, ...members], groups: { ...(d.groups ?? {}), [ng]: { ...(g ?? { name: 'Grup' }), name: (g?.name ?? 'Grup') + ' (copie)' } } };
+    });
+    set({ selectedGroup: ng, selectedId: null });
+  },
   showToast: (toast) => {
     set({ toast });
     setTimeout(() => { if (get().toast === toast) set({ toast: null }); }, 3200);
@@ -222,7 +286,7 @@ export const useStudio = create<StudioState>((set, get) => ({
       // imaginile rămân (pot fi folosite de celelalte haine sau de undo); cele nefolosite se scot la salvare
       return { ...d, layers: d.layers.filter((l) => l.id !== id) };
     });
-    if (get().selectedId === id) set({ selectedId: null });
+    if (get().selectedId === id) set({ selectedId: null, selectedGroup: null, multi: [] });
   },
 
   duplicateLayer: (id) => {
@@ -248,7 +312,7 @@ export const useStudio = create<StudioState>((set, get) => ({
       return { ...d, layers };
     }),
 
-  loadDocument: (doc) => set({ doc, past: [], future: [], selectedId: null, dirty: false, step: doc.layers.length ? 'design' : 'garment' }),
+  loadDocument: (doc) => set({ doc, past: [], future: [], selectedId: null, selectedGroup: null, multi: [], dirty: false, step: doc.layers.length ? 'design' : 'garment' }),
 
   setGarment: (garment, modelFile) =>
     get().edit((d) => ({ ...d, garment, modelFile })),
@@ -272,7 +336,7 @@ export const useStudio = create<StudioState>((set, get) => ({
       const next: Piece = { id: newId('p'), garment, layers: [], textureSize: d.textureSize, modelFile };
       return withActive(d, next, hideSlot([...others, keep]).map((p) => (p.id === keep.id ? keep : p)));
     });
-    set({ selectedId: null });
+    set({ selectedId: null, selectedGroup: null, multi: [] });
   },
 
   switchPiece: (id) => {
@@ -285,7 +349,7 @@ export const useStudio = create<StudioState>((set, get) => ({
         .map((x) => (x.garment.component === p.garment.component && x.garment.gender === p.garment.gender ? { ...x, hidden: true } : x));
       return withActive(doc, { ...p, hidden: false }, rest);
     });
-    set({ selectedId: null });
+    set({ selectedId: null, selectedGroup: null, multi: [] });
   },
 
   togglePiece: (id) => {
@@ -326,7 +390,7 @@ export const useStudio = create<StudioState>((set, get) => ({
     const [first, ...rest] = d.others ?? [];
     if (!first) { get().showToast('E singura haină: alege alta în loc.'); return; }
     get().edit((doc) => withActive(doc, { ...first, hidden: false }, rest));
-    set({ selectedId: null });
+    set({ selectedId: null, selectedGroup: null, multi: [] });
   },
 
   undo: () => {
@@ -359,3 +423,6 @@ export const useStudio = create<StudioState>((set, get) => ({
 }));
 
 export const selectedLayer = (s: StudioState) => s.doc.layers.find((l) => l.id === s.selectedId) ?? null;
+/** Ce strat „ține” viewport-ul: cel selectat sau, la un grup selectat, primul sticker din grup (ca să tragi tot grupul). */
+export const viewportLayer = (s: StudioState) => selectedLayer(s)
+  ?? (s.selectedGroup ? s.doc.layers.find((l) => l.group === s.selectedGroup && l.placement === 'sticker') ?? s.doc.layers.find((l) => l.group === s.selectedGroup) ?? null : null);

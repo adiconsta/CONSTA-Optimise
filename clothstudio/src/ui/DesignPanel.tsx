@@ -6,7 +6,8 @@ import { Icon, type IconName } from './Icons';
 import { Section, ColorField, Swatches } from './controls';
 import { addPanelBorder, addGraphic, addImageLayer, addTextLayer, setBaseColor, addSticker, addPatternLayer, addPaintLayer } from './actions';
 import { LayerEditor } from './LayerEditor';
-import { LayerMenu } from './LayerMenu';
+import { LayerMenu, GroupMenu } from './LayerMenu';
+import { GroupEditor } from './GroupEditor';
 import { PATTERNS } from '../engine/patterns';
 import { Thumb } from './Thumb';
 import { GRAPHICS, GRAPHIC_GROUPS, type GraphicInfo } from './graphics';
@@ -50,7 +51,31 @@ export function DesignPanel() {
   const removeLayer = useStudio((s) => s.removeLayer);
   const base = layers[0]?.kind === 'color' && layers[0].parts === null ? layers[0] : null;
   const selected = layers.find((l) => l.id === selectedId) ?? null;
-  const lib = useLibrary(selected?.id ?? null);
+  const multi = useStudio((s) => s.multi);
+  const toggleMulti = useStudio((s) => s.toggleMulti);
+  const selectedGroup = useStudio((s) => s.selectedGroup);
+  const selectGroup = useStudio((s) => s.selectGroup);
+  const groups = useStudio((s) => s.doc.groups);
+  const groupLayers = useStudio((s) => s.groupLayers);
+  const updateGroup = useStudio((s) => s.updateGroup);
+  const [gMenu, setGMenu] = useState<{ gid: string; x: number; y: number } | null>(null);
+  const lib = useLibrary(selected?.id ?? selectedGroup ?? (multi.length ? 'multi' : null));
+  const setGroupVisible = (gid: string, v: boolean) => useStudio.getState().edit((d) => ({ ...d, layers: d.layers.map((l) => (l.group === gid ? { ...l, visible: v } : l)) }));
+
+  // rândurile listei: grupurile cu straturile lor dedesubt (de sus în jos, ca în listă)
+  type Row = { type: 'layer'; l: Layer } | { type: 'group'; gid: string; name: string; count: number; visible: boolean; collapsed: boolean };
+  const rows: Row[] = [];
+  const seen = new Set<string>();
+  for (const l of [...layers].reverse()) {
+    const g = l.group && groups?.[l.group] ? l.group : null;
+    if (!g) { rows.push({ type: 'layer', l }); continue; }
+    if (seen.has(g)) continue;
+    seen.add(g);
+    const members = [...layers].reverse().filter((x) => x.group === g);
+    const info = groups![g];
+    rows.push({ type: 'group', gid: g, name: info.name, count: members.length, visible: members.every((m) => m.visible), collapsed: !!info.collapsed });
+    if (!info.collapsed) for (const m of members) rows.push({ type: 'layer', l: m });
+  }
 
   return (
     <div className="panel-scroll">
@@ -59,25 +84,53 @@ export function DesignPanel() {
       <Section icon="layers" title="Straturile tale" subtitle={`${layers.length} ${layers.length === 1 ? 'strat' : 'straturi'}`} defaultOpen>
         {!layers.length && <p className="empty">Încă nu ai straturi. Pornește de la un kit sau adaugă text, grafică ori un model. Click dreapta pe un strat pentru mai multe opțiuni.</p>}
         <ul className="layer-list">
-          {[...layers].reverse().map((l) => (
-            <li key={l.id} className={`${l.id === selectedId ? 'on' : ''} ${l.visible ? '' : 'hidden'}`} onClick={() => select(l.id)} onContextMenu={(e) => { e.preventDefault(); select(l.id); setMenu({ id: l.id, x: e.clientX, y: e.clientY }); }}>
-              <span className="layer-kind" style={l.kind === 'color' ? { background: l.color } : undefined}>
-                {l.kind !== 'color' && <Icon name={KIND_ICON[l.kind]} size={14} />}
-              </span>
-              <span className="layer-name">{l.locked && <Icon name="lock" size={11} />} {l.name}</span>
+          {rows.map((r) => r.type === 'group' ? (
+            <li key={'g' + r.gid} className={`group-row ${selectedGroup === r.gid ? 'on' : ''}`}
+              onClick={() => selectGroup(r.gid)}
+              onContextMenu={(e) => { e.preventDefault(); selectGroup(r.gid); setGMenu({ gid: r.gid, x: e.clientX, y: e.clientY }); }}>
+              <button className="g-chev" title={r.collapsed ? 'Arată straturile' : 'Strânge grupul'} onClick={(e) => { e.stopPropagation(); updateGroup(r.gid, { collapsed: !r.collapsed }); }}>
+                <Icon name="chevron" size={12} className={r.collapsed ? 'rot' : ''} />
+              </button>
+              <span className="layer-kind group"><Icon name="layers" size={14} /></span>
+              <span className="layer-name">{r.name} <small>{r.count}</small></span>
               <span className="layer-tools" onClick={(e) => e.stopPropagation()}>
-                <button title="Mai sus" onClick={() => moveLayer(l.id, 1)}><Icon name="up" size={13} /></button>
-                <button title="Mai jos" onClick={() => moveLayer(l.id, -1)}><Icon name="down" size={13} /></button>
-                <button title={l.visible ? 'Ascunde' : 'Arată'} onClick={() => updateLayer(l.id, { visible: !l.visible })}>
-                  <Icon name={l.visible ? 'eye' : 'eyeOff'} size={14} />
+                <button title={r.visible ? 'Ascunde grupul' : 'Arată grupul'} onClick={() => setGroupVisible(r.gid, !r.visible)}>
+                  <Icon name={r.visible ? 'eye' : 'eyeOff'} size={14} />
+                </button>
+              </span>
+            </li>
+          ) : (
+            <li key={r.l.id} className={`${r.l.id === selectedId || multi.includes(r.l.id) ? 'on' : ''} ${multi.includes(r.l.id) ? 'multi' : ''} ${r.l.visible ? '' : 'hidden'} ${r.l.group ? 'in-group' : ''}`}
+              onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) toggleMulti(r.l.id); else select(r.l.id); }}
+              onContextMenu={(e) => { e.preventDefault(); if (!multi.includes(r.l.id)) select(r.l.id); setMenu({ id: r.l.id, x: e.clientX, y: e.clientY }); }}>
+              <span className="layer-kind" style={r.l.kind === 'color' ? { background: r.l.color } : undefined}>
+                {r.l.kind !== 'color' && <Icon name={KIND_ICON[r.l.kind]} size={14} />}
+              </span>
+              <span className="layer-name">{r.l.locked && <Icon name="lock" size={11} />} {r.l.name}</span>
+              <span className="layer-tools" onClick={(e) => e.stopPropagation()}>
+                <button title="Mai sus" onClick={() => moveLayer(r.l.id, 1)}><Icon name="up" size={13} /></button>
+                <button title="Mai jos" onClick={() => moveLayer(r.l.id, -1)}><Icon name="down" size={13} /></button>
+                <button title={r.l.visible ? 'Ascunde' : 'Arată'} onClick={() => updateLayer(r.l.id, { visible: !r.l.visible })}>
+                  <Icon name={r.l.visible ? 'eye' : 'eyeOff'} size={14} />
                 </button>
               </span>
             </li>
           ))}
         </ul>
+        {layers.length > 1 && !multi.length && <p className="help tiny">Ctrl + click pe mai multe straturi ca să le grupezi.</p>}
       </Section>
 
+      {multi.length > 1 && (
+        <div className="multi-bar">
+          <b>{multi.length} straturi selectate</b>
+          <button className="btn primary small" onClick={() => groupLayers(multi)}><Icon name="layers" size={14} /> Grupează</button>
+          <button className="btn ghost small" onClick={() => useStudio.getState().edit((d) => ({ ...d, layers: d.layers.map((l) => (multi.includes(l.id) ? { ...l, visible: !l.visible } : l)) }))}>Ascunde / arată</button>
+          <button className="btn link" onClick={() => select(null)}>Renunță</button>
+        </div>
+      )}
+      {selectedGroup && <GroupEditor key={selectedGroup} gid={selectedGroup} />}
       {selected && <LayerEditor key={selected.id} layer={selected} />}
+      {gMenu && <GroupMenu gid={gMenu.gid} x={gMenu.x} y={gMenu.y} onClose={() => setGMenu(null)} />}
       {menu && <LayerMenu id={menu.id} x={menu.x} y={menu.y} onClose={() => setMenu(null)} />}
 
       {selected && <div className="lib-divider"><span>Bibliotecă</span><small>se deschide la nevoie, ca să nu te încurce cât lucrezi pe strat</small></div>}
