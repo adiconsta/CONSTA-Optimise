@@ -518,6 +518,8 @@ public static class GtaWardrobe
         return new GameTexture
         {
             Targets = targets, Txn = main.Name, Width = main.Width, Height = main.Height,
+            // textură „pe piele” (_whi, _bla…): jocul o amestecă cu pielea pedului, deci trebuie refăcut amestecul
+            Blend = targets.Any(x => System.Text.RegularExpressions.Regex.IsMatch(x[1], "_(whi|bla|lat|chi|pak)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)),
             Gender = g, Dlc = dlc, Folder = folder,
             Component = m.Success ? m.Groups[1].Value : "",
             Drawable = m.Success ? int.Parse(m.Groups[2].Value) : 0,
@@ -687,6 +689,7 @@ public sealed class GameTexture
 {
     /// <summary>Perechi [dicționar, nume textură] de înlocuit în joc (toate rasele, toate formele numelui).</summary>
     public List<string[]> Targets { get; set; }
+    public bool Blend { get; set; }
     public string Txn { get; set; }
     public int Width { get; set; }
     public int Height { get; set; }

@@ -91,6 +91,26 @@ local function applyLook(ped, gender, look)
   SetPedHeadOverlayColor(ped, 2, 1, 0, 0)
 end
 
+-- hainele „pe piele” (pantaloni / bluze cu _whi, _bla…): jocul le amestecă cu pielea pedului o singură dată,
+-- deci după ce schimbăm textura refacem amestecul (altfel rămâne textura veche)
+local blendFlip = false
+local function reblend()
+  if not state or not state.pieces then return end
+  local any = false
+  for _, p in ipairs(state.pieces) do if p.blend then any = true end end
+  if not any then return end
+  local ped = PlayerPedId()
+  blendFlip = not blendFlip
+  local e = blendFlip and 0.001 or 0.0
+  local g = state.pieces[1].gender
+  if g == 'f' then
+    SetPedHeadBlendData(ped, 4, 21, 0, 4, 21, 0, 0.85 + e, 0.75 + e, 0.0, false)
+  else
+    SetPedHeadBlendData(ped, 4, 21, 0, 4, 21, 0, 0.15 + e, 0.25 + e, 0.0, false)
+  end
+  if FinalizeHeadBlend then FinalizeHeadBlend(ped) end
+end
+
 local reported = {}
 local function report(lines)
   TriggerServerEvent('cstudio:report', lines)
@@ -102,6 +122,7 @@ local function wear()
   local ped = PlayerPedId()
   applyLook(ped, state.pieces[1].gender, lookOverride or state.look)
   local lines = {}
+  CreateThread(function() Wait(600) reblend() end)
   for _, p in ipairs(state.pieces) do
     if p.comp and p.comp >= 0 then
       local coll = findCollection(ped, p)
@@ -185,6 +206,16 @@ RegisterNetEvent('cstudio:state', function(s)
     end
     if pushMenu then pushMenu() end
   end)
+end)
+
+-- designul s-a schimbat în editor: hainele „pe piele” trebuie amestecate din nou (pagina din joc se actualizează în ~0,5 s)
+local lastTick = 0
+RegisterNetEvent('cstudio:tick', function()
+  if off then return end
+  local now = GetGameTimer()
+  if now - lastTick < 700 then return end
+  lastTick = now
+  CreateThread(function() Wait(900) reblend() end)
 end)
 
 AddEventHandler('playerSpawned', function()
