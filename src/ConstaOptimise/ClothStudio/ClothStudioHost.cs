@@ -61,7 +61,7 @@ public static class ClothStudioHost
                 switch (uri.AbsolutePath)
                 {
                     case "/status":
-                        body = JsonSerializer.SerializeToUtf8Bytes(new { state = GtaWardrobe.State, message = GtaWardrobe.Message, count = GtaWardrobe.Garments.Count, gamePath = GtaWardrobe.GamePath }, Json);
+                        body = JsonSerializer.SerializeToUtf8Bytes(new { state = GtaWardrobe.State, message = GtaWardrobe.Message, count = GtaWardrobe.Garments.Count, gamePath = GtaWardrobe.GamePath, checking = GtaWardrobe.Checking, checkDone = GtaWardrobe.CheckDone, checkTotal = GtaWardrobe.CheckTotal, broken = GtaWardrobe.BrokenCount }, Json);
                         break;
                     case "/list":
                         body = JsonSerializer.SerializeToUtf8Bytes(GtaWardrobe.Garments, Json);

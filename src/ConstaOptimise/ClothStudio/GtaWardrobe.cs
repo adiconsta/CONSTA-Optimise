@@ -26,6 +26,8 @@ public sealed class GarmentInfo
     public string Source { get; init; } = "game";
     /// <summary>are fizică de material (fișier .yld): flutură în joc</summary>
     public bool Physics { get; init; }
+    /// <summary>de ce nu e bună de purtat (model gol, placă plată, textură de umplutură…); null = e o haină reală</summary>
+    public string Problem { get; set; }
 }
 
 /// <summary>
@@ -42,6 +44,14 @@ public static class GtaWardrobe
 
     private static readonly object Gate = new();
     private static Task _init;
+
+    // verificarea hainelor (o singură dată, apoi din cache): care sunt haine reale și care sunt umplutură
+    public static bool Checking { get; private set; }
+    public static int CheckDone { get; private set; }
+    public static int CheckTotal { get; private set; }
+    public static int BrokenCount => Garments.Count(x => x.Problem != null);
+    private static int _checkRun;
+    private static readonly object QualityGate = new();
 
     // fișierele de model și de textură, după cheia gen|pachet|nume
     private static readonly Dictionary<string, object> Ydds = new(StringComparer.OrdinalIgnoreCase);
@@ -79,6 +89,8 @@ public static class GtaWardrobe
         {
             if (State == "loading") return; // încă citește: lăsăm să termine, nu rupem la jumătate
             _init = null;
+            Interlocked.Increment(ref _checkRun); // oprim verificarea în curs
+            Checking = false;
             State = "idle";
             Message = "";
             Garments = Array.Empty<GarmentInfo>();
@@ -320,6 +332,135 @@ public static class GtaWardrobe
             });
         }
         Garments = list.OrderBy(x => x.Gender).ThenBy(x => x.Component).ThenBy(x => x.Source == "import" ? 0 : x.Dlc == "base" ? 1 : 2).ThenBy(x => x.Dlc).ThenBy(x => x.Index).ToList();
+        StartCheck();
+    }
+
+    // ——— verificarea hainelor ———
+    private const string QualityVersion = "q1";
+    private static string QualityFile => Path.Combine(CacheDir, "verificare-haine.json");
+
+    /// <summary>
+    /// Trece prin toate hainele și le marchează pe cele care nu sunt haine reale: fără model, model gol sau minuscul,
+    /// placă plată, textură lipsă / de umplutură (carouri) / invizibilă. Rezultatul se ține minte pe disc,
+    /// așa că doar prima dată durează (câteva minute, în fundal).
+    /// </summary>
+    public static void StartCheck()
+    {
+        var run = Interlocked.Increment(ref _checkRun);
+        var list = Garments;
+        Checking = true; CheckDone = 0; CheckTotal = list.Count;
+        Task.Run(() =>
+        {
+            Dictionary<string, string> cache;
+            lock (QualityGate)
+            {
+                try { cache = File.Exists(QualityFile) ? System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(QualityFile)) ?? new() : new(); }
+                catch { cache = new(); }
+            }
+            int fresh = 0, bad = 0, errors = 0;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            foreach (var gi in list)
+            {
+                if (run != _checkRun) return;
+                string key, why;
+                try { key = $"{QualityVersion}|{gi.Id}|{FileStamp(gi.Id)}"; } catch { key = null; }
+                if (key == null || !cache.TryGetValue(key, out why))
+                {
+                    try { why = Inspect(gi) ?? ""; }
+                    catch (OperationCanceledException) { return; }
+                    catch (Exception ex) { why = "nu se poate citi"; if (++errors <= 5) Log($"Verificare {gi.Id}: {ex.Message}"); }
+                    if (run != _checkRun) return; // între timp s-a închis studioul: nu păstrăm un rezultat greșit
+                    if (key != null) { cache[key] = why; fresh++; }
+                    if (fresh > 0 && fresh % 400 == 0) SaveQuality(cache);
+                }
+                gi.Problem = string.IsNullOrEmpty(why) ? null : why;
+                if (gi.Problem != null) bad++;
+                CheckDone++;
+            }
+            if (fresh > 0) SaveQuality(cache);
+            if (run == _checkRun) Checking = false;
+            Log($"Verificare haine: {list.Count} ({fresh} noi, {sw.Elapsed.TotalSeconds:0}s), {bad} nu sunt bune de purtat");
+        });
+    }
+
+    private static void SaveQuality(Dictionary<string, string> cache)
+    {
+        lock (QualityGate)
+        {
+            try { File.WriteAllText(QualityFile, System.Text.Json.JsonSerializer.Serialize(cache)); } catch (Exception ex) { Log("Verificare (salvare): " + ex.Message); }
+        }
+    }
+
+    /// <summary>Mărimea fișierului de model: dacă jocul sau mod-ul se schimbă, haina se verifică din nou.</summary>
+    private static string FileStamp(string id)
+    {
+        var (g, dlc, name) = SplitId(id);
+        if (!Ydds.TryGetValue($"{g}|{dlc}|{name}.ydd", out var o)) return "0";
+        if (o is string p) { var fi = new FileInfo(p); return $"{fi.Length}-{fi.LastWriteTimeUtc.Ticks}"; }
+        return ((RpfFileEntry)o).GetFileSize().ToString();
+    }
+
+    private static string Inspect(GarmentInfo gi)
+    {
+        if (gi.Variants == null || gi.Variants.Length == 0) return "fără textură";
+        var (g, dlc, name) = SplitId(gi.Id);
+        if (!Ydds.TryGetValue($"{g}|{dlc}|{name}.ydd", out var o)) return "fără model 3D";
+        var ydd = LoadYdd(o);
+        if (ydd == null && _rpf == null) throw new OperationCanceledException();
+        var drawable = ydd?.Drawables?.FirstOrDefault();
+        var geoms = (drawable?.DrawableModels?.High ?? Array.Empty<DrawableModel>())
+            .Where(m => m?.Geometries != null).SelectMany(m => m.Geometries)
+            .Where(x => x?.VertexData?.VertexBytes != null && x.IndexBuffer?.Indices != null).ToList();
+        int verts = 0, tris = 0;
+        float x0 = float.MaxValue, y0 = float.MaxValue, z0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue, z1 = float.MinValue;
+        foreach (var geo in geoms)
+        {
+            var vd = geo.VertexData;
+            verts += vd.VertexCount;
+            tris += geo.IndexBuffer.Indices.Length / 3;
+            for (int v = 0; v < vd.VertexCount; v++)
+            {
+                var (x, y, z) = Read3(vd, v, 0);
+                if (x < x0) x0 = x; if (x > x1) x1 = x;
+                if (y < y0) y0 = y; if (y > y1) y1 = y;
+                if (z < z0) z0 = z; if (z > z1) z1 = z;
+            }
+        }
+        if (verts == 0 || tris == 0) return "fără model 3D";
+        if (tris < 8) return "model gol";
+        var dims = new[] { x1 - x0, y1 - y0, z1 - z0 }.OrderBy(d => d).ToArray();
+        if (dims[2] < 0.03f) return "model minuscul";
+        if (!gi.Physics && dims[0] < 0.002f) return "placă plată, nu e haină";
+
+        (int w, int h, byte[] px) t;
+        try { t = Texture(gi.Id, gi.Variants[0], 64); }
+        catch { if (_rpf == null && o is RpfFileEntry) throw new OperationCanceledException(); return "textură lipsă"; }
+        if (t.px == null || t.px.Length < t.w * t.h * 4) return "textură lipsă";
+        if (t.w <= 16 && t.h <= 16) return "textură goală";
+        return PlaceholderTexture(t.px);
+    }
+
+    /// <summary>Textura de umplutură: carouri gri, magenta „lipsă”, sau complet transparentă.</summary>
+    private static string PlaceholderTexture(byte[] px)
+    {
+        int n = px.Length / 4, clear = 0, magenta = 0, gray = 0;
+        var colors = new HashSet<int>();
+        int lumMin = 255, lumMax = 0;
+        for (int i = 0; i < n; i++)
+        {
+            int r = px[i * 4], gg = px[i * 4 + 1], b = px[i * 4 + 2], a = px[i * 4 + 3];
+            if (a < 10) { clear++; continue; }
+            if (r > 180 && b > 180 && gg < 90) magenta++;
+            if (Math.Abs(r - gg) < 10 && Math.Abs(gg - b) < 10) gray++;
+            if (colors.Count < 8) colors.Add((r >> 4) << 8 | (gg >> 4) << 4 | (b >> 4));
+            int lum = (r * 3 + gg * 6 + b) / 10;
+            if (lum < lumMin) lumMin = lum; if (lum > lumMax) lumMax = lum;
+        }
+        int solid = n - clear;
+        if (solid < n * 0.02) return "textură invizibilă";
+        if (magenta > solid * 0.6) return "textură lipsă (magenta)";
+        if (gray > solid * 0.97 && colors.Count >= 2 && colors.Count <= 4 && lumMax - lumMin > 60) return "textură de umplutură (carouri)";
+        return null;
     }
 
     private static (string g, string dlc, string name) SplitId(string id)
@@ -624,6 +765,7 @@ public static class GtaWardrobe
     }
 #else
     private static void UnloadGame() { }
+    public static void StartCheck() { }
     public static GameTexture TextureTarget(string id, string variant) => null;
     public static (int w, int h, byte[] rgba)? NormalMap(string id, int maxSize) => null;
     private static void Load()

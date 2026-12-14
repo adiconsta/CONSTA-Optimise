@@ -3,7 +3,11 @@ import * as THREE from 'three';
 import { GTA_API, isDesktop, callHost } from '../platform';
 import type { Garment } from './garment';
 
-export interface GtaStatus { state: 'idle' | 'loading' | 'ready' | 'error' | 'missing'; message: string; count: number; gamePath?: string }
+export interface GtaStatus {
+  state: 'idle' | 'loading' | 'ready' | 'error' | 'missing'; message: string; count: number; gamePath?: string;
+  /** verificarea hainelor (care sunt haine reale) */
+  checking?: boolean; checkDone?: number; checkTotal?: number; broken?: number;
+}
 
 export interface GtaGarment {
   id: string;           // m|dlc|jbib_024_u
@@ -17,6 +21,8 @@ export interface GtaGarment {
   source?: 'game' | 'import';
   /** are fizică (.yld): flutură în joc */
   physics?: boolean;
+  /** de ce nu e bună de purtat (model gol, placă plată, textură de umplutură…); lipsă = haină reală */
+  problem?: string | null;
 }
 
 /** Pedul freemode are originea în bazin; în editor podeaua e la y = 0. */

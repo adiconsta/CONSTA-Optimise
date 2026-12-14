@@ -896,3 +896,15 @@ body {
 .fit-dot.mod { background: #5a96dc; }
 .fit-safe { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
 .fit-safe input { accent-color: var(--accent); }
+.fit-pill.broken { color: #ffb4aa; background: rgba(224, 82, 70, 0.16); border-color: rgba(224, 82, 70, 0.5); }
+.badge-fit.broken { color: #fff; background: #c4473b; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.garment-card.out { opacity: 0.55; }
+.garment-card.out:hover { opacity: 0.85; }
+.garment-card .hide-btn { position: absolute; left: 6px; bottom: 6px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; font-size: 13px; color: var(--muted); background: rgba(0, 0, 0, 0.45); opacity: 0; transition: opacity 0.12s; }
+.garment-card:hover .hide-btn, .garment-card.out .hide-btn { opacity: 1; }
+.garment-card .hide-btn:hover { color: #ffb4aa; background: rgba(196, 71, 59, 0.35); }
+.fit-out { margin-left: auto; font-size: 11.5px; color: #f0a39a; background: none; border: none; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.fit-legend .fit-safe { margin-left: 0; }
+.check-row { display: grid; gap: 4px; font-size: 11.5px; color: var(--muted); margin: 0 0 8px; }
+.check-row i { display: block; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.check-row b { display: block; height: 100%; background: var(--accent); transition: width 0.4s; }

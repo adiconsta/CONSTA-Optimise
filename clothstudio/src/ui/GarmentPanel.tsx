@@ -77,15 +77,52 @@ export function GarmentPanel() {
   useEffect(() => setShown(PAGE), [gender, comp, q]);
 
   // ordonate: jocul de bază întâi, apoi pachetele DLC în ordine alfabetică, fiecare după număr
-  const [safeOnly, setSafeOnly] = useState(() => { try { return localStorage.getItem('cs.safeOnly') === '1'; } catch { return false; } });
+  // hainele care nu merg în joc nu apar în catalog: cele găsite de verificare, cele ascunse de tine și (dacă vrei) cele „pe piele”
+  const [safeOnly, setSafeOnly] = useState(() => { try { return localStorage.getItem('cs.safeOnly') !== '0'; } catch { return true; } });
   const toggleSafe = () => setSafeOnly((v) => { try { localStorage.setItem('cs.safeOnly', v ? '0' : '1'); } catch { /* fără stocare */ } return !v; });
+  const [hidden, setHidden] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('cs.hiddenGarments') || '[]'); } catch { return []; } });
+  const toggleHidden = (id: string) => setHidden((h) => {
+    const next = h.includes(id) ? h.filter((x) => x !== id) : [...h, id];
+    try { localStorage.setItem('cs.hiddenGarments', JSON.stringify(next)); } catch { /* fără stocare */ }
+    return next;
+  });
+  const [showOut, setShowOut] = useState(false);
+  const outReason = (g: GtaGarment): string | null =>
+    g.problem ? g.problem : hidden.includes(g.id) ? 'ascunsă de tine' : safeOnly && gameFit(g.id).level === 'skin' ? 'pe piele' : null;
+  const inCategory = (g: GtaGarment) => g.gender === gender && (comp === 'fav' ? favorites.includes(g.id) : comp === 'mods' ? g.dlc.startsWith('imp_') : g.component === comp && !g.dlc.startsWith('imp_'));
+  const outHere = useMemo(() => list.filter((g) => inCategory(g) && outReason(g)).length,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [list, gender, comp, favorites, hidden, safeOnly]);
+
+  // cât timp aplicația verifică hainele, reîmprospătăm lista ca să dispară pe rând cele care nu merg
+  useEffect(() => {
+    if (!isDesktop || status?.state !== 'ready') return;
+    let alive = true; let wasChecking = false; let tick = 0;
+    const loop = async () => {
+      while (alive) {
+        const st = await gtaStatus();
+        if (!alive) return;
+        if (st.state !== 'ready') return;
+        setStatus(st);
+        if (st.checking || wasChecking) {
+          if (!st.checking || ++tick % 3 === 0) { resetGtaList(); try { const l = await gtaList(); if (alive) setList(l); } catch { resetGtaList(); } }
+          if (!st.checking) return;
+          wasChecking = true;
+        } else if (!wasChecking) { return; }
+        await new Promise((r) => setTimeout(r, 2500));
+      }
+    };
+    loop();
+    return () => { alive = false; };
+  }, [status?.state, reload]);
   const filtered = useMemo(() => {
     const qq = q.trim().toLowerCase();
     return list
-      .filter((g) => (!safeOnly || gameFit(g.id).level !== 'skin') && g.gender === gender && (comp === 'fav' ? favorites.includes(g.id) : comp === 'mods' ? g.dlc.startsWith('imp_') : g.component === comp && !g.dlc.startsWith('imp_'))
+      .filter((g) => (showOut || !outReason(g)) && inCategory(g)
         && (!qq || `${g.index} ${g.dlc} ${dlcLabel(g.dlc)}`.toLowerCase().includes(qq)))
       .sort((a, b) => (a.dlc === b.dlc ? a.index - b.index : packRank(a.dlc) - packRank(b.dlc) || a.dlc.localeCompare(b.dlc)));
-  }, [list, gender, comp, q, favorites, safeOnly]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [list, gender, comp, q, favorites, safeOnly, hidden, showOut]);
   const favCount = useMemo(() => list.filter((g) => g.gender === gender && favorites.includes(g.id)).length, [list, gender, favorites]);
   const modsCount = useMemo(() => list.filter((g) => g.gender === gender && g.dlc.startsWith('imp_')).length, [list, gender]);
 
@@ -165,13 +202,24 @@ export function GarmentPanel() {
         ))}
       </div>
 
+      {gtaReady && status?.checking && (status.checkTotal ?? 0) > 0 && (
+        <div className="check-row" title="Se face o singură dată; data viitoare lista e curată de la început">
+          <span>Verific care haine merg în joc… {Math.round(100 * (status.checkDone ?? 0) / (status.checkTotal || 1))}%</span>
+          <i><b style={{ width: `${100 * (status.checkDone ?? 0) / (status.checkTotal || 1)}%` }} /></i>
+        </div>
+      )}
       <div className="fit-legend">
-        <span><i className="fit-dot ok" /> merge în joc</span>
+        <span title={FIT_LEVELS.ok.tip}><i className="fit-dot ok" /> merge în joc</span>
         <span title={FIT_LEVELS.skin.tip}><i className="fit-dot skin" /> pe piele</span>
         <span title={FIT_LEVELS.mod.tip}><i className="fit-dot mod" /> mod</span>
-        <label className="fit-safe" title="Ascunde hainele „pe piele” (textura lor se amestecă în joc cu pielea pedului)">
-          <input type="checkbox" checked={safeOnly} onChange={toggleSafe} /> doar cele fără probleme
+        <label className="fit-safe" title={'Ascunde și hainele „pe piele” (textura lor se amestecă în joc cu pielea pedului). ' + FIT_LEVELS.skin.tip}>
+          <input type="checkbox" checked={safeOnly} onChange={toggleSafe} /> ascunde „pe piele”
         </label>
+        {outHere > 0 && (
+          <button className="fit-out" onClick={() => setShowOut((v) => !v)} title="Haine care nu merg în joc: modele goale, plăci plate, texturi de umplutură, plus cele ascunse de tine">
+            {showOut ? `Ascunde iar cele ${outHere} care nu merg` : `${outHere} ascunse aici (nu merg) · arată-le`}
+          </button>
+        )}
       </div>
 
       {isDesktop && !gtaReady && (
@@ -183,7 +231,8 @@ export function GarmentPanel() {
 
       <div className="garment-grid">
         {filtered.slice(0, shown).map((g, i, arr) => (
-          <GtaCardGroup key={g.id} g={g} prev={arr[i - 1]} on={garment.id === 'gta:' + g.id} onPick={() => pickGta(g)} showComp={comp === 'mods' || comp === 'fav'} />
+          <GtaCardGroup key={g.id} g={g} prev={arr[i - 1]} on={garment.id === 'gta:' + g.id} onPick={() => pickGta(g)} showComp={comp === 'mods' || comp === 'fav'}
+            out={outReason(g)} manual={hidden.includes(g.id)} onHide={() => toggleHidden(g.id)} />
         ))}
         {filtered.length > shown && (
           <button className="btn ghost small more" onClick={() => setShown(shown + PAGE)}>
@@ -233,6 +282,15 @@ export function OutfitBar() {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; text: string } | null>(null);
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  // ce a găsit verificarea despre hainele din listă (model gol, placă plată…)
+  const [problems, setProblems] = useState<Map<string, string>>(new Map());
+  const idsKey = [doc.garment.id, ...(doc.others ?? []).map((p) => p.garment.id)].join(',');
+  useEffect(() => {
+    if (!isDesktop) return;
+    let alive = true;
+    gtaList().then((l) => { if (alive) setProblems(new Map(l.filter((g) => g.problem).map((g) => ['gta:' + g.id, g.problem as string]))); }).catch(() => { /* lista vine mai târziu */ });
+    return () => { alive = false; };
+  }, [idsKey]);
   const activeId = doc.pieceId ?? 'p0';
   const pieces = [
     { id: activeId, g: doc.garment, hidden: false, layers: doc.layers.length, label: doc.pieceLabel },
@@ -292,7 +350,7 @@ export function OutfitBar() {
                   ) : <b>{title(p)}</b>}
                   <small>{p.g.id === DEMO_GARMENT.id ? '' : p.g.name}{p.layers ? ` · ${p.layers} straturi` : ''}</small>
                 </span>
-                {p.g.id !== DEMO_GARMENT.id && (() => { const f = gameFit(p.g.id); return <span className={`fit-pill ${f.level}`} title={f.tip}>{f.label}</span>; })()}
+                {p.g.id !== DEMO_GARMENT.id && (() => { const f = gameFit(p.g.id, problems.get(p.g.id)); return <span className={`fit-pill ${f.level}`} title={f.tip}>{f.label}</span>; })()}
                 {pieces.length > 1 && <button className="x" title="Șterge haina din listă" onClick={(e) => { e.stopPropagation(); setConfirmId(p.id); }}>×</button>}
               </div>
             ))}
@@ -356,7 +414,7 @@ function Slider({ label, min, max, step, value, fmt, onChange }: { label: string
 }
 
 /** O haină din joc, cu miniatura 3D (randată o singură dată și păstrată de aplicație). */
-function GtaCardGroup({ g, prev, on, onPick, showComp }: { g: GtaGarment; prev?: GtaGarment; on: boolean; onPick(): void; showComp?: boolean }) {
+function GtaCardGroup({ g, prev, on, onPick, showComp, out, manual, onHide }: { g: GtaGarment; prev?: GtaGarment; on: boolean; onPick(): void; showComp?: boolean; out?: string | null; manual?: boolean; onHide?(): void }) {
   const fav = useStudio((s) => s.favorites.includes(g.id));
   const toggleFav = useStudio((s) => s.toggleFavorite);
   const fit = gameFit(g.id);
@@ -378,12 +436,16 @@ function GtaCardGroup({ g, prev, on, onPick, showComp }: { g: GtaGarment; prev?:
   return (
     <>
       {(!prev || prev.dlc !== g.dlc) && <div className="pack-head">{g.dlc === 'base' ? 'Jocul de bază' : g.dlc.startsWith('imp_') ? `Importat · ${dlcLabel(g.dlc)}` : `Pachet ${dlcLabel(g.dlc)}`}</div>}
-      <button ref={ref} className={`garment-card gta ${on ? 'on' : ''}`} onClick={onPick} title={g.id}>
+      <button ref={ref} className={`garment-card gta ${on ? 'on' : ''} ${out ? 'out' : ''}`} onClick={onPick} title={out ? `Nu merge în joc: ${out}` : g.id}>
         {src ? <img src={src} alt="" onError={src.startsWith('data:') || src.includes('/thumb?') ? undefined : onError} /> : <span className="thumb-wait" />}
         <span>{showComp ? `${COMPONENTS.find((c) => c.key === g.component)?.label.split(' /')[0] ?? g.component} #${g.index}` : `#${g.index}`}</span>
         {g.variants.length > 1 && <small>{g.variants.length} texturi</small>}
         {g.physics && <i className="badge-phys" title="Are fizică: flutură în joc">fizică</i>}
-        {fit.level === 'skin' && <i className="badge-fit skin" title={fit.tip}>pe piele</i>}
+        {out ? <i className="badge-fit broken">{out}</i> : fit.level === 'skin' && <i className="badge-fit skin" title={fit.tip}>pe piele</i>}
+        {onHide && !g.problem && (
+          <span className="hide-btn" role="button" title={manual ? 'Pune haina înapoi în catalog' : 'Ascunde haina: nu e bună (nu mai apare în catalog)'}
+            onClick={(e) => { e.stopPropagation(); onHide(); }}>{manual ? '↺' : '⊘'}</span>
+        )}
         <span className={`fav-star ${fav ? 'on' : ''}`} role="button" title={fav ? 'Scoate de la favorite' : 'Pune la favorite'}
           onClick={(e) => { e.stopPropagation(); toggleFav(g.id); }}>{fav ? '★' : '☆'}</span>
       </button>
