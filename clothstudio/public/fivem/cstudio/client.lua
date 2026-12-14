@@ -116,17 +116,42 @@ local function report(lines)
   TriggerServerEvent('cstudio:report', lines)
 end
 
+-- ce haine am pus noi pe ped și ce era acolo înainte, ca o haină scoasă din Cloth Studio să iasă și din joc
+local worn, orig, lastGender = {}, {}, 'm'
+local DEFAULTS = {
+  m = { [1] = 0, [3] = 15, [4] = 21, [5] = 0, [6] = 34, [7] = 0, [8] = 15, [9] = 0, [10] = 0, [11] = 15 },
+  f = { [1] = 0, [3] = 15, [4] = 15, [5] = 0, [6] = 35, [7] = 0, [8] = 14, [9] = 0, [10] = 0, [11] = 15 },
+}
+local function restoreUnworn(ped, current)
+  for comp in pairs(worn) do
+    if not current[comp] then
+      local o = orig[comp]
+      if o then SetPedComponentVariation(ped, comp, o[1], o[2], 0)
+      else SetPedComponentVariation(ped, comp, (DEFAULTS[lastGender] or DEFAULTS.m)[comp] or 0, 0, 0) end
+      worn[comp] = nil
+    end
+  end
+end
+
 local function wear()
   if not state or not state.pieces or #state.pieces == 0 then return end
+  if state.pieces[1].gender ~= lastGender then orig = {} end
+  lastGender = state.pieces[1].gender
   ensureModel(state.pieces[1].gender)
   local ped = PlayerPedId()
   applyLook(ped, state.pieces[1].gender, lookOverride or state.look)
   local lines = {}
+  local current = {}
   CreateThread(function() Wait(600) reblend() end)
   for _, p in ipairs(state.pieces) do
     if p.comp and p.comp >= 0 then
       local coll = findCollection(ped, p)
       if coll then
+        if not worn[p.comp] and not orig[p.comp] then
+          orig[p.comp] = { GetPedDrawableVariation(ped, p.comp), GetPedTextureVariation(ped, p.comp) }
+        end
+        worn[p.comp] = true
+        current[p.comp] = true
         local ok = pcall(SetPedCollectionComponentVariation, ped, p.comp, coll, p.drawable, p.texture, 0)
         local g = GetPedDrawableVariation(ped, p.comp)
         lines[#lines + 1] = string.format('%s %s: colecția „%s”, model %d (global %d), textura %d din %d, %d texturi înlocuite',
@@ -149,6 +174,7 @@ local function wear()
       end
     end
   end
+  restoreUnworn(ped, current)
   local names = {}
   for i = 0, GetPedCollectionsCount(ped) - 1 do names[#names + 1] = GetPedCollectionName(ped, i) or '?' end
   lines[#lines + 1] = 'colecțiile pedului: ' .. table.concat(names, ', ')
@@ -206,6 +232,7 @@ RegisterNetEvent('cstudio:state', function(s)
     for _, p in ipairs(s.pieces or {}) do keep[p.key] = true end
     removeAll(keep)
     if #(s.pieces or {}) == 0 then
+      restoreUnworn(PlayerPedId(), {})
       if not first then msg('Proba live s-a oprit din Cloth Studio.') end
       return
     end
