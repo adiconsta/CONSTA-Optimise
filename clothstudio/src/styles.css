@@ -826,3 +826,11 @@ body {
 .ts-report div { margin-top: 5px; line-height: 1.4; word-break: break-word; }
 .ts-report div.ok { color: #a8e6b6; }
 .ts-report div.bad { color: #f0a39a; }
+.solid-box { margin: 10px 0 4px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 12px; }
+.solid-box.on { border-color: rgba(200, 161, 90, 0.55); background: rgba(200, 161, 90, 0.05); }
+.solid-head { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.solid-head input { margin-top: 3px; accent-color: var(--accent); }
+.solid-head span { display: flex; flex-direction: column; gap: 2px; }
+.solid-head b { font-size: 13px; color: var(--text); }
+.solid-head small { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+.solid-box .help { margin: 6px 0 0; }

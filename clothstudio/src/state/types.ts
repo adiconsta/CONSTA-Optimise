@@ -88,6 +88,9 @@ export interface TextParams {
 
 export interface ShapeParams { type: ShapeType; color: string; color2: string }
 
+/** Obiectul 3D al stratului: grosimea în mm, rotunjirea marginii (0..1 din grosime), luciul (0..1). */
+export interface SolidParams { on: boolean; thickness: number; bevel: number; gloss: number }
+
 export interface Layer {
   id: string;
   name: string;
@@ -107,6 +110,8 @@ export interface Layer {
   /** colțuri libere (Ctrl+T → deformare): deplasarea fiecărui colț, în jumătăți de lățime / înălțime,
    *  în ordinea stânga-sus, dreapta-sus, dreapta-jos, stânga-jos (ale dreptunghiului stratului) */
   quad?: [number, number][];
+  /** obiect 3D din imagine (nasture, emblemă): grosime și margine rotunjită, lipit pe haină */
+  solid?: SolidParams;
   /** grafică din bibliotecă (formă albă cu transparență), recolorabilă */
   graphic?: { src: string; color: string };
   visible: boolean;

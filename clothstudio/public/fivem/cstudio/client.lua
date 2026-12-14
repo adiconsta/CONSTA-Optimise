@@ -111,6 +111,14 @@ local function wear()
         lines[#lines + 1] = string.format('%s %s: colecția „%s”, model %d (global %d), textura %d din %d, %d texturi înlocuite',
           ok and '✓' or '✗', p.name, coll, p.drawable, g, p.texture, GetNumberOfPedTextureVariations(ped, p.comp, g), #(p.targets or {}))
         if not ok then msg('Nu am putut pune ' .. p.name) end
+        -- ce găsește jocul sub fiecare nume de textură (0x0 = numele nu există în joc)
+        local seen = {}
+        for _, t in ipairs(p.targets or {}) do
+          local r = GetTextureResolution(t[1], t[2])
+          seen[#seen + 1] = string.format('%s → %dx%d', t[1], math.floor(r.x or 0), math.floor(r.y or 0))
+        end
+        local d = duis[p.key]
+        lines[#lines + 1] = '   pagina designului: ' .. ((d and IsDuiAvailable(d.obj)) and 'gata' or 'nu e gata') .. ' · ' .. table.concat(seen, ' | ')
       else
         lines[#lines + 1] = '✗ ' .. p.name .. ': nu găsesc pachetul „' .. p.dlc .. '” în joc'
         if not reported[p.key] then

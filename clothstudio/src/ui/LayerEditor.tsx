@@ -1,3 +1,4 @@
+import { DEFAULT_SOLID } from '../engine/solid';
 import { useEffect, useRef, useState } from 'react';
 import { useStudio } from '../state/store';
 import type { Layer, Placement, ShapeType, TextParams, BlendMode, EffectType } from '../state/types';
@@ -357,6 +358,28 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
         <select className="text-input" value={l.blend ?? 'normal'} onChange={(e) => set({ blend: e.target.value as BlendMode })}>
           {BLEND_MODES.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
         </select>
+
+        {l.placement === 'sticker' && ['image', 'text', 'shape'].includes(l.kind) && (
+          <div className={`solid-box ${l.solid?.on ? 'on' : ''}`}>
+            <label className="solid-head">
+              <input type="checkbox" checked={!!l.solid?.on} onChange={(e) => set({ solid: { ...(l.solid ?? DEFAULT_SOLID), on: e.target.checked } })} />
+              <span><b>Obiect 3D</b><small>Conturul imaginii devine obiect cu grosime, lipit pe haină (nasture, emblemă, petec)</small></span>
+            </label>
+            {l.solid?.on && (
+              <>
+                <Slider label="Grosime" min={0.5} max={15} step={0.1} value={l.solid.thickness} format={(v) => `${v.toFixed(1)} mm`} onChange={(thickness) => set({ solid: { ...l.solid!, thickness } }, 'sth')} />
+                <Slider label="Margine rotunjită" min={0} max={1} step={0.01} value={l.solid.bevel} format={(v) => `${Math.round(v * 100)}%`} onChange={(bevel) => set({ solid: { ...l.solid!, bevel } }, 'sbv')} />
+                <Slider label="Luciu" min={0} max={1} step={0.01} value={l.solid.gloss} format={(v) => `${Math.round(v * 100)}%`} onChange={(gloss) => set({ solid: { ...l.solid!, gloss } }, 'sgl')} />
+                <div className="row gap fx-presets">
+                  <button className="btn ghost small" onClick={() => set({ solid: { on: true, thickness: 4, bevel: 0.9, gloss: 0.45 } })}>Nasture</button>
+                  <button className="btn ghost small" onClick={() => set({ solid: { on: true, thickness: 2, bevel: 0.35, gloss: 0.9 } })}>Emblemă metal</button>
+                  <button className="btn ghost small" onClick={() => set({ solid: { on: true, thickness: 1.5, bevel: 0.6, gloss: 0.15 } })}>Petec cauciuc</button>
+                </div>
+                <p className="help">În joc, până intră obiectul în modelul hainei, se vede relieful pictat în textură.</p>
+              </>
+            )}
+          </div>
+        )}
 
         {l.kind !== 'color' && (
           <>

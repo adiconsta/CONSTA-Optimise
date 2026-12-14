@@ -12,7 +12,7 @@ import { variantsOf, pieceVariants } from '../state/store';
 
 let vp: Viewport | null = null;
 export const currentViewport = () => vp;
-export const setViewport = (v: Viewport | null) => { vp = v; };
+export const setViewport = (v: Viewport | null) => { vp = v; (window as unknown as { __vp?: unknown }).__vp = v; };
 export const getViewport = () => vp;
 
 const st = () => useStudio.getState();

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Compositor, stickerFrame, stickerHalf, QUAD_BASE } from './compositor';
+import { SolidSet } from './solid';
 import { mannequin, type Garment } from './garment';
 import type { Layer, StudioDocument, Vec3 } from '../state/types';
 import type { BodyPart } from './gta';
@@ -33,7 +34,7 @@ export interface ViewportEvents {
   zoneChanged(): void;
 }
 
-interface OtherPiece { id: string; garment: Garment; compositor: Compositor; group: THREE.Group; docKey: unknown; garmentKey: string; doc: StudioDocument }
+interface OtherPiece { id: string; garment: Garment; compositor: Compositor; group: THREE.Group; docKey: unknown; garmentKey: string; doc: StudioDocument; solids: SolidSet }
 
 const TARGET = new THREE.Vector3(0, 1.08, 0);
 
@@ -51,6 +52,9 @@ export class Viewport {
   private hideBodyComponents = new Set<string>();
   private others = new Map<string, OtherPiece>();
   private othersGroup = new THREE.Group();
+  /** obiectele 3D (nasturi, embleme) ale hainei editate */
+  solids = new SolidSet();
+  private garmentSerial = 0;
   private downAt: THREE.Vector2 | null = null;
   private tool: Tool = 'none';
   setTool(t: Tool) { this.tool = t; this.renderer.domElement.style.cursor = t === 'none' ? '' : 'crosshair'; }
@@ -198,7 +202,7 @@ export class Viewport {
     this.scene.add(grid);
     this.grid = grid;
     this.wireGroup.visible = false;
-    this.scene.add(this.body, this.gtaBody, this.garmentGroup, this.othersGroup, this.wireGroup);
+    this.scene.add(this.body, this.gtaBody, this.garmentGroup, this.othersGroup, this.wireGroup, this.solids.group);
 
     this.material = srgbMap(new THREE.MeshStandardMaterial({ map: this.compositor.out.texture, roughness: 0.88, metalness: 0, side: THREE.DoubleSide }));
 
@@ -317,6 +321,8 @@ export class Viewport {
       this.wireGroup.add(w);
     }
     this.compositor.setGarment(g, textureSize);
+    this.garmentSerial++;
+    this.solids.clear();
     // zona: un strat peste haină care întunecă tot ce nu e în zona aleasă (nu se lovește la click)
     for (const geo of g.parts) {
       const o = new THREE.Mesh(geo, this.zoneMat);
@@ -563,8 +569,10 @@ export class Viewport {
         this.applyNormal(mat, it.garment, compositor);
         const group = new THREE.Group();
         for (const geo of it.garment.parts) { const m = new THREE.Mesh(geo, mat); m.userData.pieceId = it.id; group.add(m); }
+        const solids = new SolidSet();
+        group.add(solids.group);
         this.othersGroup.add(group);
-        o = { id: it.id, garment: it.garment, compositor, group, docKey: null, garmentKey: it.garmentKey, doc: it.doc };
+        o = { id: it.id, garment: it.garment, compositor, group, docKey: null, garmentKey: it.garmentKey, doc: it.doc, solids };
         this.others.set(it.id, o);
       }
       o.doc = it.doc;
@@ -573,6 +581,7 @@ export class Viewport {
         o.docKey = it.doc;
         const m0 = o.group.children[0] as THREE.Mesh | undefined;
         if (m0) this.applyNormal(m0.material as THREE.MeshStandardMaterial, o.garment, o.compositor);
+        this.updateOtherSolids(o);
       }
     }
   }
@@ -619,6 +628,11 @@ export class Viewport {
     this.controls.update();
   }
 
+  private updateOtherSolids(o: OtherPiece) {
+    const targets = o.group.children.filter((c) => (c as THREE.Mesh).isMesh);
+    o.solids.update(o.doc.layers, o.doc.images, o.compositor.sources, targets, o.garment.centerX, o.garmentKey);
+  }
+
   // ---------- desen ----------
 
   private loop = () => {
@@ -628,11 +642,13 @@ export class Viewport {
       o.docKey = o.doc;
       const m0 = o.group.children[0] as THREE.Mesh | undefined;
       if (m0) this.applyNormal(m0.material as THREE.MeshStandardMaterial, o.garment, o.compositor);
+      this.updateOtherSolids(o);
     }
     if (this.needsComposite && this.doc) {
       this.needsComposite = false;
       this.compositor.render(this.doc);
       this.applyNormal(this.material, this.garment);
+      if (this.garment) this.solids.update(this.doc.layers, this.doc.images, this.compositor.sources, this.garmentGroup.children, this.garment.centerX, String(this.garmentSerial));
     }
     this.controls.update();
     this.draw();
