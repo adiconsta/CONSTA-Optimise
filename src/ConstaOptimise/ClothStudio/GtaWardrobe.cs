@@ -495,7 +495,16 @@ public static class GtaWardrobe
             var t = ytd?.TextureDict?.Textures?.data_items?.OrderBy(x => IsAuxTexture(x.Name) ? 1 : 0).ThenByDescending(x => x.Width * x.Height).FirstOrDefault();
             if (t == null) continue;
             main ??= t;
-            string file = e is string path ? Path.GetFileNameWithoutExtension(path) : baseFolder + "^" + Path.GetFileNameWithoutExtension(((RpfFileEntry)e).Name);
+            // folderul real din arhiva jocului (nu cel reconstruit din id), ca numele dicționarului să fie exact cel din joc
+            string file;
+            if (e is string path) file = Path.GetFileNameWithoutExtension(path);
+            else
+            {
+                var re = (RpfFileEntry)e;
+                var dir = Path.GetFileName(Path.GetDirectoryName(re.Path ?? "") ?? "");
+                file = (string.IsNullOrEmpty(dir) || !dir.StartsWith("mp_", StringComparison.OrdinalIgnoreCase) ? baseFolder : dir) + "^" + Path.GetFileNameWithoutExtension(re.Name);
+                Log($"probă live: {id} {variant} → {re.Path} (textura „{t.Name}”, {t.Width}x{t.Height})");
+            }
             var parts = file.Split('^');
             if (parts.Length == 2)
             {

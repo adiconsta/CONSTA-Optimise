@@ -4,12 +4,11 @@ import { useStudio, variantsOf } from '../state/store';
 import { gtaTextureName } from '../engine/project';
 import { Icon } from './Icons';
 import { Segmented } from './controls';
-import { exportTexture, exportFivem, saveProject, exportPoster, exportTurntable, variantLetter, repairMissingImages } from './actions';
+import { exportTexture, exportFivem, saveProject, variantLetter, repairMissingImages } from './actions';
 import { isDesktop } from '../platform';
 import type { DdsFormat } from '../engine/dds';
-import { TestServerCard } from './TestServerCard';
 
-export function ExportPanel() {
+export function ExportPanel({ embedded = false }: { embedded?: boolean }) {
   const doc = useStudio((s) => s.doc);
   const edit = useStudio((s) => s.edit);
   const [format, setFormat] = useState<DdsFormat | 'auto'>('auto');
@@ -31,20 +30,14 @@ export function ExportPanel() {
     ...(doc.pieceVariants?.length ? [{ name: doc.pieceLabel || doc.garment.name, base: doc.garment.variant, vars: variantsOf(doc).map((v) => v.name) }] : []),
     ...(doc.others ?? []).filter((p) => p.variants?.length).map((p) => ({ name: p.label || p.garment.name, base: p.garment.variant, vars: p.variants!.map((v) => v.name) })),
   ];
-  const showBody = useStudio((s) => s.showBody);
-  const [pTitle, setPTitle] = useState('BLACK SEA ELITE');
-  const [pSub, setPSub] = useState(doc.name === 'Design nou' ? '' : doc.name);
-  const [theme, setTheme] = useState<'navy' | 'black' | 'light'>('navy');
-  const [secs, setSecs] = useState('8');
-  const [prog, setProg] = useState<number | null>(null);
-  const opts = () => ({ title: pTitle, subtitle: pSub, withBody: showBody, theme });
-  const poster = async () => { setBusy(true); try { await exportPoster(opts()); } finally { setBusy(false); } };
-  const video = async () => { setBusy(true); setProg(0); try { await exportTurntable(opts(), Number(secs), setProg); } finally { setBusy(false); setProg(null); } };
 
   return (
     <>
     <div className="panel-scroll">
-      <div className="step-title"><small>3 / 3</small><h2>Export</h2></div>
+      {!embedded && <div className="step-title"><small>3 / 3</small><h2>Export</h2></div>}
+      {isDesktop && !embedded && (
+        <p className="help">Ca să încerci designul pe tine în FiveM înainte de export, mergi la <b>În joc</b> (în bara din stânga).</p>
+      )}
 
       <div className="export-check">
         <div className="field-label">Verificare înainte de export</div>
@@ -56,8 +49,6 @@ export function ExportPanel() {
           </div>
         ))}
       </div>
-
-      {isDesktop && <TestServerCard />}
 
       {variantPieces.length > 0 && (
         <div className="variants-export">
@@ -90,19 +81,6 @@ export function ExportPanel() {
         onChange={setFormat}
       />
       <p className="help">BC7: 16 nuanțe pe fiecare bloc de 4×4 pixeli (DXT are 4), așa că auriul, degradeurile și logo-urile fine ies curate în joc; fișierul are aceeași mărime ca DXT5. DXT1 / DXT5 rămân pentru compatibilitate; „Fără” e calitate maximă, dar de 4 ori mai mare.</p>
-
-      <div className="present">
-        <div className="field-label">Prezentare (afiș și video 360°)</div>
-        <input className="text-input" value={pTitle} onChange={(e) => setPTitle(e.target.value)} placeholder="Titlu" />
-        <input className="text-input" value={pSub} onChange={(e) => setPSub(e.target.value)} placeholder="Subtitlu (opțional)" />
-        <Segmented<'navy' | 'black' | 'light'> value={theme} options={[{ value: 'navy', label: 'Bleumarin' }, { value: 'black', label: 'Negru' }, { value: 'light', label: 'Deschis' }]} onChange={setTheme} />
-        <p className="help">Apar toate hainele puse pe ped{showBody ? ', cu pedul' : ' (pedul e ascuns: bifează „Arată pedul” ca să apară)'}.</p>
-        <div className="row gap">
-          <button className="btn ghost" style={{ flex: 1 }} disabled={busy} onClick={poster}><Icon name="image" size={15} /> Afiș 4 laturi</button>
-          <button className="btn ghost" style={{ flex: 1 }} disabled={busy} onClick={video}><Icon name="cube" size={15} /> {prog !== null ? `Video… ${Math.round(prog * 100)}%` : 'Video 360°'}</button>
-        </div>
-        <Segmented value={secs} options={[{ value: '6', label: '6 s' }, { value: '8', label: '8 s' }, { value: '12', label: '12 s' }]} onChange={setSecs} />
-      </div>
 
       <div className="export-summary">
         <div><span>Textura</span><b>{gtaTextureName(doc)}.dds</b></div>

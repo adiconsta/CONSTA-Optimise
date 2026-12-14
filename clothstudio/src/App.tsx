@@ -7,6 +7,9 @@ import { BootScreen } from './ui/BootScreen';
 import { GarmentPanel } from './ui/GarmentPanel';
 import { DesignPanel } from './ui/DesignPanel';
 import { ExportPanel } from './ui/ExportPanel';
+import { ExportPage } from './ui/ExportPage';
+import { PresentPanel } from './ui/PresentPanel';
+import { PlayPanel } from './ui/PlayPanel';
 import { stopLive } from './ui/live';
 import { repairMissingImages, openProject, saveToSaves, nudgeSelected, toggleTransform, cancelTransform } from './ui/actions';
 import { SavesPage } from './ui/SavesPage';
@@ -15,9 +18,11 @@ import { autosaveRead, autosaveWrite, autosaveClear, isDesktop, callHost } from 
 import { parse, serialize } from './engine/project';
 import type { StudioDocument } from './state/types';
 
-const STEPS: { key: Step; label: string; icon: IconName }[] = [
+const STEPS: { key: Step; label: string; icon: IconName; desktop?: boolean }[] = [
   { key: 'garment', label: 'HAINĂ', icon: 'hanger' },
   { key: 'design', label: 'DESIGN', icon: 'brush' },
+  { key: 'present', label: 'PREZENTARE', icon: 'image' },
+  { key: 'play', label: 'ÎN JOC', icon: 'play', desktop: true },
   { key: 'export', label: 'EXPORT', icon: 'download' },
 ];
 
@@ -34,6 +39,7 @@ function ago(ms: number) {
 
 export function App() {
   const live = useStudio((s) => s.live);
+  const exportFull = useStudio((s) => s.exportFull);
   const step = useStudio((s) => s.step);
   const setStep = useStudio((s) => s.setStep);
   const view = useStudio((s) => s.view);
@@ -175,9 +181,9 @@ export function App() {
 
       <div className="main">
         <nav className="rail">
-          {STEPS.map((s) => (
+          {STEPS.filter((s) => !s.desktop || isDesktop).map((s) => (
             <Fragment key={s.key}>
-              {s.key === 'export' && (
+              {s.key === 'present' && (
                 <button className={savesOpen ? 'on' : ''} onClick={() => setSavesOpen((x) => !x)} title="Designurile salvate pe PC">
                   <Icon name="save" size={20} />
                   <span>SALVĂRI</span>
@@ -262,11 +268,20 @@ export function App() {
 
         {savesOpen && <SavesPage onClose={() => setSavesOpen(false)} />}
 
-        <aside className="panel">
-          {step === 'garment' && <GarmentPanel />}
-          {step === 'design' && <DesignPanel />}
-          {step === 'export' && <ExportPanel />}
-        </aside>
+        {(step === 'export' || step === 'play') && exportFull && !savesOpen ? <ExportPage kind={step} /> : (
+          <aside className="panel">
+            {(step === 'export' || step === 'play') && (
+              <button className="panel-expand" onClick={() => useStudio.setState({ exportFull: true })} title="Deschide pe toată pagina, cu ghidul" aria-label="Pe toată pagina">
+                <svg viewBox="0 0 12 24" width="10" height="20" aria-hidden="true"><path d="M4 4l4 8-4 8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" transform="rotate(180 6 12)" /></svg>
+              </button>
+            )}
+            {step === 'garment' && <GarmentPanel />}
+            {step === 'design' && <DesignPanel />}
+            {step === 'present' && <PresentPanel />}
+            {step === 'play' && <PlayPanel />}
+            {step === 'export' && <ExportPanel />}
+          </aside>
+        )}
       </div>
 
       {toast && <div className="toast">{toast}</div>}

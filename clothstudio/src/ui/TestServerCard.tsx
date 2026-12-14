@@ -20,6 +20,7 @@ export function TestServerCard() {
   const [sending, setSending] = useState(false);
   const live = useStudio((x) => x.live);
   const toast = useStudio((x) => x.showToast);
+  const full = useStudio((x) => x.exportFull);
 
   useEffect(() => {
     let alive = true;
@@ -52,6 +53,7 @@ export function TestServerCard() {
         <b>Probează în joc</b>
         {s.installed && <span className={`ts-dot ${s.running ? 'on' : ''}`}>{s.running ? 'serverul merge' : 'serverul e oprit'}</span>}
       </div>
+      {!full && <button className="btn link ts-help" onClick={() => useStudio.setState({ exportFull: true, step: 'play' })}>Deschide pe toată pagina, cu ghidul</button>}
 
       {s.busy ? (
         <div className="ts-progress"><span className="spinner" /> {s.progress || 'Se instalează…'}</div>

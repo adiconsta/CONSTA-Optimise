@@ -64,7 +64,7 @@ public static class TestServer
         error = LastError,
         folder = Root,
         build = GameBuild,
-        vmenu = File.Exists(Path.Combine(Resources, "vMenu", "fxmanifest.lua")),
+        vmenu = HasVMenu(),
         vmenuError = VMenuError,
         live = Preview.Active,
         report = Preview.Report,
@@ -73,6 +73,9 @@ public static class TestServer
         liveSeen = Preview.SeenRecently,
         packs = ReadPacks(),
     };
+
+    private static bool HasVMenu() =>
+        File.Exists(Path.Combine(Resources, "vMenu", "fxmanifest.lua")) || File.Exists(Path.Combine(Resources, "vMenu", "__resource.lua"));
 
     private static bool HasKey()
     {
@@ -240,7 +243,7 @@ public static class TestServer
     private static async Task InstallVMenuAsync(string tmp)
     {
         var dir = Path.Combine(Resources, "vMenu");
-        if (File.Exists(Path.Combine(dir, "fxmanifest.lua"))) return;
+        if (File.Exists(Path.Combine(dir, "fxmanifest.lua")) || File.Exists(Path.Combine(dir, "__resource.lua"))) return;
         Step("Caut vMenu…");
         var rel = await Http.GetStringAsync("https://api.github.com/repos/TomGrobbe/vMenu/releases/latest");
         string url = null;
@@ -256,8 +259,15 @@ public static class TestServer
         var x = Path.Combine(tmp, "vmenu");
         if (Directory.Exists(x)) Directory.Delete(x, true);
         ZipFile.ExtractToDirectory(zip, x);
-        var manifest = Directory.EnumerateFiles(x, "fxmanifest.lua", SearchOption.AllDirectories).OrderBy(f => f.Length).FirstOrDefault()
-            ?? throw new IOException("arhiva vMenu nu are fxmanifest.lua");
+        // vMenu folosește încă manifestul vechi (__resource.lua) în unele versiuni
+        var manifest = Directory.EnumerateFiles(x, "fxmanifest.lua", SearchOption.AllDirectories)
+            .Concat(Directory.EnumerateFiles(x, "__resource.lua", SearchOption.AllDirectories))
+            .OrderBy(f => f.Length).FirstOrDefault();
+        if (manifest == null)
+        {
+            var list = string.Join(", ", Directory.EnumerateFileSystemEntries(x, "*", SearchOption.AllDirectories).Take(25).Select(f => Path.GetRelativePath(x, f)));
+            throw new IOException("arhiva vMenu nu are manifest (conține: " + list + ")");
+        }
         CopyDir(Path.GetDirectoryName(manifest)!, dir);
     }
 
@@ -294,7 +304,7 @@ public static class TestServer
         key = (key ?? "").Trim().Trim('"');
         if (key.Length == 0) key = "PUNE_CHEIA_AICI";
         var rcon = RconPassword();
-        bool vmenu = File.Exists(Path.Combine(Resources, "vMenu", "fxmanifest.lua"));
+        bool vmenu = HasVMenu();
         var map = Directory.Exists(Resources) && Directory.EnumerateDirectories(Resources, "fivem-map-skater", SearchOption.AllDirectories).Any() ? "fivem-map-skater" : "";
         var sb = new StringBuilder();
         sb.AppendLine("# Serverul de test CONSTA Cloth Studio: doar pe PC-ul tău, nu apare în lista de servere.");

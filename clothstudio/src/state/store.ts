@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { Variant, LayerGroup, Layer, LayerKind, StudioDocument, GarmentRef, Vec3, Piece } from './types';
 
 export type ViewMode = '3d' | 'both' | 'uv';
-export type Step = 'garment' | 'design' | 'export';
+export type Step = 'garment' | 'design' | 'present' | 'play' | 'export';
 export interface ZoneToolSettings { mode: 'part' | 'face' | 'wand' | 'brush' | 'rect'; op: 'new' | 'add' | 'sub'; tolerance: number; size: number; whole: boolean; quad: boolean }
 export interface ZoneState { parts: number; info: ZoneInfo; clip: { id: string; url: string } }
 export interface ZoneInfo { u0: number; v0: number; u1: number; v1: number; pos: [number, number, number]; normal: [number, number, number]; sizeCm: number }
@@ -89,6 +89,8 @@ interface StudioState {
   transform: { id: string; before: Layer; at: number; distort?: boolean } | null;
   /** proba live în joc pornită (designul se trimite serverului de test) */
   live: boolean;
+  /** Exportul deschis pe toată pagina (cu Probează în joc și ghidul) */
+  exportFull: boolean;
   setTransform(t: { id: string; before: Layer; at: number; distort?: boolean } | null): void;
   setTool(t: Tool): void;
   /** radiera: mărime (% din foaie), duritate, „refă” în loc de „șterge” */
@@ -263,6 +265,7 @@ export const useStudio = create<StudioState>((set, get) => ({
   zoneIsolate: false,
   transform: null,
   live: false,
+  exportFull: false,
   setTransform: (transform) => set({ transform }),
   setZoneIsolate: (zoneIsolate) => set({ zoneIsolate }),
   multi: [],
