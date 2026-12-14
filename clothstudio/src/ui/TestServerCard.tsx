@@ -8,7 +8,7 @@ import { exportFivem } from './actions';
 
 interface Status {
   installed: boolean; hasKey: boolean; running: boolean; busy: boolean; progress: string; error: string;
-  folder: string; build: string; vmenu: boolean; vmenuError?: string; live: boolean; liveSeen: boolean; packs: string[];
+  folder: string; build: string; vmenu: boolean; vmenuError?: string; live: boolean; liveSeen: boolean; packs: string[]; look?: string;
 }
 
 const PORTAL = 'https://portal.cfx.re/servers/registration-keys';
@@ -91,6 +91,15 @@ export function TestServerCard() {
                 : 'Designul apare pe tine în joc și se schimbă odată cu editorul, fără export și fără restart.'}</small>
             </span>
           </label>
+
+          <div className="ts-look">
+            <span>Pedul în joc</span>
+            <div className="sb-seg">
+              {([['mafiot', 'Dat pe spate + barbă'], ['scurt', 'Tuns scurt'], ['chel', 'Chel + barbă'], ['simplu', 'De bază']] as const).map(([v, label]) => (
+                <button key={v} className={(s.look ?? 'mafiot') === v ? 'on' : ''} onClick={() => call('previewLook', { look: v })}>{label}</button>
+              ))}
+            </div>
+          </div>
 
           <button className="btn ghost wide" disabled={sending} onClick={async () => { setSending(true); try { await exportFivem('auto', true, true); } finally { setSending(false); } }}
             title="Pachetul final (BC7, toate variantele), exact ca la export, pus direct pe serverul de test">

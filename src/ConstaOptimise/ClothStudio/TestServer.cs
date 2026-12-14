@@ -67,6 +67,7 @@ public static class TestServer
         vmenu = File.Exists(Path.Combine(Resources, "vMenu", "fxmanifest.lua")),
         vmenuError = VMenuError,
         live = Preview.Active,
+        look = Preview.Look,
         liveSeen = Preview.SeenRecently,
         packs = ReadPacks(),
     };
@@ -347,6 +348,26 @@ public static class TestServer
         File.WriteAllText(Cfg, s, new UTF8Encoding(false));
     }
 
+    /// <summary>
+    /// Resursa de probă la zi cu aplicația: dacă s-a schimbat (update nou) și serverul merge, o repornim prin rcon,
+    /// ca să nu fie nevoie de restartul serverului.
+    /// </summary>
+    public static void RefreshResource()
+    {
+        try
+        {
+            if (!Directory.Exists(Resources)) return;
+            var client = Path.Combine(Resources, "cstudio", "client.lua");
+            var server = Path.Combine(Resources, "cstudio", "server.lua");
+            bool same = File.Exists(client) && File.ReadAllText(client) == ClientLua && File.Exists(server) && File.ReadAllText(server) == ServerLua;
+            if (same) return;
+            WriteOurResource();
+            if (IsRunning()) { Rcon("refresh"); Thread.Sleep(300); Rcon("ensure cstudio"); }
+            Log("resursa cstudio actualizată");
+        }
+        catch (Exception ex) { Log("resursa cstudio: " + ex.Message); }
+    }
+
     private static void WriteOurResource()
     {
         var dir = Path.Combine(Resources, "cstudio");
@@ -521,6 +542,14 @@ public static class TestServer
         private static TcpListener _listener;
         private static DateTime _lastHit = DateTime.MinValue;
         public static bool Active { get; private set; }
+        /// <summary>Cum arată pedul în joc: mafiot, scurt, chel sau simplu (pedul de bază).</summary>
+        public static string Look { get; private set; } = "mafiot";
+
+        public static void SetLook(string look)
+        {
+            look = look is "mafiot" or "scurt" or "chel" or "simplu" ? look : "mafiot";
+            lock (Gate) { Look = look; _layout++; }
+        }
         public static bool SeenRecently => (DateTime.UtcNow - _lastHit).TotalSeconds < 5;
 
         public static void EnsureListening()
@@ -613,7 +642,7 @@ public static class TestServer
                     url = $"http://127.0.0.1:{PreviewPort}/dui/{p.Key}",
                     v = p.Version,
                 }).ToList();
-                return JsonSerializer.SerializeToUtf8Bytes(new { layout = _layout, pieces });
+                return JsonSerializer.SerializeToUtf8Bytes(new { layout = _layout, look = Look, pieces });
             }
         }
 
@@ -761,30 +790,79 @@ local function ensureModel(gender)
   if not HasModelLoaded(model) then return end
   SetPlayerModel(PlayerId(), model)
   SetModelAsNoLongerNeeded(model)
-  local ped = PlayerPedId()
-  SetPedDefaultComponentVariation(ped)
-  SetPedHeadBlendData(ped, 0, 0, 0, 0, 0, 0, 0.0, 0.0, 0.0, false)
+  SetPedDefaultComponentVariation(PlayerPedId())
+end
+
+-- numele pachetului fără prefixe: „mp_m_business2”, „mp_m_freemode_01_mp_m_business2” și „male_freemode_business2” devin „business2”
+local function core(s)
+  s = string.lower(s or '')
+  s = (s:gsub('^mp_[mf]_freemode_01_', ''))
+  s = (s:gsub('^mp_[mf]_', ''))
+  s = (s:gsub('^male_freemode_', ''))
+  s = (s:gsub('^female_freemode_', ''))
+  s = (s:gsub('^male_', ''))
+  s = (s:gsub('^female_', ''))
+  s = (s:gsub('^freemode_', ''))
+  s = (s:gsub('_0?1$', ''))
+  return s
 end
 
 local function findCollection(ped, p)
   if p.dlc == 'base' or p.dlc == '' then return '' end
   local want = string.lower(p.dlc)
   local folder = string.lower(p.folder or '')
+  local cw = core(p.dlc)
   local n = GetPedCollectionsCount(ped)
+  local names, best, bestLen = {}, nil, 0
   for i = 0, n - 1 do
     local c = GetPedCollectionName(ped, i)
     if c and c ~= '' then
+      names[#names + 1] = c
       local lc = string.lower(c)
-      if lc == want or lc == folder or (#lc > 3 and folder:sub(-#lc) == lc) or lc:find(want, 1, true) then return c end
+      local cc = core(c)
+      if lc == want or lc == folder or cc == cw then return c end
+      if #cc > 2 and #cw > 2 and (cc:find(cw, 1, true) or cw:find(cc, 1, true)) and #cc > bestLen then best, bestLen = c, #cc end
     end
   end
+  if best then return best end
+  print('[cstudio] nu găsesc pachetul ' .. p.dlc .. ' printre colecțiile pedului: ' .. table.concat(names, ', '))
   return nil
+end
+
+-- cum arată pedul (aleși din Cloth Studio): păr, barbă, sprâncene
+local LOOKS = {
+  mafiot = { m = { hair = 9, beard = 10 }, f = { hair = 4 } },
+  scurt  = { m = { hair = 12, beard = 11 }, f = { hair = 10 } },
+  chel   = { m = { hair = 0, beard = 18 }, f = { hair = 4 } },
+}
+
+local function applyLook(ped, gender, look)
+  local L = LOOKS[look or 'mafiot']
+  if not L then return end
+  local g = gender == 'f' and 'f' or 'm'
+  local s = L[g]
+  if g == 'm' then
+    SetPedHeadBlendData(ped, 4, 21, 0, 4, 21, 0, 0.15, 0.25, 0.0, false)
+  else
+    SetPedHeadBlendData(ped, 4, 21, 0, 4, 21, 0, 0.85, 0.75, 0.0, false)
+  end
+  SetPedComponentVariation(ped, 2, s.hair or 0, 0, 0)
+  SetPedHairColor(ped, 0, 0)
+  if s.beard then
+    SetPedHeadOverlay(ped, 1, s.beard, 1.0)
+    SetPedHeadOverlayColor(ped, 1, 1, 0, 0)
+  else
+    SetPedHeadOverlay(ped, 1, 255, 0.0)
+  end
+  SetPedHeadOverlay(ped, 2, g == 'm' and 12 or 1, 1.0)
+  SetPedHeadOverlayColor(ped, 2, 1, 0, 0)
 end
 
 local function wear()
   if not state or not state.pieces or #state.pieces == 0 then return end
   ensureModel(state.pieces[1].gender)
   local ped = PlayerPedId()
+  applyLook(ped, state.pieces[1].gender, state.look)
   for _, p in ipairs(state.pieces) do
     if p.comp and p.comp >= 0 then
       local coll = findCollection(ped, p)

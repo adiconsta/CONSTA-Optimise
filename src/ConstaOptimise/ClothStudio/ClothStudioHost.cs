@@ -372,7 +372,11 @@ public static class ClothStudioHost
                 TestServer.OpenFolder();
                 return true;
             case "previewStart":
+                TestServer.RefreshResource();
                 TestServer.Preview.Start();
+                return TestServer.Status();
+            case "previewLook":
+                TestServer.Preview.SetLook(a["look"]?.GetValue<string>());
                 return TestServer.Status();
             case "previewStop":
                 TestServer.Preview.Stop();
