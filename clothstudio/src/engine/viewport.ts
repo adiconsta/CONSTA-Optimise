@@ -698,16 +698,69 @@ export class Viewport {
     this.uvWire.geometry = geo;
   }
 
+  /** Colțurile stickerului pe haină (3D), în ordinea (-1,-1), (1,-1), (1,1), (-1,1). */
+  private stickerCorners(l: Layer) {
+    const src = this.compositor.sources.get(l, this.doc?.images ?? {});
+    const f = stickerFrame(new THREE.Vector3(...l.sticker.normal), l.sticker.rotation);
+    const half = stickerHalf(l, src);
+    const P = new THREE.Vector3(...l.sticker.pos).addScaledVector(f.N, 0.004);
+    const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => P.clone().addScaledVector(f.T, sx * half.x).addScaledVector(f.B, sy * half.y));
+    return { c, P, N: f.N };
+  }
+
+  /** Colțurile imaginii pe foaia UV (u, v; v = 0 sus), aceleași formule ca în shader. */
+  private uvCorners(l: Layer): [number, number][] {
+    const src = this.compositor.sources.get(l, this.doc?.images ?? {});
+    const W = this.compositor.width, H = this.compositor.height;
+    const a = THREE.MathUtils.degToRad(l.uv.rotation);
+    const [ox, oy] = l.uv.offset;
+    const hx = l.uv.scale / 2;
+    const hy = (l.uv.scale * (src?.aspect ?? 1) * (l.uv.stretch ?? 1) * (W / H)) / 2;
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => {
+      const lx = sx * hx, ly = sy * hy;
+      return [ox + Math.cos(a) * lx - Math.sin(a) * ly, oy + Math.sin(a) * lx + Math.cos(a) * ly];
+    });
+  }
+
+  /** Proporția imaginii stratului (înălțime / lățime) și a foii (lățime / înălțime). */
+  layerAspect(l: Layer) { return this.compositor.sources.get(l, this.doc?.images ?? {})?.aspect ?? 1; }
+  sheetRatio() { return this.compositor.width / this.compositor.height; }
+
+  /**
+   * Ctrl+T: dreptunghiul stratului pe ecran (pixeli față de colțul canvasului), pe haina 3D (sticker) sau pe foaia UV.
+   * `layer` permite să întrebi „unde ar fi” cu alți parametri (de ex. ca să afli în ce sens se rotește pe ecran).
+   */
+  screenFrame(layer?: Layer | null): { region: 'r3' | 'uv'; corners: [number, number][]; facing: boolean } | null {
+    const l = layer ?? this.selected;
+    if (!l || l.kind === 'color' || l.kind === 'paint') return null;
+    const { r3, uv } = this.regions();
+    if (l.placement === 'sticker' && r3) {
+      const { c, P, N } = this.stickerCorners(l);
+      const corners = c.map((v) => {
+        const n = v.clone().project(this.camera);
+        return [r3.x + ((n.x + 1) / 2) * r3.w, r3.y + ((1 - n.y) / 2) * r3.h] as [number, number];
+      });
+      const facing = N.dot(this.camera.position.clone().sub(P)) > 0;
+      return { region: 'r3', corners, facing };
+    }
+    if (l.placement === 'uv' && uv) {
+      const aspectSheet = this.compositor.height / this.compositor.width;
+      const { left, right, top, bottom } = this.uvCam;
+      const corners = this.uvCorners(l).map(([u, v]) => {
+        const y = (1 - v) * aspectSheet;
+        return [uv.x + ((u - left) / (right - left)) * uv.w, uv.y + ((top - y) / (top - bottom)) * uv.h] as [number, number];
+      });
+      return { region: 'uv', corners, facing: true };
+    }
+    return null;
+  }
+
   private updateHelpers() {
     const l = this.selected;
-    const src = l ? this.compositor.sources.get(l, this.doc?.images ?? {}) : null;
     // dreptunghiul stickerului în 3D
     if (l && l.kind !== 'color' && l.placement === 'sticker') {
-      const f = stickerFrame(new THREE.Vector3(...l.sticker.normal), l.sticker.rotation);
-      const half = stickerHalf(l, src);
-      const P = new THREE.Vector3(...l.sticker.pos).addScaledVector(f.N, 0.004);
-      const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => P.clone().addScaledVector(f.T, sx * half.x).addScaledVector(f.B, sy * half.y));
-      const tip = P.clone().addScaledVector(f.N, 0.06);
+      const { c, P, N } = this.stickerCorners(l);
+      const tip = P.clone().addScaledVector(N, 0.06);
       const arr = this.frame.geometry.getAttribute('position') as THREE.BufferAttribute;
       const seq = [c[0], c[1], c[1], c[2], c[2], c[3], c[3], c[0], P, tip];
       seq.forEach((v, i) => arr.setXYZ(i, v.x, v.y, v.z));
@@ -718,17 +771,7 @@ export class Viewport {
 
     // dreptunghiul imaginii pe foaia UV (aceleași formule ca în shader)
     if (l && l.kind !== 'color' && l.kind !== 'paint' && l.placement === 'uv') {
-      const W = this.compositor.width, H = this.compositor.height;
-      const a = THREE.MathUtils.degToRad(l.uv.rotation);
-      const [ox, oy] = l.uv.offset;
-      const hx = l.uv.scale / 2;
-      const hy = (l.uv.scale * (src?.aspect ?? 1) * (W / H)) / 2;
-      const corner = (sx: number, sy: number) => {
-        const lx = sx * hx, ly = sy * hy;
-        const rx = Math.cos(a) * lx - Math.sin(a) * ly, ry = Math.sin(a) * lx + Math.cos(a) * ly;
-        return new THREE.Vector3(ox + rx, 1 - (oy + ry), 0.002);
-      };
-      const c = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
+      const c = this.uvCorners(l).map(([u, v]) => new THREE.Vector3(u, 1 - v, 0.002));
       const arr = this.uvBox.geometry.getAttribute('position') as THREE.BufferAttribute;
       [c[0], c[1], c[1], c[2], c[2], c[3], c[3], c[0]].forEach((v, i) => arr.setXYZ(i, v.x, v.y, v.z));
       arr.needsUpdate = true;

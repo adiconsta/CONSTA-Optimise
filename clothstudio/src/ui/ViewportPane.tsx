@@ -11,6 +11,7 @@ import { markMaskCommitted } from '../engine/mask';
 import { setViewport, applyPickedColor, pickPanel, moveStickerTo, resizeStickerTo, moveUvTo, zoneChanged } from './actions';
 import { gtaStatus, loadGtaBody, loadGtaGarment } from '../engine/gta';
 import { isDesktop } from '../platform';
+import { FreeTransform } from './FreeTransform';
 
 /** Același obiect pentru aceeași piesă neschimbată: viewport-ul recompune textura doar când se schimbă. */
 const pieceDocs = new WeakMap<object, StudioDocument>();
@@ -211,6 +212,7 @@ export function ViewportPane() {
     <div className="viewport-wrap">
       <div className="viewport" ref={host} />
       {view === 'both' && <div className="split-line" />}
+      <FreeTransform />
       {loading && <div className="vp-loading">{loading}</div>}
       {hint && <div className="vp-hint">{hint}</div>}
     </div>

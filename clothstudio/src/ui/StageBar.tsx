@@ -4,7 +4,7 @@
 // - altfel → începe designul (Text, Imagine, Formă).
 import { useEffect, useRef, useState } from 'react';
 import { useStudio, viewportLayer, type ZoneToolSettings } from '../state/store';
-import { addImageLayer, addShapeLayer, addTextLayer } from './actions';
+import { addImageLayer, addShapeLayer, addTextLayer, applyTransform, cancelTransform, resetStretch, setTransformDims, toggleTransform, transformDims } from './actions';
 import { Icon } from './Icons';
 import { NumberBox } from './controls';
 import { forgetMask } from '../engine/mask';
@@ -25,6 +25,7 @@ export function StageBar() {
   const groupName = useStudio((s) => (s.selectedGroup ? s.doc.groups?.[s.selectedGroup]?.name : undefined));
   const focusKey = selectedId ?? (selectedGroup ? 'g:' + selectedGroup : null);
   const changed = useStudio((s) => s.past.length);
+  const transform = useStudio((s) => s.transform);
 
   // de unde am început cu stratul ăsta: „Anulează” se întoarce aici
   const mark = useRef<{ id: string | null; at: number }>({ id: null, at: 0 });
@@ -47,6 +48,7 @@ export function StageBar() {
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.closest('input, textarea, select')) return;
+      if (e.key === 'Enter' && useStudio.getState().transform) { e.preventDefault(); applyTransform(); return; }
       if (e.key === 'Enter' && (useStudio.getState().selectedId || useStudio.getState().selectedGroup)) { e.preventDefault(); apply(); }
       if (e.key.toLowerCase() === 'e' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         const s = useStudio.getState();
@@ -62,6 +64,7 @@ export function StageBar() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (tool === 'zone') return <ZoneBar />;
+  if (transform) return <TransformBar />;
 
   if (tool === 'erase') {
     return (
@@ -90,6 +93,9 @@ export function StageBar() {
     return (
       <div className="stagebar apply">
         <span className="sb-label">Editezi {sel ? <b>{sel.name}</b> : <>grupul <b>{groupName}</b></>}{dirty ? <i> · modificat</i> : null}</span>
+        {sel && sel.kind !== 'color' && sel.kind !== 'paint' && sel.placement !== 'whole' && (
+          <button className="sb-link" onClick={toggleTransform} title="Mânere pe colțuri: mărești, lățești, rotești (Ctrl+T)"><Icon name="transform" size={14} /> Transformă</button>
+        )}
         <button className="sb-cancel" onClick={cancel} disabled={!dirty} title="Revii la cum era stratul când l-ai ales">Anulează</button>
         <button className="sb-done" onClick={apply} title="Termini cu stratul (Enter)"><Icon name="check" size={14} /> Aplică</button>
       </div>
@@ -234,5 +240,35 @@ function FillButton() {
       <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
       <button onClick={() => fillZone(color)}><Icon name="bucket" size={13} /> Umple</button>
     </span>
+  );
+}
+
+/** Bara de sus de la Ctrl+T: lățime, înălțime, rotire scrise cu cifre; Aplică / Anulează. */
+function TransformBar() {
+  const t = useStudio((s) => s.transform)!;
+  const l = useStudio((s) => s.doc.layers.find((x) => x.id === s.transform?.id) ?? null);
+  const [keep, setKeep] = useState(true);
+  if (!l) return null;
+  const d = transformDims(l);
+  const rot = l.placement === 'sticker' ? l.sticker.rotation : l.uv.rotation;
+  const stretched = Math.abs((l.placement === 'sticker' ? l.sticker.stretch : l.uv.stretch) ?? 1) !== 1;
+  const flip = l.placement === 'sticker' ? l.sticker.flip : l.uv.flip;
+  const max = d.unit === 'cm' ? 150 : 400;
+  const set = (patch: { rotation?: number; flip?: boolean }) => useStudio.getState().updateLayer(t.id, (x) => (x.placement === 'sticker' ? { sticker: { ...x.sticker, ...patch } } : { uv: { ...x.uv, ...patch } }));
+  return (
+    <div className="stagebar transform">
+      <span className="sb-label"><Icon name="transform" size={15} /> Transformare liberă</span>
+      <label className="sb-num">L <NumberBox value={d.w} min={d.unit === 'cm' ? 1 : 1} max={max} step={0.5} suffix={d.unit} onChange={(v) => setTransformDims(t.id, 'w', v, keep)} /></label>
+      <button className={`sb-chain ${keep ? 'on' : ''}`} onClick={() => setKeep(!keep)} title={keep ? 'Proporții legate: schimbi una, se schimbă și cealaltă' : 'Proporții libere: lățimea și înălțimea separat'}>
+        <Icon name={keep ? 'link' : 'unlink'} size={14} />
+      </button>
+      <label className="sb-num">Î <NumberBox value={d.h} min={1} max={max * 4} step={0.5} suffix={d.unit} onChange={(v) => setTransformDims(t.id, 'h', v, keep)} /></label>
+      <label className="sb-num"><Icon name="rotate" size={13} /> <NumberBox value={rot} min={-180} max={180} step={1} suffix="°" onChange={(v) => set({ rotation: v })} /></label>
+      <button className={`sb-link ${flip ? 'on' : ''}`} onClick={() => set({ flip: !flip })} title="Oglindește stânga ↔ dreapta">⇋ Oglindă</button>
+      {stretched && <button className="sb-link" onClick={() => resetStretch(t.id)} title="Readuce proporțiile imaginii">Proporții originale</button>}
+      <span className="sb-tip">Colț = mărime · margine = lățești · lângă colț = rotești · Shift = liber / din 15°</span>
+      <button className="sb-cancel" onClick={cancelTransform} title="Revii la cum era la Ctrl+T (Esc)">Anulează</button>
+      <button className="sb-done" onClick={applyTransform} title="Păstrezi transformarea (Enter)"><Icon name="check" size={14} /> Aplică</button>
+    </div>
   );
 }

@@ -85,6 +85,9 @@ interface StudioState {
   setBooted(): void;
   /** unealta activă în viewport */
   tool: Tool;
+  /** Ctrl+T: transformarea liberă a stratului (cu cum era înainte, pentru Anulează) */
+  transform: { id: string; before: Layer; at: number } | null;
+  setTransform(t: { id: string; before: Layer; at: number } | null): void;
   setTool(t: Tool): void;
   /** radiera: mărime (% din foaie), duritate, „refă” în loc de „șterge” */
   eraser: { size: number; hardness: number; restore: boolean };
@@ -215,7 +218,7 @@ export const useStudio = create<StudioState>((set, get) => ({
     return { palette };
   }),
   setGarmentHasTex: (garmentHasTex) => set({ garmentHasTex }),
-  select: (selectedId) => set({ selectedId, multi: [], selectedGroup: null }),
+  select: (selectedId) => set((s) => ({ selectedId, multi: [], selectedGroup: null, transform: s.transform?.id === selectedId ? s.transform : null })),
   addVariant: () => {
     const nid = newId('var');
     get().edit((d) => {
@@ -256,6 +259,8 @@ export const useStudio = create<StudioState>((set, get) => ({
   symmetry: false,
   setSymmetry: (symmetry) => set({ symmetry }),
   zoneIsolate: false,
+  transform: null,
+  setTransform: (transform) => set({ transform }),
   setZoneIsolate: (zoneIsolate) => set({ zoneIsolate }),
   multi: [],
   toggleMulti: (id) => set((s) => {

@@ -59,11 +59,13 @@ export interface StickerParams {
   /** pune o copie în oglindă pe partea cealaltă (stânga/dreapta) */
   bothSides: boolean;
   flip: boolean;
+  /** înălțimea față de proporțiile imaginii (1 = neschimbată), din Ctrl+T trăgând de margini */
+  stretch?: number;
 }
 
 export interface WholeParams { mode: 'stretch' | 'repeat'; tile: number; rotation: number; flip: boolean }
 
-export interface UvParams { offset: [number, number]; scale: number; rotation: number; repeat: boolean; flip: boolean }
+export interface UvParams { offset: [number, number]; scale: number; rotation: number; repeat: boolean; flip: boolean; stretch?: number }
 
 export interface TextParams {
   text: string;

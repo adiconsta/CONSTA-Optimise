@@ -339,7 +339,7 @@ export function stickerFrame(normal: THREE.Vector3, rotationDeg: number) {
 export function stickerHalf(layer: Layer, src: SourceTex | null) {
   const w = layer.sticker.size / 100;
   const aspect = src?.aspect ?? 1;
-  return new THREE.Vector2(w / 2, (w * aspect) / 2);
+  return new THREE.Vector2(w / 2, (w * aspect * (layer.sticker.stretch ?? 1)) / 2);
 }
 
 /**
@@ -611,7 +611,7 @@ export class Compositor {
         u.uOffset.value.set(l.uv.offset[0], l.uv.offset[1]);
         // scale = lățimea imaginii ca fracție din foaie; înălțimea ține cont de proporțiile imaginii și ale foii
         const sx = l.uv.scale;
-        u.uScale.value.set(sx, sx * (s?.aspect ?? 1) * (this.width / this.height));
+        u.uScale.value.set(sx, sx * (s?.aspect ?? 1) * (l.uv.stretch ?? 1) * (this.width / this.height));
         u.uRot.value = THREE.MathUtils.degToRad(l.uv.rotation);
         u.uFlip.value = l.uv.flip ? 1 : 0;
         u.uUvRepeat.value = l.uv.repeat ? 1 : 0;

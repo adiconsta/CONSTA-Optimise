@@ -11,6 +11,7 @@ import { encodeDdsAsync, type DdsFormat } from '../engine/dds';
 import { variantsOf, pieceVariants } from '../state/store';
 
 let vp: Viewport | null = null;
+export const currentViewport = () => vp;
 export const setViewport = (v: Viewport | null) => { vp = v; };
 export const getViewport = () => vp;
 
@@ -642,7 +643,7 @@ export async function stretchOnGarment(layerId: string) {
   const scale = Math.max(bw, bh / (aspect * b.sheetAspect)) * 1.04;
   st().updateLayer(layerId, {
     placement: 'uv',
-    uv: { ...l.uv, offset: [(b.u0 + b.u1) / 2, (b.v0 + b.v1) / 2], scale, rotation: 0, repeat: false },
+    uv: { ...l.uv, offset: [(b.u0 + b.u1) / 2, (b.v0 + b.v1) / 2], scale, rotation: 0, repeat: false, stretch: undefined },
   }, 'stretch-' + layerId);
   st().showToast('Imaginea acoperă acum toată haina (Foaie UV). Poți ajusta mărimea și rotația.');
 }
@@ -852,7 +853,7 @@ export async function stretchOnZone(layerId: string) {
     images: d.images[z.clip.id] ? d.images : { ...d.images, [z.clip.id]: z.clip.url },
     layers: d.layers.map((x) => (x.id === layerId ? {
       ...x, placement: 'uv' as const, clipId: z.clip.id,
-      uv: { ...x.uv, offset: [(zi.u0 + zi.u1) / 2, (zi.v0 + zi.v1) / 2] as [number, number], scale, rotation: tall ? 90 : 0, repeat: false },
+      uv: { ...x.uv, offset: [(zi.u0 + zi.u1) / 2, (zi.v0 + zi.v1) / 2] as [number, number], scale, rotation: tall ? 90 : 0, repeat: false, stretch: undefined },
     } : x)),
   }));
   st().showToast('Imaginea acoperă acum zona. Dacă e întoarsă greșit, pune Rotația 90 / -90 / 180.');
@@ -896,4 +897,68 @@ export function fillZone(color?: string) {
 
 export function removeSavedZone(id: string) {
   st().edit((d) => ({ ...d, pieceZones: (d.pieceZones ?? []).filter((z) => z.id !== id) }));
+}
+
+// ---------- Ctrl+T: transformarea liberă ----------
+
+/** Pornește transformarea liberă pe stratul selectat (sau o oprește, dacă e deja pornită). */
+export function toggleTransform() {
+  const s = st();
+  if (s.transform) { applyTransform(); return; }
+  const l = s.doc.layers.find((x) => x.id === s.selectedId)
+    ?? (s.selectedGroup ? s.doc.layers.find((x) => x.group === s.selectedGroup && x.placement === 'sticker') : undefined);
+  if (!l) { s.showToast('Alege întâi stratul pe care vrei să-l transformi (imagine, grafică, text, formă).'); return; }
+  if (l.kind === 'color' || l.kind === 'paint') { s.showToast('Stratul ăsta nu are o cutie de transformat: alege o imagine, o grafică, un text sau o formă.'); return; }
+  if (l.locked) { s.showToast('Stratul e blocat: deblochează-l (lacătul din listă) ca să-l transformi.'); return; }
+  if (l.placement === 'whole') { s.showToast('Stratul e întins pe toată haina. Pune-l ca sticker sau pe foaia UV ca să-l poți transforma.'); return; }
+  if (s.selectedId !== l.id) s.select(l.id);
+  if (s.tool !== 'none') s.setTool('none');
+  if (l.placement === 'sticker' && s.view === 'uv') s.setView('both');
+  if (l.placement === 'uv' && s.view === '3d') s.setView('both');
+  st().setTransform({ id: l.id, before: structuredClone(l), at: st().past.length });
+}
+
+export function applyTransform() { st().setTransform(null); }
+
+/** Revine la cum era stratul la Ctrl+T. */
+export function cancelTransform() {
+  const t = st().transform;
+  if (!t) return;
+  const l = st().doc.layers.find((x) => x.id === t.id);
+  if (l && (JSON.stringify(l.sticker) !== JSON.stringify(t.before.sticker) || JSON.stringify(l.uv) !== JSON.stringify(t.before.uv))) {
+    st().updateLayer(t.id, { sticker: t.before.sticker, uv: t.before.uv });
+  }
+  st().setTransform(null);
+}
+
+/** Lățimea și înălțimea stratului: în cm pe haină, sau în % din foaia UV. */
+export function transformDims(l: Layer) {
+  const a = vp?.layerAspect(l) ?? 1;
+  if (l.placement === 'sticker') return { w: l.sticker.size, h: l.sticker.size * a * (l.sticker.stretch ?? 1), unit: 'cm' as const };
+  const k = vp?.sheetRatio() ?? 1;
+  return { w: l.uv.scale * 100, h: l.uv.scale * a * (l.uv.stretch ?? 1) * k * 100, unit: '%' as const };
+}
+
+/** Scrii lățimea sau înălțimea; cu lanțul pus, cealaltă se schimbă în aceeași proporție. */
+export function setTransformDims(id: string, which: 'w' | 'h', value: number, keep: boolean) {
+  const l = st().doc.layers.find((x) => x.id === id);
+  if (!l || value <= 0) return;
+  const d = transformDims(l);
+  if (which === 'w') {
+    const f = value / Math.max(1e-6, d.w);
+    if (l.placement === 'sticker') st().updateLayer(id, (x) => ({ sticker: { ...x.sticker, size: Math.min(150, value), stretch: keep ? x.sticker.stretch : (x.sticker.stretch ?? 1) / f } }));
+    else st().updateLayer(id, (x) => ({ uv: { ...x.uv, scale: Math.min(4, value / 100), stretch: keep ? x.uv.stretch : (x.uv.stretch ?? 1) / f } }));
+  } else {
+    const f = value / Math.max(1e-6, d.h);
+    if (keep) {
+      if (l.placement === 'sticker') st().updateLayer(id, (x) => ({ sticker: { ...x.sticker, size: Math.min(150, x.sticker.size * f) } }));
+      else st().updateLayer(id, (x) => ({ uv: { ...x.uv, scale: Math.min(4, x.uv.scale * f) } }));
+    } else if (l.placement === 'sticker') st().updateLayer(id, (x) => ({ sticker: { ...x.sticker, stretch: (x.sticker.stretch ?? 1) * f } }));
+    else st().updateLayer(id, (x) => ({ uv: { ...x.uv, stretch: (x.uv.stretch ?? 1) * f } }));
+  }
+}
+
+/** Readuce proporțiile imaginii (fără lățire / lungire). */
+export function resetStretch(id: string) {
+  st().updateLayer(id, (x) => (x.placement === 'sticker' ? { sticker: { ...x.sticker, stretch: undefined } } : { uv: { ...x.uv, stretch: undefined } }));
 }

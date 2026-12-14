@@ -1,5 +1,9 @@
 // Iconițe simple, desenate cu linii (stil uniform, 24×24).
 const P: Record<string, string> = {
+  transform: 'M5 5h4M5 5v4M19 5h-4M19 5v4M5 19h4M5 19v-4M19 19h-4M19 19v-4M9 9h6v6H9z',
+  link: 'M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1',
+  unlink: 'M15.5 14.5l3-3a4 4 0 0 0-5.66-5.66l-1 1M8.5 9.5l-3 3a4 4 0 0 0 5.66 5.66l1-1M4 4l16 16',
+  rotate: 'M20 11a8 8 0 1 0-2.34 5.66M20 5v6h-6',
   columns: 'M4 5h7v14H4zM13 5h7v14h-7z',
   arrowLeft: 'M19 12H5M11 6l-6 6 6 6',
   power: 'M12 3v8M7.1 6.6a7 7 0 1 0 9.8 0',

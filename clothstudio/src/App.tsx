@@ -7,7 +7,7 @@ import { BootScreen } from './ui/BootScreen';
 import { GarmentPanel } from './ui/GarmentPanel';
 import { DesignPanel } from './ui/DesignPanel';
 import { ExportPanel } from './ui/ExportPanel';
-import { repairMissingImages, openProject, saveToSaves, nudgeSelected } from './ui/actions';
+import { repairMissingImages, openProject, saveToSaves, nudgeSelected, toggleTransform, cancelTransform } from './ui/actions';
 import { SavesPage } from './ui/SavesPage';
 import { StageBar, ZoneChip } from './ui/StageBar';
 import { autosaveRead, autosaveWrite, autosaveClear, isDesktop, callHost } from './platform';
@@ -98,6 +98,8 @@ export function App() {
       if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); quickSaveRef.current(); return; }
       if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); openProject(); return; }
       if (typing) return;
+      if (mod && e.key.toLowerCase() === 't') { e.preventDefault(); toggleTransform(); return; }
+      if (e.key === 'Escape' && useStudio.getState().transform) { cancelTransform(); return; }
       if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
       else if (mod && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
       else if (e.key.startsWith('Arrow') && !mod) {
