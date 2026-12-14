@@ -238,7 +238,25 @@ public static class ClothStudioHost
             var dds = Convert.FromBase64String(p["dds"].GetValue<string>());
             var (file, data) = GtaWardrobe.BuildYtd(id, variant, dds);
             var importRoot = GtaWardrobe.ImportRoot(id);
-            if (importRoot != null)
+            var escrowRes = importRoot != null && GtaWardrobe.IsProtected(id) ? GtaWardrobe.ResourceDir(id) : null;
+            if (escrowRes != null)
+            {
+                // mod cumpărat (Asset Escrow): copia resursei cu ACELAȘI nume și cu .fxap, doar texturile noastre înlocuite
+                var destName = Path.GetFileName(escrowRes.TrimEnd('\\', '/'));
+                var dest = Path.Combine(baseDir, destName);
+                if (!resources.Contains(destName)) resources.Add(destName);
+                foreach (var f in Directory.EnumerateFiles(escrowRes, "*", SearchOption.AllDirectories))
+                {
+                    var t = Path.Combine(dest, Path.GetRelativePath(escrowRes, f));
+                    Directory.CreateDirectory(Path.GetDirectoryName(t));
+                    if (!File.Exists(t)) File.Copy(f, t);
+                }
+                var orig = GtaWardrobe.ImportTexturePath(id, variant);
+                var target = Path.Combine(dest, Path.GetRelativePath(escrowRes, orig));
+                File.WriteAllBytes(target, data);
+                written.Add(target);
+            }
+            else if (importRoot != null)
             {
                 // copia pachetului importat, ca resursă separată lângă cea principală
                 var destName = Path.GetFileName(importRoot.TrimEnd('\\', '/')) + "_" + name;

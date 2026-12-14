@@ -649,6 +649,20 @@ public static class TestServer
         {
             var root = GtaWardrobe.ImportRoot(gid);
             if (root == null || !Directory.Exists(root)) return;
+            if (GtaWardrobe.IsProtected(gid))
+            {
+                // mod cumpărat (Asset Escrow): resursa trebuie să-și păstreze numele și fișierul .fxap
+                var res = GtaWardrobe.ResourceDir(gid);
+                if (res == null) { Log($"mod-ul protejat {root} n-are fxmanifest.lua"); return; }
+                var rname = Path.GetFileName(res.TrimEnd('\\', '/'));
+                var rdest = Path.Combine(PacksDir, rname);
+                if (Directory.Exists(rdest)) return;
+                CopyDir(res, rdest);
+                RegisterPack(rname);
+                lock (NewMods) if (!NewMods.Contains(rname)) NewMods.Add(rname);
+                Log($"mod protejat copiat pe server cu numele lui: {rname} (merge doar dacă cheia serverului e de pe contul Cfx care l-a cumpărat)");
+                return;
+            }
             if (!Directory.EnumerateFiles(root, "fxmanifest.lua", SearchOption.AllDirectories).Any() && !Directory.EnumerateFiles(root, "__resource.lua", SearchOption.AllDirectories).Any())
             {
                 Log($"mod-ul {root} n-are fxmanifest.lua: nu-l pot pune pe server ca resursă");

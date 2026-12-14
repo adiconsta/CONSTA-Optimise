@@ -28,6 +28,8 @@ public sealed class GarmentInfo
     public bool Physics { get; init; }
     /// <summary>de ce nu e bună de purtat (model gol, placă plată, textură de umplutură…); null = e o haină reală</summary>
     public string Problem { get; set; }
+    /// <summary>mod cumpărat de pe Cfx, cu modelul criptat (Asset Escrow): textura se poate edita, forma 3D se vede doar în FiveM</summary>
+    public bool Protected { get; init; }
 }
 
 /// <summary>
@@ -396,6 +398,7 @@ public static class GtaWardrobe
                 Variants = variants,
                 Source = p[1].StartsWith("imp_") ? "import" : "game",
                 Physics = Ylds.Contains($"{p[0]}|{p[1]}|{p[2][..^4]}"),
+                Protected = p[1].StartsWith("imp_") && Ydds[key] is string ep && IsEscrowFile(ep),
             });
         }
         Garments = list.OrderBy(x => x.Gender).ThenBy(x => x.Component).ThenBy(x => x.Source == "import" ? 0 : x.Dlc == "base" ? 1 : 2).ThenBy(x => x.Dlc).ThenBy(x => x.Index).ToList();
@@ -403,7 +406,69 @@ public static class GtaWardrobe
     }
 
     // ——— verificarea hainelor ———
-    private const string QualityVersion = "q1";
+    private const string QualityVersion = "q2";
+
+    /// <summary>Fișier criptat de Cfx Asset Escrow (mod cumpărat): începe cu „FXAP”, nu cu „RSC7”.</summary>
+    public static bool IsEscrowFile(string path)
+    {
+        try
+        {
+            using var f = File.OpenRead(path);
+            Span<byte> h = stackalloc byte[4];
+            return f.Read(h) == 4 && h[0] == (byte)'F' && h[1] == (byte)'X' && h[2] == (byte)'A' && h[3] == (byte)'P';
+        }
+        catch { return false; }
+    }
+
+    public static bool IsProtected(string id)
+    {
+        var (g, dlc, name) = SplitId(id);
+        return dlc.StartsWith("imp_") && Ydds.TryGetValue($"{g}|{dlc}|{name}.ydd", out var o) && o is string p && IsEscrowFile(p);
+    }
+
+    /// <summary>Folderul resursei FiveM din care vine un mod importat (cel cu fxmanifest.lua).</summary>
+    public static string ResourceDir(string id)
+    {
+        var root = ImportRoot(id);
+        if (root == null || !Directory.Exists(root)) return null;
+        var (g, dlc, name) = SplitId(id);
+        // întâi resursa care conține chiar fișierul hainei, apoi prima găsită
+        var file = Ydds.TryGetValue($"{g}|{dlc}|{name}.ydd", out var o) ? o as string : null;
+        for (var d = file != null ? Path.GetDirectoryName(file) : null; d != null && d.Length >= root.TrimEnd('\\', '/').Length; d = Path.GetDirectoryName(d))
+            if (File.Exists(Path.Combine(d, "fxmanifest.lua")) || File.Exists(Path.Combine(d, "__resource.lua"))) return d;
+        var m = Directory.EnumerateFiles(root, "fxmanifest.lua", SearchOption.AllDirectories).Concat(Directory.EnumerateFiles(root, "__resource.lua", SearchOption.AllDirectories)).OrderBy(f => f.Length).FirstOrDefault();
+        return m != null ? Path.GetDirectoryName(m) : null;
+    }
+
+    /// <summary>
+    /// Modelul unui mod protejat nu se poate citi (e criptat pentru serverele care l-au cumpărat).
+    /// În editor punem în locul lui o „planșă” cu textura, la înălțimea piesei, văzută din față și din spate.
+    /// </summary>
+    private static byte[] CardMesh(string name)
+    {
+        var comp = name.Split('_')[0];
+        var (y, s) = comp switch
+        {
+            "berd" => (0.62f, 0.16f), "hair" => (0.75f, 0.16f), "head" => (0.65f, 0.16f), "teef" => (0.42f, 0.16f),
+            "lowr" => (-0.45f, 0.36f), "feet" => (-0.9f, 0.16f), "hand" => (0.0f, 0.18f), "decl" => (0.32f, 0.22f),
+            _ => (0.3f, 0.32f),
+        };
+        const float d = 0.26f;
+        using var ms = new MemoryStream();
+        using var w = new BinaryWriter(ms);
+        w.Write("CSM1"u8.ToArray());
+        w.Write(1);
+        w.Write(8); w.Write(12);
+        // față (normal +z), apoi spate (normal -z, oglindit ca să se citească normal)
+        float[] pos = { -s, y - s, d,  s, y - s, d,  s, y + s, d,  -s, y + s, d,
+                         s, y - s, -d, -s, y - s, -d, -s, y + s, -d,  s, y + s, -d };
+        foreach (var f in pos) w.Write(f);
+        for (int i = 0; i < 8; i++) { w.Write(0f); w.Write(0f); w.Write(i < 4 ? 1f : -1f); }
+        float[] uv = { 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0 };
+        foreach (var f in uv) w.Write(f);
+        foreach (var i in new uint[] { 0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7 }) w.Write(i);
+        return ms.ToArray();
+    }
     private static string QualityFile => Path.Combine(CacheDir, "verificare-haine.json");
 
     /// <summary>
@@ -474,6 +539,12 @@ public static class GtaWardrobe
         if (gi.Variants == null || gi.Variants.Length == 0) return "fără textură";
         var (g, dlc, name) = SplitId(gi.Id);
         if (!Ydds.TryGetValue($"{g}|{dlc}|{name}.ydd", out var o)) return "fără model 3D";
+        if (o is string ep && dlc.StartsWith("imp_") && IsEscrowFile(ep))
+        {
+            // mod cumpărat (criptat): forma nu se poate verifica, doar textura
+            try { var pt = Texture(gi.Id, gi.Variants[0], 64); return pt.px == null ? "textură lipsă" : PlaceholderTexture(pt.px); }
+            catch { return "textură lipsă"; }
+        }
         var ydd = LoadYdd(o);
         if (ydd == null && _rpf == null) throw new OperationCanceledException();
         var drawable = ydd?.Drawables?.FirstOrDefault();
@@ -549,6 +620,7 @@ public static class GtaWardrobe
         if (MeshCache.TryGetValue(id, out var cached)) return cached;
         var (g, dlc, name) = SplitId(id);
         if (!Ydds.TryGetValue($"{g}|{dlc}|{name}.ydd", out var o)) throw new FileNotFoundException(name);
+        if (o is string ep && dlc.StartsWith("imp_") && IsEscrowFile(ep)) return CardMesh(name);
         var ydd = LoadYdd(o);
         var drawable = ydd?.Drawables?.FirstOrDefault() ?? throw new InvalidDataException("Modelul nu are geometrie");
         var models = drawable.DrawableModels?.High ?? Array.Empty<DrawableModel>();
@@ -847,6 +919,8 @@ public static class GtaWardrobe
     public static int ImportFolder(string dir, bool remember = true) => throw new NotSupportedException();
     public static (string file, byte[] data) BuildYtd(string id, string variant, byte[] dds) => throw new NotSupportedException();
     public static string ImportRoot(string id) => null;
+    public static bool IsProtected(string id) => false;
+    public static string ResourceDir(string id) => null;
     public static bool HasPhysics(string id) => false;
     public static string ImportTexturePath(string id, string variant) => null;
     public static (int w, int h, byte[] rgba) Texture(string id, string variant, int maxSize) => throw new NotSupportedException();

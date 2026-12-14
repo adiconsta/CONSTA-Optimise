@@ -1,4 +1,5 @@
 import { gameFit, FIT_LEVELS } from './gameFit';
+import { protectedIds } from '../engine/gta';
 import { useEffect, useMemo, useState } from 'react';
 import { NumberBox } from './controls';
 import { useStudio, DEMO_GARMENT } from '../state/store';
@@ -212,6 +213,7 @@ export function GarmentPanel() {
         <span title={FIT_LEVELS.ok.tip}><i className="fit-dot ok" /> merge în joc</span>
         <span title={FIT_LEVELS.skin.tip}><i className="fit-dot skin" /> pe piele</span>
         <span title={FIT_LEVELS.mod.tip}><i className="fit-dot mod" /> mod</span>
+        <span title={FIT_LEVELS.protected.tip}><i className="fit-dot prot" /> protejat</span>
         <label className="fit-safe" title={'Ascunde și hainele „pe piele” (textura lor se amestecă în joc cu pielea pedului). ' + FIT_LEVELS.skin.tip}>
           <input type="checkbox" checked={safeOnly} onChange={toggleSafe} /> ascunde „pe piele”
         </label>
@@ -350,7 +352,7 @@ export function OutfitBar() {
                   ) : <b>{title(p)}</b>}
                   <small>{p.g.id === DEMO_GARMENT.id ? '' : p.g.name}{p.layers ? ` · ${p.layers} straturi` : ''}</small>
                 </span>
-                {p.g.id !== DEMO_GARMENT.id && (() => { const f = gameFit(p.g.id, problems.get(p.g.id)); return <span className={`fit-pill ${f.level}`} title={f.tip}>{f.label}</span>; })()}
+                {p.g.id !== DEMO_GARMENT.id && (() => { const f = gameFit(p.g.id, problems.get(p.g.id), protectedIds.has(p.g.id.replace(/^gta:/, ''))); return <span className={`fit-pill ${f.level}`} title={f.tip}>{f.label}</span>; })()}
                 {pieces.length > 1 && <button className="x" title="Șterge haina din listă" onClick={(e) => { e.stopPropagation(); setConfirmId(p.id); }}>×</button>}
               </div>
             ))}
@@ -417,7 +419,7 @@ function Slider({ label, min, max, step, value, fmt, onChange }: { label: string
 function GtaCardGroup({ g, prev, on, onPick, showComp, out, manual, onHide }: { g: GtaGarment; prev?: GtaGarment; on: boolean; onPick(): void; showComp?: boolean; out?: string | null; manual?: boolean; onHide?(): void }) {
   const fav = useStudio((s) => s.favorites.includes(g.id));
   const toggleFav = useStudio((s) => s.toggleFavorite);
-  const fit = gameFit(g.id);
+  const fit = gameFit(g.id, null, g.protected);
   const ref = useRef<HTMLButtonElement>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [visible, setVisible] = useState(false);
@@ -441,7 +443,7 @@ function GtaCardGroup({ g, prev, on, onPick, showComp, out, manual, onHide }: { 
         <span>{showComp ? `${COMPONENTS.find((c) => c.key === g.component)?.label.split(' /')[0] ?? g.component} #${g.index}` : `#${g.index}`}</span>
         {g.variants.length > 1 && <small>{g.variants.length} texturi</small>}
         {g.physics && <i className="badge-phys" title="Are fizică: flutură în joc">fizică</i>}
-        {out ? <i className="badge-fit broken">{out}</i> : fit.level === 'skin' && <i className="badge-fit skin" title={fit.tip}>pe piele</i>}
+        {out ? <i className="badge-fit broken">{out}</i> : fit.level === 'skin' ? <i className="badge-fit skin" title={fit.tip}>pe piele</i> : fit.level === 'protected' && <i className="badge-fit prot" title={fit.tip}>protejat</i>}
         {onHide && !g.problem && (
           <span className="hide-btn" role="button" title={manual ? 'Pune haina înapoi în catalog' : 'Ascunde haina: nu e bună (nu mai apare în catalog)'}
             onClick={(e) => { e.stopPropagation(); onHide(); }}>{manual ? '↺' : '⊘'}</span>

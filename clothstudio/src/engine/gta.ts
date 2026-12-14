@@ -23,6 +23,8 @@ export interface GtaGarment {
   physics?: boolean;
   /** de ce nu e bună de purtat (model gol, placă plată, textură de umplutură…); lipsă = haină reală */
   problem?: string | null;
+  /** mod cumpărat de pe Cfx cu modelul criptat (Asset Escrow): în editor se vede pe o planșă */
+  protected?: boolean;
 }
 
 /** Pedul freemode are originea în bazin; în editor podeaua e la y = 0. */
@@ -41,11 +43,17 @@ export async function gtaStatus(): Promise<GtaStatus> {
 let listCache: Promise<GtaGarment[]> | null = null;
 export function gtaList(): Promise<GtaGarment[]> {
   if (!listCache) {
-    listCache = fetch(`${GTA_API}/list`).then((r) => r.json()).catch((e) => { listCache = null; throw e; });
+    listCache = fetch(`${GTA_API}/list`).then((r) => r.json()).then((l: GtaGarment[]) => {
+      protectedIds.clear();
+      for (const g of l) if (g.protected) protectedIds.add(g.id);
+      return l;
+    }).catch((e) => { listCache = null; throw e; });
   }
   return listCache;
 }
 export const resetGtaList = () => { listCache = null; };
+/** Hainele din mod-uri cumpărate cu modelul criptat (Cfx Asset Escrow), fără „gta:” în față. */
+export const protectedIds = new Set<string>();
 
 export const thumbUrl = (id: string) => `${GTA_API}/thumb?id=${encodeURIComponent(id)}`;
 export const thumb3dUrl = (id: string) => `${GTA_API}/thumb3d?id=${encodeURIComponent(id)}`;
@@ -134,6 +142,36 @@ export async function loadGtaGarment(id: string, variant: string, maxTex = 2048)
   };
 }
 
+/**
+ * Pielea pedului: texturile corpului freemode nu au culoarea finală (jocul o pune din amestecul de piele),
+ * așa că păstrăm doar detaliile (luminozitatea) și le colorăm în ton de piele. Texturile mici (umplutură) → piele simplă.
+ */
+const SKIN = [201, 154, 122];
+function skinTone(t: THREE.Texture | null): THREE.Texture | null {
+  const img = t?.image as { width: number; height: number } | undefined;
+  if (!t || !img || img.width <= 64 || img.height <= 64) return null;
+  try {
+    const c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d', { willReadFrequently: true })!;
+    x.drawImage(img as CanvasImageSource, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height);
+    const p = d.data;
+    let sum = 0, n = 0;
+    for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 8) { sum += p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11; n++; }
+    const avg = n ? sum / n : 128;
+    for (let i = 0; i < p.length; i += 4) {
+      const f = Math.min(1.25, Math.max(0.55, (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11) / (avg || 1)));
+      p[i] = Math.min(255, SKIN[0] * f); p[i + 1] = Math.min(255, SKIN[1] * f); p[i + 2] = Math.min(255, SKIN[2] * f); p[i + 3] = 255;
+    }
+    x.putImageData(d, 0, 0);
+    const out = new THREE.CanvasTexture(c);
+    out.flipY = false; out.colorSpace = THREE.SRGBColorSpace; out.wrapS = out.wrapT = THREE.RepeatWrapping; out.anisotropy = 8;
+    t.dispose();
+    return out;
+  } catch { return null; }
+}
+
 export interface BodyPart { component: string; geos: THREE.BufferGeometry[]; map: THREE.Texture | null }
 
 const BODY_COMPONENTS = ['head', 'uppr', 'lowr', 'feet', 'hand'];
@@ -148,7 +186,7 @@ export async function loadGtaBody(gender: 'male' | 'female'): Promise<BodyPart[]
   const parts = await Promise.all(picks.map(async (p) => {
     try {
       const [geos, map] = await Promise.all([fetchMesh(p.id), loadTexture(texUrl(p.id, p.variants[0] ?? 'a', 1024), true)]);
-      return { component: p.component, geos, map };
+      return { component: p.component, geos, map: skinTone(map) };
     } catch { return null; }
   }));
   return parts.filter((x): x is BodyPart => !!x);

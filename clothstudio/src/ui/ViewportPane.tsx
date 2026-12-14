@@ -1,3 +1,4 @@
+import { protectedIds } from '../engine/gta';
 import { useEffect, useRef, useState } from 'react';
 import { Viewport } from '../engine/viewport';
 import { demoCoat, loadGarmentFile, textureFromImage, fitGarment, guessRotation, type Garment } from '../engine/garment';
@@ -219,6 +220,11 @@ export function ViewportPane() {
       <FreeTransform />
       {loading && <div className="vp-loading">{loading}</div>}
       {hint && <div className="vp-hint">{hint}</div>}
+      {protectedIds.has(doc.garment.id.replace(/^gta:/, '')) && (
+        <div className="vp-protected" title="Modelul e criptat de Cfx (Asset Escrow) și se poate citi doar de FiveM, pe serverele care au cumpărat mod-ul">
+          Mod protejat de Cfx: aici vezi textura pe o planșă. Forma reală o vezi în joc cu „Live în joc”.
+        </div>
+      )}
     </div>
   );
 }
