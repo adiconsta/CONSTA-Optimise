@@ -1,0 +1,107 @@
+// Proba live în joc: cât e pornită, fiecare schimbare din editor se trimite (după o jumătate de secundă) aplicației,
+// care o dă serverului FiveM de test; în joc, resursa „cstudio” pune textura peste haina ta.
+import { useStudio } from '../state/store';
+import type { Layer, GarmentRef } from '../state/types';
+import { callHost } from '../platform';
+import { bytesToBase64 } from '../engine/project';
+import { currentViewport } from './actions';
+
+const st = () => useStudio.getState();
+
+let unsub: (() => void) | null = null;
+let timer = 0;
+let pushing = false;
+let again = false;
+let lastKeys = '';
+const sent = new Map<string, { layers: Layer[]; images: unknown }>();
+
+/** Textura trimisă în joc: cel mult 1024 pe latura mare (destul pentru probă și rapid); exportul rămâne la calitate maximă. */
+const LIVE_MAX = 1024;
+
+async function toPng(px: { width: number; height: number; data: Uint8Array }): Promise<string> {
+  const src = new OffscreenCanvas(px.width, px.height);
+  src.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(px.data.buffer as ArrayBuffer, px.data.byteOffset, px.data.length), px.width, px.height), 0, 0);
+  const k = Math.min(1, LIVE_MAX / Math.max(px.width, px.height));
+  let out = src;
+  if (k < 1) {
+    out = new OffscreenCanvas(Math.max(1, Math.round(px.width * k)), Math.max(1, Math.round(px.height * k)));
+    const ctx = out.getContext('2d')!;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(src, 0, 0, out.width, out.height);
+  }
+  const blob = await out.convertToBlob({ type: 'image/png' });
+  return bytesToBase64(new Uint8Array(await blob.arrayBuffer()));
+}
+
+const keyOf = (g: GarmentRef) => `${g.id}|${g.variant ?? 'a'}`;
+
+function schedule(ms = 500) {
+  window.clearTimeout(timer);
+  timer = window.setTimeout(push, ms);
+}
+
+async function push() {
+  const vp = currentViewport();
+  if (!st().live || !vp) return;
+  if (pushing) { again = true; return; }
+  pushing = true;
+  try {
+    const d = st().doc;
+    const gender = d.garment.gender;
+    const list = [
+      { id: d.pieceId ?? 'p0', garment: d.garment, layers: d.layers, active: true, hidden: false, label: d.pieceLabel },
+      ...(d.others ?? []).map((p) => ({ id: p.id, garment: p.garment, layers: p.layers, active: false, hidden: !!p.hidden, label: p.label })),
+    ].filter((p) => p.garment.id.startsWith('gta:') && !p.hidden && p.garment.gender === gender && p.layers.some((l) => l.visible));
+    const keys = list.map((p) => keyOf(p.garment)).sort().join(',');
+    const all = keys !== lastKeys;
+    const pieces: { id: string; variant: string; name: string; png: string }[] = [];
+    for (const p of list) {
+      const k = keyOf(p.garment);
+      const prev = sent.get(k);
+      if (!all && prev && prev.layers === p.layers && prev.images === d.images) continue;
+      const px = p.active ? vp.compositor.readPixels() : vp.piecePixels(p.id);
+      if (!px) continue;
+      pieces.push({ id: p.garment.id.slice(4), variant: p.garment.variant ?? 'a', name: p.label || p.garment.name, png: await toPng(px) });
+      sent.set(k, { layers: p.layers, images: d.images });
+    }
+    if (all || pieces.length) {
+      const r = await callHost<{ ok: number }>('previewPush', { pieces, all });
+      if (all) {
+        lastKeys = keys;
+        if (!list.length) st().showToast('Proba live: pune pe ped o haină din GTA cu design (hainele .glb importate nu merg în joc).');
+        else if (r && r.ok < pieces.length) st().showToast(`Proba live: ${pieces.length - r.ok} ${pieces.length - r.ok === 1 ? 'haină n-are' : 'haine n-au'} textura găsită în joc.`);
+      }
+    }
+  } catch (e) {
+    st().showToast('Proba live: ' + (e as Error).message);
+  } finally {
+    pushing = false;
+    if (again) { again = false; schedule(200); }
+  }
+}
+
+/** Pornește proba live (designul apare pe tine în joc, pe serverul de test). */
+export async function startLive() {
+  try {
+    await callHost('previewStart');
+  } catch (e) {
+    st().showToast((e as Error).message);
+    return;
+  }
+  sent.clear();
+  lastKeys = '';
+  useStudio.setState({ live: true });
+  unsub?.();
+  unsub = useStudio.subscribe((s, prev) => { if (s.doc !== prev.doc) schedule(); });
+  schedule(50);
+}
+
+export async function stopLive() {
+  unsub?.();
+  unsub = null;
+  window.clearTimeout(timer);
+  useStudio.setState({ live: false });
+  sent.clear();
+  lastKeys = '';
+  try { await callHost('previewStop'); } catch { /* aplicația s-a închis */ }
+}

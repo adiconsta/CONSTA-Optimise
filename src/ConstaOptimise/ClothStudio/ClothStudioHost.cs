@@ -201,11 +201,25 @@ public static class ClothStudioHost
     /// </summary>
     private static object ExportFivem(JsonNode a, Window owner)
     {
-        var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Alege folderul resources al serverului (sau orice folder)" };
-        if (dlg.ShowDialog(owner) != true) return null;
+        // „Trimite pe serverul de test”: direct în resources/[cstudio] al serverului local, fără să întrebăm unde
+        bool toTest = a["test"]?.GetValue<bool>() == true;
+        string baseDir;
+        if (toTest)
+        {
+            baseDir = TestServer.PacksDir;
+            Directory.CreateDirectory(baseDir);
+        }
+        else
+        {
+            var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Alege folderul resources al serverului (sau orice folder)" };
+            if (dlg.ShowDialog(owner) != true) return null;
+            baseDir = dlg.FolderName;
+        }
         var name = Regex.Replace((a["name"]?.GetValue<string>() ?? "consta_outfit").ToLowerInvariant(), "[^a-z0-9_]+", "_").Trim('_');
         if (name.Length == 0) name = "consta_outfit";
-        var root = Path.GetFullPath(Path.Combine(dlg.FolderName, name));
+        if (toTest) name = "cs_" + name;
+        var root = Path.GetFullPath(Path.Combine(baseDir, name));
+        var resources = new List<string>();
         var written = new List<string>();
         var gameStream = Path.Combine(root, "stream");
         bool anyGame = false;
@@ -219,7 +233,9 @@ public static class ClothStudioHost
             if (importRoot != null)
             {
                 // copia pachetului importat, ca resursă separată lângă cea principală
-                var dest = Path.Combine(dlg.FolderName, Path.GetFileName(importRoot.TrimEnd('\\', '/')) + "_" + name);
+                var destName = Path.GetFileName(importRoot.TrimEnd('\\', '/')) + "_" + name;
+                var dest = Path.Combine(baseDir, destName);
+                if (!resources.Contains(destName)) resources.Add(destName);
                 foreach (var f in Directory.EnumerateFiles(importRoot, "*", SearchOption.AllDirectories))
                 {
                     var rel = Path.GetRelativePath(importRoot, f);
@@ -248,9 +264,16 @@ public static class ClothStudioHost
                 new UTF8Encoding(false));
             if (a["readme"] != null) File.WriteAllText(Path.Combine(root, "CITESTE.txt"), a["readme"].GetValue<string>(), new UTF8Encoding(false));
         }
-        GtaWardrobe.Log($"Export FiveM: {written.Count} texturi în {dlg.FolderName}");
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dlg.FolderName) { UseShellExecute = true });
-        return new { folder = dlg.FolderName, files = written.Count };
+        if (anyGame) resources.Insert(0, name);
+        GtaWardrobe.Log($"Export FiveM: {written.Count} texturi în {baseDir}");
+        if (toTest)
+        {
+            bool live = false;
+            foreach (var r in resources) live |= TestServer.RegisterPack(r);
+            return new { folder = baseDir, files = written.Count, restarted = live, resources };
+        }
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(baseDir) { UseShellExecute = true });
+        return new { folder = baseDir, files = written.Count };
     }
 
     private static string Filter(JsonNode filters)
@@ -324,6 +347,42 @@ public static class ClothStudioHost
             case "log":
                 GtaWardrobe.Log("editor: " + a["text"]?.GetValue<string>());
                 return true;
+            // ---- serverul FiveM de test + proba live ----
+            case "testServerStatus":
+                return TestServer.Status();
+            case "testServerInstall":
+                TestServer.BeginInstall(a["key"]?.GetValue<string>());
+                return TestServer.Status();
+            case "testServerSetKey":
+                TestServer.SetKey(a["key"]?.GetValue<string>());
+                return TestServer.Status();
+            case "testServerStart":
+                TestServer.Start();
+                return TestServer.Status();
+            case "testServerStop":
+                _ = Task.Run(() => TestServer.StopAsync());
+                return true;
+            case "testServerConnect":
+                TestServer.Connect();
+                return true;
+            case "testServerFolder":
+                TestServer.OpenFolder();
+                return true;
+            case "previewStart":
+                TestServer.Preview.Start();
+                return TestServer.Status();
+            case "previewStop":
+                TestServer.Preview.Stop();
+                return true;
+            case "previewPush":
+            {
+                var list = a["pieces"]!.AsArray().Select(p => (
+                    p!["id"]!.GetValue<string>(),
+                    p["variant"]?.GetValue<string>() ?? "a",
+                    p["name"]?.GetValue<string>() ?? "",
+                    Convert.FromBase64String(p["png"]!.GetValue<string>()))).ToList();
+                return new { ok = TestServer.Preview.Push(list, a["all"]?.GetValue<bool>() ?? true), status = TestServer.Status() };
+            }
             case "savesList":
                 return SavesList();
             case "savesWrite":

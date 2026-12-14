@@ -477,7 +477,7 @@ export function applyGangKit(id: string, wholeOutfit = false) {
 /** Litera texturii pentru varianta k a hainei (varianta 1 = litera hainei, apoi următoarele). */
 export const variantLetter = (base: string | undefined, k: number) => String.fromCharCode(((base ?? 'a').charCodeAt(0) - 97 + k) % 26 + 97);
 
-export async function exportFivem(format: DdsFormat | 'auto', allVariants = true) {
+export async function exportFivem(format: DdsFormat | 'auto', allVariants = true, test = false) {
   if (!vp) return;
   const s = st();
   const d = s.doc;
@@ -522,7 +522,13 @@ export async function exportFivem(format: DdsFormat | 'auto', allVariants = true
     'Hainele din mod-uri sunt în folderele lor (cu fizica păstrată) — pune-le și pe ele în resources/ și fă ensure.',
   ].join('\r\n');
   try {
-    const r = await callHost<{ folder: string; files: number }>('exportFivem', { name, pieces, readme });
+    const r = await callHost<{ folder: string; files: number; restarted?: boolean; resources?: string[] }>('exportFivem', { name, pieces, readme, test });
+    if (r && test) {
+      s.showToast(r.restarted
+        ? `Pachetul e pe serverul de test (${r.files} texturi). În joc: /csoff ca să vezi pachetul în locul probei live; dacă haina nu se schimbă, F8 → reconnect.`
+        : `Pachetul e pus pe serverul de test (${r.files} texturi). Pornește serverul ca să-l încarce.`);
+      return;
+    }
     if (r) s.showToast(`Pachet FiveM: ${r.files} texturi în ${r.folder}` + (skipped.length ? ` · ${skipped.length} modele importate (.glb) sărite: trebuie legate de ped în Blender` : ''));
   } catch (e) {
     s.showToast((e as Error).message);

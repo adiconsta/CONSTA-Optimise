@@ -7,6 +7,7 @@ import { BootScreen } from './ui/BootScreen';
 import { GarmentPanel } from './ui/GarmentPanel';
 import { DesignPanel } from './ui/DesignPanel';
 import { ExportPanel } from './ui/ExportPanel';
+import { stopLive } from './ui/live';
 import { repairMissingImages, openProject, saveToSaves, nudgeSelected, toggleTransform, cancelTransform } from './ui/actions';
 import { SavesPage } from './ui/SavesPage';
 import { StageBar, ZoneChip } from './ui/StageBar';
@@ -32,6 +33,7 @@ function ago(ms: number) {
 }
 
 export function App() {
+  const live = useStudio((s) => s.live);
   const step = useStudio((s) => s.step);
   const setStep = useStudio((s) => s.setStep);
   const view = useStudio((s) => s.view);
@@ -60,6 +62,7 @@ export function App() {
   // „Ieși”: salvăm acum ce e de salvat, apoi aplicația închide editorul de tot
   const exitStudio = async () => {
     try { await autosaveWrite(serialize(useStudio.getState().doc)); } catch { /* fără salvare automată */ }
+    if (useStudio.getState().live) await stopLive();
     callHost('exitStudio').catch(() => {});
   };
   const quickSave = () => { if (useStudio.getState().doc.saveId) saveToSaves(); else setSavesOpen(true); };
@@ -157,6 +160,11 @@ export function App() {
           <button className="btn ghost small" onClick={() => useStudio.getState().newPiece()} title="Haină nouă (cea de acum rămâne în „Hainele tale”)"><Icon name="plus" size={14} /> Nou</button>
           <button className="btn ghost small" onClick={openProject} title="Ctrl+O"><Icon name="open" size={14} /> Deschide</button>
           <button className="btn ghost small" onClick={quickSave} title="Salvează în Salvări (Ctrl+S)"><Icon name="save" size={14} /> Salvează</button>
+          {live && (
+            <button className="btn live-pill small" onClick={() => stopLive()} title="Designul se trimite live pe serverul de test. Click ca să oprești proba.">
+              <span className="live-dot" /> Live în joc
+            </button>
+          )}
           {isDesktop && (
             <button className="btn exit-btn small" onClick={exitStudio} title="Închide Cloth Studio și eliberează memoria și placa video (lucrul tău rămâne salvat)">
               <Icon name="power" size={14} /> Ieși

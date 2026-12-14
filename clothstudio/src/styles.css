@@ -783,3 +783,33 @@ body {
 .sb-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 12.5px; color: var(--muted); }
 .sb-chip:hover { color: var(--text); border-color: rgba(200, 161, 90, 0.55); }
 .sb-chip.on { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); font-weight: 600; }
+
+/* Probează în joc (serverul de test + proba live) */
+.ts-card { margin: 4px 0 16px; padding: 14px; border-radius: 14px; border: 1px solid rgba(200, 161, 90, 0.35); background: linear-gradient(180deg, rgba(200, 161, 90, 0.08), rgba(200, 161, 90, 0.02)); display: flex; flex-direction: column; gap: 10px; }
+.ts-head { display: flex; align-items: center; gap: 8px; color: var(--accent); }
+.ts-head b { color: var(--text); font-size: 14px; }
+.ts-dot { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+.ts-dot::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #6b7780; }
+.ts-dot.on { color: #8fd6a0; }
+.ts-dot.on::before { background: #4cc46a; box-shadow: 0 0 0 3px rgba(76, 196, 106, 0.2); }
+.ts-card .help { margin: 0; }
+.ts-key { display: flex; flex-direction: column; gap: 4px; }
+.ts-key .btn.link { align-self: flex-start; padding: 0; font-size: 12px; }
+.ts-progress { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--text); }
+.ts-error { display: flex; gap: 6px; margin: 0; font-size: 12px; color: #f0a39a; }
+.ts-live { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-2); cursor: pointer; }
+.ts-live.on { border-color: rgba(76, 196, 106, 0.6); background: rgba(76, 196, 106, 0.08); }
+.ts-live input { margin-top: 3px; accent-color: #4cc46a; }
+.ts-live span { display: flex; flex-direction: column; gap: 2px; }
+.ts-live b { font-size: 13px; color: var(--text); }
+.ts-live small { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+.ts-tips { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 11.5px; color: var(--muted); }
+.ts-tips code { font-family: inherit; font-weight: 700; color: var(--accent); background: rgba(200, 161, 90, 0.12); padding: 1px 6px; border-radius: 5px; }
+.ts-links { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 11.5px; }
+.ts-links .btn.link { padding: 0; font-size: 12px; }
+.ts-links .muted { color: var(--muted); margin-left: auto; }
+.btn.live-pill { border: 1px solid rgba(76, 196, 106, 0.55); color: #a8e6b6; background: rgba(76, 196, 106, 0.1); gap: 7px; }
+.btn.live-pill:hover { background: rgba(76, 196, 106, 0.2); }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: #4cc46a; animation: livepulse 1.6s ease-in-out infinite; }
+@keyframes livepulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(76, 196, 106, 0.6); } 50% { box-shadow: 0 0 0 5px rgba(76, 196, 106, 0); } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }

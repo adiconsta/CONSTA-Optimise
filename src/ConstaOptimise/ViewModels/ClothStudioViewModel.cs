@@ -11,6 +11,7 @@ public sealed class ClothStudioViewModel : ObservableObject, IDisposable
         try { Web?.Dispose(); } catch { }
         Web = null;
         Started = false;
+        try { ClothStudio.TestServer.Preview.Stop(); } catch { }
         ClothStudio.GtaWardrobe.Unload();
     }
 

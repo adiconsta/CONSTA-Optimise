@@ -460,6 +460,33 @@ public static class GtaWardrobe
         return (file, data);
     }
 
+    /// <summary>
+    /// Pentru proba live în joc: unde e textura hainei în GTA (dicționarul și numele texturii din .ytd-ul original)
+    /// și cât e de mare. Dicționarul are forma „mp_m_freemode_01_mp_m_heist/jbib_diff_003_a_uni” (ca la streaming, cu „/” în loc de „^”).
+    /// </summary>
+    public static GameTexture TextureTarget(string id, string variant)
+    {
+        var entry = FindTexture(id, variant);
+        if (entry == null) return null;
+        var ytd = LoadYtd(entry);
+        var main = ytd?.TextureDict?.Textures?.data_items?.OrderBy(t => IsAuxTexture(t.Name) ? 1 : 0).ThenByDescending(t => t.Width * t.Height).FirstOrDefault();
+        if (main == null) return null;
+        var (g, dlc, name) = SplitId(id);
+        var folder = $"mp_{g}_freemode_01" + (dlc == "base" ? "" : "_" + dlc);
+        string file = entry is string path ? Path.GetFileNameWithoutExtension(path) : folder + "^" + Path.GetFileNameWithoutExtension(((RpfFileEntry)entry).Name);
+        var parts = file.Split('^');
+        var txd = parts.Length == 2 ? new[] { parts[0] + "/" + parts[1], parts[0] + "\\" + parts[1], parts[1] } : new[] { file };
+        if (parts.Length == 2) folder = parts[0];
+        var m = YddRx.Match(name + ".ydd");
+        return new GameTexture
+        {
+            Txd = txd, Txn = main.Name, Width = main.Width, Height = main.Height,
+            Gender = g, Dlc = dlc, Folder = folder,
+            Component = m.Success ? m.Groups[1].Value : "",
+            Drawable = m.Success ? int.Parse(m.Groups[2].Value) : 0,
+        };
+    }
+
     /// <summary>Haina are fizică (.yld): miniatura ei se reface cu forma din fizică.</summary>
     public static bool HasPhysics(string id) => Ylds.Contains(id ?? "");
 
@@ -558,6 +585,7 @@ public static class GtaWardrobe
     }
 #else
     private static void UnloadGame() { }
+    public static GameTexture TextureTarget(string id, string variant) => null;
     public static (int w, int h, byte[] rgba)? NormalMap(string id, int maxSize) => null;
     private static void Load()
     {
@@ -615,4 +643,18 @@ public static class GtaWardrobe
         File.WriteAllBytes(file, png);
         return png;
     }
+}
+
+/// <summary>Textura unei haine din joc, așa cum o vede FiveM (pentru proba live).</summary>
+public sealed class GameTexture
+{
+    public string[] Txd { get; set; }
+    public string Txn { get; set; }
+    public int Width { get; set; }
+    public int Height { get; set; }
+    public string Gender { get; set; }
+    public string Dlc { get; set; }
+    public string Folder { get; set; }
+    public string Component { get; set; }
+    public int Drawable { get; set; }
 }

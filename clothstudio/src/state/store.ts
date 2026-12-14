@@ -87,6 +87,8 @@ interface StudioState {
   tool: Tool;
   /** Ctrl+T: transformarea liberă a stratului (cu cum era înainte, pentru Anulează) */
   transform: { id: string; before: Layer; at: number; distort?: boolean } | null;
+  /** proba live în joc pornită (designul se trimite serverului de test) */
+  live: boolean;
   setTransform(t: { id: string; before: Layer; at: number; distort?: boolean } | null): void;
   setTool(t: Tool): void;
   /** radiera: mărime (% din foaie), duritate, „refă” în loc de „șterge” */
@@ -260,6 +262,7 @@ export const useStudio = create<StudioState>((set, get) => ({
   setSymmetry: (symmetry) => set({ symmetry }),
   zoneIsolate: false,
   transform: null,
+  live: false,
   setTransform: (transform) => set({ transform }),
   setZoneIsolate: (zoneIsolate) => set({ zoneIsolate }),
   multi: [],

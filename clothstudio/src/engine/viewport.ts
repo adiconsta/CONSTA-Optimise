@@ -264,6 +264,12 @@ export class Viewport {
     return { u0, v0, u1, v1, sheetAspect: this.compositor.width / this.compositor.height };
   }
 
+  /** Pixelii piesei din outfit așa cum se văd acum (fără randare la rezoluție mare), pentru proba live. */
+  piecePixels(id: string) {
+    const o = this.others.get(id);
+    return o ? o.compositor.readPixels() : null;
+  }
+
   /** Pixelii texturii unei piese din outfit (pentru export). */
   readPiece(id: string, layers?: Layer[]) {
     const o = this.others.get(id);

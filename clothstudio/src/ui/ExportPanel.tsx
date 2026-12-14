@@ -7,6 +7,7 @@ import { Segmented } from './controls';
 import { exportTexture, exportFivem, saveProject, exportPoster, exportTurntable, variantLetter, repairMissingImages } from './actions';
 import { isDesktop } from '../platform';
 import type { DdsFormat } from '../engine/dds';
+import { TestServerCard } from './TestServerCard';
 
 export function ExportPanel() {
   const doc = useStudio((s) => s.doc);
@@ -55,6 +56,8 @@ export function ExportPanel() {
           </div>
         ))}
       </div>
+
+      {isDesktop && <TestServerCard />}
 
       {variantPieces.length > 0 && (
         <div className="variants-export">
