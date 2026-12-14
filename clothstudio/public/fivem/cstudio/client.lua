@@ -133,6 +133,25 @@ local function restoreUnworn(ped, current)
   end
 end
 
+-- hainele „pe piele” (_r): jocul le amestecă textura cu pielea o singură dată, când haina se pune.
+-- Ca să ia designul nou, o dăm jos o clipă și o punem la loc (după ce pagina cu designul s-a desenat).
+local function rewearBlend()
+  if not state or not state.pieces then return end
+  local ped = PlayerPedId()
+  for _, p in ipairs(state.pieces) do
+    if p.blend and p.tex ~= false and p.comp and p.comp >= 0 then
+      local coll = findCollection(ped, p)
+      if coll then
+        local cur = GetPedDrawableVariation(ped, p.comp)
+        SetPedComponentVariation(ped, p.comp, cur == 0 and 1 or 0, 0, 0)
+        Wait(0) Wait(0)
+        pcall(SetPedCollectionComponentVariation, ped, p.comp, coll, p.drawable, p.texture, 0)
+      end
+    end
+  end
+  reblend()
+end
+
 local function wear()
   if not state or not state.pieces or #state.pieces == 0 then return end
   if state.pieces[1].gender ~= lastGender then orig = {} end
@@ -142,7 +161,7 @@ local function wear()
   applyLook(ped, state.pieces[1].gender, lookOverride or state.look)
   local lines = {}
   local current = {}
-  CreateThread(function() Wait(600) reblend() end)
+  CreateThread(function() Wait(900) rewearBlend() end)
   for _, p in ipairs(state.pieces) do
     if p.comp and p.comp >= 0 then
       local coll = findCollection(ped, p)
@@ -253,7 +272,7 @@ RegisterNetEvent('cstudio:tick', function()
   local now = GetGameTimer()
   if now - lastTick < 700 then return end
   lastTick = now
-  CreateThread(function() Wait(900) reblend() end)
+  CreateThread(function() Wait(900) rewearBlend() end)
 end)
 
 AddEventHandler('playerSpawned', function()
