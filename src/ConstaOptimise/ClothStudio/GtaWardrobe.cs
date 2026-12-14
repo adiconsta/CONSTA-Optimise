@@ -542,7 +542,7 @@ public static class GtaWardrobe
         if (o is string ep && dlc.StartsWith("imp_") && IsEscrowFile(ep))
         {
             // mod cumpărat (criptat): forma nu se poate verifica, doar textura
-            try { var pt = Texture(gi.Id, gi.Variants[0], 64); return pt.px == null ? "textură lipsă" : PlaceholderTexture(pt.px); }
+            try { var pt = Texture(gi.Id, gi.Variants[0], 64); return pt.rgba == null ? "textură lipsă" : PlaceholderTexture(pt.rgba); }
             catch { return "textură lipsă"; }
         }
         var ydd = LoadYdd(o);
