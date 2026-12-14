@@ -137,6 +137,31 @@ export async function saveProject() {
   if (path) { s.markSaved(); s.showToast('Proiect salvat'); }
 }
 
+/** Hărțile UV 4K ale tuturor hainelor din outfit: șablon cu linii (transparent) + textura originală cu linii. */
+export async function exportUvMaps() {
+  if (!vp) return;
+  const d = st().doc;
+  const maps = vp.uvMaps(4096);
+  if (!maps.length) { st().showToast('Nu e nicio haină încărcată'); return; }
+  const names = new Map<string, string>([[d.pieceId ?? 'p0', d.garment.name], ...(d.others ?? []).map((p) => [p.id, p.garment.name] as [string, string])]);
+  const used = new Set<string>();
+  const clean = (s: string) => s.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim() || 'Haina';
+  const png = (c: HTMLCanvasElement) => new Promise<Uint8Array>((res, rej) => c.toBlob((b) => (b ? b.arrayBuffer().then((a) => res(new Uint8Array(a))) : rej(new Error('PNG'))), 'image/png'));
+  const files: { path: string; data: Uint8Array }[] = [];
+  st().showToast(`Fac hărțile UV 4K pentru ${maps.length} ${maps.length === 1 ? 'haină' : 'haine'}…`);
+  for (const m of maps) {
+    let base = clean(names.get(m.id) ?? 'Haina');
+    for (let k = 2; used.has(base); k++) base = `${clean(names.get(m.id) ?? 'Haina')} ${k}`;
+    used.add(base);
+    files.push({ path: `Harti UV/${base} - UV 4K.png`, data: await png(m.wire) });
+    if (m.withTex) files.push({ path: `Harti UV/${base} - UV 4K cu textura.png`, data: await png(m.withTex) });
+  }
+  try {
+    const where = await exportFiles(files);
+    if (where) st().showToast(`Hărți UV salvate (${files.length} imagini 4096 × 4096)`);
+  } catch (e) { st().showToast('Nu s-au putut salva: ' + (e as Error).message); }
+}
+
 /** Cele 24 de imagini care se rotesc, cu pedul real din GTA (îl așteaptă câteva secunde dacă încă se încarcă). */
 async function previewFrames(): Promise<{ frames: string[]; ped: 'gta' | 'simplu' }> {
   if (!vp) return { frames: [], ped: 'simplu' };

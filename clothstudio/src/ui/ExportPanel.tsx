@@ -4,7 +4,7 @@ import { useStudio, variantsOf } from '../state/store';
 import { gtaTextureName } from '../engine/project';
 import { Icon } from './Icons';
 import { Segmented } from './controls';
-import { exportTexture, exportFivem, saveProject, variantLetter, repairMissingImages } from './actions';
+import { exportTexture, exportFivem, saveProject, variantLetter, repairMissingImages, exportUvMaps } from './actions';
 import { isDesktop } from '../platform';
 import type { DdsFormat } from '../engine/dds';
 
@@ -103,6 +103,10 @@ export function ExportPanel({ embedded = false }: { embedded?: boolean }) {
         )}
         <button className={`btn ${isDesktop ? 'ghost' : 'primary'} wide`} disabled={!visible || busy} onClick={run}>
           <Icon name="image" size={16} /> Doar textura (.dds + .png)
+        </button>
+        <button className="btn ghost wide" disabled={busy} title="Pentru fiecare haină din outfit: liniile UV pe fundal transparent și textura originală cu liniile, 4096 × 4096"
+          onClick={async () => { setBusy(true); try { await exportUvMaps(); } finally { setBusy(false); } }}>
+          <Icon name="image" size={16} /> Hărți UV 4K (toate hainele)
         </button>
         {!visible && <small className="muted center">Adaugă cel puțin un strat vizibil.</small>}
     </div>

@@ -171,6 +171,16 @@ end
 
 local function applyTextures()
   for _, p in ipairs(state.pieces) do
+    if p.tex == false then
+      -- haina fără design: o purtăm cu textura ei; dacă avusese design, îl scoatem
+      local old = duis[p.key]
+      if old then
+        for _, t in ipairs(old.targets or {}) do RemoveReplaceTexture(t[1], t[2]) end
+        DestroyDui(old.obj)
+        duis[p.key] = nil
+      end
+      goto continue
+    end
     local d = duis[p.key]
     if not d then
       local obj = CreateDui(p.url, p.w, p.h)
@@ -184,6 +194,7 @@ local function applyTextures()
     end
     d.targets = p.targets or {}
     for _, t in ipairs(d.targets) do AddReplaceTexture(t[1], t[2], d.rtxd, 'tex') end
+    ::continue::
   end
 end
 

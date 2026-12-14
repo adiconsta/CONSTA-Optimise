@@ -728,6 +728,53 @@ export class Viewport {
     this.renderer.setSize(w, h, false);
   }
 
+  /**
+   * Hărțile UV ale tuturor hainelor (cea activă + restul outfit-ului), la `size` px:
+   * `wire` = doar liniile, pe fundal transparent (șablon pentru Photoshop), `withTex` = textura originală + liniile.
+   */
+  uvMaps(size = 4096): { id: string; wire: HTMLCanvasElement; withTex: HTMLCanvasElement | null }[] {
+    const list: { id: string; g: Garment }[] = [];
+    if (this.garment) list.push({ id: this.doc?.pieceId ?? 'p0', g: this.garment });
+    for (const [id, o] of this.others) list.push({ id, g: o.garment });
+    return list.map(({ id, g }) => {
+      const draw = (cv: HTMLCanvasElement, color: string) => {
+        const x = cv.getContext('2d')!;
+        x.lineWidth = Math.max(1, size / 2048);
+        x.lineJoin = 'round';
+        x.strokeStyle = color;
+        x.beginPath();
+        for (const geo of g.parts) {
+          const uv = geo.getAttribute('uv');
+          if (!uv) continue;
+          const idx = geo.getIndex();
+          const n = idx ? idx.count : uv.count;
+          const get = (i: number) => (idx ? idx.getX(i) : i);
+          for (let i = 0; i + 2 < n; i += 3) {
+            const a = get(i), b = get(i + 1), c = get(i + 2);
+            x.moveTo(uv.getX(a) * size, uv.getY(a) * size);
+            x.lineTo(uv.getX(b) * size, uv.getY(b) * size);
+            x.lineTo(uv.getX(c) * size, uv.getY(c) * size);
+            x.closePath();
+          }
+        }
+        x.stroke();
+      };
+      const mk = () => { const c = document.createElement('canvas'); c.width = c.height = size; return c; };
+      const wire = mk();
+      draw(wire, 'rgba(0, 0, 0, 0.95)');
+      let withTex: HTMLCanvasElement | null = null;
+      const img = g.baseMap?.image as CanvasImageSource | undefined;
+      if (img) {
+        withTex = mk();
+        const x = withTex.getContext('2d')!;
+        x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+        try { x.drawImage(img, 0, 0, size, size); } catch { /* imagine indisponibilă */ }
+        draw(withTex, 'rgba(90, 225, 240, 0.85)');
+      }
+      return { id, wire, withTex };
+    });
+  }
+
   private buildUvWire(g: Garment) {
     const pts: number[] = [];
     for (const geo of g.parts) {

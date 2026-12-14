@@ -53,7 +53,8 @@ async function push() {
     const list = [
       { id: d.pieceId ?? 'p0', garment: d.garment, layers: d.layers, active: true, hidden: false, label: d.pieceLabel },
       ...(d.others ?? []).map((p) => ({ id: p.id, garment: p.garment, layers: p.layers, active: false, hidden: !!p.hidden, label: p.label })),
-    ].filter((p) => p.garment.id.startsWith('gta:') && !p.hidden && p.garment.gender === gender && p.layers.some((l) => l.visible));
+    // toate hainele din outfit ajung pe ped; cele fără design le poartă cu textura lor originală
+    ].filter((p) => p.garment.id.startsWith('gta:') && !p.hidden && p.garment.gender === gender);
     const keys = list.map((p) => keyOf(p.garment)).sort().join(',');
     const all = keys !== lastKeys;
     const pieces: { id: string; variant: string; name: string; png: string }[] = [];
@@ -61,9 +62,10 @@ async function push() {
       const k = keyOf(p.garment);
       const prev = sent.get(k);
       if (!all && prev && prev.layers === p.layers && prev.images === d.images) continue;
-      const px = p.active ? vp.compositor.readPixels() : vp.piecePixels(p.id);
-      if (!px) continue;
-      pieces.push({ id: p.garment.id.slice(4), variant: p.garment.variant ?? 'a', name: p.label || p.garment.name, png: await toPng(px) });
+      const designed = p.layers.some((l) => l.visible);
+      const px = !designed ? null : p.active ? vp.compositor.readPixels() : vp.piecePixels(p.id);
+      if (designed && !px) continue;
+      pieces.push({ id: p.garment.id.slice(4), variant: p.garment.variant ?? 'a', name: p.label || p.garment.name, png: px ? await toPng(px) : '' });
       sent.set(k, { layers: p.layers, images: d.images });
     }
     if (all || pieces.length) {
@@ -75,7 +77,7 @@ async function push() {
       }
       if (all) {
         lastKeys = keys;
-        if (!list.length) st().showToast('Proba live: pune pe ped o haină din GTA cu design (hainele .glb importate nu merg în joc).');
+        if (!list.length) st().showToast('Proba live: pune pe ped o haină din GTA sau dintr-un mod (modelele .glb importate nu merg în joc).');
         else if (r && r.ok < pieces.length) st().showToast(`Proba live: ${pieces.length - r.ok} ${pieces.length - r.ok === 1 ? 'haină n-are' : 'haine n-au'} textura găsită în joc.`);
       }
     }

@@ -629,6 +629,8 @@ public static class TestServer
                         layoutChanged = true;
                         try { EnsureModOnServer(gid); } catch (Exception ex) { Log("mod pe server: " + ex.Message); }
                     }
+                    // design pus sau scos: jocul trebuie să afle (altfel doar reîncarcă imaginea)
+                    if ((p.Png?.Length > 0) != (png?.Length > 0)) layoutChanged = true;
                     p.Png = png;
                     p.Name = name;
                     p.Version++;
@@ -707,6 +709,8 @@ public static class TestServer
                     // pagina din joc la 2048 pe latura mare (nu la mărimea texturii originale, care poate fi 512)
                     w = p.Target.Width >= p.Target.Height ? 2048 : Math.Max(256, 2048 * p.Target.Width / Math.Max(1, p.Target.Height)),
                     h = p.Target.Height >= p.Target.Width ? 2048 : Math.Max(256, 2048 * p.Target.Height / Math.Max(1, p.Target.Width)),
+                    // fără design: haina se poartă cu textura ei originală (nu se înlocuiește nimic)
+                    tex = p.Png != null && p.Png.Length > 0,
                     url = $"http://127.0.0.1:{PreviewPort}/dui/{p.Key}",
                     v = p.Version,
                 }).ToList();
