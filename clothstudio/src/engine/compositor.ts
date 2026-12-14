@@ -84,6 +84,8 @@ uniform float uUseParts;
 // sticker
 uniform vec3 uP; uniform vec3 uN; uniform vec3 uT; uniform vec3 uB;
 uniform vec2 uHalf; uniform float uDepth; uniform float uBoth; uniform float uCenterX;
+// colțuri libere: omografia de la patrulaterul deformat la pătratul imaginii
+uniform mat3 uQuadH; uniform float uUseQuad; uniform vec2 uExt;
 // toată haina
 uniform vec3 uBoxMin; uniform vec3 uBoxSize; uniform float uRepeat; uniform float uTile;
 uniform float uRot; uniform float uFlip;
@@ -111,8 +113,15 @@ vec2 fixUv(vec2 uv) {
 vec4 stickerAt(vec3 p, vec3 n, bool mirrored) {
   vec3 d = p - uP;
   float x = dot(d, uT), y = dot(d, uB), z = dot(d, uN);
-  if (abs(x) > uHalf.x || abs(y) > uHalf.y || abs(z) > uDepth || dot(n, uN) < 0.15) return vec4(0.0);
-  vec2 uv = vec2(x / (2.0 * uHalf.x) + 0.5, y / (2.0 * uHalf.y) + 0.5);
+  vec2 q = vec2(x / uHalf.x, y / uHalf.y);
+  if (abs(q.x) > uExt.x || abs(q.y) > uExt.y || abs(z) > uDepth || dot(n, uN) < 0.15) return vec4(0.0);
+  if (uUseQuad > 0.5) {
+    vec3 h = uQuadH * vec3(q, 1.0);
+    if (h.z <= 0.0) return vec4(0.0);
+    q = h.xy / h.z;
+    if (abs(q.x) > 1.0 || abs(q.y) > 1.0) return vec4(0.0);
+  }
+  vec2 uv = q * 0.5 + 0.5;
   if (mirrored) uv.x = 1.0 - uv.x;
   if (uFlip > 0.5) uv.x = 1.0 - uv.x;
   // margine moale de 1-2 texeli ca să nu fie zimțat
@@ -127,6 +136,12 @@ vec4 srcAt(vec2 tuv) {
   if (uMode == 0) return vec4(uColor, 1.0);
   if (uMode == 3) {
     vec2 local = rot2(tuv - uOffset, -uRot) / uScale + 0.5;
+    if (uUseQuad > 0.5) {
+      vec3 h = uQuadH * vec3(local * 2.0 - 1.0, 1.0);
+      if (h.z <= 0.0) return vec4(0.0);
+      local = h.xy / h.z * 0.5 + 0.5;
+      if (local.x < 0.0 || local.x > 1.0 || local.y < 0.0 || local.y > 1.0) return vec4(0.0);
+    }
     if (uFlip > 0.5) local.x = 1.0 - local.x;
     bool inside = local.x >= 0.0 && local.x <= 1.0 && local.y >= 0.0 && local.y <= 1.0;
     if (inside || uUvRepeat > 0.5) return texture2D(uImg, vec2(local.x, 1.0 - local.y));
@@ -336,6 +351,44 @@ export function stickerFrame(normal: THREE.Vector3, rotationDeg: number) {
   return { N, T: T2, B: B2 };
 }
 
+/** Colțurile de bază ale dreptunghiului stratului, în jumătăți: stânga-sus, dreapta-sus, dreapta-jos, stânga-jos. */
+export const QUAD_BASE: [number, number][] = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+
+/** Cât iese patrulaterul deformat din dreptunghiul de bază (≥ 1 pe fiecare axă). */
+export function quadExtent(quad?: [number, number][]): [number, number] {
+  if (!quad) return [1, 1];
+  let ex = 1, ey = 1;
+  QUAD_BASE.forEach(([sx, sy], i) => { ex = Math.max(ex, Math.abs(sx + quad[i][0])); ey = Math.max(ey, Math.abs(sy + quad[i][1])); });
+  return [ex + 0.01, ey + 0.01];
+}
+
+/**
+ * Omografia (8 numere, al 9-lea = 1) care duce patrulaterul deformat înapoi în pătratul [-1, 1]²:
+ * cu ea, fiecare punct din colțurile trase își găsește pixelul din imagine.
+ */
+export function quadHomography(quad: [number, number][]): number[] | null {
+  if (!quad || quad.length !== 4 || quad.every(([x, y]) => Math.abs(x) < 1e-4 && Math.abs(y) < 1e-4)) return null;
+  const A: number[][] = [];
+  QUAD_BASE.forEach(([sx, sy], i) => {
+    const x = sx + quad[i][0], y = sy + quad[i][1];
+    A.push([x, y, 1, 0, 0, 0, -sx * x, -sx * y, sx]);
+    A.push([0, 0, 0, x, y, 1, -sy * x, -sy * y, sy]);
+  });
+  // eliminare Gauss cu pivot
+  for (let c = 0; c < 8; c++) {
+    let p = c;
+    for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    if (Math.abs(A[p][c]) < 1e-9) return null;
+    [A[c], A[p]] = [A[p], A[c]];
+    for (let r = 0; r < 8; r++) {
+      if (r === c) continue;
+      const k = A[r][c] / A[c][c];
+      for (let j = c; j < 9; j++) A[r][j] -= k * A[c][j];
+    }
+  }
+  return A.map((row, i) => row[8] / row[i]);
+}
+
 export function stickerHalf(layer: Layer, src: SourceTex | null) {
   const w = layer.sticker.size / 100;
   const aspect = src?.aspect ?? 1;
@@ -426,7 +479,7 @@ export class Compositor {
         uMode: { value: 0 }, uOpacity: { value: 1 }, uColor: { value: new THREE.Vector3() }, uShading: { value: 0 }, uMeanLum: { value: 0.45 },
         uParts: { value: new Array(32).fill(1) }, uUseParts: { value: 0 },
         uP: { value: new THREE.Vector3() }, uN: { value: new THREE.Vector3() }, uT: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3() },
-        uHalf: { value: new THREE.Vector2() }, uDepth: { value: 0.1 }, uBoth: { value: 0 }, uCenterX: { value: 0 },
+        uHalf: { value: new THREE.Vector2() }, uQuadH: { value: new THREE.Matrix3() }, uUseQuad: { value: 0 }, uExt: { value: new THREE.Vector2(1, 1) }, uDepth: { value: 0.1 }, uBoth: { value: 0 }, uCenterX: { value: 0 },
         uBoxMin: { value: new THREE.Vector3() }, uBoxSize: { value: new THREE.Vector3(1, 1, 1) }, uRepeat: { value: 0 }, uTile: { value: 0.25 },
         uRot: { value: 0 }, uFlip: { value: 0 },
         uOffset: { value: new THREE.Vector2(0.5, 0.5) }, uScale: { value: new THREE.Vector2(0.3, 0.3) }, uUvRepeat: { value: 0 },
@@ -591,6 +644,9 @@ export class Compositor {
       u.uDuo.value = duo?.on ? 1 : 0;
       if (duo?.on) { u.uDuoA.value.copy(hexToRgb(duo.dark)); u.uDuoB.value.copy(hexToRgb(duo.light)); u.uDuoLo.value = duo.threshold; u.uDuoKnock.value = duo.knock ? 1 : 0; }
 
+      const H = l.quad && l.kind !== 'color' ? quadHomography(l.quad) : null;
+      u.uUseQuad.value = H ? 1 : 0;
+      if (H) u.uQuadH.value.set(H[0], H[1], H[2], H[3], H[4], H[5], H[6], H[7], 1);
       const mode = l.kind === 'color' ? 0 : l.placement === 'sticker' ? 1 : l.placement === 'whole' ? 2 : 3;
       u.uMode.value = mode;
       if (mode === 1) {
@@ -599,7 +655,9 @@ export class Compositor {
         u.uN.value.copy(f.N); u.uT.value.copy(f.T); u.uB.value.copy(f.B);
         const half = stickerHalf(l, s);
         u.uHalf.value.copy(half);
-        u.uDepth.value = Math.max(0.05, Math.max(half.x, half.y) * 0.9);
+        const ext = quadExtent(l.quad);
+        u.uExt.value.set(ext[0], ext[1]);
+        u.uDepth.value = Math.max(0.05, Math.max(half.x * ext[0], half.y * ext[1]) * 0.9);
         u.uBoth.value = l.sticker.bothSides ? 1 : 0;
         u.uFlip.value = l.sticker.flip ? 1 : 0;
       } else if (mode === 2) {

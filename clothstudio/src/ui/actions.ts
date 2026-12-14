@@ -925,8 +925,8 @@ export function cancelTransform() {
   const t = st().transform;
   if (!t) return;
   const l = st().doc.layers.find((x) => x.id === t.id);
-  if (l && (JSON.stringify(l.sticker) !== JSON.stringify(t.before.sticker) || JSON.stringify(l.uv) !== JSON.stringify(t.before.uv))) {
-    st().updateLayer(t.id, { sticker: t.before.sticker, uv: t.before.uv });
+  if (l && (JSON.stringify(l.sticker) !== JSON.stringify(t.before.sticker) || JSON.stringify(l.uv) !== JSON.stringify(t.before.uv) || JSON.stringify(l.quad) !== JSON.stringify(t.before.quad))) {
+    st().updateLayer(t.id, { sticker: t.before.sticker, uv: t.before.uv, quad: t.before.quad });
   }
   st().setTransform(null);
 }
@@ -957,6 +957,15 @@ export function setTransformDims(id: string, which: 'w' | 'h', value: number, ke
     else st().updateLayer(id, (x) => ({ uv: { ...x.uv, stretch: (x.uv.stretch ?? 1) * f } }));
   }
 }
+
+/** Colțuri libere pornite / oprite (în Ctrl+T). */
+export function toggleDistort() {
+  const t = st().transform;
+  if (t) st().setTransform({ ...t, distort: !t.distort });
+}
+
+/** Colțurile trase înapoi în dreptunghi. */
+export function resetQuad(id: string) { st().updateLayer(id, { quad: undefined }); }
 
 /** Readuce proporțiile imaginii (fără lățire / lungire). */
 export function resetStretch(id: string) {

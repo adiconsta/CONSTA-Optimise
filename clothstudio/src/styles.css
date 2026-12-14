@@ -778,3 +778,8 @@ body {
 .stagebar .sb-link:has(svg) { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line-2); }
 .stagebar .sb-link:has(svg):hover { border-color: var(--accent); }
 .sb-tip { font-size: 11px; color: var(--muted); opacity: 0.75; flex-basis: 100%; text-align: center; order: 10; }
+.ft.distort .ft-h:not(.edge) { fill: #e7c27a; stroke: #0b1720; }
+.ft.distort .ft-box { stroke: #f0d08e; stroke-dasharray: none; }
+.sb-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 12.5px; color: var(--muted); }
+.sb-chip:hover { color: var(--text); border-color: rgba(200, 161, 90, 0.55); }
+.sb-chip.on { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); font-weight: 600; }

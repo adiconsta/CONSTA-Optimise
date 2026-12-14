@@ -104,6 +104,9 @@ export interface Layer {
   half?: { side: 'top' | 'bottom' | 'left' | 'right'; at: number; soft: number } | null;
   /** strat blocat: nu se mai mută din greșeală */
   locked?: boolean;
+  /** colțuri libere (Ctrl+T → deformare): deplasarea fiecărui colț, în jumătăți de lățime / înălțime,
+   *  în ordinea stânga-sus, dreapta-sus, dreapta-jos, stânga-jos (ale dreptunghiului stratului) */
+  quad?: [number, number][];
   /** grafică din bibliotecă (formă albă cu transparență), recolorabilă */
   graphic?: { src: string; color: string };
   visible: boolean;

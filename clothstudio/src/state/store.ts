@@ -86,8 +86,8 @@ interface StudioState {
   /** unealta activă în viewport */
   tool: Tool;
   /** Ctrl+T: transformarea liberă a stratului (cu cum era înainte, pentru Anulează) */
-  transform: { id: string; before: Layer; at: number } | null;
-  setTransform(t: { id: string; before: Layer; at: number } | null): void;
+  transform: { id: string; before: Layer; at: number; distort?: boolean } | null;
+  setTransform(t: { id: string; before: Layer; at: number; distort?: boolean } | null): void;
   setTool(t: Tool): void;
   /** radiera: mărime (% din foaie), duritate, „refă” în loc de „șterge” */
   eraser: { size: number; hardness: number; restore: boolean };

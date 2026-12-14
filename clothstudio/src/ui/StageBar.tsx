@@ -4,7 +4,7 @@
 // - altfel → începe designul (Text, Imagine, Formă).
 import { useEffect, useRef, useState } from 'react';
 import { useStudio, viewportLayer, type ZoneToolSettings } from '../state/store';
-import { addImageLayer, addShapeLayer, addTextLayer, applyTransform, cancelTransform, resetStretch, setTransformDims, toggleTransform, transformDims } from './actions';
+import { addImageLayer, addShapeLayer, addTextLayer, applyTransform, cancelTransform, resetStretch, resetQuad, toggleDistort, setTransformDims, toggleTransform, transformDims } from './actions';
 import { Icon } from './Icons';
 import { NumberBox } from './controls';
 import { forgetMask } from '../engine/mask';
@@ -265,8 +265,14 @@ function TransformBar() {
       <label className="sb-num">Î <NumberBox value={d.h} min={1} max={max * 4} step={0.5} suffix={d.unit} onChange={(v) => setTransformDims(t.id, 'h', v, keep)} /></label>
       <label className="sb-num"><Icon name="rotate" size={13} /> <NumberBox value={rot} min={-180} max={180} step={1} suffix="°" onChange={(v) => set({ rotation: v })} /></label>
       <button className={`sb-link ${flip ? 'on' : ''}`} onClick={() => set({ flip: !flip })} title="Oglindește stânga ↔ dreapta">⇋ Oglindă</button>
+      <button className={`sb-chip ${t.distort ? 'on' : ''}`} onClick={toggleDistort} title="Muți fiecare colț separat: imaginea se întinde după el, ca să umple un panou (sau ține Ctrl apăsat când tragi de un colț)">
+        <Icon name="distort" size={14} /> Colțuri libere
+      </button>
+      {!!l.quad && <button className="sb-link" onClick={() => resetQuad(t.id)} title="Colțurile înapoi în dreptunghi">Îndreaptă colțurile</button>}
       {stretched && <button className="sb-link" onClick={() => resetStretch(t.id)} title="Readuce proporțiile imaginii">Proporții originale</button>}
-      <span className="sb-tip">Colț = mărime · margine = lățești · lângă colț = rotești · Shift = liber / din 15°</span>
+      <span className="sb-tip">{t.distort
+        ? 'Tragi un colț și doar el se mută; marginea mută cele două colțuri ale ei · lângă colț = rotești'
+        : 'Colț / margine = întinzi spre acolo, partea opusă stă pe loc · Alt = din centru · Shift = liber · Ctrl + colț = doar colțul ăla · lângă colț = rotești'}</span>
       <button className="sb-cancel" onClick={cancelTransform} title="Revii la cum era la Ctrl+T (Esc)">Anulează</button>
       <button className="sb-done" onClick={applyTransform} title="Păstrezi transformarea (Enter)"><Icon name="check" size={14} /> Aplică</button>
     </div>

@@ -1,7 +1,7 @@
 // Vederea principală: un singur canvas WebGL care arată modelul 3D, foaia UV sau pe amândouă (BOTH).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { Compositor, stickerFrame, stickerHalf } from './compositor';
+import { Compositor, stickerFrame, stickerHalf, QUAD_BASE } from './compositor';
 import { mannequin, type Garment } from './garment';
 import type { Layer, StudioDocument, Vec3 } from '../state/types';
 import type { BodyPart } from './gta';
@@ -704,7 +704,8 @@ export class Viewport {
     const f = stickerFrame(new THREE.Vector3(...l.sticker.normal), l.sticker.rotation);
     const half = stickerHalf(l, src);
     const P = new THREE.Vector3(...l.sticker.pos).addScaledVector(f.N, 0.004);
-    const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => P.clone().addScaledVector(f.T, sx * half.x).addScaledVector(f.B, sy * half.y));
+    const q = l.quad;
+    const c = QUAD_BASE.map(([sx, sy], i) => P.clone().addScaledVector(f.T, (sx + (q?.[i][0] ?? 0)) * half.x).addScaledVector(f.B, (sy + (q?.[i][1] ?? 0)) * half.y));
     return { c, P, N: f.N };
   }
 
@@ -716,10 +717,58 @@ export class Viewport {
     const [ox, oy] = l.uv.offset;
     const hx = l.uv.scale / 2;
     const hy = (l.uv.scale * (src?.aspect ?? 1) * (l.uv.stretch ?? 1) * (W / H)) / 2;
-    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => {
-      const lx = sx * hx, ly = sy * hy;
+    const q = l.quad;
+    return QUAD_BASE.map(([sx, sy], i) => {
+      const lx = (sx + (q?.[i][0] ?? 0)) * hx, ly = (sy + (q?.[i][1] ?? 0)) * hy;
       return [ox + Math.cos(a) * lx - Math.sin(a) * ly, oy + Math.sin(a) * lx + Math.cos(a) * ly];
     });
+  }
+
+  /**
+   * Un punct de pe ecran, în coordonatele dreptunghiului stratului `l` (jumătăți de lățime / înălțime, centrul = 0).
+   * Pe haina 3D folosim planul stickerului (merge și când tragi colțul în afara hainei).
+   */
+  screenToLocal(l: Layer, sx: number, sy: number): [number, number] | null {
+    const { r3, uv } = this.regions();
+    if (l.placement === 'sticker' && r3) {
+      const f = stickerFrame(new THREE.Vector3(...l.sticker.normal), l.sticker.rotation);
+      const half = stickerHalf(l, this.compositor.sources.get(l, this.doc?.images ?? {}));
+      const ndc = new THREE.Vector2(((sx - r3.x) / r3.w) * 2 - 1, -((sy - r3.y) / r3.h) * 2 + 1);
+      this.raycaster.setFromCamera(ndc, this.camera);
+      const P = new THREE.Vector3(...l.sticker.pos);
+      const hit = this.raycaster.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(f.N, P), new THREE.Vector3());
+      if (!hit) return null;
+      const d = hit.sub(P);
+      return [d.dot(f.T) / half.x, d.dot(f.B) / half.y];
+    }
+    if (l.placement === 'uv' && uv) {
+      const q = this.uvPointAt(new THREE.Vector2(sx, sy));
+      if (!q) return null;
+      const src = this.compositor.sources.get(l, this.doc?.images ?? {});
+      const hx = l.uv.scale / 2;
+      const hy = (l.uv.scale * (src?.aspect ?? 1) * (l.uv.stretch ?? 1) * (this.compositor.width / this.compositor.height)) / 2;
+      const a = THREE.MathUtils.degToRad(l.uv.rotation);
+      const dx = q.u - l.uv.offset[0], dy = q.v - l.uv.offset[1];
+      return [(Math.cos(a) * dx + Math.sin(a) * dy) / hx, (-Math.sin(a) * dx + Math.cos(a) * dy) / hy];
+    }
+    return null;
+  }
+
+  /** Mută centrul stratului cu (cx, cy) jumătăți din dreptunghiul lui `l` (pe haină se lipește din nou de suprafață). */
+  shiftLocal(l: Layer, cx: number, cy: number): Partial<Layer> {
+    const src = this.compositor.sources.get(l, this.doc?.images ?? {});
+    if (l.placement === 'sticker') {
+      const f = stickerFrame(new THREE.Vector3(...l.sticker.normal), l.sticker.rotation);
+      const half = stickerHalf(l, src);
+      const P = new THREE.Vector3(...l.sticker.pos).addScaledVector(f.T, cx * half.x).addScaledVector(f.B, cy * half.y);
+      const hit = this.projectOnGarment(P.toArray() as Vec3, l.sticker.normal);
+      return { sticker: { ...l.sticker, pos: hit ? hit.pos : (P.toArray() as Vec3) } };
+    }
+    const hx = l.uv.scale / 2;
+    const hy = (l.uv.scale * (src?.aspect ?? 1) * (l.uv.stretch ?? 1) * (this.compositor.width / this.compositor.height)) / 2;
+    const a = THREE.MathUtils.degToRad(l.uv.rotation);
+    const lx = cx * hx, ly = cy * hy;
+    return { uv: { ...l.uv, offset: [l.uv.offset[0] + Math.cos(a) * lx - Math.sin(a) * ly, l.uv.offset[1] + Math.sin(a) * lx + Math.cos(a) * ly] } };
   }
 
   /** Proporția imaginii stratului (înălțime / lățime) și a foii (lățime / înălțime). */
