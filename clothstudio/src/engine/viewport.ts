@@ -537,11 +537,22 @@ export class Viewport {
   setMode(m: ViewMode) { this.mode = m; this.resize(); }
   setBody(v: boolean) { const changed = v !== this.bodyVisible; this.bodyVisible = v; this.updateBody(); if (changed) this.frameView(); }
 
+  hasGtaBody() { return this.gtaBody.children.length > 0; }
+  /** Așteaptă pedul real din GTA (până la `ms`), ca pozele să nu iasă cu manechinul. */
+  async waitBody(ms = 10000) {
+    for (let t = 0; t < ms && !this.hasGtaBody(); t += 250) await new Promise((r) => setTimeout(r, 250));
+    return this.hasGtaBody();
+  }
+  /** Haina activă și restul outfit-ului sunt încărcate (pentru pozele salvării). */
+  async waitOutfit(others: number, ms = 20000) {
+    for (let t = 0; t < ms && (!this.garment || this.others.size < others); t += 250) await new Promise((r) => setTimeout(r, 250));
+  }
+
   /** Corpul real al pedului din GTA V (înlocuiește manechinul). null = manechinul simplu. */
   setGtaBody(parts: BodyPart[] | null) {
     this.gtaBody.clear();
     for (const p of parts ?? []) {
-      const mat = new THREE.MeshStandardMaterial({ map: p.map, color: p.map ? 0xffffff : 0x8a8f94, roughness: 0.7, metalness: 0, side: THREE.DoubleSide });
+      const mat = new THREE.MeshStandardMaterial({ map: p.map, color: p.map ? 0xffffff : 0xc99a7a, roughness: 0.7, metalness: 0, side: THREE.DoubleSide });
       for (const g of p.geos) {
         const m = new THREE.Mesh(g, mat);
         m.userData.component = p.component;

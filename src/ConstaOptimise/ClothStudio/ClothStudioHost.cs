@@ -442,6 +442,14 @@ public static class ClothStudioHost
                 if (bytes.Length > 20_000_000) bytes = PruneProject(bytes);
                 return new { text = Encoding.UTF8.GetString(bytes) };
             }
+            case "savesPreviewWrite":
+            {
+                // doar imaginile de previzualizare (de ex. refăcute cu pedul real), fără o versiune nouă
+                var id = SafeSaveId(a["id"]?.GetValue<string>()) ?? throw new InvalidOperationException("Salvare invalidă");
+                if (!File.Exists(Path.Combine(SavesDir, id + ".cstudio"))) return false;
+                File.WriteAllText(Path.Combine(SavesDir, id + ".preview.json"), a["preview"]?.ToJsonString() ?? "{}", new UTF8Encoding(false));
+                return true;
+            }
             case "savesPreview":
             {
                 var id = SafeSaveId(a["id"]?.GetValue<string>()) ?? throw new InvalidOperationException("Salvare invalidă");

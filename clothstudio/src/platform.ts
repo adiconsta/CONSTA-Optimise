@@ -121,7 +121,7 @@ export async function autosaveClear() {
 
 /* ---------- Salvări: proiectele salvate pe PC de CONSTA Optimise (Documente › CONSTA Cloth Studio › Salvări) ---------- */
 export interface SaveEntry { id: string; size: number; mtime: number; meta?: { name?: string; pieces?: string[]; cover?: string } | null }
-export interface SavePreview { name: string; pieces: string[]; frames: string[]; savedAt: number }
+export interface SavePreview { name: string; pieces: string[]; frames: string[]; savedAt: number; /** cu ce corp s-au făcut imaginile: pedul real din GTA sau manechinul */ ped?: 'gta' | 'simplu' }
 
 const SAVES_KEY = 'cstudio-saves';
 type LocalSave = { id: string; text: string; preview: SavePreview; mtime: number; versions?: { ver: string; text: string; cover?: string; name?: string; mtime: number }[] };
@@ -141,6 +141,11 @@ export const saves = {
     const versions = old ? [{ ver: String(old.mtime), text: old.text, cover: old.preview.frames[0], name: old.preview.name, mtime: old.mtime }, ...(old.versions ?? [])].slice(0, 30) : [];
     storeLocal([...all.filter((x) => x.id !== id), { id, text, preview, mtime: Date.now(), versions }]);
     return id;
+  },
+  /** Înlocuiește doar imaginile de previzualizare (fără o versiune nouă în istoric). */
+  async writePreview(id: string, preview: SavePreview): Promise<void> {
+    if (webview) { await call('savesPreviewWrite', { id, preview }); return; }
+    storeLocal(localSaves().map((x) => (x.id === id ? { ...x, preview } : x)));
   },
   async read(id: string): Promise<string> {
     if (webview) return (await call<{ text: string }>('savesRead', { id })).text;

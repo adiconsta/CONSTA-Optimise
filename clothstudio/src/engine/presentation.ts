@@ -37,6 +37,7 @@ function floorShadow(ctx: CanvasRenderingContext2D, cx: number, y: number, rw: n
 /** Afișul: cele 4 laturi una lângă alta, titlu și subtitlu. PNG 3840 x 2160. */
 export async function makePoster(vp: Viewport, o: PresentOptions): Promise<Blob> {
   await ensureFonts();
+  if (o.withBody) await vp.waitBody(10000);
   const W = 3840, H = 2160;
   const t = THEMES[o.theme];
   const cv = document.createElement('canvas');
@@ -77,6 +78,7 @@ export async function makePoster(vp: Viewport, o: PresentOptions): Promise<Blob>
 /** Video 360°: haina se rotește complet în `seconds` secunde. MP4 dacă se poate, altfel WebM. */
 export async function makeTurntable(vp: Viewport, o: PresentOptions, seconds: number, onProgress: (p: number) => void): Promise<{ blob: Blob; ext: string }> {
   await ensureFonts();
+  if (o.withBody) await vp.waitBody(10000);
   const W = 1080, H = 1350, fps = 30;
   const t = THEMES[o.theme];
   const cv = document.createElement('canvas');

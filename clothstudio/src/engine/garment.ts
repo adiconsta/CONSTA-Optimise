@@ -182,7 +182,8 @@ function woolTexture(): THREE.Texture {
 
 export function mannequin(): THREE.Group {
   const g = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: 0x7c868d, roughness: 0.75, metalness: 0.05 });
+  // culoare de piele (nu albastru-gri), ca până se încarcă pedul real să arate tot a om
+  const mat = new THREE.MeshStandardMaterial({ color: 0xc99a7a, roughness: 0.62, metalness: 0 });
   const add = (geo: THREE.BufferGeometry, p: [number, number, number], s: [number, number, number] = [1, 1, 1], rotZ = 0) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(...p); m.scale.set(...s); m.rotation.z = rotZ;

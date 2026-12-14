@@ -6,6 +6,7 @@ import { parse, serialize, safeName, buildExport, PROJECT_EXT, bytesToBase64 } f
 import { loadImage } from '../engine/sources';
 import type { ShapeType, GarmentRef, ComponentKey, Gender, PatternType, Layer, Piece, StudioDocument, Variant } from '../state/types';
 import { patternInfo } from '../engine/patterns';
+import { isDesktop } from '../platform';
 import { GANG_KITS, type GangKit } from '../engine/kits';
 import { encodeDdsAsync, type DdsFormat } from '../engine/dds';
 import { variantsOf, pieceVariants } from '../state/store';
@@ -136,6 +137,30 @@ export async function saveProject() {
   if (path) { s.markSaved(); s.showToast('Proiect salvat'); }
 }
 
+/** Cele 24 de imagini care se rotesc, cu pedul real din GTA (îl așteaptă câteva secunde dacă încă se încarcă). */
+async function previewFrames(): Promise<{ frames: string[]; ped: 'gta' | 'simplu' }> {
+  if (!vp) return { frames: [], ped: 'simplu' };
+  const gta = isDesktop ? await vp.waitBody(10000) : false;
+  const frames: string[] = [];
+  for (let i = 0; i < 24; i++) frames.push(vp.capture((i / 24) * 360, 360, 450, true).toDataURL('image/webp', 0.82));
+  return { frames, ped: gta ? 'gta' : 'simplu' };
+}
+
+/** Salvările vechi, făcute cu manechinul: la deschidere le refacem pozele cu pedul real (fără versiune nouă). */
+async function refreshOldPreview(id: string) {
+  try {
+    const pv = await saves.preview(id);
+    if (!pv || pv.ped === 'gta' || !vp || !isDesktop) return;
+    const d = st().doc;
+    await vp.waitOutfit((d.others ?? []).filter((p) => !p.hidden).length);
+    if (!(await vp.waitBody(20000)) || st().doc.saveId !== id) return;
+    await new Promise((r) => setTimeout(r, 1500)); // texturile compuse să apuce să se deseneze
+    const { frames, ped } = await previewFrames();
+    if (st().doc.saveId !== id) return;
+    await saves.writePreview(id, { ...pv, frames, ped });
+  } catch { /* rămân pozele vechi */ }
+}
+
 /** Salvează designul (tot outfit-ul) în „Salvări”, cu 24 de imagini pentru previzualizarea 3D care se rotește. */
 export async function saveToSaves(name?: string, asNew = false) {
   if (!vp) return;
@@ -144,11 +169,10 @@ export async function saveToSaves(name?: string, asNew = false) {
   const saveId = (!asNew && s0.doc.saveId) || `${safeName(docName).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'design'}-${Date.now().toString(36)}`;
   useStudio.setState({ doc: { ...s0.doc, name: docName, saveId, updatedAt: Date.now() } });
   const d = st().doc;
-  const frames: string[] = [];
-  for (let i = 0; i < 24; i++) frames.push(vp.capture((i / 24) * 360, 360, 450, true).toDataURL('image/webp', 0.82));
+  const { frames, ped } = await previewFrames();
   const pieces = [d.garment.name, ...(d.others ?? []).filter((p) => !p.hidden).map((p) => p.garment.name)];
   try {
-    await saves.write(saveId, serialize(d), { name: docName, pieces, frames, savedAt: Date.now() });
+    await saves.write(saveId, serialize(d), { name: docName, pieces, frames, savedAt: Date.now(), ped });
     st().markSaved();
     st().showToast(`Salvat în Salvări: ${docName}`);
     return true;
@@ -177,6 +201,7 @@ export async function openSave(id: string) {
     const doc = parse(await saves.read(id));
     st().loadDocument({ ...doc, saveId: id });
     st().showToast('Deschis: ' + doc.name);
+    void refreshOldPreview(id);
     return true;
   } catch (e) {
     st().showToast((e as Error).message);
