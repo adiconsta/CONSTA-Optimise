@@ -356,6 +356,9 @@ public static class ClothStudioHost
             case "testServerSetKey":
                 TestServer.SetKey(a["key"]?.GetValue<string>());
                 return TestServer.Status();
+            case "testServerVmenu":
+                TestServer.BeginVMenu();
+                return TestServer.Status();
             case "testServerStart":
                 TestServer.Start();
                 return TestServer.Status();

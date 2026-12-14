@@ -8,7 +8,7 @@ import { exportFivem } from './actions';
 
 interface Status {
   installed: boolean; hasKey: boolean; running: boolean; busy: boolean; progress: string; error: string;
-  folder: string; build: string; vmenu: boolean; live: boolean; liveSeen: boolean; packs: string[];
+  folder: string; build: string; vmenu: boolean; vmenuError?: string; live: boolean; liveSeen: boolean; packs: string[];
 }
 
 const PORTAL = 'https://portal.cfx.re/servers/registration-keys';
@@ -97,10 +97,17 @@ export function TestServerCard() {
             <Icon name="download" size={15} /> {sending ? 'Se trimite…' : 'Trimite pachetul pe server'}
           </button>
 
+          {!s.vmenu && (
+            <div className="ts-warn">
+              <span><Icon name="warn" size={13} /> vMenu (meniul de haine, noclip, vreme) nu e instalat{s.vmenuError ? `: ${s.vmenuError}` : '.'}</span>
+              <button className="btn link" onClick={() => call('testServerVmenu')}>Instalează vMenu</button>
+            </div>
+          )}
           <div className="ts-tips">
             <span><code>/cs</code> pune designul din nou</span>
             <span><code>/csoff</code> îl scoate (vezi pachetul trimis)</span>
             {s.vmenu && <span><code>M</code> vMenu: haine, noclip, vreme</span>}
+            <span>Sau din FiveM: <code>F8</code> → <code>connect 127.0.0.1:30120</code></span>
           </div>
           <div className="ts-links">
             <button className="btn link" onClick={() => call('testServerFolder')}>Deschide folderul</button>

@@ -36,6 +36,7 @@ public static class TestServer
     public static string PacksDir => Path.Combine(Resources, "[cstudio]");
 
     public static bool Busy { get; private set; }
+    public static string VMenuError { get; private set; } = "";
     public static string Progress { get; private set; } = "";
     public static string LastError { get; private set; } = "";
     private static Process _proc;
@@ -64,6 +65,7 @@ public static class TestServer
         folder = Root,
         build = GameBuild,
         vmenu = File.Exists(Path.Combine(Resources, "vMenu", "fxmanifest.lua")),
+        vmenuError = VMenuError,
         live = Preview.Active,
         liveSeen = Preview.SeenRecently,
         packs = ReadPacks(),
@@ -148,8 +150,8 @@ public static class TestServer
         }
 
         // 3. vMenu: meniul cu haine, noclip, vreme (opțional: dacă nu merge, serverul pornește fără el)
-        try { await InstallVMenuAsync(tmp); }
-        catch (Exception ex) { Log("vMenu nu s-a instalat: " + ex.Message); }
+        try { await InstallVMenuAsync(tmp); VMenuError = ""; }
+        catch (Exception ex) { VMenuError = ex.Message; Log("vMenu nu s-a instalat: " + ex); }
 
         // 4. resursa noastră + server.cfg
         Step("Scriu configurația…");
@@ -303,7 +305,6 @@ public static class TestServer
         sb.AppendLine("sv_maxclients 4");
         sb.AppendLine($"sv_enforceGameBuild {GameBuild}");
         sb.AppendLine("sv_master1 \"\"");
-        sb.AppendLine("sv_endpointprivacy true");
         sb.AppendLine("sv_scriptHookAllowed 0");
         sb.AppendLine("set steam_webApiKey \"none\"");
         sb.AppendLine($"rcon_password \"{rcon}\"");
@@ -312,9 +313,7 @@ public static class TestServer
         sb.AppendLine("ensure mapmanager");
         sb.AppendLine("ensure chat");
         sb.AppendLine("ensure spawnmanager");
-        sb.AppendLine("ensure sessionmanager");
         sb.AppendLine("ensure basic-gamemode");
-        sb.AppendLine("ensure hardcap");
         if (map.Length > 0) sb.AppendLine($"ensure {map}");
         sb.AppendLine();
         if (vmenu)
@@ -366,6 +365,8 @@ public static class TestServer
         if (!HasKey()) throw new InvalidOperationException("Pune întâi cheia de server (de pe portal.cfx.re).");
         if (IsRunning()) return;
         WriteOurResource();   // resursa de probă, mereu la zi cu aplicația
+        CleanConfig();
+        DisableQuickEdit();
         Preview.EnsureListening();
         var psi = new ProcessStartInfo(Exe, "+exec server.cfg") { WorkingDirectory = DataDir, UseShellExecute = true, WindowStyle = ProcessWindowStyle.Minimized };
         _proc = Process.Start(psi);
@@ -382,9 +383,80 @@ public static class TestServer
         Log("oprit");
     }
 
-    /// <summary>Deschide FiveM și intră direct pe serverul de test.</summary>
-    public static void Connect() =>
-        Process.Start(new ProcessStartInfo($"fivem://connect/127.0.0.1:{GamePort}") { UseShellExecute = true });
+    /// <summary>Scoate din server.cfg liniile pe care serverul nu le mai cunoaște (din instalările mai vechi).</summary>
+    private static void CleanConfig()
+    {
+        try
+        {
+            var lines = File.ReadAllLines(Cfg).ToList();
+            var n = lines.RemoveAll(l => Regex.IsMatch(l.Trim(), "^(sv_endpointprivacy\\b|ensure\\s+(sessionmanager|hardcap)\\s*$)", RegexOptions.IgnoreCase));
+            if (n > 0) File.WriteAllLines(Cfg, lines, new UTF8Encoding(false));
+        }
+        catch (Exception ex) { Log("server.cfg: " + ex.Message); }
+    }
+
+    /// <summary>
+    /// Fără „Quick Edit” în consola serverului: un click în fereastră o trece în „Select” și Windows oprește serverul
+    /// până apeși Esc. Setarea e doar pentru FXServer.exe din folderul nostru (cheia din HKCU\Console).
+    /// </summary>
+    private static void DisableQuickEdit()
+    {
+        try
+        {
+            using var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Console\" + Exe.Replace('\\', '_'));
+            k?.SetValue("QuickEdit", 0, Microsoft.Win32.RegistryValueKind.DWord);
+        }
+        catch (Exception ex) { Log("quick edit: " + ex.Message); }
+    }
+
+    /// <summary>vMenu din nou (dacă la instalare n-a mers): îl descarcă, rescrie server.cfg și îl pornește dacă serverul merge.</summary>
+    public static void BeginVMenu()
+    {
+        if (Busy) return;
+        Busy = true; VMenuError = ""; Progress = "Caut vMenu…";
+        _ = Task.Run(async () =>
+        {
+            var tmp = Path.Combine(Root, "_descarcari");
+            try
+            {
+                Directory.CreateDirectory(tmp);
+                await InstallVMenuAsync(tmp);
+                WriteConfig(null);
+                if (IsRunning())
+                {
+                    Rcon("exec @vMenu/config/permissions.cfg");
+                    await Task.Delay(300);
+                    Rcon("setr vmenu_use_permissions false");
+                    await Task.Delay(300);
+                    Rcon("refresh");
+                    await Task.Delay(500);
+                    Rcon("ensure vMenu");
+                }
+                Progress = "Gata";
+            }
+            catch (Exception ex) { VMenuError = ex.Message; Progress = ""; Log("vMenu: " + ex); }
+            finally { Busy = false; try { Directory.Delete(tmp, true); } catch { } }
+        });
+    }
+
+    /// <summary>
+    /// Deschide FiveM și intră direct pe serverul de test. CONSTA Optimise rulează ca administrator, iar FiveM refuză să
+    /// pornească așa: linkul îl deschide explorer.exe (shell-ul utilizatorului, fără drepturi de administrator).
+    /// </summary>
+    public static void Connect()
+    {
+        var uri = $"fivem://connect/127.0.0.1:{GamePort}";
+        try
+        {
+            var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+            Process.Start(new ProcessStartInfo(explorer, "\"" + uri + "\"") { UseShellExecute = false });
+        }
+        catch (Exception ex)
+        {
+            Log("connect prin explorer: " + ex.Message);
+            Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
+        }
+    }
 
     public static void OpenFolder()
     {
