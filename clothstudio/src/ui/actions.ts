@@ -525,7 +525,7 @@ export async function exportFivem(format: DdsFormat | 'auto', allVariants = true
     const r = await callHost<{ folder: string; files: number; restarted?: boolean; resources?: string[] }>('exportFivem', { name, pieces, readme, test });
     if (r && test) {
       s.showToast(r.restarted
-        ? `Pachetul e pe serverul de test (${r.files} texturi). În joc: /csoff ca să vezi pachetul în locul probei live; dacă haina nu se schimbă, F8 → reconnect.`
+        ? `Pachetul e pe serverul de test (${r.files} texturi). În joc: /csoff ca să vezi pachetul în locul probei live; dacă haina nu se schimbă, ieși din joc și apasă din nou „Intră în joc”.`
         : `Pachetul e pus pe serverul de test (${r.files} texturi). Pornește serverul ca să-l încarce.`);
       return;
     }
