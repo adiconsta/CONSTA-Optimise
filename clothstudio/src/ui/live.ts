@@ -14,6 +14,7 @@ let pushing = false;
 let again = false;
 let lastKeys = '';
 const sent = new Map<string, { layers: Layer[]; images: unknown }>();
+const toldMods = new Set<string>();
 
 /** Textura trimisă în joc: cel mult 1024 pe latura mare (destul pentru probă și rapid); exportul rămâne la calitate maximă. */
 const LIVE_MAX = 1024;
@@ -65,7 +66,12 @@ async function push() {
       sent.set(k, { layers: p.layers, images: d.images });
     }
     if (all || pieces.length) {
-      const r = await callHost<{ ok: number }>('previewPush', { pieces, all });
+      const r = await callHost<{ ok: number; status?: { newMods?: string[] } }>('previewPush', { pieces, all });
+      const fresh = (r?.status?.newMods ?? []).filter((m) => !toldMods.has(m));
+      if (fresh.length) {
+        fresh.forEach((m) => toldMods.add(m));
+        st().showToast(`Am pus pe serverul de test ${fresh.length === 1 ? 'mod-ul' : 'mod-urile'} ${fresh.join(', ')}. Ieși din joc și intră din nou ca FiveM să ${fresh.length === 1 ? 'îl' : 'le'} descarce.`);
+      }
       if (all) {
         lastKeys = keys;
         if (!list.length) st().showToast('Proba live: pune pe ped o haină din GTA cu design (hainele .glb importate nu merg în joc).');

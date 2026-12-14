@@ -8,7 +8,7 @@ import { exportFivem } from './actions';
 
 interface Status {
   installed: boolean; hasKey: boolean; running: boolean; busy: boolean; progress: string; error: string;
-  folder: string; build: string; vmenu: boolean; vmenuError?: string; live: boolean; liveSeen: boolean; packs: string[]; look?: string;
+  folder: string; build: string; vmenu: boolean; vmenuError?: string; live: boolean; liveSeen: boolean; packs: string[]; look?: string; report?: string[]; newMods?: string[];
 }
 
 const PORTAL = 'https://portal.cfx.re/servers/registration-keys';
@@ -91,6 +91,18 @@ export function TestServerCard() {
                 : 'Designul apare pe tine în joc și se schimbă odată cu editorul, fără export și fără restart.'}</small>
             </span>
           </label>
+
+          {!!s.newMods?.length && (
+            <div className="ts-warn">
+              <span><Icon name="warn" size={13} /> Am pus pe server {s.newMods.length === 1 ? 'mod-ul' : 'mod-urile'} {s.newMods.join(', ')}. Ieși din joc și intră din nou ca FiveM să {s.newMods.length === 1 ? 'îl' : 'le'} descarce.</span>
+            </div>
+          )}
+          {!!s.report?.length && (
+            <details className="ts-report">
+              <summary>Ce vede jocul</summary>
+              {s.report.map((r, i) => <div key={i} className={r.startsWith('✗') ? 'bad' : r.startsWith('✓') ? 'ok' : ''}>{r}</div>)}
+            </details>
+          )}
 
           <div className="ts-look">
             <span>Pedul în joc</span>

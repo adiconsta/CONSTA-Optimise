@@ -34,6 +34,7 @@ local function core(s)
   s = (s:gsub('^female_', ''))
   s = (s:gsub('^freemode_', ''))
   s = (s:gsub('_0?1$', ''))
+  s = (s:gsub('_0*(%d)', '%1'))
   return s
 end
 
@@ -42,6 +43,7 @@ local function findCollection(ped, p)
   local want = string.lower(p.dlc)
   local folder = string.lower(p.folder or '')
   local cw = core(p.dlc)
+  local cf = core(p.folder)
   local n = GetPedCollectionsCount(ped)
   local names, best, bestLen = {}, nil, 0
   for i = 0, n - 1 do
@@ -50,8 +52,8 @@ local function findCollection(ped, p)
       names[#names + 1] = c
       local lc = string.lower(c)
       local cc = core(c)
-      if lc == want or lc == folder or cc == cw then return c end
-      if #cc > 2 and #cw > 2 and (cc:find(cw, 1, true) or cw:find(cc, 1, true)) and #cc > bestLen then best, bestLen = c, #cc end
+      if lc == want or lc == folder or cc == cw or cc == cf then return c end
+      if #cc > 2 and #cf > 2 and (cc:find(cf, 1, true) or cf:find(cc, 1, true)) and #cc > bestLen then best, bestLen = c, #cc end
     end
   end
   if best then return best end
@@ -89,28 +91,45 @@ local function applyLook(ped, gender, look)
   SetPedHeadOverlayColor(ped, 2, 1, 0, 0)
 end
 
+local reported = {}
+local function report(lines)
+  TriggerServerEvent('cstudio:report', lines)
+end
+
 local function wear()
   if not state or not state.pieces or #state.pieces == 0 then return end
   ensureModel(state.pieces[1].gender)
   local ped = PlayerPedId()
   applyLook(ped, state.pieces[1].gender, lookOverride or state.look)
+  local lines = {}
   for _, p in ipairs(state.pieces) do
     if p.comp and p.comp >= 0 then
       local coll = findCollection(ped, p)
       if coll then
         local ok = pcall(SetPedCollectionComponentVariation, ped, p.comp, coll, p.drawable, p.texture, 0)
+        local g = GetPedDrawableVariation(ped, p.comp)
+        lines[#lines + 1] = string.format('%s %s: colecția „%s”, model %d (global %d), textura %d din %d, %d texturi înlocuite',
+          ok and '✓' or '✗', p.name, coll, p.drawable, g, p.texture, GetNumberOfPedTextureVariations(ped, p.comp, g), #(p.targets or {}))
         if not ok then msg('Nu am putut pune ' .. p.name) end
       else
-        msg('Nu găsesc în joc pachetul ' .. p.dlc .. ' (pentru ' .. p.name .. ').')
+        lines[#lines + 1] = '✗ ' .. p.name .. ': nu găsesc pachetul „' .. p.dlc .. '” în joc'
+        if not reported[p.key] then
+          msg('Nu găsesc în joc pachetul ' .. p.dlc .. ' (pentru ' .. p.name .. '). Dacă e un mod: ieși și intră din nou în joc ca serverul să ți-l trimită.')
+          reported[p.key] = true
+        end
       end
     end
   end
+  local names = {}
+  for i = 0, GetPedCollectionsCount(ped) - 1 do names[#names + 1] = GetPedCollectionName(ped, i) or '?' end
+  lines[#lines + 1] = 'colecțiile pedului: ' .. table.concat(names, ', ')
+  report(lines)
 end
 
 local function removeAll(keep)
   for key, d in pairs(duis) do
     if not keep or not keep[key] then
-      for _, name in ipairs(d.txd) do RemoveReplaceTexture(name, d.txn) end
+      for _, t in ipairs(d.targets or {}) do RemoveReplaceTexture(t[1], t[2]) end
       if not keep then
         -- păstrăm pagina DUI, ca /cs să meargă repede
       else
@@ -131,10 +150,11 @@ local function applyTextures()
       local txdName = 'cstudio_' .. p.key
       local txd = CreateRuntimeTxd(txdName)
       CreateRuntimeTextureFromDuiHandle(txd, 'tex', GetDuiHandle(obj))
-      d = { obj = obj, rtxd = txdName, txd = p.txd, txn = p.txn }
+      d = { obj = obj, rtxd = txdName }
       duis[p.key] = d
     end
-    for _, name in ipairs(p.txd) do AddReplaceTexture(name, p.txn, d.rtxd, 'tex') end
+    d.targets = p.targets or {}
+    for _, t in ipairs(d.targets) do AddReplaceTexture(t[1], t[2], d.rtxd, 'tex') end
   end
 end
 

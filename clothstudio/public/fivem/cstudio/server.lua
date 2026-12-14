@@ -17,6 +17,10 @@ CreateThread(function()
   end
 end)
 
+RegisterNetEvent('cstudio:report', function(lines)
+  PerformHttpRequest(base .. '/report', function() end, 'POST', json.encode({ lines = lines }), { ['Content-Type'] = 'application/json' })
+end)
+
 RegisterNetEvent('cstudio:hello', function()
   local src = source
   if current then TriggerClientEvent('cstudio:state', src, current) end

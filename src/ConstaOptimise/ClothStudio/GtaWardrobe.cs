@@ -431,6 +431,21 @@ public static class GtaWardrobe
         return Ytds.FirstOrDefault(kv => kv.Key.StartsWith(prefix)).Value;
     }
 
+    /// <summary>Toate fișierele de textură ale variantei (câte unul pe rasă: _uni, _whi, _bla, _lat, _chi, _pak).</summary>
+    private static List<object> FindTextures(string id, string variant)
+    {
+        var list = new List<object>();
+        var (g, dlc, name) = SplitId(id);
+        var m = YddRx.Match(name + ".ydd");
+        if (!m.Success) return list;
+        var basen = $"{m.Groups[1].Value}_diff_{m.Groups[2].Value}_{variant}";
+        foreach (var r in new[] { "uni", "whi", "bla", "lat", "chi", "pak" })
+            if (Ytds.TryGetValue($"{g}|{dlc}|{basen}_{r}.ytd", out var e)) list.Add(e);
+        if (Ytds.TryGetValue($"{g}|{dlc}|{basen}.ytd", out var e2)) list.Add(e2);
+        if (list.Count == 0 && FindTexture(id, variant) is object one) list.Add(one);
+        return list;
+    }
+
     /// <summary>
     /// Construiește un .ytd nou pentru haina dată: pornește de la .ytd-ul original al variantei (același nume intern
     /// de textură, ca jocul să-l recunoască) și pune textura desenată (DDS cu mipmap-uri) în locul celei vechi.
@@ -468,19 +483,32 @@ public static class GtaWardrobe
     {
         var entry = FindTexture(id, variant);
         if (entry == null) return null;
-        var ytd = LoadYtd(entry);
-        var main = ytd?.TextureDict?.Textures?.data_items?.OrderBy(t => IsAuxTexture(t.Name) ? 1 : 0).ThenByDescending(t => t.Width * t.Height).FirstOrDefault();
-        if (main == null) return null;
         var (g, dlc, name) = SplitId(id);
-        var folder = $"mp_{g}_freemode_01" + (dlc == "base" ? "" : "_" + dlc);
-        string file = entry is string path ? Path.GetFileNameWithoutExtension(path) : folder + "^" + Path.GetFileNameWithoutExtension(((RpfFileEntry)entry).Name);
-        var parts = file.Split('^');
-        var txd = parts.Length == 2 ? new[] { parts[0] + "/" + parts[1], parts[0] + "\\" + parts[1], parts[1] } : new[] { file };
-        if (parts.Length == 2) folder = parts[0];
+        var baseFolder = $"mp_{g}_freemode_01" + (dlc == "base" ? "" : "_" + dlc);
+        var folder = baseFolder;
+        // toate variantele de rasă ale texturii (_uni, _whi, _bla…): jocul o alege după fața pedului, deci le înlocuim pe toate
+        var targets = new List<string[]>();
+        Texture main = null;
+        foreach (var e in FindTextures(id, variant))
+        {
+            var ytd = LoadYtd(e);
+            var t = ytd?.TextureDict?.Textures?.data_items?.OrderBy(x => IsAuxTexture(x.Name) ? 1 : 0).ThenByDescending(x => x.Width * x.Height).FirstOrDefault();
+            if (t == null) continue;
+            main ??= t;
+            string file = e is string path ? Path.GetFileNameWithoutExtension(path) : baseFolder + "^" + Path.GetFileNameWithoutExtension(((RpfFileEntry)e).Name);
+            var parts = file.Split('^');
+            if (parts.Length == 2)
+            {
+                folder = parts[0];
+                foreach (var d in new[] { parts[0] + "/" + parts[1], parts[0] + "\\" + parts[1], parts[1] }) targets.Add(new[] { d, t.Name });
+            }
+            else targets.Add(new[] { file, t.Name });
+        }
+        if (main == null) return null;
         var m = YddRx.Match(name + ".ydd");
         return new GameTexture
         {
-            Txd = txd, Txn = main.Name, Width = main.Width, Height = main.Height,
+            Targets = targets, Txn = main.Name, Width = main.Width, Height = main.Height,
             Gender = g, Dlc = dlc, Folder = folder,
             Component = m.Success ? m.Groups[1].Value : "",
             Drawable = m.Success ? int.Parse(m.Groups[2].Value) : 0,
@@ -648,7 +676,8 @@ public static class GtaWardrobe
 /// <summary>Textura unei haine din joc, așa cum o vede FiveM (pentru proba live).</summary>
 public sealed class GameTexture
 {
-    public string[] Txd { get; set; }
+    /// <summary>Perechi [dicționar, nume textură] de înlocuit în joc (toate rasele, toate formele numelui).</summary>
+    public List<string[]> Targets { get; set; }
     public string Txn { get; set; }
     public int Width { get; set; }
     public int Height { get; set; }

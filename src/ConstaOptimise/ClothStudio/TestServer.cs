@@ -67,6 +67,8 @@ public static class TestServer
         vmenu = File.Exists(Path.Combine(Resources, "vMenu", "fxmanifest.lua")),
         vmenuError = VMenuError,
         live = Preview.Active,
+        report = Preview.Report,
+        newMods = Preview.NewMods,
         look = Preview.Look,
         liveSeen = Preview.SeenRecently,
         packs = ReadPacks(),
@@ -559,6 +561,10 @@ public static class TestServer
             lock (Gate) { Look = look; _layout++; }
         }
         public static bool SeenRecently => (DateTime.UtcNow - _lastHit).TotalSeconds < 5;
+        /// <summary>Ce a raportat jocul ultima dată (ce haine a pus, ce colecții are pedul).</summary>
+        public static List<string> Report { get; private set; } = new();
+        /// <summary>Mod-uri copiate acum pe server: ca să apară, jocul trebuie repornit (ieși și intră din nou).</summary>
+        public static List<string> NewMods { get; private set; } = new();
 
         public static void EnsureListening()
         {
@@ -607,6 +613,7 @@ public static class TestServer
                         p = new Piece { Key = key, Name = name, GarmentId = gid, Variant = variant, Target = target };
                         Pieces[key] = p;
                         layoutChanged = true;
+                        try { EnsureModOnServer(gid); } catch (Exception ex) { Log("mod pe server: " + ex.Message); }
                     }
                     p.Png = png;
                     p.Name = name;
@@ -618,6 +625,30 @@ public static class TestServer
                 if (layoutChanged) _layout++;
             }
             return ok;
+        }
+
+        /// <summary>
+        /// Haina vine dintr-un mod importat (nu e în GTA): copiem pachetul mod-ului pe serverul de test (resources/[cstudio]),
+        /// altfel jocul n-o are. Un mod nou se încarcă doar la intrarea în joc, deci îl ținem minte ca să-i spunem utilizatorului.
+        /// </summary>
+        private static void EnsureModOnServer(string gid)
+        {
+            var root = GtaWardrobe.ImportRoot(gid);
+            if (root == null || !Directory.Exists(root)) return;
+            if (!Directory.EnumerateFiles(root, "fxmanifest.lua", SearchOption.AllDirectories).Any() && !Directory.EnumerateFiles(root, "__resource.lua", SearchOption.AllDirectories).Any())
+            {
+                Log($"mod-ul {root} n-are fxmanifest.lua: nu-l pot pune pe server ca resursă");
+                return;
+            }
+            var name = "csmod_" + Regex.Replace(Path.GetFileName(root.TrimEnd('\\', '/')).ToLowerInvariant(), "[^a-z0-9_]+", "_").Trim('_');
+            var dest = Path.Combine(PacksDir, name);
+            if (Directory.Exists(dest)) return;
+            // dacă fxmanifest e într-un subfolder, acela e resursa
+            var manifest = Directory.EnumerateFiles(root, "fxmanifest.lua", SearchOption.AllDirectories).Concat(Directory.EnumerateFiles(root, "__resource.lua", SearchOption.AllDirectories)).OrderBy(f => f.Length).First();
+            CopyDir(Path.GetDirectoryName(manifest)!, dest);
+            RegisterPack(name);
+            lock (NewMods) if (!NewMods.Contains(name)) NewMods.Add(name);
+            Log($"mod copiat pe server: {name}");
         }
 
         private static string KeyOf(string gid, string variant) =>
@@ -643,8 +674,7 @@ public static class TestServer
                     comp = CompIds.TryGetValue(p.Target.Component ?? "", out var c) ? c : -1,
                     drawable = p.Target.Drawable,
                     texture = Math.Max(0, (p.Variant ?? "a")[0] - 'a'),
-                    txd = p.Target.Txd,
-                    txn = p.Target.Txn,
+                    targets = p.Target.Targets,
                     w = Math.Clamp(p.Target.Width, 256, 2048),
                     h = Math.Clamp(p.Target.Height, 256, 2048),
                     url = $"http://127.0.0.1:{PreviewPort}/dui/{p.Key}",
@@ -673,15 +703,27 @@ public static class TestServer
                 {
                     c.ReceiveTimeout = 5000; c.SendTimeout = 10000;
                     var s = c.GetStream();
-                    var buf = new byte[8192]; int len = 0;
+                    var buf = new byte[65536]; int len = 0, headEnd = -1;
                     while (len < buf.Length)
                     {
                         var n = await s.ReadAsync(buf.AsMemory(len));
                         if (n <= 0) break;
                         len += n;
-                        if (Encoding.ASCII.GetString(buf, 0, len).Contains("\r\n\r\n")) break;
+                        if (headEnd < 0)
+                        {
+                            var txt = Encoding.ASCII.GetString(buf, 0, len);
+                            var i = txt.IndexOf("\r\n\r\n", StringComparison.Ordinal);
+                            if (i >= 0) headEnd = i + 4;
+                        }
+                        if (headEnd >= 0)
+                        {
+                            var hm = Regex.Match(Encoding.ASCII.GetString(buf, 0, headEnd), "Content-Length:\\s*(\\d+)", RegexOptions.IgnoreCase);
+                            var want = hm.Success ? int.Parse(hm.Groups[1].Value) : 0;
+                            if (len - headEnd >= want) break;
+                        }
                     }
-                    var head = Encoding.ASCII.GetString(buf, 0, len);
+                    var head = Encoding.ASCII.GetString(buf, 0, Math.Max(0, headEnd < 0 ? len : headEnd));
+                    var bodyIn = headEnd >= 0 ? Encoding.UTF8.GetString(buf, headEnd, len - headEnd) : "";
                     var first = head.Split("\r\n")[0].Split(' ');
                     var path = first.Length > 1 ? first[1] : "/";
                     var q = path.IndexOf('?');
@@ -690,6 +732,18 @@ public static class TestServer
 
                     int status = 200; string type = "application/json"; byte[] body;
                     if (path == "/state") body = StateJson();
+                    else if (path == "/report")
+                    {
+                        try
+                        {
+                            using var d = JsonDocument.Parse(bodyIn);
+                            var lines = d.RootElement.GetProperty("lines").EnumerateArray().Select(x => x.GetString() ?? "").ToList();
+                            Report = lines;
+                            Log("jocul raportează:\r\n  " + string.Join("\r\n  ", lines));
+                        }
+                        catch (Exception ex) { Log("raport: " + ex.Message); }
+                        body = Encoding.UTF8.GetBytes("{}");
+                    }
                     else if (path.StartsWith("/tex/") && path.EndsWith(".png"))
                     {
                         var key = path[5..^4];
