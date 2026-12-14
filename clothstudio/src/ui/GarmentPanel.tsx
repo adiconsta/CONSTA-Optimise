@@ -1,3 +1,4 @@
+import { gameFit, FIT_LEVELS } from './gameFit';
 import { useEffect, useMemo, useState } from 'react';
 import { NumberBox } from './controls';
 import { useStudio, DEMO_GARMENT } from '../state/store';
@@ -76,13 +77,15 @@ export function GarmentPanel() {
   useEffect(() => setShown(PAGE), [gender, comp, q]);
 
   // ordonate: jocul de bază întâi, apoi pachetele DLC în ordine alfabetică, fiecare după număr
+  const [safeOnly, setSafeOnly] = useState(() => { try { return localStorage.getItem('cs.safeOnly') === '1'; } catch { return false; } });
+  const toggleSafe = () => setSafeOnly((v) => { try { localStorage.setItem('cs.safeOnly', v ? '0' : '1'); } catch { /* fără stocare */ } return !v; });
   const filtered = useMemo(() => {
     const qq = q.trim().toLowerCase();
     return list
-      .filter((g) => g.gender === gender && (comp === 'fav' ? favorites.includes(g.id) : comp === 'mods' ? g.dlc.startsWith('imp_') : g.component === comp && !g.dlc.startsWith('imp_'))
+      .filter((g) => (!safeOnly || gameFit(g.id).level !== 'skin') && g.gender === gender && (comp === 'fav' ? favorites.includes(g.id) : comp === 'mods' ? g.dlc.startsWith('imp_') : g.component === comp && !g.dlc.startsWith('imp_'))
         && (!qq || `${g.index} ${g.dlc} ${dlcLabel(g.dlc)}`.toLowerCase().includes(qq)))
       .sort((a, b) => (a.dlc === b.dlc ? a.index - b.index : packRank(a.dlc) - packRank(b.dlc) || a.dlc.localeCompare(b.dlc)));
-  }, [list, gender, comp, q, favorites]);
+  }, [list, gender, comp, q, favorites, safeOnly]);
   const favCount = useMemo(() => list.filter((g) => g.gender === gender && favorites.includes(g.id)).length, [list, gender, favorites]);
   const modsCount = useMemo(() => list.filter((g) => g.gender === gender && g.dlc.startsWith('imp_')).length, [list, gender]);
 
@@ -160,6 +163,15 @@ export function GarmentPanel() {
         {COMPONENTS.map((c) => (
           <button key={c.key} className={c.key === comp ? 'on' : ''} onClick={() => setComp(c.key)}>{c.label}</button>
         ))}
+      </div>
+
+      <div className="fit-legend">
+        <span><i className="fit-dot ok" /> merge în joc</span>
+        <span title={FIT_LEVELS.skin.tip}><i className="fit-dot skin" /> pe piele</span>
+        <span title={FIT_LEVELS.mod.tip}><i className="fit-dot mod" /> mod</span>
+        <label className="fit-safe" title="Ascunde hainele „pe piele” (textura lor se amestecă în joc cu pielea pedului)">
+          <input type="checkbox" checked={safeOnly} onChange={toggleSafe} /> doar cele fără probleme
+        </label>
       </div>
 
       {isDesktop && !gtaReady && (
@@ -280,6 +292,7 @@ export function OutfitBar() {
                   ) : <b>{title(p)}</b>}
                   <small>{p.g.id === DEMO_GARMENT.id ? '' : p.g.name}{p.layers ? ` · ${p.layers} straturi` : ''}</small>
                 </span>
+                {p.g.id !== DEMO_GARMENT.id && (() => { const f = gameFit(p.g.id); return <span className={`fit-pill ${f.level}`} title={f.tip}>{f.label}</span>; })()}
                 {pieces.length > 1 && <button className="x" title="Șterge haina din listă" onClick={(e) => { e.stopPropagation(); setConfirmId(p.id); }}>×</button>}
               </div>
             ))}
@@ -346,6 +359,7 @@ function Slider({ label, min, max, step, value, fmt, onChange }: { label: string
 function GtaCardGroup({ g, prev, on, onPick, showComp }: { g: GtaGarment; prev?: GtaGarment; on: boolean; onPick(): void; showComp?: boolean }) {
   const fav = useStudio((s) => s.favorites.includes(g.id));
   const toggleFav = useStudio((s) => s.toggleFavorite);
+  const fit = gameFit(g.id);
   const ref = useRef<HTMLButtonElement>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [visible, setVisible] = useState(false);
@@ -369,6 +383,7 @@ function GtaCardGroup({ g, prev, on, onPick, showComp }: { g: GtaGarment; prev?:
         <span>{showComp ? `${COMPONENTS.find((c) => c.key === g.component)?.label.split(' /')[0] ?? g.component} #${g.index}` : `#${g.index}`}</span>
         {g.variants.length > 1 && <small>{g.variants.length} texturi</small>}
         {g.physics && <i className="badge-phys" title="Are fizică: flutură în joc">fizică</i>}
+        {fit.level === 'skin' && <i className="badge-fit skin" title={fit.tip}>pe piele</i>}
         <span className={`fav-star ${fav ? 'on' : ''}`} role="button" title={fav ? 'Scoate de la favorite' : 'Pune la favorite'}
           onClick={(e) => { e.stopPropagation(); toggleFav(g.id); }}>{fav ? '★' : '☆'}</span>
       </button>
