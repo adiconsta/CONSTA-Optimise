@@ -371,7 +371,22 @@ export function LayerEditor({ layer: l }: { layer: Layer }) {
             </div>
             {l.effect && l.effect.type !== 'none' && (
               <>
-                <Slider label="Intensitate" min={0} max={1} step={0.01} value={l.effect.strength} format={(v) => `${Math.round(v * 100)}%`} onChange={(strength) => set({ effect: { ...l.effect!, strength } }, 'fxs')} />
+                <Slider label="Intensitate" min={0} max={['embroidery', 'patch', 'foil', 'puff', 'emboss'].includes(l.effect.type) ? 2 : 1} step={0.01} value={l.effect.strength} format={(v) => `${Math.round(v * 100)}%`} onChange={(strength) => set({ effect: { ...l.effect!, strength } }, 'fxs')} />
+                {!['distressed', 'border', 'stitch', 'glitter'].includes(l.effect.type) && (
+                  <>
+                    <Slider label="Adâncime 3D" min={0} max={1} step={0.01} value={l.effect.depth ?? 0.15} format={(v) => `${Math.round(v * 100)}%`} onChange={(depth) => set({ effect: { ...l.effect!, depth } }, 'fxd')} />
+                    <Slider label="Umbră pe haină" min={0} max={1} step={0.01} value={l.effect.shadow ?? 0} format={(v) => `${Math.round(v * 100)}%`} onChange={(shadow) => set({ effect: { ...l.effect!, shadow } }, 'fxsh')} />
+                    <div className="field-label">Lumina vine din</div>
+                    <Segmented value={String(l.effect.angle ?? 135)}
+                      options={[{ value: '135', label: '↖' }, { value: '90', label: '↑' }, { value: '45', label: '↗' }, { value: '180', label: '←' }, { value: '0', label: '→' }, { value: '270', label: '↓' }]}
+                      onChange={(v) => set({ effect: { ...l.effect!, angle: Number(v) } })} />
+                    <div className="row gap fx-presets">
+                      <button className="btn ghost small" onClick={() => set({ effect: { ...l.effect!, strength: 1.2, depth: 0.45, shadow: 0.55 } })} title="Relief mare și umbră: elementul pare că iese din material">3D puternic</button>
+                      <button className="btn ghost small" onClick={() => set({ effect: { ...l.effect!, strength: 0.7, depth: 0.2, shadow: 0.25 } })}>3D discret</button>
+                      <button className="btn ghost small" onClick={() => set({ effect: { ...l.effect!, strength: 0.6, depth: 0.15, shadow: 0 } })}>Plat</button>
+                    </div>
+                  </>
+                )}
                 {['patch', 'foil', 'stitch'].includes(l.effect.type) && (
                   <>
                     <div className="field-label">{l.effect.type === 'foil' ? 'Metal' : 'Culoarea firului'}</div>

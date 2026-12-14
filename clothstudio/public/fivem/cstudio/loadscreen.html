@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>CONSTA Cloth Studio</title>
+<style>
+  :root {
+    --ink: #08121a;
+    --navy: #0e1c28;
+    --gold: #c8a15a;
+    --gold-hi: #ecd29a;
+    --text: #e8edf1;
+    --muted: #8a9aa6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--ink); color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; }
+  /* fundal: twill de material (diagonale fine) sub o lumină caldă, ca o masă de croitorie */
+  .bg {
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 50% 42%, rgba(200, 161, 90, 0.16), transparent 70%),
+      repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 6px),
+      radial-gradient(ellipse at 50% 120%, #13283a, var(--ink) 70%);
+  }
+  .bg::after { content: ""; position: fixed; inset: 0; box-shadow: inset 0 0 220px 60px rgba(0, 0, 0, 0.75); }
+  .stage { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .mark { width: 64px; height: 64px; margin-bottom: 28px; }
+  h1 {
+    margin: 0; font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 92px; letter-spacing: 0.32em;
+    padding-left: 0.32em; line-height: 1;
+    background: linear-gradient(100deg, #b98e47 0%, var(--gold-hi) 38%, #fff3d6 50%, var(--gold-hi) 62%, #b98e47 100%);
+    background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: sheen 4.5s ease-in-out 0.6s 1 both;
+  }
+  .sub { margin-top: 18px; display: flex; align-items: center; gap: 18px; color: var(--gold); font-size: 15px; letter-spacing: 0.55em; padding-left: 0.55em; }
+  .sub::before, .sub::after { content: ""; width: 64px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+  .sub::after { transform: scaleX(-1); }
+  .bar { margin-top: 64px; width: 360px; height: 2px; background: rgba(255, 255, 255, 0.08); border-radius: 2px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #9c7a3c, var(--gold-hi)); transition: width 0.4s ease; }
+  .status { margin-top: 14px; font-size: 13px; color: var(--muted); min-height: 18px; text-align: center; max-width: 520px; }
+  .foot { position: fixed; left: 48px; right: 48px; bottom: 36px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 13px; color: var(--muted); }
+  .foot b { color: var(--text); font-weight: 600; }
+  .tip { text-align: right; max-width: 460px; transition: opacity 0.5s; }
+  .tip kbd { font-family: inherit; font-weight: 700; color: var(--gold); border: 1px solid rgba(200, 161, 90, 0.45); border-radius: 5px; padding: 1px 7px; margin: 0 2px; }
+  @keyframes sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  @media (prefers-reduced-motion: reduce) { h1 { animation: none; background-position: 50% 0; } .bar i, .tip { transition: none; } }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="stage">
+  <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecd29a"/><stop offset="1" stop-color="#9c7a3c"/></linearGradient></defs>
+    <circle cx="32" cy="32" r="30" fill="none" stroke="url(#g)" stroke-width="1.5"/>
+    <path d="M32 14a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM32 22v26M24 28h16M18 40c2 6 8 9 14 9s12-3 14-9M18 40l-3 3M18 40l4 1M46 40l3 3M46 40l-4 1" fill="none" stroke="url(#g)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <h1>CONSTA</h1>
+  <div class="sub">CLOTH STUDIO</div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="status" id="status">Se pregătește serverul de test…</div>
+</div>
+<div class="foot">
+  <div><b>Server de test</b> · doar pe PC-ul tău</div>
+  <div class="tip" id="tip"></div>
+</div>
+<script>
+  const tips = [
+    'Ce schimbi în Cloth Studio apare pe tine în 1–2 secunde.',
+    '<kbd>F5</kbd> deschide meniul Studio: cameră 360°, lumină, locuri pentru poze.',
+    '<kbd>/cs</kbd> pune designul din nou, <kbd>/csoff</kbd> îl scoate.',
+    'În meniul Studio, trage cu mouse-ul ca să rotești camera în jurul pedului.',
+    '„Trimite pachetul pe server” pune varianta finală, la calitate maximă.',
+  ];
+  let t = 0;
+  const tip = document.getElementById('tip');
+  const showTip = () => { tip.style.opacity = 0; setTimeout(() => { tip.innerHTML = tips[t++ % tips.length]; tip.style.opacity = 1; }, 300); };
+  showTip();
+  setInterval(showTip, 5200);
+
+  const bar = document.getElementById('bar');
+  const status = document.getElementById('status');
+  let best = 0;
+  const stages = {
+    startInitFunctionOrder: 'Pornește jocul…',
+    startDataFileEntries: 'Încarc hainele și harta…',
+    performMapLoadFunction: 'Încarc harta…',
+    onDataFileEntry: null,
+  };
+  window.addEventListener('message', (e) => {
+    const d = e.data || {};
+    if (d.eventName === 'loadProgress') {
+      best = Math.max(best, d.loadFraction || 0);
+      bar.style.width = Math.round(best * 100) + '%';
+      if (best > 0.97) status.textContent = 'Îți pun designul pe ped…';
+    } else if (stages[d.eventName]) {
+      status.textContent = stages[d.eventName];
+    }
+  });
+</script>
+</body>
+</html>

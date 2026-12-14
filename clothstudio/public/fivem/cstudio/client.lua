@@ -1,0 +1,417 @@
+-- CONSTA Cloth Studio: proba live. Textura desenată acum în editor se pune peste textura originală a hainei
+-- (o pagină DUI care se schimbă singură), iar haina ți se pune pe ped.
+-- Comenzi: /cs (pune din nou designul), /csoff (îl scoate: vezi pachetul trimis sau haina originală), F5 = meniul Studio.
+local state = nil
+local duis = {}
+local off = false
+local lookOverride = nil
+local pushMenu -- definită mai jos (meniul Studio)
+
+local function msg(text)
+  TriggerEvent('chat:addMessage', { color = { 200, 161, 90 }, multiline = true, args = { 'Cloth Studio', text } })
+end
+
+local function ensureModel(gender)
+  local model = GetHashKey(gender == 'f' and 'mp_f_freemode_01' or 'mp_m_freemode_01')
+  if GetEntityModel(PlayerPedId()) == model then return end
+  RequestModel(model)
+  local t = GetGameTimer()
+  while not HasModelLoaded(model) and GetGameTimer() - t < 10000 do Wait(0) end
+  if not HasModelLoaded(model) then return end
+  SetPlayerModel(PlayerId(), model)
+  SetModelAsNoLongerNeeded(model)
+  SetPedDefaultComponentVariation(PlayerPedId())
+end
+
+-- numele pachetului fără prefixe: „mp_m_business2”, „mp_m_freemode_01_mp_m_business2” și „male_freemode_business2” devin „business2”
+local function core(s)
+  s = string.lower(s or '')
+  s = (s:gsub('^mp_[mf]_freemode_01_', ''))
+  s = (s:gsub('^mp_[mf]_', ''))
+  s = (s:gsub('^male_freemode_', ''))
+  s = (s:gsub('^female_freemode_', ''))
+  s = (s:gsub('^male_', ''))
+  s = (s:gsub('^female_', ''))
+  s = (s:gsub('^freemode_', ''))
+  s = (s:gsub('_0?1$', ''))
+  return s
+end
+
+local function findCollection(ped, p)
+  if p.dlc == 'base' or p.dlc == '' then return '' end
+  local want = string.lower(p.dlc)
+  local folder = string.lower(p.folder or '')
+  local cw = core(p.dlc)
+  local n = GetPedCollectionsCount(ped)
+  local names, best, bestLen = {}, nil, 0
+  for i = 0, n - 1 do
+    local c = GetPedCollectionName(ped, i)
+    if c and c ~= '' then
+      names[#names + 1] = c
+      local lc = string.lower(c)
+      local cc = core(c)
+      if lc == want or lc == folder or cc == cw then return c end
+      if #cc > 2 and #cw > 2 and (cc:find(cw, 1, true) or cw:find(cc, 1, true)) and #cc > bestLen then best, bestLen = c, #cc end
+    end
+  end
+  if best then return best end
+  print('[cstudio] nu găsesc pachetul ' .. p.dlc .. ' printre colecțiile pedului: ' .. table.concat(names, ', '))
+  return nil
+end
+
+-- cum arată pedul (aleși din Cloth Studio): păr, barbă, sprâncene
+local LOOKS = {
+  mafiot = { m = { hair = 9, beard = 10 }, f = { hair = 4 } },
+  scurt  = { m = { hair = 12, beard = 11 }, f = { hair = 10 } },
+  chel   = { m = { hair = 0, beard = 18 }, f = { hair = 4 } },
+  simplu = { m = { hair = 0 }, f = { hair = 0 } },
+}
+
+local function applyLook(ped, gender, look)
+  local L = LOOKS[look or 'mafiot']
+  if not L then return end
+  local g = gender == 'f' and 'f' or 'm'
+  local s = L[g]
+  if g == 'm' then
+    SetPedHeadBlendData(ped, 4, 21, 0, 4, 21, 0, 0.15, 0.25, 0.0, false)
+  else
+    SetPedHeadBlendData(ped, 4, 21, 0, 4, 21, 0, 0.85, 0.75, 0.0, false)
+  end
+  SetPedComponentVariation(ped, 2, s.hair or 0, 0, 0)
+  SetPedHairColor(ped, 0, 0)
+  if s.beard then
+    SetPedHeadOverlay(ped, 1, s.beard, 1.0)
+    SetPedHeadOverlayColor(ped, 1, 1, 0, 0)
+  else
+    SetPedHeadOverlay(ped, 1, 255, 0.0)
+  end
+  SetPedHeadOverlay(ped, 2, g == 'm' and 12 or 1, 1.0)
+  SetPedHeadOverlayColor(ped, 2, 1, 0, 0)
+end
+
+local function wear()
+  if not state or not state.pieces or #state.pieces == 0 then return end
+  ensureModel(state.pieces[1].gender)
+  local ped = PlayerPedId()
+  applyLook(ped, state.pieces[1].gender, lookOverride or state.look)
+  for _, p in ipairs(state.pieces) do
+    if p.comp and p.comp >= 0 then
+      local coll = findCollection(ped, p)
+      if coll then
+        local ok = pcall(SetPedCollectionComponentVariation, ped, p.comp, coll, p.drawable, p.texture, 0)
+        if not ok then msg('Nu am putut pune ' .. p.name) end
+      else
+        msg('Nu găsesc în joc pachetul ' .. p.dlc .. ' (pentru ' .. p.name .. ').')
+      end
+    end
+  end
+end
+
+local function removeAll(keep)
+  for key, d in pairs(duis) do
+    if not keep or not keep[key] then
+      for _, name in ipairs(d.txd) do RemoveReplaceTexture(name, d.txn) end
+      if not keep then
+        -- păstrăm pagina DUI, ca /cs să meargă repede
+      else
+        DestroyDui(d.obj)
+        duis[key] = nil
+      end
+    end
+  end
+end
+
+local function applyTextures()
+  for _, p in ipairs(state.pieces) do
+    local d = duis[p.key]
+    if not d then
+      local obj = CreateDui(p.url, p.w, p.h)
+      local t = GetGameTimer()
+      while not IsDuiAvailable(obj) and GetGameTimer() - t < 10000 do Wait(50) end
+      local txdName = 'cstudio_' .. p.key
+      local txd = CreateRuntimeTxd(txdName)
+      CreateRuntimeTextureFromDuiHandle(txd, 'tex', GetDuiHandle(obj))
+      d = { obj = obj, rtxd = txdName, txd = p.txd, txn = p.txn }
+      duis[p.key] = d
+    end
+    for _, name in ipairs(p.txd) do AddReplaceTexture(name, p.txn, d.rtxd, 'tex') end
+  end
+end
+
+RegisterNetEvent('cstudio:state', function(s)
+  local first = state == nil
+  state = s
+  CreateThread(function()
+    local keep = {}
+    for _, p in ipairs(s.pieces or {}) do keep[p.key] = true end
+    removeAll(keep)
+    if #(s.pieces or {}) == 0 then
+      if not first then msg('Proba live s-a oprit din Cloth Studio.') end
+      return
+    end
+    if off then return end
+    applyTextures()
+    wear()
+    if first then
+      msg('Designul din Cloth Studio e pe tine și se schimbă live. F5 = meniul Studio, /cs îl pune din nou, /csoff îl scoate.')
+    end
+    if pushMenu then pushMenu() end
+  end)
+end)
+
+AddEventHandler('playerSpawned', function()
+  if state and not off then CreateThread(function() Wait(500) wear() end) end
+end)
+
+CreateThread(function()
+  Wait(3000)
+  TriggerServerEvent('cstudio:hello')
+end)
+
+RegisterCommand('cs', function()
+  off = false
+  if not state or not state.pieces or #state.pieces == 0 then
+    msg('Nu vine nimic din Cloth Studio: apasă „Probă live” în aplicație.')
+    return
+  end
+  CreateThread(function() applyTextures() wear() end)
+end, false)
+
+RegisterCommand('csoff', function()
+  off = true
+  removeAll(nil)
+  msg('Ai scos proba live: acum vezi pachetul trimis pe server (sau haina originală). /cs o pune înapoi.')
+end, false)
+
+-- ================= ecranul de încărcare =================
+-- rămâne „CONSTA · CLOTH STUDIO” până pedul e în joc (și designul pe el, dacă proba live merge)
+CreateThread(function()
+  local t = GetGameTimer()
+  while not NetworkIsPlayerActive(PlayerId()) or not DoesEntityExist(PlayerPedId()) do
+    Wait(200)
+    if GetGameTimer() - t > 120000 then break end
+  end
+  local w = GetGameTimer()
+  while state == nil and GetGameTimer() - w < 6000 do Wait(200) end
+  Wait(1200)
+  ShutdownLoadingScreen()
+  ShutdownLoadingScreenNui()
+end)
+
+-- ================= meniul Studio (F5) =================
+local menuOpen = false
+local cam = nil
+local orbit = { yaw = 0.0, dist = 2.6, h = 0.0, pitch = 0.0, auto = false }
+local hud = false
+local forcedTime = nil
+local currentWeapon = nil
+
+local ALL_WEAPONS = { 'WEAPON_PISTOL', 'WEAPON_PISTOL50', 'WEAPON_REVOLVER', 'WEAPON_COMBATPISTOL', 'WEAPON_MICROSMG', 'WEAPON_SMG',
+  'WEAPON_GUSENBERG', 'WEAPON_ASSAULTRIFLE', 'WEAPON_CARBINERIFLE', 'WEAPON_PUMPSHOTGUN', 'WEAPON_SNIPERRIFLE', 'WEAPON_KNIFE',
+  'WEAPON_MACHETE', 'WEAPON_KNUCKLE', 'WEAPON_BAT' }
+
+local function giveWeapon(name, equip)
+  local ped = PlayerPedId()
+  local h = GetHashKey(name)
+  if not HasPedGotWeapon(ped, h, false) then GiveWeaponToPed(ped, h, 250, false, equip) end
+  if equip then SetCurrentPedWeapon(ped, h, true) currentWeapon = name end
+end
+
+local function menuState()
+  local names = {}
+  for _, p in ipairs((state and state.pieces) or {}) do names[#names + 1] = p.name end
+  return {
+    live = state ~= nil and #((state and state.pieces) or {}) > 0 and not off,
+    pieces = names,
+    look = lookOverride or (state and state.look) or 'mafiot',
+    cam = cam ~= nil, auto = orbit.auto, hud = hud, weapon = currentWeapon,
+  }
+end
+
+pushMenu = function()
+  if menuOpen then SendNUIMessage({ type = 'state', state = menuState() }) end
+end
+
+local function setMenu(open)
+  menuOpen = open
+  SetNuiFocus(open, open)
+  SendNUIMessage({ type = open and 'open' or 'close', state = menuState() })
+end
+
+RegisterCommand('studio', function() setMenu(not menuOpen) end, false)
+RegisterKeyMapping('studio', 'Meniul CONSTA Cloth Studio', 'keyboard', 'F5')
+RegisterNUICallback('close', function(_, cb) setMenu(false) cb('ok') end)
+
+-- camera studio: pedul stă pe loc, camera se rotește în jurul lui
+local function camPlace()
+  if not cam then return end
+  local ped = PlayerPedId()
+  local p = GetEntityCoords(ped)
+  local a = math.rad(GetEntityHeading(ped) + orbit.yaw)
+  local cz = p.z + orbit.h + orbit.pitch
+  SetCamCoord(cam, p.x - math.sin(a) * orbit.dist, p.y + math.cos(a) * orbit.dist, cz)
+  PointCamAtCoord(cam, p.x, p.y, p.z + orbit.h)
+end
+
+local function camOn()
+  if cam then return end
+  local ped = PlayerPedId()
+  ClearPedTasksImmediately(ped)
+  FreezeEntityPosition(ped, true)
+  cam = CreateCam('DEFAULT_SCRIPTED_CAMERA', true)
+  SetCamFov(cam, 40.0)
+  camPlace()
+  SetCamActive(cam, true)
+  RenderScriptCams(true, true, 600, true, true)
+  CreateThread(function()
+    while cam do
+      if orbit.auto then orbit.yaw = (orbit.yaw + 0.35) % 360 end
+      camPlace()
+      DisableControlAction(0, 1, true)
+      DisableControlAction(0, 2, true)
+      Wait(0)
+    end
+  end)
+end
+
+local function camOff()
+  if not cam then return end
+  RenderScriptCams(false, true, 600, true, true)
+  DestroyCam(cam, false)
+  cam = nil
+  orbit.auto = false
+  FreezeEntityPosition(PlayerPedId(), false)
+end
+
+RegisterNUICallback('orbit', function(d, cb)
+  if cam then
+    orbit.yaw = (orbit.yaw - (tonumber(d.dx) or 0) * 0.35) % 360
+    orbit.pitch = math.max(-1.0, math.min(1.6, orbit.pitch + (tonumber(d.dy) or 0) * 0.006))
+  end
+  cb('ok')
+end)
+
+RegisterNUICallback('zoom', function(d, cb)
+  if cam then orbit.dist = math.max(0.7, math.min(6.0, orbit.dist + (tonumber(d.d) or 0) * 0.25)) end
+  cb('ok')
+end)
+
+-- HUD ascuns pentru poze
+CreateThread(function()
+  while true do
+    if hud then HideHudAndRadarThisFrame() Wait(0) else Wait(250) end
+  end
+end)
+
+-- ora ținută pe loc (altfel trece timpul)
+CreateThread(function()
+  while true do
+    if forcedTime then NetworkOverrideClockTime(forcedTime, 0, 0) end
+    Wait(500)
+  end
+end)
+
+local PLACES = {
+  maze    = { -75.2, -818.9, 326.2, 160.0, true },
+  casino  = { 924.5, 46.2, 81.1, 60.0 },
+  villa   = { -817.0, 177.5, 72.2, 110.0 },
+  port    = { 1050.0, -3050.0, 6.0, 90.0 },
+  pier    = { -1659.0, -1009.0, 13.0, 50.0 },
+  airport = { -1336.0, -3044.0, 13.9, 240.0 },
+  sign    = { 733.0, 1196.0, 326.0, 0.0 },
+}
+
+local function teleport(pl)
+  local ped = PlayerPedId()
+  local x, y, z, h, exact = pl[1], pl[2], pl[3], pl[4], pl[5]
+  DoScreenFadeOut(300)
+  while not IsScreenFadedOut() do Wait(0) end
+  FreezeEntityPosition(ped, true)
+  SetEntityCoordsNoOffset(ped, x, y, z, false, false, false)
+  if not exact then
+    local t = GetGameTimer()
+    while GetGameTimer() - t < 4000 do
+      RequestCollisionAtCoord(x, y, z)
+      local ok, gz = GetGroundZFor_3dCoord(x, y, z + 60.0, false)
+      if ok then z = gz break end
+      Wait(50)
+    end
+  end
+  SetEntityCoords(ped, x, y, z, false, false, false, false)
+  SetEntityHeading(ped, h)
+  if not cam then FreezeEntityPosition(ped, false) end
+  Wait(300)
+  DoScreenFadeIn(400)
+end
+
+local POSES = {
+  arms  = { dict = 'amb@world_human_hang_out_street@female_arms_crossed@base', anim = 'base' },
+  guard = { scenario = 'WORLD_HUMAN_GUARD_STAND' },
+  smoke = { scenario = 'WORLD_HUMAN_SMOKING' },
+  phone = { scenario = 'WORLD_HUMAN_STAND_MOBILE' },
+}
+
+local function pose(v)
+  local ped = PlayerPedId()
+  ClearPedTasks(ped)
+  local p = POSES[v]
+  if not p then return end
+  if p.scenario then
+    TaskStartScenarioInPlace(ped, p.scenario, 0, true)
+  else
+    RequestAnimDict(p.dict)
+    local t = GetGameTimer()
+    while not HasAnimDictLoaded(p.dict) and GetGameTimer() - t < 3000 do Wait(0) end
+    TaskPlayAnim(ped, p.dict, p.anim, 4.0, -4.0, -1, 1, 0.0, false, false, false)
+  end
+end
+
+local FRAMES = { full = { 2.6, 0.0 }, chest = { 1.15, 0.45 }, legs = { 1.5, -0.55 } }
+
+RegisterNUICallback('action', function(d, cb)
+  cb('ok')
+  local a, v = d.a, d.v
+  CreateThread(function()
+    if a == 'cs' then ExecuteCommand('cs')
+    elseif a == 'csoff' then ExecuteCommand('csoff')
+    elseif a == 'cam' then if cam then camOff() else camOn() end
+    elseif a == 'auto' then if not cam then camOn() end orbit.auto = not orbit.auto
+    elseif a == 'view' then if not cam then camOn() end orbit.auto = false orbit.yaw = tonumber(v) or 0
+    elseif a == 'frame' then
+      if not cam then camOn() end
+      local f = FRAMES[v] or FRAMES.full
+      orbit.dist, orbit.h, orbit.pitch = f[1], f[2], 0.0
+    elseif a == 'look' then
+      lookOverride = v
+      if state and state.pieces and #state.pieces > 0 then applyLook(PlayerPedId(), state.pieces[1].gender, v)
+      else applyLook(PlayerPedId(), 'm', v) end
+    elseif a == 'pose' then pose(v)
+    elseif a == 'weapon' then giveWeapon(v, true)
+    elseif a == 'wall' then for _, w in ipairs(ALL_WEAPONS) do giveWeapon(w, false) end
+    elseif a == 'wnone' then RemoveAllPedWeapons(PlayerPedId(), true) currentWeapon = nil
+    elseif a == 'wholster' then SetCurrentPedWeapon(PlayerPedId(), GetHashKey('WEAPON_UNARMED'), true) currentWeapon = nil
+    elseif a == 'wtint' then
+      local ped = PlayerPedId()
+      local ok, h = GetCurrentPedWeapon(ped, true)
+      if ok and h ~= GetHashKey('WEAPON_UNARMED') then SetPedWeaponTintIndex(ped, h, tonumber(v) or 0) end
+    elseif a == 'time' then forcedTime = tonumber(v) NetworkOverrideClockTime(forcedTime, 0, 0)
+    elseif a == 'weather' then
+      ClearOverrideWeather()
+      ClearWeatherTypePersist()
+      SetWeatherTypeOvertimePersist(v, 2.0)
+      Wait(2100)
+      SetWeatherTypeNowPersist(v)
+      SetOverrideWeather(v)
+    elseif a == 'hud' then hud = not hud DisplayRadar(not hud)
+    elseif a == 'tp' then local pl = PLACES[v] if pl then teleport(pl) end
+    end
+    pushMenu()
+  end)
+end)
+
+AddEventHandler('onResourceStop', function(name)
+  if name ~= GetCurrentResourceName() then return end
+  if cam then RenderScriptCams(false, false, 0, true, true) end
+  SetNuiFocus(false, false)
+  FreezeEntityPosition(PlayerPedId(), false)
+end)

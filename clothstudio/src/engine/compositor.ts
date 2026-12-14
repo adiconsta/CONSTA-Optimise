@@ -95,6 +95,7 @@ uniform vec2 uOffset; uniform vec2 uScale; uniform float uUvRepeat;
 uniform sampler2D uIslands; uniform float uUseIslands;
 uniform float uBright; uniform float uContrast; uniform float uHue; uniform float uSat; uniform float uGray; uniform float uInvert;
 uniform float uEffect; uniform float uFxStrength; uniform vec3 uFxColor; uniform vec2 uTexel;
+uniform float uFxDepth; uniform float uFxShadow; uniform vec2 uLight;
 uniform int uBlend;
 uniform float uFxLum;
 uniform int uHalfSide; uniform float uHalfAt; uniform float uHalfSoft;
@@ -169,6 +170,12 @@ vec4 srcAt(vec2 tuv) {
     uy = vec2(q.x, q.z);
   }
   return texture2D(uImg, fixUv(uz)) * w.z + texture2D(uImg, fixUv(ux)) * w.x + texture2D(uImg, fixUv(uy)) * w.y;
+}
+
+// înălțimea elementului într-un punct: transparența lui, sau luminozitatea (modele pe toată haina, imagini)
+float heightAt(vec2 q) {
+  vec4 s = srcAt(q);
+  return s.a * (uFxLum > 0.5 ? dot(s.rgb, vec3(0.299, 0.587, 0.114)) : 1.0);
 }
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -248,16 +255,23 @@ void main() {
     a = band;
   }
   else if (uEffect > 0.5 && a > 0.0) {
-    vec2 px = uTexel * (2.0 + 3.0 * uFxStrength);
-    vec4 sL = srcAt(vUv - vec2(px.x, 0.0)), sR = srcAt(vUv + vec2(px.x, 0.0));
-    vec4 sD = srcAt(vUv - vec2(0.0, px.y)), sU = srcAt(vUv + vec2(0.0, px.y));
-    // înălțimea: transparența elementului, sau luminozitatea lui (modele pe toată haina, imagini)
-    vec3 W = vec3(0.299, 0.587, 0.114);
-    float aL = sL.a * (uFxLum > 0.5 ? dot(sL.rgb, W) : 1.0), aR = sR.a * (uFxLum > 0.5 ? dot(sR.rgb, W) : 1.0);
-    float aD = sD.a * (uFxLum > 0.5 ? dot(sD.rgb, W) : 1.0), aU = sU.a * (uFxLum > 0.5 ? dot(sU.rgb, W) : 1.0);
-    vec3 bump = normalize(vec3((aL - aR) * (uFxLum > 0.5 ? 2.5 : 1.0), (aD - aU) * (uFxLum > 0.5 ? 2.5 : 1.0), 0.6));
-    float light = dot(bump, normalize(vec3(-0.5, -0.6, 0.65)));     // lumină de sus-stânga
-    float edge = clamp(1.0 - min(min(aL, aR), min(aD, aU)), 0.0, 1.0); // aproape de margine
+    // relief: panta înălțimii măsurată la 3 distanțe (până la „adâncimea 3D”), ca marginea să fie lată și netedă
+    float rad = 1.5 + 22.0 * uFxDepth;
+    float gx = 0.0, gy = 0.0, minA = 1.0;
+    for (int j = 1; j <= 3; j++) {
+      vec2 px = uTexel * rad * float(j) / 3.0;
+      float aL = heightAt(vUv - vec2(px.x, 0.0)), aR = heightAt(vUv + vec2(px.x, 0.0));
+      float aD = heightAt(vUv - vec2(0.0, px.y)), aU = heightAt(vUv + vec2(0.0, px.y));
+      gx += (aL - aR) / float(j);
+      gy += (aD - aU) / float(j);
+      if (j == 1) minA = min(min(aL, aR), min(aD, aU));
+    }
+    float steep = (uFxLum > 0.5 ? 2.5 : 1.0) * (0.6 + 0.9 * uFxStrength);
+    vec3 bump = normalize(vec3(gx * steep, gy * steep, 0.9));
+    vec3 L = normalize(vec3(uLight, 0.65));
+    // pe plat ≈ 0.64 (ca înainte); pantele spre lumină / spre umbră se întăresc cu intensitatea
+    float light = 0.64 * (1.0 + (dot(bump, L) / max(L.z, 0.2) - 1.0) * (1.0 + uFxStrength));
+    float edge = clamp(1.0 - minA, 0.0, 1.0);                        // aproape de margine
     vec2 g = vUv / uTexel;                                              // coordonate în texeli
     if (uEffect < 1.5) {          // broderie: fir satinat pe diagonală, relief, luciu
       float thread = 0.5 + 0.5 * sin((g.x + g.y) * 1.6);
@@ -298,7 +312,7 @@ void main() {
       c = mix(c, uFxColor * (0.85 + 0.3 * light), band * dash);
     } else {                       // relief (embosat, ca un model țesut în material)
       c *= 0.62 + 0.7 * light;
-      c += pow(max(light, 0.0), 10.0) * 0.15 * uFxStrength;
+      c += pow(max(light - 0.64, 0.0), 1.5) * 0.6 * uFxStrength;
     }
     c = clamp(c, 0.0, 1.0);
   }
@@ -327,7 +341,18 @@ void main() {
   // zona stratului: doar unde masca e albă
   if (uUseClip > 0.5) a *= texture2D(uClip, vec2(vUv.x, 1.0 - vUv.y)).a;
   float al = clamp(a * uOpacity, 0.0, 1.0);
-  gl_FragColor = vec4(mix(b, o, al), 1.0);
+  // umbra 3D: elementul „stă” deasupra materialului și aruncă umbră în partea opusă luminii
+  float shA = 0.0;
+  if (uFxShadow > 0.001) {
+    vec2 off = -normalize(uLight) * uTexel * (3.0 + 30.0 * uFxDepth);
+    for (int k = 0; k < 5; k++) {
+      float t = 0.55 + 0.15 * float(k);
+      shA += srcAt(vUv - off * t).a;
+    }
+    shA = clamp(shA / 5.0 * uFxShadow * uOpacity, 0.0, 1.0);
+    if (uUseClip > 0.5) shA *= texture2D(uClip, vec2(vUv.x, 1.0 - vUv.y)).a;
+  }
+  gl_FragColor = vec4(mix(b * (1.0 - 0.7 * shA), o, al), 1.0);
 }`;
 
 const EFFECT_CODE: Record<string, number> = { none: 0, embroidery: 1, patch: 2, foil: 3, puff: 4, glitter: 5, distressed: 6, stitch: 7, border: 8, emboss: 9 };
@@ -485,7 +510,7 @@ export class Compositor {
         uOffset: { value: new THREE.Vector2(0.5, 0.5) }, uScale: { value: new THREE.Vector2(0.3, 0.3) }, uUvRepeat: { value: 0 },
         uIslands: { value: this.islandTex }, uUseIslands: { value: 0 },
         uBright: { value: 0 }, uContrast: { value: 0 }, uHue: { value: 0 }, uSat: { value: 0 }, uGray: { value: 0 }, uInvert: { value: 0 },
-        uEffect: { value: 0 }, uFxStrength: { value: 0.6 }, uFxColor: { value: new THREE.Vector3(0.9, 0.75, 0.3) }, uTexel: { value: new THREE.Vector2(1 / 1024, 1 / 1024) },
+        uEffect: { value: 0 }, uFxDepth: { value: 0.15 }, uFxShadow: { value: 0 }, uLight: { value: new THREE.Vector2(-0.55, -0.62) }, uFxStrength: { value: 0.6 }, uFxColor: { value: new THREE.Vector3(0.9, 0.75, 0.3) }, uTexel: { value: new THREE.Vector2(1 / 1024, 1 / 1024) },
         uBlend: { value: 0 }, uFxLum: { value: 0 },
         uHalfSide: { value: 0 }, uHalfAt: { value: 0.5 }, uHalfSoft: { value: 0.01 },
         uMask: { value: this.blank }, uUseMask: { value: 0 },
@@ -634,6 +659,11 @@ export class Compositor {
       const fx = l.effect && l.effect.type !== 'none' ? l.effect : null;
       u.uEffect.value = fx ? EFFECT_CODE[fx.type] : 0;
       if (fx) { u.uFxStrength.value = fx.strength; u.uFxColor.value.copy(hexToRgb(fx.color)); }
+      // adâncime 3D, umbră, lumină (straturile vechi: adâncimea de dinainte, fără umbră)
+      u.uFxDepth.value = l.effect?.depth ?? 0.15;
+      u.uFxShadow.value = l.effect && l.kind !== 'color' ? (l.effect.shadow ?? 0) : 0;
+      const ang = THREE.MathUtils.degToRad(l.effect?.angle ?? 135);
+      u.uLight.value.set(Math.cos(ang) * 0.78, -Math.sin(ang) * 0.78);
       u.uTexel.value.set(1 / this.width, 1 / this.height);
       u.uBlend.value = BLEND_CODE[l.blend ?? 'normal'];
       // stânga purtătorului = +x (pedul privește spre +z)

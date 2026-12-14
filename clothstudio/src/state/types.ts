@@ -251,6 +251,12 @@ export interface Effect {
   strength: number;
   /** pentru petec: culoarea marginii cusute; pentru folie: auriu / argintiu */
   color: string;
+  /** adâncimea 3D (0..1): cât de lată și de înaltă e marginea în relief */
+  depth?: number;
+  /** umbra aruncată pe haină (0..1), ca și cum elementul ar sta deasupra materialului */
+  shadow?: number;
+  /** de unde vine lumina, în grade (0 = dreapta, 90 = sus, 135 = stânga-sus) */
+  angle?: number;
 }
 export const EFFECTS: { value: EffectType; label: string; hint: string }[] = [
   { value: 'none', label: 'Fără', hint: 'Print simplu' },

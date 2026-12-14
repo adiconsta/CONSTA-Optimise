@@ -113,6 +113,7 @@ export function TestServerCard() {
             </div>
           )}
           <div className="ts-tips">
+            <span><code>F5</code> meniul Studio: cameră 360°, arme, lumină, locuri</span>
             <span><code>/cs</code> pune designul din nou</span>
             <span><code>/csoff</code> îl scoate (vezi pachetul trimis)</span>
             {s.vmenu && <span><code>M</code> vMenu: haine, noclip, vreme</span>}

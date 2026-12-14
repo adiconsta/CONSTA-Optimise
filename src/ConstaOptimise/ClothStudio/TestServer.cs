@@ -348,6 +348,10 @@ public static class TestServer
         File.WriteAllText(Cfg, s, new UTF8Encoding(false));
     }
 
+    /// <summary>Fișierele resursei „cstudio” (Lua, ecranul de încărcare, meniul din joc), livrate cu editorul.</summary>
+    private static string ResourceSource => Path.Combine(ClothStudioHost.WebRoot, "fivem", "cstudio");
+    private static string ResourceDir => Path.Combine(Resources, "cstudio");
+
     /// <summary>
     /// Resursa de probă la zi cu aplicația: dacă s-a schimbat (update nou) și serverul merge, o repornim prin rcon,
     /// ca să nu fie nevoie de restartul serverului.
@@ -356,11 +360,8 @@ public static class TestServer
     {
         try
         {
-            if (!Directory.Exists(Resources)) return;
-            var client = Path.Combine(Resources, "cstudio", "client.lua");
-            var server = Path.Combine(Resources, "cstudio", "server.lua");
-            bool same = File.Exists(client) && File.ReadAllText(client) == ClientLua && File.Exists(server) && File.ReadAllText(server) == ServerLua;
-            if (same) return;
+            if (!Directory.Exists(Resources) || !Directory.Exists(ResourceSource)) return;
+            if (SameResource()) return;
             WriteOurResource();
             if (IsRunning()) { Rcon("refresh"); Thread.Sleep(300); Rcon("ensure cstudio"); }
             Log("resursa cstudio actualizată");
@@ -368,14 +369,21 @@ public static class TestServer
         catch (Exception ex) { Log("resursa cstudio: " + ex.Message); }
     }
 
+    private static bool SameResource()
+    {
+        foreach (var f in Directory.EnumerateFiles(ResourceSource, "*", SearchOption.AllDirectories))
+        {
+            var t = Path.Combine(ResourceDir, Path.GetRelativePath(ResourceSource, f));
+            if (!File.Exists(t) || !File.ReadAllBytes(t).AsSpan().SequenceEqual(File.ReadAllBytes(f))) return false;
+        }
+        return true;
+    }
+
     private static void WriteOurResource()
     {
-        var dir = Path.Combine(Resources, "cstudio");
-        Directory.CreateDirectory(dir);
-        var utf8 = new UTF8Encoding(false);
-        File.WriteAllText(Path.Combine(dir, "fxmanifest.lua"), FxManifest, utf8);
-        File.WriteAllText(Path.Combine(dir, "client.lua"), ClientLua, utf8);
-        File.WriteAllText(Path.Combine(dir, "server.lua"), ServerLua, utf8);
+        if (!Directory.Exists(ResourceSource)) throw new IOException("Lipsesc fișierele resursei de probă din aplicație: reinstalează update-ul.");
+        Directory.CreateDirectory(ResourceDir);
+        CopyDir(ResourceSource, ResourceDir);
     }
 
     // ---------------- pornire / oprire ----------------
@@ -729,226 +737,4 @@ tick();
 </script></body></html>
 """;
     }
-
-    // ---------------- resursa „cstudio” (Lua) ----------------
-
-    private const string FxManifest = """
-fx_version 'cerulean'
-game 'gta5'
-
-author 'CONSTA Cloth Studio'
-description 'Proba live: designul din Cloth Studio apare pe tine, fara export si fara restart'
-
-client_script 'client.lua'
-server_script 'server.lua'
-""";
-
-    private const string ServerLua = """
--- CONSTA Cloth Studio: serverul întreabă aplicația ce haine sunt în probă și le trimite jucătorilor.
-local base = GetConvar('cstudio_url', 'http://127.0.0.1:30125')
-local layout, current = nil, nil
-
-CreateThread(function()
-  while true do
-    PerformHttpRequest(base .. '/state', function(code, body)
-      if code ~= 200 or not body then return end
-      local ok, s = pcall(json.decode, body)
-      if ok and s and s.layout and s.layout ~= layout then
-        layout = s.layout
-        current = s
-        TriggerClientEvent('cstudio:state', -1, s)
-      end
-    end, 'GET', '', {})
-    Wait(1000)
-  end
-end)
-
-RegisterNetEvent('cstudio:hello', function()
-  local src = source
-  if current then TriggerClientEvent('cstudio:state', src, current) end
-end)
-""";
-
-    private const string ClientLua = """
--- CONSTA Cloth Studio: proba live. Textura desenată acum în editor se pune peste textura originală a hainei
--- (o pagină DUI care se schimbă singură), iar haina ți se pune pe ped.
--- Comenzi: /cs (pune din nou designul), /csoff (îl scoate: vezi pachetul trimis sau haina originală).
-local state = nil
-local duis = {}
-local off = false
-
-local function msg(text)
-  TriggerEvent('chat:addMessage', { color = { 200, 161, 90 }, multiline = true, args = { 'Cloth Studio', text } })
-end
-
-local function ensureModel(gender)
-  local model = GetHashKey(gender == 'f' and 'mp_f_freemode_01' or 'mp_m_freemode_01')
-  if GetEntityModel(PlayerPedId()) == model then return end
-  RequestModel(model)
-  local t = GetGameTimer()
-  while not HasModelLoaded(model) and GetGameTimer() - t < 10000 do Wait(0) end
-  if not HasModelLoaded(model) then return end
-  SetPlayerModel(PlayerId(), model)
-  SetModelAsNoLongerNeeded(model)
-  SetPedDefaultComponentVariation(PlayerPedId())
-end
-
--- numele pachetului fără prefixe: „mp_m_business2”, „mp_m_freemode_01_mp_m_business2” și „male_freemode_business2” devin „business2”
-local function core(s)
-  s = string.lower(s or '')
-  s = (s:gsub('^mp_[mf]_freemode_01_', ''))
-  s = (s:gsub('^mp_[mf]_', ''))
-  s = (s:gsub('^male_freemode_', ''))
-  s = (s:gsub('^female_freemode_', ''))
-  s = (s:gsub('^male_', ''))
-  s = (s:gsub('^female_', ''))
-  s = (s:gsub('^freemode_', ''))
-  s = (s:gsub('_0?1$', ''))
-  return s
-end
-
-local function findCollection(ped, p)
-  if p.dlc == 'base' or p.dlc == '' then return '' end
-  local want = string.lower(p.dlc)
-  local folder = string.lower(p.folder or '')
-  local cw = core(p.dlc)
-  local n = GetPedCollectionsCount(ped)
-  local names, best, bestLen = {}, nil, 0
-  for i = 0, n - 1 do
-    local c = GetPedCollectionName(ped, i)
-    if c and c ~= '' then
-      names[#names + 1] = c
-      local lc = string.lower(c)
-      local cc = core(c)
-      if lc == want or lc == folder or cc == cw then return c end
-      if #cc > 2 and #cw > 2 and (cc:find(cw, 1, true) or cw:find(cc, 1, true)) and #cc > bestLen then best, bestLen = c, #cc end
-    end
-  end
-  if best then return best end
-  print('[cstudio] nu găsesc pachetul ' .. p.dlc .. ' printre colecțiile pedului: ' .. table.concat(names, ', '))
-  return nil
-end
-
--- cum arată pedul (aleși din Cloth Studio): păr, barbă, sprâncene
-local LOOKS = {
-  mafiot = { m = { hair = 9, beard = 10 }, f = { hair = 4 } },
-  scurt  = { m = { hair = 12, beard = 11 }, f = { hair = 10 } },
-  chel   = { m = { hair = 0, beard = 18 }, f = { hair = 4 } },
-}
-
-local function applyLook(ped, gender, look)
-  local L = LOOKS[look or 'mafiot']
-  if not L then return end
-  local g = gender == 'f' and 'f' or 'm'
-  local s = L[g]
-  if g == 'm' then
-    SetPedHeadBlendData(ped, 4, 21, 0, 4, 21, 0, 0.15, 0.25, 0.0, false)
-  else
-    SetPedHeadBlendData(ped, 4, 21, 0, 4, 21, 0, 0.85, 0.75, 0.0, false)
-  end
-  SetPedComponentVariation(ped, 2, s.hair or 0, 0, 0)
-  SetPedHairColor(ped, 0, 0)
-  if s.beard then
-    SetPedHeadOverlay(ped, 1, s.beard, 1.0)
-    SetPedHeadOverlayColor(ped, 1, 1, 0, 0)
-  else
-    SetPedHeadOverlay(ped, 1, 255, 0.0)
-  end
-  SetPedHeadOverlay(ped, 2, g == 'm' and 12 or 1, 1.0)
-  SetPedHeadOverlayColor(ped, 2, 1, 0, 0)
-end
-
-local function wear()
-  if not state or not state.pieces or #state.pieces == 0 then return end
-  ensureModel(state.pieces[1].gender)
-  local ped = PlayerPedId()
-  applyLook(ped, state.pieces[1].gender, state.look)
-  for _, p in ipairs(state.pieces) do
-    if p.comp and p.comp >= 0 then
-      local coll = findCollection(ped, p)
-      if coll then
-        local ok = pcall(SetPedCollectionComponentVariation, ped, p.comp, coll, p.drawable, p.texture, 0)
-        if not ok then msg('Nu am putut pune ' .. p.name) end
-      else
-        msg('Nu găsesc în joc pachetul ' .. p.dlc .. ' (pentru ' .. p.name .. ').')
-      end
-    end
-  end
-end
-
-local function removeAll(keep)
-  for key, d in pairs(duis) do
-    if not keep or not keep[key] then
-      for _, name in ipairs(d.txd) do RemoveReplaceTexture(name, d.txn) end
-      if not keep then
-        -- păstrăm pagina DUI, ca /cs să meargă repede
-      else
-        DestroyDui(d.obj)
-        duis[key] = nil
-      end
-    end
-  end
-end
-
-local function applyTextures()
-  for _, p in ipairs(state.pieces) do
-    local d = duis[p.key]
-    if not d then
-      local obj = CreateDui(p.url, p.w, p.h)
-      local t = GetGameTimer()
-      while not IsDuiAvailable(obj) and GetGameTimer() - t < 10000 do Wait(50) end
-      local txdName = 'cstudio_' .. p.key
-      local txd = CreateRuntimeTxd(txdName)
-      CreateRuntimeTextureFromDuiHandle(txd, 'tex', GetDuiHandle(obj))
-      d = { obj = obj, rtxd = txdName, txd = p.txd, txn = p.txn }
-      duis[p.key] = d
-    end
-    for _, name in ipairs(p.txd) do AddReplaceTexture(name, p.txn, d.rtxd, 'tex') end
-  end
-end
-
-RegisterNetEvent('cstudio:state', function(s)
-  local first = state == nil
-  state = s
-  CreateThread(function()
-    local keep = {}
-    for _, p in ipairs(s.pieces or {}) do keep[p.key] = true end
-    removeAll(keep)
-    if #(s.pieces or {}) == 0 then
-      if not first then msg('Proba live s-a oprit din Cloth Studio.') end
-      return
-    end
-    if off then return end
-    applyTextures()
-    wear()
-    if first then
-      msg('Designul din Cloth Studio e pe tine și se schimbă live. /cs îl pune din nou, /csoff îl scoate. M = vMenu.')
-    end
-  end)
-end)
-
-AddEventHandler('playerSpawned', function()
-  if state and not off then CreateThread(function() Wait(500) wear() end) end
-end)
-
-CreateThread(function()
-  Wait(3000)
-  TriggerServerEvent('cstudio:hello')
-end)
-
-RegisterCommand('cs', function()
-  off = false
-  if not state or not state.pieces or #state.pieces == 0 then
-    msg('Nu vine nimic din Cloth Studio: apasă „Probă live” în aplicație.')
-    return
-  end
-  CreateThread(function() applyTextures() wear() end)
-end, false)
-
-RegisterCommand('csoff', function()
-  off = true
-  removeAll(nil)
-  msg('Ai scos proba live: acum vezi pachetul trimis pe server (sau haina originală). /cs o pune înapoi.')
-end, false)
-""";
 }
