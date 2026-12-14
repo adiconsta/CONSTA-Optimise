@@ -75,7 +75,22 @@ public static class TestServer
     };
 
     private static bool HasVMenu() =>
-        File.Exists(Path.Combine(Resources, "vMenu", "fxmanifest.lua")) || File.Exists(Path.Combine(Resources, "vMenu", "__resource.lua"));
+        File.Exists(Path.Combine(VMenuDir, "fxmanifest.lua")) || File.Exists(Path.Combine(VMenuDir, "__resource.lua"));
+
+    /// <summary>vMenu Enhanced (și varianta lui Legacy) pornește doar dacă folderul se numește exact „vMenu.Enhanced”.</summary>
+    private const string VMenuName = "vMenu.Enhanced";
+    private static string VMenuDir => Path.Combine(Resources, VMenuName);
+
+    /// <summary>Instalările mai vechi l-au pus în „vMenu”: îl mutăm (doar cu serverul oprit).</summary>
+    private static void MigrateVMenu()
+    {
+        try
+        {
+            var old = Path.Combine(Resources, "vMenu");
+            if (Directory.Exists(old) && !Directory.Exists(VMenuDir) && !IsRunning()) { Directory.Move(old, VMenuDir); Log("vMenu mutat în " + VMenuName); }
+        }
+        catch (Exception ex) { Log("vMenu (mutare): " + ex.Message); }
+    }
 
     private static bool HasKey()
     {
@@ -242,7 +257,8 @@ public static class TestServer
 
     private static async Task InstallVMenuAsync(string tmp)
     {
-        var dir = Path.Combine(Resources, "vMenu");
+        MigrateVMenu();
+        var dir = VMenuDir;
         if (File.Exists(Path.Combine(dir, "fxmanifest.lua")) || File.Exists(Path.Combine(dir, "__resource.lua"))) return;
         Step("Caut vMenu…");
         var rel = await Http.GetStringAsync("https://api.github.com/repos/TomGrobbe/vMenu/releases/latest");
@@ -337,9 +353,11 @@ public static class TestServer
         if (vmenu)
         {
             sb.AppendLine("# vMenu: M deschide meniul; pe serverul de test ai acces la tot");
-            if (File.Exists(Path.Combine(Resources, "vMenu", "config", "permissions.cfg"))) sb.AppendLine("exec @vMenu/config/permissions.cfg");
+            if (File.Exists(Path.Combine(VMenuDir, "config", "permissions.cfg"))) sb.AppendLine($"exec @{VMenuName}/config/permissions.cfg");
+            if (File.Exists(Path.Combine(VMenuDir, "config", "configuration.cfg"))) sb.AppendLine($"exec @{VMenuName}/config/configuration.cfg");
+            sb.AppendLine($"add_filesystem_permission {VMenuName} write {VMenuName}");
             sb.AppendLine("setr vmenu_use_permissions false");
-            sb.AppendLine("ensure vMenu");
+            sb.AppendLine($"ensure {VMenuName}");
             sb.AppendLine();
         }
         sb.AppendLine("# proba live din Cloth Studio");
@@ -410,6 +428,8 @@ public static class TestServer
         if (!File.Exists(Exe)) throw new InvalidOperationException("Serverul de test nu e instalat.");
         if (!HasKey()) throw new InvalidOperationException("Pune întâi cheia de server (de pe portal.cfx.re).");
         if (IsRunning()) return;
+        MigrateVMenu();
+        if (HasVMenu()) WriteConfig(null); // config la zi (numele vMenu.Enhanced)
         WriteOurResource();   // resursa de probă, mereu la zi cu aplicația
         try { var n = Preview.SyncMods(live: false); if (n > 0) Log($"{n} mod-uri importate puse pe server la pornire"); } catch (Exception ex) { Log("mod-uri: " + ex.Message); }
         CleanConfig();
@@ -471,12 +491,14 @@ public static class TestServer
                 WriteConfig(null);
                 if (IsRunning())
                 {
-                    if (File.Exists(Path.Combine(Resources, "vMenu", "config", "permissions.cfg"))) { Rcon("exec @vMenu/config/permissions.cfg"); await Task.Delay(300); }
+                    if (File.Exists(Path.Combine(VMenuDir, "config", "permissions.cfg"))) { Rcon($"exec @{VMenuName}/config/permissions.cfg"); await Task.Delay(300); }
+                    if (File.Exists(Path.Combine(VMenuDir, "config", "configuration.cfg"))) { Rcon($"exec @{VMenuName}/config/configuration.cfg"); await Task.Delay(300); }
+                    Rcon($"add_filesystem_permission {VMenuName} write {VMenuName}");
                     Rcon("setr vmenu_use_permissions false");
                     await Task.Delay(300);
                     Rcon("refresh");
                     await Task.Delay(500);
-                    Rcon("ensure vMenu");
+                    Rcon($"ensure {VMenuName}");
                 }
                 Progress = "Gata";
             }
