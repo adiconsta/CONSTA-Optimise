@@ -240,6 +240,8 @@ public static class GtaWardrobe
     }
     /// <summary>pachet importat -> folderul lui (pentru export: copiem pachetul cu tot cu fizica și .ymt)</summary>
     private static readonly Dictionary<string, string> ImportRoots = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Folderele tuturor mod-urilor importate (ținute minte între porniri).</summary>
+    public static List<string> ImportFolders() => ImportRoots.Values.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     private static string ImportsFile => Path.Combine(CacheDir, "imports.json");
 
     /// <summary>
@@ -920,6 +922,7 @@ public static class GtaWardrobe
     public static (string file, byte[] data) BuildYtd(string id, string variant, byte[] dds) => throw new NotSupportedException();
     public static string ImportRoot(string id) => null;
     public static bool IsProtected(string id) => false;
+    public static List<string> ImportFolders() => new();
     public static string ResourceDir(string id) => null;
     public static bool HasPhysics(string id) => false;
     public static string ImportTexturePath(string id, string variant) => null;

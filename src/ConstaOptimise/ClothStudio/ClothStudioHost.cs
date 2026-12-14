@@ -361,7 +361,10 @@ public static class ClothStudioHost
             {
                 var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Alege folderul cu hainele descărcate (.ydd / .ytd)" };
                 if (dlg.ShowDialog(owner) != true) return null;
-                return new { added = GtaWardrobe.ImportFolder(dlg.FolderName), folder = dlg.FolderName };
+                var addedCount = GtaWardrobe.ImportFolder(dlg.FolderName);
+                // serverul de test merge: punem mod-ul nou pe el imediat (FiveM îl descarcă la următoarea intrare)
+                try { if (TestServer.IsRunning()) TestServer.Preview.SyncMods(live: true); } catch (Exception ex) { GtaWardrobe.Log("mod pe server: " + ex.Message); }
+                return new { added = addedCount, folder = dlg.FolderName };
             }
             case "exitStudio":
                 // butonul „Ieși” din editor: închidem pagina și eliberăm tot (după ce răspundem editorului)

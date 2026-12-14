@@ -411,6 +411,7 @@ public static class TestServer
         if (!HasKey()) throw new InvalidOperationException("Pune întâi cheia de server (de pe portal.cfx.re).");
         if (IsRunning()) return;
         WriteOurResource();   // resursa de probă, mereu la zi cu aplicația
+        try { var n = Preview.SyncMods(live: false); if (n > 0) Log($"{n} mod-uri importate puse pe server la pornire"); } catch (Exception ex) { Log("mod-uri: " + ex.Message); }
         CleanConfig();
         DisableQuickEdit();
         Preview.EnsureListening();
@@ -531,6 +532,16 @@ public static class TestServer
     }
 
     /// <summary>După ce pachetul e scris în resources/[cstudio]: îl trecem în cstudio.cfg și îl (re)pornim dacă serverul merge.</summary>
+    /// <summary>Doar trece resursa în cstudio.cfg (pornește odată cu serverul).</summary>
+    private static void RegisterPackQuiet(string name)
+    {
+        Directory.CreateDirectory(DataDir);
+        var lines = File.Exists(PacksCfg) ? File.ReadAllLines(PacksCfg).ToList() : new List<string> { "# pachetele trimise din Cloth Studio" };
+        if (lines.Any(l => l.Trim() == "ensure " + name)) return;
+        lines.Add("ensure " + name);
+        File.WriteAllLines(PacksCfg, lines, new UTF8Encoding(false));
+    }
+
     public static bool RegisterPack(string name)
     {
         Directory.CreateDirectory(DataDir);
@@ -643,42 +654,72 @@ public static class TestServer
             return ok;
         }
 
+        /// <summary>Resursele FiveM dintr-un mod importat (folderele cu fxmanifest.lua / __resource.lua).</summary>
+        private static List<string> ModResources(string root)
+        {
+            if (root == null || !Directory.Exists(root)) return new();
+            return Directory.EnumerateFiles(root, "fxmanifest.lua", SearchOption.AllDirectories)
+                .Concat(Directory.EnumerateFiles(root, "__resource.lua", SearchOption.AllDirectories))
+                .Select(f => Path.GetDirectoryName(f)!).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(d => d.Length).ToList();
+        }
+
         /// <summary>
-        /// Haina vine dintr-un mod importat (nu e în GTA): copiem pachetul mod-ului pe serverul de test (resources/[cstudio]),
-        /// altfel jocul n-o are. Un mod nou se încarcă doar la intrarea în joc, deci îl ținem minte ca să-i spunem utilizatorului.
+        /// Numele resursei pe serverul de test. Mod-urile cumpărate cu escrow (.fxap) își păstrează numele (altfel nu pornesc);
+        /// celelalte primesc „csmod_”, ca să nu se bată cu resursele serverului.
         /// </summary>
+        private static string ModResourceName(string root, string res, int count)
+        {
+            if (File.Exists(Path.Combine(res, ".fxap"))) return Path.GetFileName(res.TrimEnd('\\', '/'));
+            var basis = count <= 1 ? root : res;
+            return "csmod_" + Regex.Replace(Path.GetFileName(basis.TrimEnd('\\', '/')).ToLowerInvariant(), "[^a-z0-9_]+", "_").Trim('_');
+        }
+
+        /// <summary>Copiază un mod importat pe server (dacă nu e deja). Întoarce numele resurselor noi.</summary>
+        private static List<string> CopyModToServer(string root, bool live)
+        {
+            var added = new List<string>();
+            var resList = ModResources(root);
+            if (resList.Count == 0) { Log($"mod-ul {root} n-are fxmanifest.lua: nu-l pot pune pe server ca resursă"); return added; }
+            foreach (var res in resList)
+            {
+                var name = ModResourceName(root, res, resList.Count);
+                var dest = Path.Combine(PacksDir, name);
+                if (Directory.Exists(dest)) { RegisterPackQuiet(name); continue; }
+                CopyDir(res, dest);
+                if (live) RegisterPack(name); else RegisterPackQuiet(name);
+                added.Add(name);
+                Log($"mod copiat pe server: {name}" + (File.Exists(Path.Combine(res, ".fxap")) ? " (protejat: merge doar cu cheia contului care l-a cumpărat)" : ""));
+            }
+            return added;
+        }
+
+        /// <summary>
+        /// Toate mod-urile importate în Cloth Studio, puse pe serverul de test deodată (la pornirea serverului
+        /// și după fiecare import nou), ca să intri în joc o singură dată și să le ai pe toate.
+        /// </summary>
+        public static int SyncMods(bool live)
+        {
+            int n = 0;
+            foreach (var root in GtaWardrobe.ImportFolders())
+            {
+                try
+                {
+                    var added = CopyModToServer(root, live);
+                    n += added.Count;
+                    if (live) lock (NewMods) foreach (var a in added) if (!NewMods.Contains(a)) NewMods.Add(a);
+                }
+                catch (Exception ex) { Log($"mod {root}: {ex.Message}"); }
+            }
+            return n;
+        }
+
+        /// <summary>Haina vine dintr-un mod importat: ne asigurăm că mod-ul e pe server (de obicei e deja, de la pornire).</summary>
         private static void EnsureModOnServer(string gid)
         {
             var root = GtaWardrobe.ImportRoot(gid);
             if (root == null || !Directory.Exists(root)) return;
-            if (GtaWardrobe.IsProtected(gid))
-            {
-                // mod cumpărat (Asset Escrow): resursa trebuie să-și păstreze numele și fișierul .fxap
-                var res = GtaWardrobe.ResourceDir(gid);
-                if (res == null) { Log($"mod-ul protejat {root} n-are fxmanifest.lua"); return; }
-                var rname = Path.GetFileName(res.TrimEnd('\\', '/'));
-                var rdest = Path.Combine(PacksDir, rname);
-                if (Directory.Exists(rdest)) return;
-                CopyDir(res, rdest);
-                RegisterPack(rname);
-                lock (NewMods) if (!NewMods.Contains(rname)) NewMods.Add(rname);
-                Log($"mod protejat copiat pe server cu numele lui: {rname} (merge doar dacă cheia serverului e de pe contul Cfx care l-a cumpărat)");
-                return;
-            }
-            if (!Directory.EnumerateFiles(root, "fxmanifest.lua", SearchOption.AllDirectories).Any() && !Directory.EnumerateFiles(root, "__resource.lua", SearchOption.AllDirectories).Any())
-            {
-                Log($"mod-ul {root} n-are fxmanifest.lua: nu-l pot pune pe server ca resursă");
-                return;
-            }
-            var name = "csmod_" + Regex.Replace(Path.GetFileName(root.TrimEnd('\\', '/')).ToLowerInvariant(), "[^a-z0-9_]+", "_").Trim('_');
-            var dest = Path.Combine(PacksDir, name);
-            if (Directory.Exists(dest)) return;
-            // dacă fxmanifest e într-un subfolder, acela e resursa
-            var manifest = Directory.EnumerateFiles(root, "fxmanifest.lua", SearchOption.AllDirectories).Concat(Directory.EnumerateFiles(root, "__resource.lua", SearchOption.AllDirectories)).OrderBy(f => f.Length).First();
-            CopyDir(Path.GetDirectoryName(manifest)!, dest);
-            RegisterPack(name);
-            lock (NewMods) if (!NewMods.Contains(name)) NewMods.Add(name);
-            Log($"mod copiat pe server: {name}");
+            var added = CopyModToServer(root, true);
+            lock (NewMods) foreach (var a in added) if (!NewMods.Contains(a)) NewMods.Add(a);
         }
 
         private static string KeyOf(string gid, string variant) =>
