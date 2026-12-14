@@ -504,15 +504,21 @@ export class Viewport {
 
   /** Relieful original din joc (normal map): cutele și cusăturile se văd și peste design. */
   private normalStrength = 1;
-  private applyNormal(mat: THREE.MeshStandardMaterial, g: Garment | null) {
-    const map = this.normalStrength > 0 ? g?.normalMap ?? null : null;
+  /**
+   * Relieful pe materialul 3D: harta de normale a compozitorului (straturile în relief — broderie, puff, petec… —
+   * plus relieful original al hainei, cât cere glisorul „Relief”).
+   */
+  private applyNormal(mat: THREE.MeshStandardMaterial, g: Garment | null, comp: Compositor = this.compositor) {
+    comp.setOrigNormal(g?.normalMap ?? null, this.normalStrength);
+    const map = comp.hasNormal ? comp.normalOut.texture : null;
     if (mat.normalMap !== map) { mat.normalMap = map; mat.needsUpdate = true; }
-    mat.normalScale.set(this.normalStrength, this.normalStrength);
+    mat.normalScale.set(1, 1);
   }
   setNormalStrength(v: number) {
     this.normalStrength = v;
-    this.applyNormal(this.material, this.garment);
-    for (const o of this.others.values()) o.group.children.forEach((m) => this.applyNormal((m as THREE.Mesh).material as THREE.MeshStandardMaterial, o.garment));
+    this.compositor.setOrigNormal(this.garment?.normalMap ?? null, v);
+    this.needsComposite = true;
+    for (const o of this.others.values()) { o.compositor.setOrigNormal(o.garment.normalMap ?? null, v); o.docKey = null; }
   }
 
   setDoc(doc: StudioDocument, selected: Layer | null) {
@@ -554,7 +560,7 @@ export class Viewport {
         // piesele care nu se editează acum se văd la 1024 (memoria plăcii video); la export se fac la calitate întreagă
         compositor.setGarment(it.garment, Math.min(1024, it.doc.textureSize));
         const mat = srgbMap(new THREE.MeshStandardMaterial({ map: compositor.out.texture, roughness: 0.88, metalness: 0, side: THREE.DoubleSide }));
-        this.applyNormal(mat, it.garment);
+        this.applyNormal(mat, it.garment, compositor);
         const group = new THREE.Group();
         for (const geo of it.garment.parts) { const m = new THREE.Mesh(geo, mat); m.userData.pieceId = it.id; group.add(m); }
         this.othersGroup.add(group);
@@ -562,7 +568,12 @@ export class Viewport {
         this.others.set(it.id, o);
       }
       o.doc = it.doc;
-      if (o.docKey !== it.doc) { o.compositor.render(it.doc); o.docKey = it.doc; }
+      if (o.docKey !== it.doc) {
+        o.compositor.render(it.doc);
+        o.docKey = it.doc;
+        const m0 = o.group.children[0] as THREE.Mesh | undefined;
+        if (m0) this.applyNormal(m0.material as THREE.MeshStandardMaterial, o.garment, o.compositor);
+      }
     }
   }
 
@@ -612,10 +623,16 @@ export class Viewport {
 
   private loop = () => {
     this.raf = requestAnimationFrame(this.loop);
-    for (const o of this.others.values()) if (o.docKey === null) { o.compositor.render(o.doc); o.docKey = o.doc; }
+    for (const o of this.others.values()) if (o.docKey === null) {
+      o.compositor.render(o.doc);
+      o.docKey = o.doc;
+      const m0 = o.group.children[0] as THREE.Mesh | undefined;
+      if (m0) this.applyNormal(m0.material as THREE.MeshStandardMaterial, o.garment, o.compositor);
+    }
     if (this.needsComposite && this.doc) {
       this.needsComposite = false;
       this.compositor.render(this.doc);
+      this.applyNormal(this.material, this.garment);
     }
     this.controls.update();
     this.draw();

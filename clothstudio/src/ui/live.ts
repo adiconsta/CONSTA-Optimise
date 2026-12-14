@@ -16,8 +16,8 @@ let lastKeys = '';
 const sent = new Map<string, { layers: Layer[]; images: unknown }>();
 const toldMods = new Set<string>();
 
-/** Textura trimisă în joc: cel mult 1024 pe latura mare (destul pentru probă și rapid); exportul rămâne la calitate maximă. */
-const LIVE_MAX = 1024;
+/** Textura trimisă în joc: la rezoluția din editor (până la 2048), ca în joc să se vadă la fel de clar. */
+const LIVE_MAX = 2048;
 
 async function toPng(px: { width: number; height: number; data: Uint8Array }): Promise<string> {
   const src = new OffscreenCanvas(px.width, px.height);
@@ -30,7 +30,8 @@ async function toPng(px: { width: number; height: number; data: Uint8Array }): P
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(src, 0, 0, out.width, out.height);
   }
-  const blob = await out.convertToBlob({ type: 'image/png' });
+  // WebP aproape fără pierderi: de 5–8 ori mai mic decât PNG la 2048, deci ajunge în joc mai repede
+  const blob = await out.convertToBlob({ type: 'image/webp', quality: 0.95 });
   return bytesToBase64(new Uint8Array(await blob.arrayBuffer()));
 }
 

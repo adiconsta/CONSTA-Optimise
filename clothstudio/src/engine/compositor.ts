@@ -58,6 +58,29 @@ uniform sampler2D uSrc;
 varying vec2 vUv;
 void main() { gl_FragColor = vec4(texture2D(uSrc, vUv).rgb, 1.0); }`;
 
+/**
+ * Relieful 3D: din înălțimea adunată de straturi (în alfa, 1 - înălțime) facem o hartă de normale,
+ * combinată cu relieful original al hainei. Pe ea, lumina din 3D „vede” broderia ieșită din material.
+ */
+const RELIEF_FRAG = /* glsl */ `
+uniform sampler2D uH; uniform sampler2D uOrig; uniform sampler2D uPos;
+uniform float uUseOrig; uniform float uOrigW; uniform float uK; uniform vec2 uTexel;
+varying vec2 vUv;
+float H(vec2 q) { return 1.0 - texture2D(uH, q).a; }
+void main() {
+  vec2 r1 = uTexel * 1.5, r2 = uTexel * 4.0;
+  float dx = (H(vUv + vec2(r1.x, 0.0)) - H(vUv - vec2(r1.x, 0.0))) * 0.6 + (H(vUv + vec2(r2.x, 0.0)) - H(vUv - vec2(r2.x, 0.0))) * 0.4;
+  float dy = (H(vUv + vec2(0.0, r1.y)) - H(vUv - vec2(0.0, r1.y))) * 0.6 + (H(vUv + vec2(0.0, r2.y)) - H(vUv - vec2(0.0, r2.y))) * 0.4;
+  vec3 n = normalize(vec3(-dx * uK, -dy * uK, 1.0));
+  if (uUseOrig > 0.5) {
+    vec3 o = texture2D(uOrig, vUv).xyz * 2.0 - 1.0;
+    o.xy *= uOrigW;
+    o = normalize(vec3(o.xy, max(o.z, 0.05)));
+    n = normalize(vec3(n.xy + o.xy, n.z * o.z));
+  }
+  gl_FragColor = vec4(n * 0.5 + 0.5, 1.0);
+}`;
+
 const LUM_FRAG = /* glsl */ `
 uniform sampler2D uSrc;
 uniform sampler2D uPos;
@@ -95,7 +118,7 @@ uniform vec2 uOffset; uniform vec2 uScale; uniform float uUvRepeat;
 uniform sampler2D uIslands; uniform float uUseIslands;
 uniform float uBright; uniform float uContrast; uniform float uHue; uniform float uSat; uniform float uGray; uniform float uInvert;
 uniform float uEffect; uniform float uFxStrength; uniform vec3 uFxColor; uniform vec2 uTexel;
-uniform float uFxDepth; uniform float uFxShadow; uniform vec2 uLight;
+uniform float uFxDepth; uniform float uFxShadow; uniform vec2 uLight; uniform float uRaise;
 uniform int uBlend;
 uniform float uFxLum;
 uniform int uHalfSide; uniform float uHalfAt; uniform float uHalfSoft;
@@ -352,8 +375,16 @@ void main() {
     shA = clamp(shA / 5.0 * uFxShadow * uOpacity, 0.0, 1.0);
     if (uUseClip > 0.5) shA *= texture2D(uClip, vec2(vUv.x, 1.0 - vUv.y)).a;
   }
-  gl_FragColor = vec4(mix(b * (1.0 - 0.7 * shA), o, al), 1.0);
+  // înălțimea pentru relieful 3D (alfa = 1 - înălțime): broderia, petecul, puff-ul, folia și relieful ies din material
+  float hPrev = 1.0 - prev.a;
+  float micro = 1.0;
+  if (uEffect > 0.5 && uEffect < 1.5) { vec2 gg = vUv / uTexel; micro = 0.82 + 0.18 * (0.5 + 0.5 * sin((gg.x + gg.y) * 1.6)); }
+  float hNew = clamp(hPrev + uRaise * al * micro, 0.0, 1.0);
+  gl_FragColor = vec4(mix(b * (1.0 - 0.7 * shA), o, al), 1.0 - hNew);
 }`;
+
+/** Efectele care ies în relief din material (în 3D). */
+const RAISED = new Set(['embroidery', 'patch', 'foil', 'puff', 'emboss']);
 
 const EFFECT_CODE: Record<string, number> = { none: 0, embroidery: 1, patch: 2, foil: 3, puff: 4, glitter: 5, distressed: 6, stitch: 7, border: 8, emboss: 9 };
 const BLEND_CODE: Record<string, number> = { normal: 0, multiply: 1, screen: 2, overlay: 3, softlight: 4, color: 5 };
@@ -465,6 +496,15 @@ export class Compositor {
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private layerMat: THREE.ShaderMaterial;
   private copyMat: THREE.ShaderMaterial;
+  private reliefMat: THREE.ShaderMaterial;
+  /** Harta de normale (relieful straturilor + cel original al hainei), pentru materialul 3D. */
+  readonly normalOut: THREE.WebGLRenderTarget;
+  /** Există relief de arătat (straturi în relief sau relieful original al hainei). */
+  hasNormal = false;
+  private origNormal: THREE.Texture | null = null;
+  private origWeight = 1;
+  /** Relieful original al hainei (normal map din joc) și cât de tare se vede. */
+  setOrigNormal(tex: THREE.Texture | null, weight: number) { this.origNormal = tex; this.origWeight = weight; }
   private garment: Garment | null = null;
   private meanLum = 0.45;
   private blank: THREE.DataTexture;
@@ -496,6 +536,11 @@ export class Compositor {
     this.quad.frustumCulled = false;
     this.quadScene.add(this.quad);
     this.copyMat = new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: COPY_FRAG, uniforms: { uSrc: { value: null } } });
+    this.reliefMat = new THREE.ShaderMaterial({
+      vertexShader: FS_VERT, fragmentShader: RELIEF_FRAG,
+      uniforms: { uH: { value: null }, uOrig: { value: this.blank }, uPos: { value: null }, uUseOrig: { value: 0 }, uOrigW: { value: 1 }, uK: { value: 7 }, uTexel: { value: new THREE.Vector2(1 / 1024, 1 / 1024) } },
+    });
+    this.normalOut = new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.UnsignedByteType, depthBuffer: false });
     this.layerMat = new THREE.ShaderMaterial({
       vertexShader: FS_VERT,
       fragmentShader: LAYER_FRAG,
@@ -510,7 +555,7 @@ export class Compositor {
         uOffset: { value: new THREE.Vector2(0.5, 0.5) }, uScale: { value: new THREE.Vector2(0.3, 0.3) }, uUvRepeat: { value: 0 },
         uIslands: { value: this.islandTex }, uUseIslands: { value: 0 },
         uBright: { value: 0 }, uContrast: { value: 0 }, uHue: { value: 0 }, uSat: { value: 0 }, uGray: { value: 0 }, uInvert: { value: 0 },
-        uEffect: { value: 0 }, uFxDepth: { value: 0.15 }, uFxShadow: { value: 0 }, uLight: { value: new THREE.Vector2(-0.55, -0.62) }, uFxStrength: { value: 0.6 }, uFxColor: { value: new THREE.Vector3(0.9, 0.75, 0.3) }, uTexel: { value: new THREE.Vector2(1 / 1024, 1 / 1024) },
+        uEffect: { value: 0 }, uRaise: { value: 0 }, uFxDepth: { value: 0.15 }, uFxShadow: { value: 0 }, uLight: { value: new THREE.Vector2(-0.55, -0.62) }, uFxStrength: { value: 0.6 }, uFxColor: { value: new THREE.Vector3(0.9, 0.75, 0.3) }, uTexel: { value: new THREE.Vector2(1 / 1024, 1 / 1024) },
         uBlend: { value: 0 }, uFxLum: { value: 0 },
         uHalfSide: { value: 0 }, uHalfAt: { value: 0.5 }, uHalfSoft: { value: 0.01 },
         uMask: { value: this.blank }, uUseMask: { value: 0 },
@@ -599,8 +644,8 @@ export class Compositor {
   get uvBox() { return this.garment?.box; }
 
   dispose() {
-    for (const rt of [this.out, this.a, this.b, this.base, this.pos, this.nrm]) rt.dispose();
-    this.layerMat.dispose(); this.copyMat.dispose();
+    for (const rt of [this.out, this.a, this.b, this.base, this.pos, this.nrm, this.normalOut]) rt.dispose();
+    this.layerMat.dispose(); this.copyMat.dispose(); this.reliefMat.dispose();
   }
 
   /** Recompune textura finală din toate straturile vizibile. */
@@ -612,6 +657,7 @@ export class Compositor {
     this.copyMat.uniforms.uSrc.value = this.base.texture;
     this.pass(this.copyMat, this.a);
     let src = this.a, dst = this.b;
+    let anyRaise = false;
     const u = this.layerMat.uniforms;
     u.uBase.value = this.base.texture;
     u.uPos.value = this.pos.texture;
@@ -662,6 +708,9 @@ export class Compositor {
       // adâncime 3D, umbră, lumină (straturile vechi: adâncimea de dinainte, fără umbră)
       u.uFxDepth.value = l.effect?.depth ?? 0.15;
       u.uFxShadow.value = l.effect && l.kind !== 'color' ? (l.effect.shadow ?? 0) : 0;
+      const raise = fx && RAISED.has(fx.type) ? 0.08 + 0.5 * (l.effect?.depth ?? 0.15) * Math.min(2, 0.5 + fx.strength) : 0;
+      u.uRaise.value = raise;
+      if (raise > 0) anyRaise = true;
       const ang = THREE.MathUtils.degToRad(l.effect?.angle ?? 135);
       u.uLight.value.set(Math.cos(ang) * 0.78, -Math.sin(ang) * 0.78);
       u.uTexel.value.set(1 / this.width, 1 / this.height);
@@ -710,6 +759,21 @@ export class Compositor {
     }
     this.copyMat.uniforms.uSrc.value = src.texture;
     this.pass(this.copyMat, this.out);
+    // relieful 3D: doar dacă un strat iese în relief sau haina are relief original
+    const useOrig = !!this.origNormal && this.origWeight > 0;
+    this.hasNormal = anyRaise || useOrig;
+    if (this.hasNormal) {
+      if (this.normalOut.width !== this.out.width || this.normalOut.height !== this.out.height) this.normalOut.setSize(this.out.width, this.out.height);
+      const ru = this.reliefMat.uniforms;
+      ru.uH.value = src.texture;
+      ru.uPos.value = this.pos.texture;
+      ru.uOrig.value = this.origNormal ?? this.blank;
+      ru.uUseOrig.value = useOrig ? 1 : 0;
+      ru.uOrigW.value = this.origWeight;
+      ru.uTexel.value.set(1 / this.out.width, 1 / this.out.height);
+      ru.uK.value = 7 * (this.out.width / 2048 + 0.5);
+      this.pass(this.reliefMat, this.normalOut);
+    }
     r.setRenderTarget(prevTarget);
     this.sources.prune(doc.layers, doc.images);
   }

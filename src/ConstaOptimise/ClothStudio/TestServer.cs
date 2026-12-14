@@ -675,8 +675,9 @@ public static class TestServer
                     drawable = p.Target.Drawable,
                     texture = Math.Max(0, (p.Variant ?? "a")[0] - 'a'),
                     targets = p.Target.Targets,
-                    w = Math.Clamp(p.Target.Width, 256, 2048),
-                    h = Math.Clamp(p.Target.Height, 256, 2048),
+                    // pagina din joc la 2048 pe latura mare (nu la mărimea texturii originale, care poate fi 512)
+                    w = p.Target.Width >= p.Target.Height ? 2048 : Math.Max(256, 2048 * p.Target.Width / Math.Max(1, p.Target.Height)),
+                    h = p.Target.Height >= p.Target.Width ? 2048 : Math.Max(256, 2048 * p.Target.Height / Math.Max(1, p.Target.Width)),
                     url = $"http://127.0.0.1:{PreviewPort}/dui/{p.Key}",
                     v = p.Version,
                 }).ToList();
@@ -749,7 +750,7 @@ public static class TestServer
                         var key = path[5..^4];
                         lock (Gate) body = Pieces.TryGetValue(key, out var p) ? p.Png : null;
                         if (body == null || body.Length == 0) { status = 404; body = Array.Empty<byte>(); }
-                        type = "image/png";
+                        type = body.Length > 12 && body[0] == (byte)'R' && body[8] == (byte)'W' ? "image/webp" : "image/png";
                     }
                     else if (path.StartsWith("/dui/"))
                     {
