@@ -246,14 +246,19 @@ public static class TestServer
         if (File.Exists(Path.Combine(dir, "fxmanifest.lua")) || File.Exists(Path.Combine(dir, "__resource.lua"))) return;
         Step("Caut vMenu…");
         var rel = await Http.GetStringAsync("https://api.github.com/repos/TomGrobbe/vMenu/releases/latest");
-        string url = null;
+        // versiunea are mai multe arhive: vMenu pentru FiveM Enhanced, vMenu pentru FiveM Legacy (a noastră, GTA Legacy)
+        // și configurări pentru txAdmin; o alegem pe cea Legacy
+        var assets = new List<(string name, string url)>();
         using (var d = JsonDocument.Parse(rel))
             foreach (var a in d.RootElement.GetProperty("assets").EnumerateArray())
-            {
-                var n = a.GetProperty("name").GetString() ?? "";
-                if (n.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) { url = a.GetProperty("browser_download_url").GetString(); break; }
-            }
-        if (url == null) throw new IOException("ultima versiune vMenu nu are arhivă .zip");
+                assets.Add((a.GetProperty("name").GetString() ?? "", a.GetProperty("browser_download_url").GetString() ?? ""));
+        bool IsMenuZip(string n) => n.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && n.StartsWith("vmenu", StringComparison.OrdinalIgnoreCase) && !n.Contains("txadmin", StringComparison.OrdinalIgnoreCase);
+        var pick = assets.FirstOrDefault(x => IsMenuZip(x.name) && x.name.Contains("legacy", StringComparison.OrdinalIgnoreCase));
+        if (pick.url == null) pick = assets.FirstOrDefault(x => IsMenuZip(x.name) && !x.name.Contains("enhanced", StringComparison.OrdinalIgnoreCase));
+        if (pick.url == null) pick = assets.FirstOrDefault(x => IsMenuZip(x.name));
+        var url = pick.url;
+        if (string.IsNullOrEmpty(url)) throw new IOException("ultima versiune vMenu nu are arhiva pentru FiveM (" + string.Join(", ", assets.Select(x => x.name)) + ")");
+        Log("vMenu: " + pick.name);
         var zip = Path.Combine(tmp, "vmenu.zip");
         await DownloadAsync(url, zip, "Descarc vMenu (meniu de haine, noclip, vreme)");
         var x = Path.Combine(tmp, "vmenu");
@@ -332,7 +337,7 @@ public static class TestServer
         if (vmenu)
         {
             sb.AppendLine("# vMenu: M deschide meniul; pe serverul de test ai acces la tot");
-            sb.AppendLine("exec @vMenu/config/permissions.cfg");
+            if (File.Exists(Path.Combine(Resources, "vMenu", "config", "permissions.cfg"))) sb.AppendLine("exec @vMenu/config/permissions.cfg");
             sb.AppendLine("setr vmenu_use_permissions false");
             sb.AppendLine("ensure vMenu");
             sb.AppendLine();
@@ -465,8 +470,7 @@ public static class TestServer
                 WriteConfig(null);
                 if (IsRunning())
                 {
-                    Rcon("exec @vMenu/config/permissions.cfg");
-                    await Task.Delay(300);
+                    if (File.Exists(Path.Combine(Resources, "vMenu", "config", "permissions.cfg"))) { Rcon("exec @vMenu/config/permissions.cfg"); await Task.Delay(300); }
                     Rcon("setr vmenu_use_permissions false");
                     await Task.Delay(300);
                     Rcon("refresh");
