@@ -229,7 +229,13 @@
     if (!b) return;
     post('action', { a: b.dataset.a, v: b.dataset.v });
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' || e.key === 'F5') post('close'); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' || e.key === 'F5' || e.key === 'Backspace') { e.preventDefault(); post('close'); } });
+  // anunțăm scriptul că meniul e încărcat (reîncercăm până scriptul e gata să asculte)
+  (function ready(n) {
+    fetch(`https://${res}/ready`, { method: 'POST', body: '{}' })
+      .then((r) => { if (!r.ok && n < 60) setTimeout(() => ready(n + 1), 1000); })
+      .catch(() => { if (n < 60) setTimeout(() => ready(n + 1), 1000); });
+  })(0);
 
   // trage = rotești camera, rotița = zoom (doar cu camera studio pornită)
   let drag = null, pending = { dx: 0, dy: 0 }, timer = 0;

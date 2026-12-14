@@ -232,10 +232,28 @@ pushMenu = function()
   if menuOpen then SendNUIMessage({ type = 'state', state = menuState() }) end
 end
 
+local nuiReady = false
+RegisterNUICallback('ready', function(_, cb) nuiReady = true cb('ok') end)
+
 local function setMenu(open)
+  if open and not nuiReady then
+    msg('Meniul Studio încă se încarcă: mai apasă F5 peste o secundă.')
+    return
+  end
   menuOpen = open
   SetNuiFocus(open, open)
+  SetNuiFocusKeepInput(false)
   SendNUIMessage({ type = open and 'open' or 'close', state = menuState() })
+  if open then
+    -- cât meniul e deschis: cursorul rămâne, iar click-urile nu trag cu arma și nu deschid pauza / roata de arme
+    CreateThread(function()
+      while menuOpen do
+        if not IsNuiFocused() then SetNuiFocus(true, true) end
+        for _, c in ipairs({ 24, 25, 37, 140, 141, 142, 199, 200, 257, 263 }) do DisableControlAction(0, c, true) end
+        Wait(0)
+      end
+    end)
+  end
 end
 
 RegisterCommand('studio', function() setMenu(not menuOpen) end, false)
