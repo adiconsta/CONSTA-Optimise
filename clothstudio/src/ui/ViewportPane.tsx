@@ -127,6 +127,7 @@ export function ViewportPane() {
         setLoading(null);
       } catch (e) {
         setLoading(null);
+        useStudio.getState().setBooted(); // nu rămânem blocați pe ecranul de pornire
         useStudio.getState().showToast((e as Error).message);
       }
     })();
@@ -164,6 +165,9 @@ export function ViewportPane() {
     let cancelled = false;
     const list = (others ?? []).filter((p) => !p.hidden);
     (async () => {
+      // întâi haina la care lucrezi, apoi restul outfit-ului (nu se mai calcă pe picioare la pornire)
+      for (let i = 0; i < 120 && !cancelled && !useStudio.getState().booted; i++) await new Promise((r) => setTimeout(r, 500));
+      if (cancelled) return;
       const loaded = await Promise.all(list.map(async (p) => {
         try {
           const g = await loadPiece(p.garment, p.modelFile, p.baseTexture);

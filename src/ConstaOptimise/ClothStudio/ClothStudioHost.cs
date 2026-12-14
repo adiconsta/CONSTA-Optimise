@@ -53,8 +53,9 @@ public static class ClothStudioHost
         var deferral = e.GetDeferral();
         var uri = new Uri(e.Request.Uri);
         var q = System.Web.HttpUtility.ParseQueryString(uri.Query);
-        Task.Run(() =>
+        Task.Run(async () =>
         {
+            await GtaWardrobe.WaitLoadedAsync(uri.AbsolutePath);
             int status = 200; string type = "application/json"; byte[] body; bool cache = false;
             try
             {
@@ -67,16 +68,23 @@ public static class ClothStudioHost
                         body = JsonSerializer.SerializeToUtf8Bytes(GtaWardrobe.Garments, Json);
                         break;
                     case "/mesh":
-                        body = GtaWardrobe.Mesh(q["id"]); type = "application/octet-stream"; cache = true;
+                        body = GtaWardrobe.Extracted("mesh", q["id"], q["id"], () => GtaWardrobe.Mesh(q["id"])); type = "application/octet-stream"; cache = true;
                         break;
                     case "/tex":
-                        var (w, h, px) = GtaWardrobe.Texture(q["id"], q["v"] ?? "a", int.TryParse(q["max"], out var mx) ? mx : 2048);
-                        body = GtaWardrobe.Png(w, h, px); type = "image/png"; cache = true;
+                    {
+                        var tmax = int.TryParse(q["max"], out var mx) ? mx : 2048;
+                        var tv = q["v"] ?? "a";
+                        body = GtaWardrobe.Extracted("tex", q["id"], $"{q["id"]}|{tv}|{tmax}", () => { var (w, h, px) = GtaWardrobe.Texture(q["id"], tv, tmax); return GtaWardrobe.Png(w, h, px); });
+                        type = "image/png"; cache = true;
+                    }
                         break;
                     case "/nrm":
                     {
-                        var nm = GtaWardrobe.NormalMap(q["id"], int.TryParse(q["max"], out var nmx) ? nmx : 2048) ?? throw new FileNotFoundException("haina n-are normal map");
-                        body = GtaWardrobe.Png(nm.w, nm.h, nm.rgba); type = "image/png"; cache = true;
+                        var nmax = int.TryParse(q["max"], out var nmx) ? nmx : 2048;
+                        // „n-are normal map” se ține minte și el (fișier gol)
+                        body = GtaWardrobe.Extracted("nrm", q["id"], $"{q["id"]}|{nmax}", () => { var nm = GtaWardrobe.NormalMap(q["id"], nmax); return nm == null ? Array.Empty<byte>() : GtaWardrobe.Png(nm.Value.w, nm.Value.h, nm.Value.rgba); });
+                        if (body.Length == 0) throw new FileNotFoundException("haina n-are normal map");
+                        type = "image/png"; cache = true;
                         break;
                     }
                     case "/thumb3d":

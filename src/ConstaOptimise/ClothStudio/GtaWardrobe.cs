@@ -102,6 +102,72 @@ public static class GtaWardrobe
         Log("Cloth Studio închis: memoria eliberată");
     }
 
+    /// <summary>Cererile editorului (model, textură) așteaptă până termină de citit jocul, în loc să dea „nu găsesc”.</summary>
+    public static async Task WaitLoadedAsync(string path)
+    {
+        if (path is not ("/mesh" or "/tex" or "/nrm" or "/thumb" or "/list")) return;
+        Task t;
+        lock (Gate) t = _init;
+        if (t == null || t.IsCompleted) return;
+        await Task.WhenAny(t, Task.Delay(TimeSpan.FromMinutes(3)));
+    }
+
+    // ——— extrase pe disc: modelele și texturile gata convertite, ca la următoarea intrare să se încarce imediat ———
+    private static string ExtractDir => Path.Combine(CacheDir, "extrase");
+    private const long ExtractMax = 2L << 30; // 2 GB, apoi le ștergem pe cele mai vechi
+
+    /// <summary>
+    /// Ia din extrase (dacă haina din joc n-a fost schimbată) sau face acum și păstrează.
+    /// Hainele din mod-uri nu se păstrează: sunt fișiere pe disc pe care le poți schimba oricând.
+    /// </summary>
+    public static byte[] Extracted(string kind, string id, string key, Func<byte[]> make)
+    {
+        if (id == null || id.Contains("|imp_")) return make();
+        string stamp;
+        try { stamp = Stamp(id); } catch { return make(); }
+        var name = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(System.Text.Encoding.UTF8.GetBytes($"{kind}|{key}|{stamp}")));
+        var file = Path.Combine(ExtractDir, kind, name[..2], name + ".bin");
+        try
+        {
+            if (File.Exists(file))
+            {
+                var data = File.ReadAllBytes(file);
+                try { File.SetLastWriteTimeUtc(file, DateTime.UtcNow); } catch { }
+                return data;
+            }
+        }
+        catch { }
+        var made = make() ?? Array.Empty<byte>();
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file));
+            var tmp = file + "." + Environment.CurrentManagedThreadId + ".tmp";
+            File.WriteAllBytes(tmp, made);
+            File.Move(tmp, file, true);
+        }
+        catch { }
+        return made;
+    }
+
+    /// <summary>Ține extrasele sub 2 GB: le șterge pe cele nefolosite de cel mai mult timp.</summary>
+    private static void TrimExtracts()
+    {
+        try
+        {
+            if (!Directory.Exists(ExtractDir)) return;
+            var files = new DirectoryInfo(ExtractDir).EnumerateFiles("*", SearchOption.AllDirectories).ToList();
+            long total = files.Sum(f => f.Length);
+            Log($"Extrase: {files.Count} fișiere, {total >> 20} MB");
+            if (total <= ExtractMax) return;
+            foreach (var f in files.OrderBy(f => f.LastWriteTimeUtc))
+            {
+                if (total <= ExtractMax * 3 / 4) break;
+                try { total -= f.Length; f.Delete(); } catch { }
+            }
+        }
+        catch (Exception ex) { Log("Extrase: " + ex.Message); }
+    }
+
     public static Task EnsureLoadedAsync()
     {
         lock (Gate)
@@ -255,6 +321,7 @@ public static class GtaWardrobe
             LoadRememberedImports();
             Message = $"{Garments.Count} haine găsite";
             Log($"Gata: {Garments.Count} haine, {rpf.AllRpfs?.Count ?? 0} arhive");
+            _ = Task.Run(TrimExtracts);
         }
         catch (Exception ex)
         {
@@ -390,6 +457,8 @@ public static class GtaWardrobe
             try { File.WriteAllText(QualityFile, System.Text.Json.JsonSerializer.Serialize(cache)); } catch (Exception ex) { Log("Verificare (salvare): " + ex.Message); }
         }
     }
+
+    private static string Stamp(string id) => FileStamp(id);
 
     /// <summary>Mărimea fișierului de model: dacă jocul sau mod-ul se schimbă, haina se verifică din nou.</summary>
     private static string FileStamp(string id)
@@ -766,6 +835,7 @@ public static class GtaWardrobe
 #else
     private static void UnloadGame() { }
     public static void StartCheck() { }
+    private static string Stamp(string id) => throw new NotSupportedException();
     public static GameTexture TextureTarget(string id, string variant) => null;
     public static (int w, int h, byte[] rgba)? NormalMap(string id, int maxSize) => null;
     private static void Load()
