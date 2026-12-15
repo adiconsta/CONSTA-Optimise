@@ -422,6 +422,9 @@ public static class ClothStudioHost
                 TestServer.RefreshResource();
                 TestServer.Preview.Start();
                 return TestServer.Status();
+            case "previewSize":
+                TestServer.Preview.SetSize(a["size"]?.GetValue<int>() ?? 2048);
+                return TestServer.Status();
             case "previewLook":
                 TestServer.Preview.SetLook(a["look"]?.GetValue<string>());
                 return TestServer.Status();

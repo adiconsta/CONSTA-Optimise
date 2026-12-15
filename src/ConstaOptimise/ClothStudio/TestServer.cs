@@ -70,6 +70,7 @@ public static class TestServer
         report = Preview.Report,
         newMods = Preview.NewMods,
         look = Preview.Look,
+        liveSize = Preview.Size,
         liveSeen = Preview.SeenRecently,
         packs = ReadPacks(),
     };
@@ -601,6 +602,15 @@ public static class TestServer
         public static bool Active { get; private set; }
         /// <summary>Cum arată pedul în joc: mafiot, scurt, chel sau simplu (pedul de bază).</summary>
         public static string Look { get; private set; } = "mafiot";
+        /// <summary>
+        /// Mărimea paginii cu designul în joc. Pagina (DUI) n-are mipmap-uri, deci la 2048 texturile foarte fine (blug, țesături)
+        /// „sclipesc” de la distanță; la 1024 arată netede. Pachetul final are mipmap-uri și arată ca în studio.
+        /// </summary>
+        public static int Size { get; private set; } = 2048;
+        public static void SetSize(int size)
+        {
+            lock (Gate) { Size = size <= 1024 ? 1024 : 2048; _layout++; }
+        }
 
         public static void SetLook(string look)
         {
@@ -830,8 +840,8 @@ public static class TestServer
                     targets = p.Target.Targets,
                     blend = p.Target.Blend,
                     // pagina din joc la 2048 pe latura mare (nu la mărimea texturii originale, care poate fi 512)
-                    w = p.Target.Width >= p.Target.Height ? 2048 : Math.Max(256, 2048 * p.Target.Width / Math.Max(1, p.Target.Height)),
-                    h = p.Target.Height >= p.Target.Width ? 2048 : Math.Max(256, 2048 * p.Target.Height / Math.Max(1, p.Target.Width)),
+                    w = p.Target.Width >= p.Target.Height ? Size : Math.Max(256, Size * p.Target.Width / Math.Max(1, p.Target.Height)),
+                    h = p.Target.Height >= p.Target.Width ? Size : Math.Max(256, Size * p.Target.Height / Math.Max(1, p.Target.Width)),
                     // fără design: haina se poartă cu textura ei originală (nu se înlocuiește nimic)
                     tex = p.Png != null && p.Png.Length > 0,
                     url = $"http://127.0.0.1:{PreviewPort}/dui/{p.Key}",

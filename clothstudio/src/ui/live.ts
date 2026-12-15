@@ -16,8 +16,19 @@ let lastKeys = '';
 const sent = new Map<string, { layers: Layer[]; images: unknown }>();
 const toldMods = new Set<string>();
 
-/** Textura trimisă în joc: la rezoluția din editor (până la 2048), ca în joc să se vadă la fel de clar. */
-const LIVE_MAX = 2048;
+/**
+ * Textura trimisă în joc: 2048 (clară de aproape) sau 1024 (netedă: pagina din joc n-are mipmap-uri,
+ * deci texturile fine ca blugul „sclipesc” de la distanță la 2048).
+ */
+let LIVE_MAX = (() => { try { return localStorage.getItem('cs.liveSize') === '1024' ? 1024 : 2048; } catch { return 2048; } })();
+export const liveSize = () => LIVE_MAX;
+export async function setLiveSize(size: 1024 | 2048) {
+  LIVE_MAX = size;
+  try { localStorage.setItem('cs.liveSize', String(size)); } catch { /* fără stocare */ }
+  await callHost('previewSize', { size }).catch(() => null);
+  sent.clear(); lastKeys = ''; // retrimitem tot la mărimea nouă
+  schedule(100);
+}
 
 async function toPng(px: { width: number; height: number; data: Uint8Array }): Promise<string> {
   const src = new OffscreenCanvas(px.width, px.height);

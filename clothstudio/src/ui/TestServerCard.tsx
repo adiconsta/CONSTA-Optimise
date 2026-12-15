@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { callHost } from '../platform';
 import { useStudio } from '../state/store';
 import { Icon } from './Icons';
-import { startLive, stopLive } from './live';
+import { startLive, stopLive, setLiveSize, liveSize } from './live';
 import { exportFivem } from './actions';
 
 interface Status {
@@ -18,6 +18,7 @@ export function TestServerCard() {
   const [key, setKey] = useState('');
   const [editKey, setEditKey] = useState(false);
   const [sending, setSending] = useState(false);
+  const [size, setSize] = useState<number>(() => liveSize());
   const live = useStudio((x) => x.live);
   const toast = useStudio((x) => x.showToast);
   const full = useStudio((x) => x.exportFull);
@@ -105,6 +106,15 @@ export function TestServerCard() {
               {s.report.map((r, i) => <div key={i} className={r.startsWith('✗') ? 'bad' : r.startsWith('✓') ? 'ok' : ''}>{r}</div>)}
             </details>
           )}
+
+          <div className="ts-look" title="În joc, pagina cu designul n-are mipmap-uri: la „Clară” texturile foarte fine (blug, țesături) sclipesc de la distanță, la „Netedă” nu. Pachetul trimis pe server arată ca în studio.">
+            <span>Calitatea probei live</span>
+            <div className="sb-seg">
+              {([[2048, 'Clară (2048)'], [1024, 'Netedă, fără sclipiri (1024)']] as const).map(([v, label]) => (
+                <button key={v} className={size === v ? 'on' : ''} onClick={async () => { setSize(v); await setLiveSize(v); }}>{label}</button>
+              ))}
+            </div>
+          </div>
 
           <div className="ts-look">
             <span>Pedul în joc</span>

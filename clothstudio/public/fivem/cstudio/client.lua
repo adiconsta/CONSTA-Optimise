@@ -235,6 +235,13 @@ local function applyTextures()
       goto continue
     end
     local d = duis[p.key]
+    if d and (d.w ~= p.w or d.h ~= p.h) then
+      -- s-a schimbat calitatea probei: pagina se face din nou la mărimea nouă
+      for _, t in ipairs(d.targets or {}) do RemoveReplaceTexture(t[1], t[2]) end
+      DestroyDui(d.obj)
+      duis[p.key] = nil
+      d = nil
+    end
     if not d then
       local obj = CreateDui(p.url, p.w, p.h)
       local t = GetGameTimer()
@@ -242,7 +249,7 @@ local function applyTextures()
       local txdName = 'cstudio_' .. p.key
       local txd = CreateRuntimeTxd(txdName)
       CreateRuntimeTextureFromDuiHandle(txd, 'tex', GetDuiHandle(obj))
-      d = { obj = obj, rtxd = txdName }
+      d = { obj = obj, rtxd = txdName, w = p.w, h = p.h }
       duis[p.key] = d
     end
     d.targets = p.targets or {}
