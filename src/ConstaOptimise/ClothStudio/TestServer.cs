@@ -728,7 +728,29 @@ public static class TestServer
             {
                 var name = ModResourceName(root, res, resList.Count);
                 var dest = Path.Combine(PacksDir, name);
-                if (Directory.Exists(dest)) { RegisterPackQuiet(name); continue; }
+                if (Directory.Exists(dest))
+                {
+                    // mod-ul s-a schimbat (ex. pachet add-on refăcut): copiem doar fișierele diferite
+                    int changedFiles = 0;
+                    foreach (var f in Directory.EnumerateFiles(res, "*", SearchOption.AllDirectories))
+                    {
+                        var t = Path.Combine(dest, Path.GetRelativePath(res, f));
+                        var fi = new FileInfo(f);
+                        var ti = new FileInfo(t);
+                        if (ti.Exists && ti.Length == fi.Length && ti.LastWriteTimeUtc >= fi.LastWriteTimeUtc) continue;
+                        Directory.CreateDirectory(Path.GetDirectoryName(t)!);
+                        File.Copy(f, t, true);
+                        changedFiles++;
+                    }
+                    RegisterPackQuiet(name);
+                    if (changedFiles > 0)
+                    {
+                        if (live && IsRunning()) { Rcon("refresh"); Thread.Sleep(300); Rcon("restart " + name); }
+                        added.Add(name);
+                        Log($"mod actualizat pe server: {name} ({changedFiles} fișiere)");
+                    }
+                    continue;
+                }
                 CopyDir(res, dest);
                 if (live) RegisterPack(name); else RegisterPackQuiet(name);
                 added.Add(name);
