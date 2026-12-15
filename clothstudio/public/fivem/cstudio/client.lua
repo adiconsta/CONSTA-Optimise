@@ -208,6 +208,10 @@ local function wear()
   report(lines)
 end
 
+local function destroyD(d)
+  if d.objs then for _, o in pairs(d.objs) do DestroyDui(o) end elseif d.obj then DestroyDui(d.obj) end
+end
+
 local function removeAll(keep)
   for key, d in pairs(duis) do
     if not keep or not keep[key] then
@@ -215,12 +219,40 @@ local function removeAll(keep)
       if not keep then
         -- păstrăm pagina DUI, ca /cs să meargă repede
       else
-        DestroyDui(d.obj)
+        destroyD(d)
         duis[key] = nil
       end
     end
   end
 end
+
+-- „mipmap-uri” pentru proba live: după cât de mare se vede pedul pe ecran alegem pagina potrivită
+local function lodLevel()
+  local ped = PlayerPedId()
+  local cam = GetFinalRenderedCamCoord()
+  local dist = #(cam - GetEntityCoords(ped))
+  local fov = GetFinalRenderedCamFov()
+  local _, sh = GetActiveScreenResolution()
+  -- câți pixeli pe verticală are un metru de haină pe ecran
+  local px = sh / (2.0 * math.max(0.3, dist) * math.tan(math.rad(fov) / 2.0))
+  if px > 700 then return 1 elseif px > 330 then return 2 else return 3 end
+end
+
+CreateThread(function()
+  while true do
+    Wait(250)
+    if next(duis) ~= nil then
+      local lvl = lodLevel()
+      for _, d in pairs(duis) do
+        if d.rtxds and d.level ~= lvl and d.rtxds[lvl] then
+          d.level = lvl
+          d.rtxd = d.rtxds[lvl]
+          for _, t in ipairs(d.targets or {}) do AddReplaceTexture(t[1], t[2], d.rtxd, 'tex') end
+        end
+      end
+    end
+  end
+end)
 
 local function applyTextures()
   for _, p in ipairs(state.pieces) do
@@ -229,7 +261,7 @@ local function applyTextures()
       local old = duis[p.key]
       if old then
         for _, t in ipairs(old.targets or {}) do RemoveReplaceTexture(t[1], t[2]) end
-        DestroyDui(old.obj)
+        destroyD(old)
         duis[p.key] = nil
       end
       goto continue
@@ -238,21 +270,31 @@ local function applyTextures()
     if d and (d.w ~= p.w or d.h ~= p.h) then
       -- s-a schimbat calitatea probei: pagina se face din nou la mărimea nouă
       for _, t in ipairs(d.targets or {}) do RemoveReplaceTexture(t[1], t[2]) end
-      DestroyDui(d.obj)
+      destroyD(d)
       duis[p.key] = nil
       d = nil
     end
     if not d then
-      local obj = CreateDui(p.url, p.w, p.h)
-      local t = GetGameTimer()
-      while not IsDuiAvailable(obj) and GetGameTimer() - t < 10000 do Wait(50) end
-      local txdName = 'cstudio_' .. p.key
-      local txd = CreateRuntimeTxd(txdName)
-      CreateRuntimeTextureFromDuiHandle(txd, 'tex', GetDuiHandle(obj))
-      d = { obj = obj, rtxd = txdName, w = p.w, h = p.h }
+      -- 3 pagini: mărime întreagă, 1/2 și 1/4. Pagina din joc n-are mipmap-uri, deci de la distanță folosim una mai mică
+      -- (ca mipmap-urile din joc); altfel țesăturile fine apar „cu purici”.
+      d = { objs = {}, rtxds = {}, w = p.w, h = p.h, level = 1 }
+      for lvl = 1, 3 do
+        local f = 2 ^ (lvl - 1)
+        local obj = CreateDui(p.url, math.max(128, math.floor(p.w / f)), math.max(128, math.floor(p.h / f)))
+        local t = GetGameTimer()
+        while not IsDuiAvailable(obj) and GetGameTimer() - t < 10000 do Wait(50) end
+        local txdName = 'cstudio_' .. p.key .. '_' .. lvl
+        local txd = CreateRuntimeTxd(txdName)
+        CreateRuntimeTextureFromDuiHandle(txd, 'tex', GetDuiHandle(obj))
+        d.objs[lvl] = obj
+        d.rtxds[lvl] = txdName
+      end
+      d.obj = d.objs[1]
+      d.rtxd = d.rtxds[1]
       duis[p.key] = d
     end
     d.targets = p.targets or {}
+    d.rtxd = d.rtxds[d.level] or d.rtxds[1]
     for _, t in ipairs(d.targets) do AddReplaceTexture(t[1], t[2], d.rtxd, 'tex') end
     ::continue::
   end
