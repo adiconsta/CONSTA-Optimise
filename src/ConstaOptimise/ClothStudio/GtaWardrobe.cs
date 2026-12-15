@@ -268,6 +268,35 @@ public static class GtaWardrobe
     /// Un mod de single player (lowr_020_u.ydd fără fxmanifest) înlocuia o haină din joc și în FiveM se încurca cu ea.
     /// Îl transformăm o singură dată într-un pachet add-on cu colecția lui (mp_m_cs_&lt;nume&gt;) și lucrăm cu acela.
     /// </summary>
+    private static readonly ConcurrentDictionary<string, IReadOnlyDictionary<ushort, int>> PedSkeletons = new();
+
+    /// <summary>Oasele pedului freemode (tag → index), din mp_m_freemode_01.yft / mp_f_freemode_01.yft din joc.</summary>
+    private static IReadOnlyDictionary<ushort, int> PedSkeletonTags(string g)
+    {
+        if (PedSkeletons.TryGetValue(g, out var known)) return known;
+        try
+        {
+            var rpf = _rpf;
+            if (rpf == null) return null;
+            var want = $"mp_{g}_freemode_01.yft";
+            RpfFileEntry entry;
+            lock (Gate)
+                entry = rpf.AllRpfs.SelectMany(r => r.AllEntries ?? new List<RpfEntry>()).OfType<RpfFileEntry>()
+                    .Where(e => e.NameLower == want).OrderBy(e => e.Path.Contains("streamedpeds_mp", StringComparison.OrdinalIgnoreCase) ? 0 : 1).FirstOrDefault();
+            if (entry == null) { Log("Scheletul pedului: nu găsesc " + want); return null; }
+            YftFile yft;
+            lock (Gate) yft = rpf.GetFile<YftFile>(entry);
+            var bones = yft?.Fragment?.Drawable?.Skeleton?.Bones?.Items;
+            if (bones == null) { Log("Scheletul pedului: " + want + " n-are oase"); return null; }
+            var map = new Dictionary<ushort, int>();
+            foreach (var b in bones) map.TryAdd(b.Tag, b.Index);
+            Log($"Scheletul pedului {g}: {map.Count} oase");
+            PedSkeletons[g] = map;
+            return map;
+        }
+        catch (Exception ex) { Log("Scheletul pedului: " + ex.Message); return null; }
+    }
+
     private static string ConvertReplacement(string dir)
     {
         var folder = Path.GetFileName(dir.TrimEnd('\\', '/'));
@@ -276,7 +305,8 @@ public static class GtaWardrobe
         var name = "cs_" + (slug.Length > 0 ? slug : "mod");
         var outDir = Path.Combine(AddonsDir, name);
         var src = Directory.EnumerateFiles(dir, "*.*", SearchOption.AllDirectories).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".ydd" or ".ytd" or ".yld").ToList();
-        var stamp = dir + "|" + src.Count + "|" + src.Sum(f => new FileInfo(f).Length);
+        var stamp = "v2|" + dir + "|" + src.Count + "|" + src.Sum(f => new FileInfo(f).Length);
+        AddonBuilder.PedSkeleton ??= PedSkeletonTags;
         var stampFile = Path.Combine(outDir, ".sursa");
         if (File.Exists(stampFile) && File.ReadAllText(stampFile) == stamp && File.Exists(Path.Combine(outDir, "fxmanifest.lua"))) return outDir;
         Directory.CreateDirectory(AddonsDir);

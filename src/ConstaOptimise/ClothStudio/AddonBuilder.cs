@@ -34,6 +34,71 @@ public static class AddonBuilder
     // texId pentru texturile „pe piele” (_r): uni=0, whi=1, bla=2, chi=3, lat=4, ara=5, bal=6, jap=7, kor=8, ita=9, pak=10
     private static readonly string[] Races = { "uni", "whi", "bla", "chi", "lat", "ara", "bal", "jap", "kor", "ita", "pak" };
 
+    /// <summary>Scheletul pedului freemode din joc: tag-ul osului → indexul lui („m” / „f”). Îl dă GtaWardrobe din arhivele GTA.</summary>
+    public static Func<string, IReadOnlyDictionary<ushort, int>> PedSkeleton;
+
+    /// <summary>
+    /// Unele mod-uri au în .ydd un schelet propriu, mic (14 oase: pelvis, coapse, gambe…), iar vârfurile arată spre oasele lui.
+    /// Ca haină add-on, jocul le leagă de oasele pedului cu același număr, deci haina se întinde aiurea (până la umăr).
+    /// Le legăm de oasele pedului după numele (tag-ul) lor și scoatem scheletul propriu, ca la hainele făcute corect.
+    /// Întoarce null dacă nu e nevoie (sau nu se poate).
+    /// </summary>
+    public static byte[] FixEmbeddedSkeleton(byte[] ydd, IReadOnlyDictionary<ushort, int> ped, List<string> notes, string label)
+    {
+        if (ped == null || ped.Count == 0) return null;
+        var y = new YddFile();
+        y.Load(ydd);
+        bool changed = false;
+        int boneCount = ped.Values.Max() + 1;
+        if (boneCount > 255) { notes.Add($"{label}: scheletul pedului are {boneCount} oase, nu pot lega"); return null; }
+        foreach (var d in y.Drawables ?? Array.Empty<Drawable>())
+        {
+            var bones = d.Skeleton?.Bones?.Items;
+            if (bones == null || bones.Length == 0) continue;
+            var lods = new[] { d.DrawableModels?.High, d.DrawableModels?.Med, d.DrawableModels?.Low, d.DrawableModels?.VLow };
+            foreach (var models in lods)
+                foreach (var m in models ?? Array.Empty<DrawableModel>())
+                {
+                    if (m?.Geometries == null) continue;
+                    foreach (var g in m.Geometries)
+                    {
+                        var ids = g?.BoneIds;
+                        var vd = g?.VertexData;
+                        if (ids == null || vd?.VertexBytes == null) continue;
+                        var remap = new int[ids.Length];
+                        for (int s = 0; s < ids.Length; s++)
+                        {
+                            var bi = ids[s];
+                            if (bi >= bones.Length || !ped.TryGetValue(bones[bi].Tag, out var p))
+                            {
+                                notes.Add($"{label}: osul {(bi < bones.Length ? bones[bi].Name : bi.ToString())} nu există la ped");
+                                return null;
+                            }
+                            remap[s] = p;
+                        }
+                        var info = vd.Info;
+                        if (((info.Flags >> 2) & 1) == 0) continue; // fără BlendIndices
+                        int off = info.GetComponentOffset(2), stride = vd.VertexStride;
+                        var bytes = vd.VertexBytes;
+                        for (int v = 0; v < vd.VertexCount; v++)
+                            for (int k = 0; k < 4; k++)
+                            {
+                                int at = v * stride + off + k;
+                                int slot = bytes[at];
+                                bytes[at] = (byte)(slot < remap.Length ? remap[slot] : 0);
+                            }
+                        g.BoneIds = Enumerable.Range(0, boneCount).Select(i => (ushort)i).ToArray();
+                        changed = true;
+                    }
+                    m.SkeletonBindUnk1 = (byte)boneCount;
+                }
+            d.Skeleton = null;
+        }
+        if (!changed) return null;
+        notes.Add($"{label}: legat de scheletul pedului (avea schelet propriu)");
+        return y.Save();
+    }
+
     public sealed class Result
     {
         public string Folder;
@@ -114,7 +179,11 @@ public static class AddonBuilder
                     var d = list[i];
                     var local = i.ToString("000");
                     var suffix = d.race ? "r" : "u";
-                    File.Copy(d.ydd, Path.Combine(stream, $"{full}^{c}_{local}_{suffix}.ydd"), true);
+                    var target = Path.Combine(stream, $"{full}^{c}_{local}_{suffix}.ydd");
+                    byte[] fixedYdd = null;
+                    try { fixedYdd = FixEmbeddedSkeleton(File.ReadAllBytes(d.ydd), PedSkeleton?.Invoke(g), res.Notes, Path.GetFileName(d.ydd)); }
+                    catch (Exception ex) { res.Notes.Add($"{Path.GetFileName(d.ydd)}: scheletul nu s-a putut lega ({ex.Message})"); }
+                    if (fixedYdd != null) File.WriteAllBytes(target, fixedYdd); else File.Copy(d.ydd, target, true);
                     if (d.yld != null) File.Copy(d.yld, Path.Combine(stream, $"{full}^{c}_{local}_{suffix}.yld"), true);
                     var letters = d.tex.Select(t => t.letter).Distinct().OrderBy(x => x).ToList();
                     foreach (var t in d.tex)
