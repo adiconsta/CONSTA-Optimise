@@ -45,12 +45,12 @@ public static class AddonBuilder
     /// </summary>
     public static byte[] FixEmbeddedSkeleton(byte[] ydd, IReadOnlyDictionary<ushort, int> ped, List<string> notes, string label)
     {
-        if (ped == null || ped.Count == 0) return null;
         var y = new YddFile();
         y.Load(ydd);
-        bool changed = false;
+        bool changed = PlainPedShaders(y, notes, label);
+        if (ped == null || ped.Count == 0) return changed ? y.Save() : null;
         int boneCount = ped.Values.Max() + 1;
-        if (boneCount > 255) { notes.Add($"{label}: scheletul pedului are {boneCount} oase, nu pot lega"); return null; }
+        if (boneCount > 255) { notes.Add($"{label}: scheletul pedului are {boneCount} oase, nu pot lega"); return changed ? y.Save() : null; }
         foreach (var d in y.Drawables ?? Array.Empty<Drawable>())
         {
             var bones = d.Skeleton?.Bones?.Items;
@@ -72,7 +72,7 @@ public static class AddonBuilder
                             if (bi >= bones.Length || !ped.TryGetValue(bones[bi].Tag, out var p))
                             {
                                 notes.Add($"{label}: osul {(bi < bones.Length ? bones[bi].Name : bi.ToString())} nu există la ped");
-                                return null;
+                                return changed ? y.Save() : null;
                             }
                             remap[s] = p;
                         }
@@ -95,8 +95,50 @@ public static class AddonBuilder
             d.Skeleton = null;
         }
         if (!changed) return null;
-        notes.Add($"{label}: legat de scheletul pedului (avea schelet propriu)");
+        notes.Add($"{label}: gata de purtat ca add-on");
         return y.Save();
+    }
+
+    private const uint PedEnveff = 3678503582;      // „ped_enveff”: peste textură pune un strat de murdărie/zăpadă (ENVEFF_Gray)
+    private const uint PedShader = 886638433;       // „ped”, shader-ul obișnuit al hainelor
+    private const uint PedSps = 540746503;          // „ped.sps”
+
+    /// <summary>
+    /// Haine făcute cu shader-ul „ped_enveff”: jocul le pune deasupra un strat gri, pătat (efectul de mediu), deci în joc arată
+    /// altfel decât în studio. Le trecem pe „ped” (ca hainele din joc): aceiași parametri, fără stratul de efect.
+    /// </summary>
+    private static bool PlainPedShaders(YddFile y, List<string> notes, string label)
+    {
+        bool any = false;
+        var snow = (MetaName)(uint)ShaderParamNames.SnowSampler;
+        var pal = (MetaName)(uint)ShaderParamNames.TextureSamplerDiffPal;
+        var diff = (MetaName)(uint)ShaderParamNames.DiffuseSampler;
+        foreach (var d in y.Drawables ?? Array.Empty<Drawable>())
+            foreach (var sh in d.ShaderGroup?.Shaders?.data_items ?? Array.Empty<ShaderFX>())
+            {
+                var pl = sh?.ParametersList;
+                if (sh == null || (uint)sh.Name != PedEnveff || pl?.Parameters == null || pl.Hashes == null) continue;
+                var ps = pl.Parameters.ToList();
+                var hs = pl.Hashes.ToList();
+                int si = hs.IndexOf(snow);
+                if (si < 0 || hs.Contains(pal)) continue;
+                ps.RemoveAt(si); hs.RemoveAt(si);
+                int at = Math.Max(0, hs.IndexOf(diff)) + 1;
+                ps.Insert(at, new ShaderParameter { DataType = 0, Data = null });
+                hs.Insert(at, pal);
+                pl.Parameters = ps.ToArray();
+                pl.Hashes = hs.ToArray();
+                pl.Count = ps.Count;
+                sh.Name = new MetaHash(PedShader);
+                sh.FileName = new MetaHash(PedSps);
+                sh.ParameterCount = (byte)pl.Count;
+                sh.ParameterSize = pl.ParametersSize;
+                sh.ParameterDataSize = pl.ParametersDataSize;
+                sh.TextureParametersCount = pl.TextureParamsCount;
+                any = true;
+            }
+        if (any) notes.Add($"{label}: shader ped_enveff → ped (fără stratul gri de efect)");
+        return any;
     }
 
     public sealed class Result

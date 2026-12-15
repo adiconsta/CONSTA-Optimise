@@ -305,7 +305,7 @@ public static class GtaWardrobe
         var name = "cs_" + (slug.Length > 0 ? slug : "mod");
         var outDir = Path.Combine(AddonsDir, name);
         var src = Directory.EnumerateFiles(dir, "*.*", SearchOption.AllDirectories).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".ydd" or ".ytd" or ".yld").ToList();
-        var stamp = "v2|" + dir + "|" + src.Count + "|" + src.Sum(f => new FileInfo(f).Length);
+        var stamp = "v3|" + dir + "|" + src.Count + "|" + src.Sum(f => new FileInfo(f).Length);
         AddonBuilder.PedSkeleton ??= PedSkeletonTags;
         var stampFile = Path.Combine(outDir, ".sursa");
         if (File.Exists(stampFile) && File.ReadAllText(stampFile) == stamp && File.Exists(Path.Combine(outDir, "fxmanifest.lua"))) return outDir;
