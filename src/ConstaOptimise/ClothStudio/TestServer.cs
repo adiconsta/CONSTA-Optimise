@@ -358,6 +358,9 @@ public static class TestServer
             if (File.Exists(Path.Combine(VMenuDir, "config", "configuration.cfg"))) sb.AppendLine($"exec @{VMenuName}/config/configuration.cfg");
             sb.AppendLine($"add_filesystem_permission {VMenuName} write {VMenuName}");
             sb.AppendLine("setr vmenu_use_permissions false");
+            // ora și vremea le alegi tu (F5 → Studio sau vMenu); fără sincronizare de la server, nu mai pâlpâie
+            sb.AppendLine("setr vmenu_enable_time_sync false");
+            sb.AppendLine("setr vmenu_enable_weather_sync false");
             sb.AppendLine($"ensure {VMenuName}");
             sb.AppendLine();
         }

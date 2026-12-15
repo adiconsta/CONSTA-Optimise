@@ -109,10 +109,36 @@ public static class AddonBuilder
     /// </summary>
     private static bool PlainPedShaders(YddFile y, List<string> notes, string label)
     {
-        bool any = false;
+        bool any = false, converted = false;
         var snow = (MetaName)(uint)ShaderParamNames.SnowSampler;
         var pal = (MetaName)(uint)ShaderParamNames.TextureSamplerDiffPal;
         var diff = (MetaName)(uint)ShaderParamNames.DiffuseSampler;
+        var detail = (MetaName)(uint)ShaderParamNames.detailSettings;
+        var volume = (MetaName)(uint)ShaderParamNames.VolumeSampler;
+        var specMult = (MetaName)(uint)ShaderParamNames.specularIntensityMult;
+        foreach (var d in y.Drawables ?? Array.Empty<Drawable>())
+            foreach (var sh in d.ShaderGroup?.Shaders?.data_items ?? Array.Empty<ShaderFX>())
+            {
+                var pl0 = sh?.ParametersList;
+                if (pl0?.Parameters == null || pl0.Hashes == null) continue;
+                // textura de detaliu e „givemechecker” (carouri de umplutură), repetată de zeci de ori: în joc dă dungi și purici
+                int vi = Array.IndexOf(pl0.Hashes, volume), di = Array.IndexOf(pl0.Hashes, detail);
+                if (vi >= 0 && di >= 0 && pl0.Parameters[vi].Data is TextureBase vt && string.Equals(vt.Name, "givemechecker", StringComparison.OrdinalIgnoreCase)
+                    && pl0.Parameters[di].Data is SharpDX.Vector4 dv && (dv.X != 0 || dv.Y != 0))
+                {
+                    pl0.Parameters[di].Data = new SharpDX.Vector4(0, 0, dv.Z, dv.W);
+                    notes.Add($"{label}: detaliul în carouri oprit (dungi/purici în joc)");
+                    any = true;
+                }
+                // luciu prea mare pentru material (blugii străluceau în pete albe)
+                int si0 = Array.IndexOf(pl0.Hashes, specMult);
+                if (si0 >= 0 && pl0.Parameters[si0].Data is SharpDX.Vector4 sv && sv.X > 0.3f)
+                {
+                    pl0.Parameters[si0].Data = new SharpDX.Vector4(0.3f, sv.Y, sv.Z, sv.W);
+                    notes.Add($"{label}: luciul redus de la {sv.X:0.##} la 0.3");
+                    any = true;
+                }
+            }
         foreach (var d in y.Drawables ?? Array.Empty<Drawable>())
             foreach (var sh in d.ShaderGroup?.Shaders?.data_items ?? Array.Empty<ShaderFX>())
             {
@@ -135,9 +161,9 @@ public static class AddonBuilder
                 sh.ParameterSize = pl.ParametersSize;
                 sh.ParameterDataSize = pl.ParametersDataSize;
                 sh.TextureParametersCount = pl.TextureParamsCount;
-                any = true;
+                any = true; converted = true;
             }
-        if (any) notes.Add($"{label}: shader ped_enveff → ped (fără stratul gri de efect)");
+        if (converted) notes.Add($"{label}: shader ped_enveff → ped (fără stratul gri de efect)");
         return any;
     }
 

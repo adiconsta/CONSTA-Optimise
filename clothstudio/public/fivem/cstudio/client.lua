@@ -455,8 +455,8 @@ end)
 -- ora ținută pe loc (altfel trece timpul)
 CreateThread(function()
   while true do
-    if forcedTime then NetworkOverrideClockTime(forcedTime, 0, 0) end
-    Wait(500)
+    -- în fiecare cadru: altfel sincronizarea de timp a serverului (vMenu) o trage înapoi și pâlpâie
+    if forcedTime then NetworkOverrideClockTime(forcedTime, 0, 0) Wait(0) else Wait(500) end
   end
 end)
 
