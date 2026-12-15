@@ -238,6 +238,24 @@ public static class ClothStudioHost
             var dds = Convert.FromBase64String(p["dds"].GetValue<string>());
             var (file, data) = GtaWardrobe.BuildYtd(id, variant, dds);
             var importRoot = GtaWardrobe.ImportRoot(id);
+            if (importRoot != null && GtaWardrobe.IsReplacementMod(id))
+            {
+                // mod de înlocuire: intră în resursa principală, ca o haină din joc (modelul + toate texturile lui, cea editată nouă)
+                anyGame = true;
+                Directory.CreateDirectory(gameStream);
+                var stem = System.Text.RegularExpressions.Regex.Match(Path.GetFileName(file), @"(?:\^)?([a-z]+)_diff_(\d{3})_", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                foreach (var f in Directory.EnumerateFiles(importRoot, "*.*", SearchOption.AllDirectories))
+                {
+                    var fn = Path.GetFileName(f).ToLowerInvariant();
+                    if (!stem.Success || !(fn.StartsWith($"{stem.Groups[1].Value.ToLowerInvariant()}_{stem.Groups[2].Value}_") || fn.StartsWith($"{stem.Groups[1].Value.ToLowerInvariant()}_diff_{stem.Groups[2].Value}_"))) continue;
+                    var t0 = Path.Combine(gameStream, GtaWardrobe.ReplacementStreamName(f));
+                    if (!File.Exists(t0)) File.Copy(f, t0);
+                }
+                var tr = Path.Combine(gameStream, file);
+                File.WriteAllBytes(tr, data);
+                written.Add(tr);
+                continue;
+            }
             var escrowRes = importRoot != null && GtaWardrobe.IsProtected(id) ? GtaWardrobe.ResourceDir(id) : null;
             if (escrowRes != null)
             {

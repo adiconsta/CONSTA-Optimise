@@ -750,7 +750,7 @@ public static class GtaWardrobe
 
         var (g, dlc, _) = SplitId(id);
         string file;
-        if (entry is string path) file = Path.GetFileName(path);
+        if (entry is string path) file = !Path.GetFileName(path).Contains('^') && IsReplacementMod(id) ? $"mp_{g}_freemode_01^" + Path.GetFileName(path).ToLowerInvariant() : Path.GetFileName(path);
         else
         {
             var folder = $"mp_{g}_freemode_01" + (dlc == "base" ? "" : "_" + dlc);
@@ -781,7 +781,12 @@ public static class GtaWardrobe
             main ??= t;
             // folderul real din arhiva jocului (nu cel reconstruit din id), ca numele dicționarului să fie exact cel din joc
             string file;
-            if (e is string path) file = Path.GetFileNameWithoutExtension(path);
+            if (e is string path)
+            {
+                file = Path.GetFileNameWithoutExtension(path);
+                // mod de înlocuire: în joc textura stă în dicționarul pedului de bază
+                if (!file.Contains('^') && IsReplacementMod(id)) file = $"mp_{g}_freemode_01^" + file;
+            }
             else
             {
                 var re = (RpfFileEntry)e;
@@ -804,7 +809,7 @@ public static class GtaWardrobe
             Targets = targets, Txn = main.Name, Width = main.Width, Height = main.Height,
             // textură „pe piele” (_whi, _bla…): jocul o amestecă cu pielea pedului, deci trebuie refăcut amestecul
             Blend = targets.Any(x => System.Text.RegularExpressions.Regex.IsMatch(x[1], "_(whi|bla|lat|chi|pak)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)),
-            Gender = g, Dlc = dlc, Folder = folder,
+            Gender = g, Dlc = IsReplacementMod(id) ? "base" : dlc, Folder = folder,
             Component = m.Success ? m.Groups[1].Value : "",
             Drawable = m.Success ? int.Parse(m.Groups[2].Value) : 0,
         };
@@ -818,6 +823,32 @@ public static class GtaWardrobe
     {
         var (_, dlc, _) = SplitId(id);
         return ImportRoots.TryGetValue(dlc, out var d) ? d : null;
+    }
+
+    /// <summary>
+    /// Mod „de înlocuire” (pentru single player, de pe gta5-mods): fișiere fără fxmanifest și fără prefixul colecției
+    /// (lowr_020_u.ydd, nu mp_m_freemode_01_x^lowr_000_u.ydd). Înlocuiește haina cu același număr din jocul de bază.
+    /// </summary>
+    public static bool IsReplacementMod(string id)
+    {
+        var root = ImportRoot(id);
+        if (root == null || !Directory.Exists(root)) return false;
+        var (g, dlc, name) = SplitId(id);
+        if (!Ydds.TryGetValue($"{g}|{dlc}|{name}.ydd", out var o) || o is not string p || Path.GetFileName(p).Contains('^')) return false;
+        return IsReplacementFolder(root);
+    }
+
+    public static bool IsReplacementFolder(string root) =>
+        !Directory.EnumerateFiles(root, "fxmanifest.lua", SearchOption.AllDirectories).Any()
+        && !Directory.EnumerateFiles(root, "__resource.lua", SearchOption.AllDirectories).Any()
+        && Directory.EnumerateFiles(root, "*.ydd", SearchOption.AllDirectories).Any(f => !Path.GetFileName(f).Contains('^'));
+
+    /// <summary>Numele cu care fișierul unui mod de înlocuire trebuie pus în stream/ ca să înlocuiască haina pedului freemode.</summary>
+    public static string ReplacementStreamName(string file)
+    {
+        var lower = file.ToLowerInvariant();
+        var g = lower.Contains("mp_f_freemode") || lower.Contains("female") || lower.Contains("femei") ? "f" : "m";
+        return $"mp_{g}_freemode_01^" + Path.GetFileName(file).ToLowerInvariant();
     }
 
     /// <summary>Calea fișierului .ytd al variantei, pentru o haină importată (ca să-l înlocuim în copie).</summary>
@@ -921,6 +952,9 @@ public static class GtaWardrobe
     public static int ImportFolder(string dir, bool remember = true) => throw new NotSupportedException();
     public static (string file, byte[] data) BuildYtd(string id, string variant, byte[] dds) => throw new NotSupportedException();
     public static string ImportRoot(string id) => null;
+    public static bool IsReplacementMod(string id) => false;
+    public static bool IsReplacementFolder(string root) => false;
+    public static string ReplacementStreamName(string file) => Path.GetFileName(file);
     public static bool IsProtected(string id) => false;
     public static List<string> ImportFolders() => new();
     public static string ResourceDir(string id) => null;

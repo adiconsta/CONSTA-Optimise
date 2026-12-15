@@ -701,6 +701,28 @@ public static class TestServer
         {
             var added = new List<string>();
             var resList = ModResources(root);
+            if (resList.Count == 0 && GtaWardrobe.IsReplacementFolder(root))
+            {
+                // mod pentru single player (fișiere de înlocuire): îi facem noi resursa, cu fișierele în stream/ ca în jocul de bază
+                var rname = "csmod_" + Regex.Replace(Path.GetFileName(root.TrimEnd('\\', '/')).ToLowerInvariant(), "[^a-z0-9_]+", "_").Trim('_');
+                var rdest = Path.Combine(PacksDir, rname);
+                if (Directory.Exists(rdest)) { RegisterPackQuiet(rname); return added; }
+                var stream = Path.Combine(rdest, "stream");
+                Directory.CreateDirectory(stream);
+                foreach (var f in Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories))
+                {
+                    var ext = Path.GetExtension(f).ToLowerInvariant();
+                    if (ext is not (".ydd" or ".ytd" or ".yld")) continue;
+                    File.Copy(f, Path.Combine(stream, GtaWardrobe.ReplacementStreamName(f)), true);
+                }
+                File.WriteAllText(Path.Combine(rdest, "fxmanifest.lua"),
+                    "fx_version 'cerulean'\r\ngame 'gta5'\r\n\r\nauthor 'CONSTA Cloth Studio'\r\ndescription 'Mod de înlocuire (single player) pus pe serverul de test: " + Path.GetFileName(root.TrimEnd('\\', '/')) + "'\r\n",
+                    new UTF8Encoding(false));
+                if (live) RegisterPack(rname); else RegisterPackQuiet(rname);
+                added.Add(rname);
+                Log($"mod de înlocuire pus pe server: {rname}");
+                return added;
+            }
             if (resList.Count == 0) { Log($"mod-ul {root} n-are fxmanifest.lua: nu-l pot pune pe server ca resursă"); return added; }
             foreach (var res in resList)
             {
