@@ -38,6 +38,14 @@ local function core(s)
   return s
 end
 
+-- pune haina: din jocul de bază (colecția „”) cu numărul global, din DLC/mod-uri din colecția ei
+local function setPiece(ped, p, coll)
+  if coll == '' then
+    return pcall(SetPedComponentVariation, ped, p.comp, p.drawable, p.texture, 0)
+  end
+  return pcall(SetPedCollectionComponentVariation, ped, p.comp, coll, p.drawable, p.texture, 0)
+end
+
 local function findCollection(ped, p)
   if p.dlc == 'base' or p.dlc == '' then return '' end
   local want = string.lower(p.dlc)
@@ -145,7 +153,7 @@ local function rewearBlend()
         local cur = GetPedDrawableVariation(ped, p.comp)
         SetPedComponentVariation(ped, p.comp, cur == 0 and 1 or 0, 0, 0)
         Wait(0) Wait(0)
-        pcall(SetPedCollectionComponentVariation, ped, p.comp, coll, p.drawable, p.texture, 0)
+        setPiece(ped, p, coll)
       end
     end
   end
@@ -171,7 +179,7 @@ local function wear()
         end
         worn[p.comp] = true
         current[p.comp] = true
-        local ok = pcall(SetPedCollectionComponentVariation, ped, p.comp, coll, p.drawable, p.texture, 0)
+        local ok = setPiece(ped, p, coll)
         local g = GetPedDrawableVariation(ped, p.comp)
         lines[#lines + 1] = string.format('%s %s: colecția „%s”, model %d (global %d), textura %d din %d, %d texturi înlocuite',
           ok and '✓' or '✗', p.name, coll, p.drawable, g, p.texture, GetNumberOfPedTextureVariations(ped, p.comp, g), #(p.targets or {}))
