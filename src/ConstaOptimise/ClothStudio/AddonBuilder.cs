@@ -1,0 +1,267 @@
+#if CLOTH_GTA || CW_LAB
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Xml;
+using CodeWalker.GameFiles;
+
+namespace ConstaOptimise.ClothStudio;
+
+/// <summary>
+/// Transformă un mod „de înlocuire” (single player: lowr_020_u.ydd, lowr_diff_020_a_uni.ytd, fără fxmanifest)
+/// într-un pachet „add-on” FiveM cu colecția lui: fișierele cu prefixul colecției, .ymt-ul colecției, shop meta și fxmanifest.
+/// Așa haina nu mai înlocuiește nimic din joc și nu se încurcă cu hainele de bază (numărul de texturi, numele lor).
+/// </summary>
+public static class AddonBuilder
+{
+    private static readonly Regex Ydd = new(@"^(?<c>[a-z]+)_(?<n>\d{3})_(?<s>[ur])\.ydd$", RegexOptions.IgnoreCase);
+    private static readonly Regex Ytd = new(@"^(?<c>[a-z]+)_diff_(?<n>\d{3})_(?<v>[a-z])_(?<r>[a-z]+)\.ytd$", RegexOptions.IgnoreCase);
+    private static readonly Regex Yld = new(@"^(?<c>[a-z]+)_(?<n>\d{3})_(?<s>[ur])\.yld$", RegexOptions.IgnoreCase);
+
+    private static readonly Dictionary<string, int> CompIds = new()
+    {
+        ["head"] = 0, ["berd"] = 1, ["hair"] = 2, ["uppr"] = 3, ["lowr"] = 4, ["hand"] = 5,
+        ["feet"] = 6, ["teef"] = 7, ["accs"] = 8, ["task"] = 9, ["decl"] = 10, ["jbib"] = 11,
+    };
+    private static readonly string[] CompEnum =
+    {
+        "PV_COMP_HEAD", "PV_COMP_BERD", "PV_COMP_HAIR", "PV_COMP_UPPR", "PV_COMP_LOWR", "PV_COMP_HAND",
+        "PV_COMP_FEET", "PV_COMP_TEEF", "PV_COMP_ACCS", "PV_COMP_TASK", "PV_COMP_DECL", "PV_COMP_JBIB",
+    };
+    // texId pentru texturile „pe piele” (_r): uni=0, whi=1, bla=2, chi=3, lat=4, ara=5, bal=6, jap=7, kor=8, ita=9, pak=10
+    private static readonly string[] Races = { "uni", "whi", "bla", "chi", "lat", "ara", "bal", "jap", "kor", "ita", "pak" };
+
+    public sealed class Result
+    {
+        public string Folder;
+        public List<string> Notes = new();
+        /// <summary>id vechi (fără gen) → id nou: „lowr_020_u” → „lowr_000_u”, pe gen</summary>
+        public Dictionary<string, string> Renames = new();
+    }
+
+    /// <summary>E un folder cu un mod de înlocuire (fișiere fără prefix de colecție și fără fxmanifest)?</summary>
+    public static bool IsReplacement(string dir) =>
+        Directory.Exists(dir)
+        && !Directory.EnumerateFiles(dir, "fxmanifest.lua", SearchOption.AllDirectories).Any()
+        && !Directory.EnumerateFiles(dir, "__resource.lua", SearchOption.AllDirectories).Any()
+        && Directory.EnumerateFiles(dir, "*.ydd", SearchOption.AllDirectories).Any(f => !Path.GetFileName(f).Contains('^') && Ydd.IsMatch(Path.GetFileName(f)));
+
+    private static string GenderOf(string path)
+    {
+        var l = path.ToLowerInvariant();
+        return l.Contains("mp_f_freemode") || l.Contains("female") || l.Contains("femei") || l.Contains("femeie") ? "f" : "m";
+    }
+
+    /// <summary>
+    /// Construiește pachetul add-on în <paramref name="outDir"/> (resursa FiveM întreagă). <paramref name="name"/> = numele scurt
+    /// (litere mici, cifre, _), din el vin colecția mp_m_&lt;name&gt; și fișierele mp_m_freemode_01_mp_m_&lt;name&gt;^….
+    /// </summary>
+    public static Result Build(string srcDir, string outDir, string name)
+    {
+        var res = new Result { Folder = outDir };
+        if (Directory.Exists(outDir)) Directory.Delete(outDir, true);
+        var stream = Path.Combine(outDir, "stream");
+        Directory.CreateDirectory(stream);
+
+        var files = Directory.EnumerateFiles(srcDir, "*.*", SearchOption.AllDirectories)
+            .Where(f => !Path.GetFileName(f).Contains('^')).ToList();
+        var manifest = new StringBuilder();
+        manifest.AppendLine("fx_version 'cerulean'");
+        manifest.AppendLine("game 'gta5'");
+        manifest.AppendLine();
+        manifest.AppendLine("author 'CONSTA Cloth Studio'");
+        manifest.AppendLine($"description 'Haine add-on făcute din modul „{Path.GetFileName(srcDir.TrimEnd('\\', '/'))}” (nu înlocuiesc nimic din joc)'");
+        manifest.AppendLine();
+        var dataFiles = new List<string>();
+
+        foreach (var g in new[] { "m", "f" })
+        {
+            var mine = files.Where(f => GenderOf(f) == g).ToList();
+            var ydds = mine.Select(f => (f, m: Ydd.Match(Path.GetFileName(f)))).Where(x => x.m.Success && CompIds.ContainsKey(x.m.Groups["c"].Value.ToLowerInvariant()))
+                .OrderBy(x => CompIds[x.m.Groups["c"].Value.ToLowerInvariant()]).ThenBy(x => int.Parse(x.m.Groups["n"].Value)).ToList();
+            if (ydds.Count == 0) continue;
+
+            var dlc = $"mp_{g}_{name}";
+            var full = $"mp_{g}_freemode_01_{dlc}";
+            // pe componentă: numerele originale în ordine → 0, 1, 2…
+            var perComp = new SortedDictionary<int, List<(string ydd, string num, bool race, List<(string file, string letter, string race)> tex, string yld)>>();
+            foreach (var (f, m) in ydds)
+            {
+                var comp = CompIds[m.Groups["c"].Value.ToLowerInvariant()];
+                var c = m.Groups["c"].Value.ToLowerInvariant();
+                var num = m.Groups["n"].Value;
+                var race = m.Groups["s"].Value.Equals("r", StringComparison.OrdinalIgnoreCase);
+                var tex = mine.Select(t => (t, x: Ytd.Match(Path.GetFileName(t))))
+                    .Where(t => t.x.Success && t.x.Groups["c"].Value.Equals(c, StringComparison.OrdinalIgnoreCase) && t.x.Groups["n"].Value == num)
+                    .Select(t => (t.t, t.x.Groups["v"].Value.ToLowerInvariant(), t.x.Groups["r"].Value.ToLowerInvariant()))
+                    .OrderBy(t => t.Item2).ToList();
+                var yld = mine.FirstOrDefault(t => { var y = Yld.Match(Path.GetFileName(t)); return y.Success && y.Groups["c"].Value.Equals(c, StringComparison.OrdinalIgnoreCase) && y.Groups["n"].Value == num; });
+                if (tex.Count == 0) { res.Notes.Add($"{Path.GetFileName(f)}: n-are texturi, o sar"); continue; }
+                if (!perComp.TryGetValue(comp, out var l)) perComp[comp] = l = new();
+                l.Add((f, num, race, tex, yld));
+            }
+            if (perComp.Count == 0) continue;
+
+            // fișierele în stream/, cu prefixul colecției și numerotate de la 0
+            foreach (var (comp, list) in perComp)
+            {
+                var c = CompIds.First(kv => kv.Value == comp).Key;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var d = list[i];
+                    var local = i.ToString("000");
+                    var suffix = d.race ? "r" : "u";
+                    File.Copy(d.ydd, Path.Combine(stream, $"{full}^{c}_{local}_{suffix}.ydd"), true);
+                    if (d.yld != null) File.Copy(d.yld, Path.Combine(stream, $"{full}^{c}_{local}_{suffix}.yld"), true);
+                    var letters = d.tex.Select(t => t.letter).Distinct().OrderBy(x => x).ToList();
+                    foreach (var t in d.tex)
+                    {
+                        var li = letters.IndexOf(t.letter);
+                        File.Copy(t.file, Path.Combine(stream, $"{full}^{c}_diff_{local}_{(char)('a' + li)}_{t.race}.ytd"), true);
+                    }
+                    res.Renames[$"{g}|{c}_{d.num}_{suffix}"] = $"{c}_{local}_{suffix}";
+                }
+            }
+
+            File.WriteAllBytes(Path.Combine(stream, full + ".ymt"), BuildYmt(dlc, perComp.ToDictionary(kv => kv.Key, kv => kv.Value.Select(d =>
+            {
+                var letters = d.tex.Select(t => t.letter).Distinct().Count();
+                var raceName = d.race ? d.tex.Select(t => t.race).FirstOrDefault(r => r != "uni") ?? "uni" : "uni";
+                return (letters, d.race, Math.Max(0, Array.IndexOf(Races, raceName)), d.yld != null);
+            }).ToList())));
+
+            var shop = $"{full}_shop.meta";
+            File.WriteAllText(Path.Combine(outDir, shop), ShopMeta(g, dlc, full, perComp.ToDictionary(kv => kv.Key, kv => kv.Value.Select(d => d.tex.Select(t => t.letter).Distinct().Count()).ToList())), new UTF8Encoding(false));
+            dataFiles.Add(shop);
+        }
+
+        if (dataFiles.Count == 0) throw new InvalidDataException("Modul nu are haine recunoscute (fișiere ca lowr_020_u.ydd + lowr_diff_020_a_uni.ytd).");
+        manifest.AppendLine("files {");
+        manifest.AppendLine(string.Join(",\n", dataFiles.Select(f => $"  '{f}'")));
+        manifest.AppendLine("}");
+        manifest.AppendLine();
+        foreach (var f in dataFiles) manifest.AppendLine($"data_file 'SHOP_PED_APPAREL_META_FILE' '{f}'");
+        File.WriteAllText(Path.Combine(outDir, "fxmanifest.lua"), manifest.ToString(), new UTF8Encoding(false));
+        File.WriteAllText(Path.Combine(outDir, "CITESTE.txt"),
+            "Pachet făcut automat de CONSTA Cloth Studio dintr-un mod de single player (care înlocuia haine din joc).\r\n" +
+            "Acum hainele au colecția lor (" + string.Join(", ", dataFiles.Select(f => f.Replace("_shop.meta", ""))) + ") și nu mai înlocuiesc nimic.\r\n",
+            new UTF8Encoding(false));
+        return res;
+    }
+
+    /// <summary>.ymt-ul colecției (CPedVariationInfo), scris ca XML CodeWalker și transformat în fișierul binar al jocului.</summary>
+    public static byte[] BuildYmt(string dlc, Dictionary<int, List<(int numTex, bool race, int texId, bool cloth)>> comps)
+    {
+        var x = new StringBuilder();
+        x.AppendLine("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
+        x.AppendLine($"<CPedVariationInfo name=\"{dlc}\">");
+        x.AppendLine(" <bHasTexVariations value=\"true\" />");
+        x.AppendLine(" <bHasDrawblVariations value=\"true\" />");
+        x.AppendLine(" <bHasLowLODs value=\"false\" />");
+        x.AppendLine(" <bIsSuperLOD value=\"false\" />");
+        var avail = Enumerable.Repeat(255, 12).ToArray();
+        int idx = 0;
+        foreach (var c in comps.Keys.OrderBy(k => k)) avail[c] = idx++;
+        x.AppendLine($" <availComp>{string.Join(" ", avail)}</availComp>");
+        x.AppendLine(" <aComponentData3 itemType=\"CPVComponentData\">");
+        foreach (var c in comps.Keys.OrderBy(k => k))
+        {
+            var list = comps[c];
+            x.AppendLine("  <Item>");
+            x.AppendLine($"   <numAvailTex value=\"{list.Sum(d => d.numTex)}\" />");
+            x.AppendLine("   <aDrawblData3 itemType=\"CPVDrawblData\">");
+            foreach (var d in list)
+            {
+                x.AppendLine("    <Item>");
+                x.AppendLine($"     <propMask value=\"{(d.race ? 17 : 1)}\" />");
+                x.AppendLine("     <numAlternatives value=\"0\" />");
+                x.AppendLine("     <aTexData itemType=\"CPVTextureData\">");
+                for (int t = 0; t < d.numTex; t++)
+                    x.AppendLine($"      <Item>\n       <texId value=\"{(d.race ? d.texId : 0)}\" />\n       <distribution value=\"255\" />\n      </Item>");
+                x.AppendLine("     </aTexData>");
+                x.AppendLine("     <clothData>");
+                x.AppendLine($"      <ownsCloth value=\"{(d.cloth ? "true" : "false")}\" />");
+                x.AppendLine("     </clothData>");
+                x.AppendLine("    </Item>");
+            }
+            x.AppendLine("   </aDrawblData3>");
+            x.AppendLine("  </Item>");
+        }
+        x.AppendLine(" </aComponentData3>");
+        x.AppendLine(" <aSelectionSets itemType=\"CPedSelectionSet\" />");
+        x.AppendLine(" <compInfos itemType=\"CComponentInfo\">");
+        foreach (var c in comps.Keys.OrderBy(k => k))
+            for (int i = 0; i < comps[c].Count; i++)
+            {
+                x.AppendLine("  <Item>");
+                x.AppendLine("   <pedXml_audioID>none</pedXml_audioID>");
+                x.AppendLine("   <pedXml_audioID2 />");
+                x.AppendLine("   <pedXml_expressionMods>0 0 0 0 0</pedXml_expressionMods>");
+                x.AppendLine("   <flags value=\"0\" />");
+                x.AppendLine("   <inclusions>0</inclusions>");
+                x.AppendLine("   <exclusions>0</exclusions>");
+                x.AppendLine("   <pedXml_vfxComps>PV_COMP_HEAD</pedXml_vfxComps>");
+                x.AppendLine("   <pedXml_flags value=\"0\" />");
+                x.AppendLine($"   <pedXml_compIdx value=\"{c}\" />");
+                x.AppendLine($"   <pedXml_drawblIdx value=\"{i}\" />");
+                x.AppendLine("  </Item>");
+            }
+        x.AppendLine(" </compInfos>");
+        x.AppendLine(" <propInfo>");
+        x.AppendLine("  <numAvailProps value=\"0\" />");
+        x.AppendLine("  <aPropMetaData itemType=\"CPedPropMetaData\" />");
+        x.AppendLine("  <aAnchors itemType=\"CAnchorProps\" />");
+        x.AppendLine(" </propInfo>");
+        x.AppendLine($" <dlcName>{dlc}</dlcName>");
+        x.AppendLine("</CPedVariationInfo>");
+        var doc = new XmlDocument();
+        doc.LoadXml(x.ToString());
+        return XmlMeta.GetData(doc, MetaFormat.RSC, "") ?? throw new InvalidDataException("Nu am putut face .ymt-ul colecției");
+    }
+
+    private static string ShopMeta(string g, string dlc, string full, Dictionary<int, List<int>> comps)
+    {
+        var x = new StringBuilder();
+        x.AppendLine("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
+        x.AppendLine("<ShopPedApparel>");
+        x.AppendLine($"\t<pedName>mp_{g}_freemode_01</pedName>");
+        x.AppendLine($"\t<dlcName>{dlc}</dlcName>");
+        x.AppendLine($"\t<fullDlcName>{full}</fullDlcName>");
+        x.AppendLine("\t<eCharacter>SCR_CHAR_MULTIPLAYER</eCharacter>");
+        x.AppendLine("\t<pedOutfits>");
+        x.AppendLine("\t</pedOutfits>");
+        x.AppendLine("\t<pedComponents>");
+        foreach (var (c, list) in comps.OrderBy(kv => kv.Key))
+            for (int d = 0; d < list.Count; d++)
+                for (int t = 0; t < list[d]; t++)
+                {
+                    x.AppendLine("\t\t<Item>");
+                    x.AppendLine("\t\t\t<lockHash />");
+                    x.AppendLine("\t\t\t<cost value=\"0\"/>");
+                    x.AppendLine("\t\t\t<textLabel />");
+                    x.AppendLine($"\t\t\t<uniqueNameHash>CLO_CS_{dlc.ToUpperInvariant()}_{c}_{d}_{t}</uniqueNameHash>");
+                    x.AppendLine("\t\t\t<eShopEnum>CLO_SHOP_NONE</eShopEnum>");
+                    x.AppendLine("\t\t\t<locate value=\"-99\" />");
+                    x.AppendLine("\t\t\t<scriptSaveData value=\"0\" />");
+                    x.AppendLine("\t\t\t<restrictionTags>");
+                    x.AppendLine("\t\t\t</restrictionTags>");
+                    x.AppendLine("\t\t\t<forcedComponents />");
+                    x.AppendLine("\t\t\t<variantComponents />");
+                    x.AppendLine($"\t\t\t<drawableIndex value=\"{d}\" />");
+                    x.AppendLine($"\t\t\t<localDrawableIndex value=\"{d}\" />");
+                    x.AppendLine($"\t\t\t<eCompType>{CompEnum[c]}</eCompType>");
+                    x.AppendLine($"\t\t\t<textureIndex value=\"{t}\" />");
+                    x.AppendLine("\t\t\t<isInOutfit value=\"false\" />");
+                    x.AppendLine("\t\t</Item>");
+                }
+        x.AppendLine("\t</pedComponents>");
+        x.AppendLine("\t<pedProps>");
+        x.AppendLine("\t</pedProps>");
+        x.AppendLine("</ShopPedApparel>");
+        return x.ToString();
+    }
+}
+#endif

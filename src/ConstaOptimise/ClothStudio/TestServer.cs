@@ -744,6 +744,22 @@ public static class TestServer
         public static int SyncMods(bool live)
         {
             int n = 0;
+            // resursele de înlocuire puse de versiunile vechi (pantalonii 20 etc.): acum mod-urile astea sunt add-on, le scoatem
+            try
+            {
+                if (Directory.Exists(PacksDir))
+                    foreach (var d in Directory.EnumerateDirectories(PacksDir))
+                    {
+                        var fx = Path.Combine(d, "fxmanifest.lua");
+                        if (!File.Exists(fx) || !File.ReadAllText(fx).Contains("Mod de înlocuire (single player)")) continue;
+                        var rn = Path.GetFileName(d);
+                        if (IsRunning()) Rcon("stop " + rn);
+                        Directory.Delete(d, true);
+                        if (File.Exists(PacksCfg)) File.WriteAllLines(PacksCfg, File.ReadAllLines(PacksCfg).Where(l => l.Trim() != "ensure " + rn), new UTF8Encoding(false));
+                        Log($"resursa veche de înlocuire scoasă: {rn}");
+                    }
+            }
+            catch (Exception ex) { Log("curățare înlocuiri: " + ex.Message); }
             foreach (var root in GtaWardrobe.ImportFolders())
             {
                 try

@@ -248,8 +248,62 @@ public static class GtaWardrobe
     /// Importă haine descărcate (mod-uri): toate .ydd / .ytd / .yld dintr-un folder, inclusiv numele în stil FiveM
     /// („mp_m_freemode_01_pachet^jbib_000_u.ydd”). Folderul se ține minte și se reîncarcă la pornire.
     /// </summary>
+    // ——— mod-uri de înlocuire (single player) → pachete add-on cu colecția lor ———
+    private static readonly Dictionary<string, string> Aliases = new(StringComparer.OrdinalIgnoreCase);
+    private static string AliasFile => Path.Combine(CacheDir, "haine-redenumite.json");
+    private static string AddonsDir => Path.Combine(CacheDir, "mod-uri");
+
+    private static void LoadAliases()
+    {
+        try
+        {
+            if (!File.Exists(AliasFile)) return;
+            foreach (var kv in System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(AliasFile)) ?? new())
+                Aliases[kv.Key] = kv.Value;
+        }
+        catch (Exception ex) { Log("Redenumiri: " + ex.Message); }
+    }
+
+    /// <summary>
+    /// Un mod de single player (lowr_020_u.ydd fără fxmanifest) înlocuia o haină din joc și în FiveM se încurca cu ea.
+    /// Îl transformăm o singură dată într-un pachet add-on cu colecția lui (mp_m_cs_&lt;nume&gt;) și lucrăm cu acela.
+    /// </summary>
+    private static string ConvertReplacement(string dir)
+    {
+        var folder = Path.GetFileName(dir.TrimEnd('\\', '/'));
+        var slug = Regex.Replace(folder.ToLowerInvariant(), "[^a-z0-9]+", "_").Trim('_');
+        if (slug.Length > 32) slug = slug[..32].Trim('_');
+        var name = "cs_" + (slug.Length > 0 ? slug : "mod");
+        var outDir = Path.Combine(AddonsDir, name);
+        var src = Directory.EnumerateFiles(dir, "*.*", SearchOption.AllDirectories).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".ydd" or ".ytd" or ".yld").ToList();
+        var stamp = dir + "|" + src.Count + "|" + src.Sum(f => new FileInfo(f).Length);
+        var stampFile = Path.Combine(outDir, ".sursa");
+        if (File.Exists(stampFile) && File.ReadAllText(stampFile) == stamp && File.Exists(Path.Combine(outDir, "fxmanifest.lua"))) return outDir;
+        Directory.CreateDirectory(AddonsDir);
+        var r = AddonBuilder.Build(dir, outDir, name);
+        File.WriteAllText(stampFile, stamp);
+        var oldPack = "imp_" + Regex.Replace(folder.ToLowerInvariant(), "[^a-z0-9]+", "_").Trim('_');
+        var newPack = "imp_" + name;
+        foreach (var kv in r.Renames)
+        {
+            var g = kv.Key.Split('|')[0];
+            Aliases[$"{g}|{oldPack}|{kv.Key.Split('|')[1]}"] = $"{g}|{newPack}|{kv.Value}";
+        }
+        try { File.WriteAllText(AliasFile, System.Text.Json.JsonSerializer.Serialize(Aliases)); } catch { }
+        foreach (var n in r.Notes) Log("Mod de înlocuire: " + n);
+        Log($"Mod de înlocuire „{folder}” transformat în pachet add-on: {outDir} ({r.Renames.Count} haine)");
+        return outDir;
+    }
+
     public static int ImportFolder(string dir, bool remember = true)
     {
+        // mod de single player: lucrăm cu pachetul add-on făcut din el (ținem minte tot folderul original)
+        var original = dir;
+        if (AddonBuilder.IsReplacement(dir))
+        {
+            if (Aliases.Count == 0) LoadAliases();
+            dir = ConvertReplacement(dir);
+        }
  int added = 0;
         var pack = "imp_" + Regex.Replace(Path.GetFileName(dir.TrimEnd('\\', '/')).ToLowerInvariant(), "[^a-z0-9]+", "_").Trim('_');
         ImportRoots[pack] = dir;
@@ -271,7 +325,7 @@ public static class GtaWardrobe
         if (remember)
         {
             var list = File.Exists(ImportsFile) ? System.Text.Json.JsonSerializer.Deserialize<List<string>>(File.ReadAllText(ImportsFile)) ?? new() : new List<string>();
-            if (!list.Contains(dir, StringComparer.OrdinalIgnoreCase)) { list.Add(dir); File.WriteAllText(ImportsFile, System.Text.Json.JsonSerializer.Serialize(list)); }
+            if (!list.Contains(original, StringComparer.OrdinalIgnoreCase)) { list.Add(original); File.WriteAllText(ImportsFile, System.Text.Json.JsonSerializer.Serialize(list)); }
         }
         BuildList();
         Log($"Import {dir}: {added} haine noi");
@@ -280,6 +334,7 @@ public static class GtaWardrobe
 
     private static void LoadRememberedImports()
     {
+        LoadAliases();
         try
         {
             if (!File.Exists(ImportsFile)) return;
@@ -607,6 +662,8 @@ public static class GtaWardrobe
 
     private static (string g, string dlc, string name) SplitId(string id)
     {
+        // hainele din mod-urile de înlocuire, transformate în add-on: id-ul vechi (din proiectele salvate) duce la cel nou
+        if (id != null && Aliases.TryGetValue(id, out var alias)) id = alias;
         var p = (id ?? "").Split('|');
         if (p.Length != 3) throw new ArgumentException("Id de haină invalid");
         return (p[0], p[1], p[2]);
