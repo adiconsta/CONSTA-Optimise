@@ -305,12 +305,21 @@ public static class GtaWardrobe
         var name = "cs_" + (slug.Length > 0 ? slug : "mod");
         var outDir = Path.Combine(AddonsDir, name);
         var src = Directory.EnumerateFiles(dir, "*.*", SearchOption.AllDirectories).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".ydd" or ".ytd" or ".yld").ToList();
-        var stamp = "v3|" + dir + "|" + src.Count + "|" + src.Sum(f => new FileInfo(f).Length);
+        // pachetele doar cu texturi importate (culori noi pentru modelul ăsta)
+        var extra = new List<string>();
+        try
+        {
+            if (File.Exists(ImportsFile))
+                foreach (var t in System.Text.Json.JsonSerializer.Deserialize<List<string>>(File.ReadAllText(ImportsFile)) ?? new())
+                    if (!t.Equals(dir, StringComparison.OrdinalIgnoreCase) && AddonBuilder.IsTextureOnly(t)) extra.AddRange(AddonBuilder.MatchingTextures(dir, t));
+        }
+        catch (Exception ex) { Log("Pachete de texturi: " + ex.Message); }
+        var stamp = "v3|" + dir + "|" + src.Count + "|" + src.Sum(f => new FileInfo(f).Length) + "|" + extra.Count + "|" + extra.Sum(f => new FileInfo(f).Length);
         AddonBuilder.PedSkeleton ??= PedSkeletonTags;
         var stampFile = Path.Combine(outDir, ".sursa");
         if (File.Exists(stampFile) && File.ReadAllText(stampFile) == stamp && File.Exists(Path.Combine(outDir, "fxmanifest.lua"))) return outDir;
         Directory.CreateDirectory(AddonsDir);
-        var r = AddonBuilder.Build(dir, outDir, name);
+        var r = AddonBuilder.Build(dir, outDir, name, extra);
         File.WriteAllText(stampFile, stamp);
         var oldPack = "imp_" + Regex.Replace(folder.ToLowerInvariant(), "[^a-z0-9]+", "_").Trim('_');
         var newPack = "imp_" + name;
@@ -329,6 +338,22 @@ public static class GtaWardrobe
     {
         // mod de single player: lucrăm cu pachetul add-on făcut din el (ținem minte tot folderul original)
         var original = dir;
+        if (AddonBuilder.IsTextureOnly(dir))
+        {
+            // doar texturi: le ținem minte și refacem mod-urile cu modelul potrivit (primesc culorile ca variante noi)
+            if (remember)
+            {
+                var tl = File.Exists(ImportsFile) ? System.Text.Json.JsonSerializer.Deserialize<List<string>>(File.ReadAllText(ImportsFile)) ?? new() : new List<string>();
+                if (!tl.Contains(dir, StringComparer.OrdinalIgnoreCase)) { tl.Add(dir); File.WriteAllText(ImportsFile, System.Text.Json.JsonSerializer.Serialize(tl)); }
+                int found = 0;
+                foreach (var m in tl.Where(x => !x.Equals(dir, StringComparison.OrdinalIgnoreCase) && AddonBuilder.IsReplacement(x)))
+                    if (AddonBuilder.MatchingTextures(m, dir).Count > 0) { found++; ImportFolder(m, remember: false); }
+                Log($"Pachet de texturi {dir}: adăugat la {found} mod-uri cu modelul potrivit");
+                if (found == 0) throw new InvalidOperationException("Folderul are doar texturi, iar modelul lor (ex. lowr_020_u.ydd) nu e importat. Importă întâi mod-ul cu modelul.");
+                return 0;
+            }
+            return 0;
+        }
         if (AddonBuilder.IsReplacement(dir))
         {
             if (Aliases.Count == 0) LoadAliases();

@@ -156,6 +156,24 @@ public static class AddonBuilder
         && !Directory.EnumerateFiles(dir, "__resource.lua", SearchOption.AllDirectories).Any()
         && Directory.EnumerateFiles(dir, "*.ydd", SearchOption.AllDirectories).Any(f => !Path.GetFileName(f).Contains('^') && Ydd.IsMatch(Path.GetFileName(f)));
 
+    /// <summary>Pachet doar cu texturi (ex. „Moncler Sagged Jeans”: lowr_diff_020_a_uni.ytd…), fără model: culori noi pentru un model din alt mod.</summary>
+    public static bool IsTextureOnly(string dir) =>
+        Directory.Exists(dir)
+        && !Directory.EnumerateFiles(dir, "fxmanifest.lua", SearchOption.AllDirectories).Any()
+        && !Directory.EnumerateFiles(dir, "*.ydd", SearchOption.AllDirectories).Any()
+        && Directory.EnumerateFiles(dir, "*.ytd", SearchOption.AllDirectories).Any(f => !Path.GetFileName(f).Contains('^') && Ytd.IsMatch(Path.GetFileName(f)));
+
+    /// <summary>Texturile dintr-un pachet doar cu texturi care se potrivesc cu un model (componentă + număr) din <paramref name="modelDir"/>.</summary>
+    public static List<string> MatchingTextures(string modelDir, string texDir)
+    {
+        var keys = Directory.EnumerateFiles(modelDir, "*.ydd", SearchOption.AllDirectories)
+            .Select(f => Ydd.Match(Path.GetFileName(f))).Where(m => m.Success)
+            .Select(m => (m.Groups["c"].Value + "_" + m.Groups["n"].Value).ToLowerInvariant()).ToHashSet();
+        return Directory.EnumerateFiles(texDir, "*.ytd", SearchOption.AllDirectories)
+            .Where(f => { var m = Ytd.Match(Path.GetFileName(f)); return m.Success && !Path.GetFileName(f).Contains('^') && keys.Contains((m.Groups["c"].Value + "_" + m.Groups["n"].Value).ToLowerInvariant()); })
+            .OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
     private static string GenderOf(string path)
     {
         var l = path.ToLowerInvariant();
@@ -166,7 +184,7 @@ public static class AddonBuilder
     /// Construiește pachetul add-on în <paramref name="outDir"/> (resursa FiveM întreagă). <paramref name="name"/> = numele scurt
     /// (litere mici, cifre, _), din el vin colecția mp_m_&lt;name&gt; și fișierele mp_m_freemode_01_mp_m_&lt;name&gt;^….
     /// </summary>
-    public static Result Build(string srcDir, string outDir, string name)
+    public static Result Build(string srcDir, string outDir, string name, IReadOnlyList<string> extraTextures = null)
     {
         var res = new Result { Folder = outDir };
         if (Directory.Exists(outDir)) Directory.Delete(outDir, true);
@@ -205,6 +223,21 @@ public static class AddonBuilder
                     .Where(t => t.x.Success && t.x.Groups["c"].Value.Equals(c, StringComparison.OrdinalIgnoreCase) && t.x.Groups["n"].Value == num)
                     .Select(t => (t.t, t.x.Groups["v"].Value.ToLowerInvariant(), t.x.Groups["r"].Value.ToLowerInvariant()))
                     .OrderBy(t => t.Item2).ToList();
+                // culori din pachetele doar cu texturi (aceeași componentă și număr): vin după cele originale, ca litere noi
+                if (tex.Count > 0 && extraTextures != null)
+                {
+                    var nextLetter = tex.Select(t => t.Item2).Distinct().Count();
+                    foreach (var grp in extraTextures.Where(t => GenderOf(t) == g)
+                        .Select(t => (t, x: Ytd.Match(Path.GetFileName(t))))
+                        .Where(t => t.x.Success && t.x.Groups["c"].Value.Equals(c, StringComparison.OrdinalIgnoreCase) && t.x.Groups["n"].Value == num)
+                        .GroupBy(t => Path.GetDirectoryName(t.t) + "|" + t.x.Groups["v"].Value.ToLowerInvariant()))
+                    {
+                        if (nextLetter >= 26) break;
+                        var letter = ((char)('a' + nextLetter++)).ToString();
+                        foreach (var t in grp) tex.Add((t.t, letter, t.x.Groups["r"].Value.ToLowerInvariant()));
+                        res.Notes.Add($"{c}_{num}: culoare nouă „{letter}” din {Path.GetFileName(grp.First().t)}");
+                    }
+                }
                 var yld = mine.FirstOrDefault(t => { var y = Yld.Match(Path.GetFileName(t)); return y.Success && y.Groups["c"].Value.Equals(c, StringComparison.OrdinalIgnoreCase) && y.Groups["n"].Value == num; });
                 if (tex.Count == 0) { res.Notes.Add($"{Path.GetFileName(f)}: n-are texturi, o sar"); continue; }
                 if (!perComp.TryGetValue(comp, out var l)) perComp[comp] = l = new();
