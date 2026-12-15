@@ -132,10 +132,10 @@ public static class AddonBuilder
                 }
                 // luciu prea mare pentru material (blugii străluceau în pete albe)
                 int si0 = Array.IndexOf(pl0.Hashes, specMult);
-                if (si0 >= 0 && pl0.Parameters[si0].Data is SharpDX.Vector4 sv && sv.X > 0.3f)
+                if (si0 >= 0 && pl0.Parameters[si0].Data is SharpDX.Vector4 sv && sv.X > 0.125f)
                 {
-                    pl0.Parameters[si0].Data = new SharpDX.Vector4(0.3f, sv.Y, sv.Z, sv.W);
-                    notes.Add($"{label}: luciul redus de la {sv.X:0.##} la 0.3");
+                    pl0.Parameters[si0].Data = new SharpDX.Vector4(0.125f, sv.Y, sv.Z, sv.W);
+                    notes.Add($"{label}: luciul redus de la {sv.X:0.##} la 0.125");
                     any = true;
                 }
             }

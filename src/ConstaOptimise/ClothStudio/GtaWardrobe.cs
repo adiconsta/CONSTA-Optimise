@@ -314,7 +314,7 @@ public static class GtaWardrobe
                     if (!t.Equals(dir, StringComparison.OrdinalIgnoreCase) && AddonBuilder.IsTextureOnly(t)) extra.AddRange(AddonBuilder.MatchingTextures(dir, t));
         }
         catch (Exception ex) { Log("Pachete de texturi: " + ex.Message); }
-        var stamp = "v4|" + dir + "|" + src.Count + "|" + src.Sum(f => new FileInfo(f).Length) + "|" + extra.Count + "|" + extra.Sum(f => new FileInfo(f).Length);
+        var stamp = "v5|" + dir + "|" + src.Count + "|" + src.Sum(f => new FileInfo(f).Length) + "|" + extra.Count + "|" + extra.Sum(f => new FileInfo(f).Length);
         AddonBuilder.PedSkeleton ??= PedSkeletonTags;
         var stampFile = Path.Combine(outDir, ".sursa");
         if (File.Exists(stampFile) && File.ReadAllText(stampFile) == stamp && File.Exists(Path.Combine(outDir, "fxmanifest.lua"))) return outDir;
