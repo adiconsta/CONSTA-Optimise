@@ -289,8 +289,9 @@ public static class GtaWardrobe
             var bones = yft?.Fragment?.Drawable?.Skeleton?.Bones?.Items;
             if (bones == null) { Log("Scheletul pedului: " + want + " n-are oase"); return null; }
             var map = new Dictionary<ushort, int>();
-            foreach (var b in bones) map.TryAdd(b.Tag, b.Index);
-            Log($"Scheletul pedului {g}: {map.Count} oase");
+            // poziția în listă = numărul folosit de vârfurile hainelor
+            for (int i = 0; i < bones.Length; i++) map.TryAdd(bones[i].Tag, i);
+            Log($"Scheletul pedului {g}: {map.Count} oase · " + string.Join(", ", bones.Take(40).Select((b, i) => $"{i}:{b.Name}" + (b.Index != i ? $"(idx {b.Index})" : ""))));
             PedSkeletons[g] = map;
             return map;
         }
@@ -314,7 +315,7 @@ public static class GtaWardrobe
                     if (!t.Equals(dir, StringComparison.OrdinalIgnoreCase) && AddonBuilder.IsTextureOnly(t)) extra.AddRange(AddonBuilder.MatchingTextures(dir, t));
         }
         catch (Exception ex) { Log("Pachete de texturi: " + ex.Message); }
-        var stamp = "v5|" + dir + "|" + src.Count + "|" + src.Sum(f => new FileInfo(f).Length) + "|" + extra.Count + "|" + extra.Sum(f => new FileInfo(f).Length);
+        var stamp = "v6|" + dir + "|" + src.Count + "|" + src.Sum(f => new FileInfo(f).Length) + "|" + extra.Count + "|" + extra.Sum(f => new FileInfo(f).Length);
         AddonBuilder.PedSkeleton ??= PedSkeletonTags;
         var stampFile = Path.Combine(outDir, ".sursa");
         if (File.Exists(stampFile) && File.ReadAllText(stampFile) == stamp && File.Exists(Path.Combine(outDir, "fxmanifest.lua"))) return outDir;

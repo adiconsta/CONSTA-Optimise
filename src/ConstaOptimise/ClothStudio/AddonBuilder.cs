@@ -48,8 +48,20 @@ public static class AddonBuilder
         var y = new YddFile();
         y.Load(ydd);
         bool changed = PlainPedShaders(y, notes, label);
+        var mapLog = new SortedDictionary<string, int>();
         if (ped == null || ped.Count == 0) return changed ? y.Save() : null;
-        int boneCount = ped.Values.Max() + 1;
+        // numerele oaselor pe care le folosesc hainele din joc (verificate pe pantaloni care merg); dacă scheletul citit
+        // din joc dă alt număr pentru ele, ne luăm după astea (ordinea folosită de haine poate diferi de cea din .yft)
+        var known = new Dictionary<ushort, int> { [11816] = 1, [58271] = 2, [63931] = 3, [14201] = 4, [51826] = 14, [36864] = 15, [52301] = 16, [23639] = 26, [6442] = 27 };
+        var fixedPed = new Dictionary<ushort, int>(ped);
+        var differs = known.Where(k => ped.TryGetValue(k.Key, out var pi) && pi != k.Value).ToList();
+        if (differs.Count > 0)
+        {
+            notes.Add($"{label}: scheletul din joc are altă ordine ({string.Join(", ", differs.Select(k => $"{k.Key}: {ped[k.Key]}→{k.Value}"))}); folosesc ordinea hainelor");
+            foreach (var k in known) fixedPed[k.Key] = k.Value;
+        }
+        ped = fixedPed;
+        int boneCount = Math.Max(ped.Values.Max() + 1, 107);
         if (boneCount > 255) { notes.Add($"{label}: scheletul pedului are {boneCount} oase, nu pot lega"); return changed ? y.Save() : null; }
         foreach (var d in y.Drawables ?? Array.Empty<Drawable>())
         {
@@ -75,6 +87,7 @@ public static class AddonBuilder
                                 return changed ? y.Save() : null;
                             }
                             remap[s] = p;
+                            if (!mapLog.ContainsKey(bones[bi].Name ?? bi.ToString())) mapLog[bones[bi].Name ?? bi.ToString()] = p;
                         }
                         var info = vd.Info;
                         if (((info.Flags >> 2) & 1) == 0) continue; // fără BlendIndices
@@ -95,6 +108,7 @@ public static class AddonBuilder
             d.Skeleton = null;
         }
         if (!changed) return null;
+        if (mapLog.Count > 0) notes.Add($"{label}: oase → {string.Join(", ", mapLog.Select(k => $"{k.Key}={k.Value}"))}");
         notes.Add($"{label}: gata de purtat ca add-on");
         return y.Save();
     }
