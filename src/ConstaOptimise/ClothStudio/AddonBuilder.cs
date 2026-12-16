@@ -36,6 +36,8 @@ public static class AddonBuilder
 
     /// <summary>Scheletul pedului freemode din joc: tag-ul osului → indexul lui („m” / „f”). Îl dă GtaWardrobe din arhivele GTA.</summary>
     public static Func<string, IReadOnlyDictionary<ushort, int>> PedSkeleton;
+    /// <summary>Poziția de repaus a fiecărui os al pedului (tag → transformarea absolută), pentru potrivirea vârfurilor.</summary>
+    public static Func<string, IReadOnlyDictionary<ushort, SharpDX.Matrix>> PedBindPose;
 
     /// <summary>
     /// Unele mod-uri au în .ydd un schelet propriu, mic (14 oase: pelvis, coapse, gambe…), iar vârfurile arată spre oasele lui.
@@ -43,7 +45,7 @@ public static class AddonBuilder
     /// Le legăm de oasele pedului după numele (tag-ul) lor și scoatem scheletul propriu, ca la hainele făcute corect.
     /// Întoarce null dacă nu e nevoie (sau nu se poate).
     /// </summary>
-    public static byte[] FixEmbeddedSkeleton(byte[] ydd, IReadOnlyDictionary<ushort, int> ped, List<string> notes, string label)
+    public static byte[] FixEmbeddedSkeleton(byte[] ydd, IReadOnlyDictionary<ushort, int> ped, List<string> notes, string label, IReadOnlyDictionary<ushort, SharpDX.Matrix> pedPose = null)
     {
         var y = new YddFile();
         y.Load(ydd);
@@ -93,6 +95,51 @@ public static class AddonBuilder
                         if (((info.Flags >> 2) & 1) == 0) continue; // fără BlendIndices
                         int off = info.GetComponentOffset(2), stride = vd.VertexStride;
                         var bytes = vd.VertexBytes;
+                        // scheletul mod-ului poate sta altfel decât al pedului (coapse mai sus/jos, rotite): mutăm vârfurile
+                        // ca, legate de oasele pedului, să stea exact unde stăteau pe scheletul lor (altfel apar cusături și fațete)
+                        if (pedPose != null && ((info.Flags >> 1) & 1) != 0)
+                        {
+                            var fix = new SharpDX.Matrix[ids.Length];
+                            for (int s2 = 0; s2 < ids.Length; s2++)
+                            {
+                                var b = bones[ids[s2]];
+                                fix[s2] = pedPose.TryGetValue(b.Tag, out var pa) ? SharpDX.Matrix.Invert(b.AbsTransform) * pa : SharpDX.Matrix.Identity;
+                            }
+                            int ow = info.GetComponentOffset(1), op = info.GetComponentOffset(0);
+                            bool hasN = ((info.Flags >> 3) & 1) != 0, hasT = ((info.Flags >> 14) & 1) != 0;
+                            int on = hasN ? info.GetComponentOffset(3) : -1, ot = hasT ? info.GetComponentOffset(14) : -1;
+                            float maxMove = 0;
+                            for (int v = 0; v < vd.VertexCount; v++)
+                            {
+                                int vb = v * stride;
+                                var bm = new SharpDX.Matrix();
+                                float wsum = 0;
+                                for (int k = 0; k < 4; k++)
+                                {
+                                    float w = bytes[vb + ow + k] / 255f;
+                                    int slot = bytes[vb + off + k];
+                                    if (w <= 0 || slot >= fix.Length) continue;
+                                    bm += fix[slot] * w; wsum += w;
+                                }
+                                if (wsum <= 0) continue;
+                                bm /= wsum;
+                                var pos = new SharpDX.Vector3(BitConverter.ToSingle(bytes, vb + op), BitConverter.ToSingle(bytes, vb + op + 4), BitConverter.ToSingle(bytes, vb + op + 8));
+                                var np = SharpDX.Vector3.TransformCoordinate(pos, bm);
+                                maxMove = Math.Max(maxMove, (np - pos).Length());
+                                BitConverter.GetBytes(np.X).CopyTo(bytes, vb + op); BitConverter.GetBytes(np.Y).CopyTo(bytes, vb + op + 4); BitConverter.GetBytes(np.Z).CopyTo(bytes, vb + op + 8);
+                                if (hasN && info.GetComponentType(3) == VertexComponentType.Float3)
+                                {
+                                    var n = SharpDX.Vector3.Normalize(SharpDX.Vector3.TransformNormal(new SharpDX.Vector3(BitConverter.ToSingle(bytes, vb + on), BitConverter.ToSingle(bytes, vb + on + 4), BitConverter.ToSingle(bytes, vb + on + 8)), bm));
+                                    BitConverter.GetBytes(n.X).CopyTo(bytes, vb + on); BitConverter.GetBytes(n.Y).CopyTo(bytes, vb + on + 4); BitConverter.GetBytes(n.Z).CopyTo(bytes, vb + on + 8);
+                                }
+                                if (hasT && info.GetComponentType(14) == VertexComponentType.Float4)
+                                {
+                                    var t = SharpDX.Vector3.Normalize(SharpDX.Vector3.TransformNormal(new SharpDX.Vector3(BitConverter.ToSingle(bytes, vb + ot), BitConverter.ToSingle(bytes, vb + ot + 4), BitConverter.ToSingle(bytes, vb + ot + 8)), bm));
+                                    BitConverter.GetBytes(t.X).CopyTo(bytes, vb + ot); BitConverter.GetBytes(t.Y).CopyTo(bytes, vb + ot + 4); BitConverter.GetBytes(t.Z).CopyTo(bytes, vb + ot + 8);
+                                }
+                            }
+                            if (maxMove > 0.001f) notes.Add($"{label}: vârfuri potrivite pe scheletul pedului (mutare maximă {maxMove * 100:0.0} cm)");
+                        }
                         for (int v = 0; v < vd.VertexCount; v++)
                             for (int k = 0; k < 4; k++)
                             {
@@ -296,7 +343,7 @@ public static class AddonBuilder
                     var suffix = d.race ? "r" : "u";
                     var target = Path.Combine(stream, $"{full}^{c}_{local}_{suffix}.ydd");
                     byte[] fixedYdd = null;
-                    try { fixedYdd = FixEmbeddedSkeleton(File.ReadAllBytes(d.ydd), PedSkeleton?.Invoke(g), res.Notes, Path.GetFileName(d.ydd)); }
+                    try { fixedYdd = FixEmbeddedSkeleton(File.ReadAllBytes(d.ydd), PedSkeleton?.Invoke(g), res.Notes, Path.GetFileName(d.ydd), PedBindPose?.Invoke(g)); }
                     catch (Exception ex) { res.Notes.Add($"{Path.GetFileName(d.ydd)}: scheletul nu s-a putut lega ({ex.Message})"); }
                     if (fixedYdd != null) File.WriteAllBytes(target, fixedYdd); else File.Copy(d.ydd, target, true);
                     if (d.yld != null) File.Copy(d.yld, Path.Combine(stream, $"{full}^{c}_{local}_{suffix}.yld"), true);

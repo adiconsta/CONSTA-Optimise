@@ -269,6 +269,7 @@ public static class GtaWardrobe
     /// Îl transformăm o singură dată într-un pachet add-on cu colecția lui (mp_m_cs_&lt;nume&gt;) și lucrăm cu acela.
     /// </summary>
     private static readonly ConcurrentDictionary<string, IReadOnlyDictionary<ushort, int>> PedSkeletons = new();
+    private static readonly ConcurrentDictionary<string, IReadOnlyDictionary<ushort, SharpDX.Matrix>> PedPoses = new();
 
     /// <summary>Oasele pedului freemode (tag → index), din mp_m_freemode_01.yft / mp_f_freemode_01.yft din joc.</summary>
     private static IReadOnlyDictionary<ushort, int> PedSkeletonTags(string g)
@@ -290,7 +291,9 @@ public static class GtaWardrobe
             if (bones == null) { Log("Scheletul pedului: " + want + " n-are oase"); return null; }
             var map = new Dictionary<ushort, int>();
             // poziția în listă = numărul folosit de vârfurile hainelor
-            for (int i = 0; i < bones.Length; i++) map.TryAdd(bones[i].Tag, i);
+            var pose = new Dictionary<ushort, SharpDX.Matrix>();
+            for (int i = 0; i < bones.Length; i++) { map.TryAdd(bones[i].Tag, i); pose.TryAdd(bones[i].Tag, bones[i].AbsTransform); }
+            PedPoses[g] = pose;
             Log($"Scheletul pedului {g}: {map.Count} oase · " + string.Join(", ", bones.Take(40).Select((b, i) => $"{i}:{b.Name}" + (b.Index != i ? $"(idx {b.Index})" : ""))));
             PedSkeletons[g] = map;
             return map;
@@ -315,8 +318,9 @@ public static class GtaWardrobe
                     if (!t.Equals(dir, StringComparison.OrdinalIgnoreCase) && AddonBuilder.IsTextureOnly(t)) extra.AddRange(AddonBuilder.MatchingTextures(dir, t));
         }
         catch (Exception ex) { Log("Pachete de texturi: " + ex.Message); }
-        var stamp = "v6|" + dir + "|" + src.Count + "|" + src.Sum(f => new FileInfo(f).Length) + "|" + extra.Count + "|" + extra.Sum(f => new FileInfo(f).Length);
+        var stamp = "v7|" + dir + "|" + src.Count + "|" + src.Sum(f => new FileInfo(f).Length) + "|" + extra.Count + "|" + extra.Sum(f => new FileInfo(f).Length);
         AddonBuilder.PedSkeleton ??= PedSkeletonTags;
+        AddonBuilder.PedBindPose ??= x => { PedSkeletonTags(x); return PedPoses.TryGetValue(x, out var pp) ? pp : null; };
         var stampFile = Path.Combine(outDir, ".sursa");
         if (File.Exists(stampFile) && File.ReadAllText(stampFile) == stamp && File.Exists(Path.Combine(outDir, "fxmanifest.lua"))) return outDir;
         Directory.CreateDirectory(AddonsDir);
