@@ -16,6 +16,9 @@ float4 PSCloud(V i):SV_Target{float a=saturate(1-length((i.u-float2(.35,.2))*flo
 static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM b) { return DefWindowProcW(w, m, a, b); }
 static int fails = 0;
 static void check(bool ok, const char *what) { printf("%s %s\n", ok ? "OK   " : "ESEC ", what); if (!ok) fails++; }
+// Serverele de test nu au placa video, iar ReShade refuza adaptorul software dupa nume. Doar aici, in test, il prezentam ca pe unul obisnuit.
+static HRESULT(STDMETHODCALLTYPE *realDesc)(IDXGIAdapter *, DXGI_ADAPTER_DESC *);
+static HRESULT STDMETHODCALLTYPE testDesc(IDXGIAdapter *a, DXGI_ADAPTER_DESC *d) { HRESULT h = realDesc(a, d); if (SUCCEEDED(h) && d->DeviceId == 0x8C) { d->VendorId = 0x10DE; d->DeviceId = 1; } return h; }
 int main(int argc, char **argv) {
     setvbuf(stdout, nullptr, _IONBF, 0); bool dev = argc > 2 && !strcmp(argv[2], "dev");
     FILE *f = fopen(argv[1], "rb"); unsigned W = 0, H = 0; if (!f || fscanf(f, "P6 %u %u 255", &W, &H) != 2) return 2; fgetc(f); std::vector<unsigned char> rgb((size_t)W * H * 3), px((size_t)W * H * 4, 255); fread(rgb.data(), 1, rgb.size(), f); fclose(f);
@@ -26,6 +29,7 @@ int main(int argc, char **argv) {
     ID3D11Device *d; ID3D11DeviceContext *c; IDXGISwapChain *sc; D3D_FEATURE_LEVEL fl = D3D_FEATURE_LEVEL_11_0;
     // ReShade sare peste D3D_DRIVER_TYPE_WARP, asa ca alegem explicit adaptorul software
     IDXGIFactory4 *fac = nullptr; IDXGIAdapter *ad = nullptr; CreateDXGIFactory1(IID_PPV_ARGS(&fac)); if (fac) fac->EnumWarpAdapter(IID_PPV_ARGS(&ad));
+    if (ad) { void **vt = *(void ***)ad; DWORD old; VirtualProtect(&vt[8], sizeof(void *), PAGE_READWRITE, &old); realDesc = (decltype(realDesc))vt[8]; vt[8] = (void *)&testDesc; }
     if (FAILED(D3D11CreateDeviceAndSwapChain(ad, D3D_DRIVER_TYPE_UNKNOWN, nullptr, 0, &fl, 1, D3D11_SDK_VERSION, &sd, &sc, &d, nullptr, &c))) { printf("fara DirectX\n"); return 3; }
     ID3DBlob *b = nullptr, *e = nullptr; ID3D11VertexShader *vs; ID3D11PixelShader *ps, *pc; auto comp = [&](const char *n, const char *m) { b = nullptr; if (FAILED(D3DCompile(SH, strlen(SH), nullptr, nullptr, nullptr, n, m, 0, 0, &b, &e))) { printf("%s\n", e ? (char *)e->GetBufferPointer() : "?"); exit(5); } };
     comp("VS", "vs_5_0"); d->CreateVertexShader(b->GetBufferPointer(), b->GetBufferSize(), nullptr, &vs); comp("PSScene", "ps_5_0"); d->CreatePixelShader(b->GetBufferPointer(), b->GetBufferSize(), nullptr, &ps);
@@ -52,7 +56,7 @@ int main(int argc, char **argv) {
     if (dev) { click((int)(lw - (24 + 20 + 412 - 257) * S), (int)(150 * S)); frames(60); auto a = grab("r3-efecte.ppm"); click((int)(lw - 300 * S), (int)((40 + 20 + 161 + 30) * S)); frames(60); auto z = grab("r4-fara-nori.ppm"); check(diff(a, z, lw * 30 / 100, lw * 40 / 100, lh * 15 / 100, lh * 25 / 100) > 15, "Fara nori opreste doar stratul de nori"); check(diff(a, z, 0, lw / 3, lh * 7 / 10, lh) < 3, "restul scenei ramane la fel"); }
     key(VK_INSERT); frames(60); auto g = grab("r5-joc.ppm"); check(diff(g, m2, lw * 80 / 100, lw * 97 / 100, lh / 10, lh * 9 / 10) > 15, "Insert inchide meniul"); check(diff(g, base, 0, lw / 3, lh / 2, lh) > 3, "look-ul ramane pornit cu meniul inchis");
     // jocul isi schimba rezolutia: add-on-ul nu are voie sa tina referinte la vechea imagine
-    rt->Release(); bb->Release(); c->ClearState(); c->Flush(); HRESULT hr = sc->ResizeBuffers(0, 1280, 720, DXGI_FORMAT_UNKNOWN, 0); check(SUCCEEDED(hr), "ResizeBuffers merge (schimbare de rezolutie)"); target(); frames(30); key(VK_INSERT); frames(60); grab("r6-720p.ppm"); check(lw == 1280, "meniul merge si la 720p");
+    rt->Release(); bb->Release(); c->ClearState(); c->Flush(); HRESULT hr = sc->ResizeBuffers(0, 1280, 720, DXGI_FORMAT_UNKNOWN, 0); check(SUCCEEDED(hr), "ResizeBuffers merge (schimbare de rezolutie)"); target(); frames(30); auto q0 = grab(nullptr); key(VK_INSERT); frames(60); auto q1 = grab("r6-720p.ppm"); check(lw == 1280 && diff(q0, q1, lw * 80 / 100, lw * 97 / 100, lh / 10, lh * 9 / 10) > 15, "meniul merge si la 720p");
     frames(60); std::ifstream ini("consta-shaders.ini"); std::string all((std::istreambuf_iterator<char>(ini)), {}); check(all.find("look=2") != std::string::npos, "setarile sunt salvate");
     rt->Release(); bb->Release(); c->ClearState(); c->Flush(); sc->Release(); frames(0); printf("esecuri: %d\n", fails); return fails ? 1 : 0;
 }
