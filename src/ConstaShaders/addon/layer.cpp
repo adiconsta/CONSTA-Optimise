@@ -68,7 +68,7 @@ void onReset(command_list *c) { if (Slot *s = slot(c, false)) s->idx = 0; }
 
 #ifdef CONSTA_DEV
 // ---------------- cautarea efectelor: doar in versiunea de dezvoltare si doar cu serverul local pornit ----------------
-std::filesystem::path mapFile; std::vector<int> cand; int half = 0; bool hunting = false, showHidden = true; std::string lastMsg;
+std::filesystem::path mapFile; std::vector<int> cand; int half = 0; bool hunting = false; bool mapLoaded = false;
 
 bool localServer() { // FXServer trebuie sa ruleze pe acest PC; pe serverele altora cautarea nu porneste
     static ULONGLONG next = 0; static bool ok = false; ULONGLONG now = GetTickCount64(); if (now < next) return ok; next = now + 2000; ok = false;
@@ -76,7 +76,8 @@ bool localServer() { // FXServer trebuie sa ruleze pe acest PC; pe serverele alt
     PROCESSENTRY32W pe = { sizeof pe }; for (BOOL b = Process32FirstW(h, &pe); b; b = Process32NextW(h, &pe)) if (!_wcsicmp(pe.szExeFile, L"FXServer.exe")) { ok = true; break; }
     CloseHandle(h); return ok;
 }
-void loadMap() {
+void loadMap() { // serverul local poate porni si dupa joc: citim ce s-a gasit deja inainte sa salvam ceva nou
+    if (mapLoaded) return; mapLoaded = true;
     std::ifstream f(mapFile); std::string cat, hex; std::unique_lock<std::shared_mutex> l(mtx);
     while (f >> cat >> hex) for (int i = 0; i < FX_COUNT; i++) if (cat == kFxKeys[i]) { uint64_t h = std::strtoull(hex.c_str(), nullptr, 16); known[h] = i; auto it = byHash.find(h); if (it != byHash.end()) entries[it->second].cat = (int8_t)i; }
 }
@@ -86,7 +87,7 @@ void start() { cand.clear(); int n = count; for (int i = 1; i < n; i++) if (entr
 void panel(App &a) {
     a.caption(a.T("Căutare efecte", "Effect finder"), a.T("Doar pentru dezvoltare", "Development only"));
     if (!localServer()) { hunting = false; a.note(ICON_SHIELD, a.T("Pornește serverul local de test (FXServer) pe acest PC. Căutarea nu merge pe serverele altora.", "Start the local test server (FXServer) on this PC. The finder does not run on other servers."), 0xFF3CBEFF); return; }
-    char b[256];
+    loadMap(); char b[256];
     if (!hunting) {
         a.note(ICON_SEARCH, a.T("Uită-te la efectul pe care îl cauți (nori, ploaie, fum), apoi pornește. La fiecare pas ascund jumătate din ce se desenează, iar tu spui dacă a dispărut.", "Look at the effect you want, then start. Each step hides half of what is drawn; say whether it disappeared."), 0xFFFFAF64); a.gap(10);
         if (a.button("hs", ICON_SEARCH, a.T("Începe căutarea", "Start"), 412 * a.S, true)) start();
