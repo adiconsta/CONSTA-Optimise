@@ -1,0 +1,154 @@
+<UserControl x:Class="ConstaOptimise.Views.MemoryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:ConstaOptimise.Controls"
+             xmlns:l="clr-namespace:ConstaOptimise.Core"
+             Loaded="OnLoaded" Unloaded="OnUnloaded">
+    <UserControl.Resources>
+        <!-- un rând de aplicație (RAM sau memorie video) -->
+        <DataTemplate x:Key="AppRow">
+            <Border BorderThickness="0,0,0,1" BorderBrush="{StaticResource HairlineBrush}" Padding="0,11">
+                <DockPanel>
+                    <Grid Width="34" Height="34" Margin="0,0,14,0" VerticalAlignment="Center">
+                        <Border CornerRadius="10" Background="#14FFFFFF"/>
+                        <TextBlock Text="{Binding Initial}" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Text2Brush}"/>
+                        <Image Source="{Binding Icon}" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality"
+                               Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}"/>
+                    </Grid>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Content="{l:T mem.close}" VerticalAlignment="Center" Margin="14,0,0,0"
+                            Command="{Binding DataContext.CloseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SmallButton}">
+                                <Setter Property="Visibility" Value="Hidden"/>
+                                <Style.Triggers><DataTrigger Binding="{Binding CanClose}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" Width="84" TextAlignment="Right" FontSize="15" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <WrapPanel>
+                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,0,8,0" TextTrimming="CharacterEllipsis"/>
+                            <ItemsControl ItemsSource="{Binding Tags}" VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource Pill}" Padding="7,1" Margin="0,0,5,0" Background="{Binding Level, Converter={StaticResource LevelSoftBrush}}">
+                                            <TextBlock Text="{Binding Text}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding Level, Converter={StaticResource LevelBrush}}"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding Sub}" Style="{StaticResource Caption}" FontSize="12" Margin="0,2,0,6"/>
+                        <ProgressBar Style="{StaticResource Meter}" Height="5" Maximum="100" Value="{Binding Pct, Mode=OneWay}"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer Style="{StaticResource Page}">
+        <StackPanel>
+            <TextBlock Text="{l:T mem.title}" Style="{StaticResource Title}"/>
+            <TextBlock Text="{l:T mem.sub}" Style="{StaticResource Subtitle}" TextWrapping="Wrap" Margin="0,0,0,18"/>
+
+            <!-- ============ cum e împărțită memoria ============ -->
+            <c:GlassCard Padding="24">
+                <StackPanel>
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="{l:T mem.inuse}" Style="{StaticResource Caption}" FontSize="13"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding InUseText}" FontSize="34" FontWeight="Bold" Foreground="{StaticResource TextBrush}"/>
+                                <TextBlock Text="{Binding TotalText}" FontSize="15" Foreground="{StaticResource Text2Brush}" VerticalAlignment="Bottom" Margin="8,0,0,7"/>
+                                <Border Style="{StaticResource Pill}" Padding="9,2" Margin="12,0,0,8" VerticalAlignment="Bottom" Background="#1AFFFFFF">
+                                    <TextBlock Text="{Binding LoadText}" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextBrush}"/>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="28,0,0,0" VerticalAlignment="Bottom">
+                            <TextBlock Text="{l:T mem.available}" Style="{StaticResource Caption}" FontSize="13"/>
+                            <TextBlock Text="{Binding AvailableText}" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Margin="28,0,0,0" VerticalAlignment="Bottom">
+                            <TextBlock Text="{l:T mem.cache}" Style="{StaticResource Caption}" FontSize="13"/>
+                            <TextBlock Text="{Binding CacheText}" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <c:StackBar Height="20" Radius="10" Segments="{Binding Segments}"/>
+
+                    <ItemsControl ItemsSource="{Binding Legend}" Margin="0,16,0,0">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,0,16,12" ToolTip="{Binding Desc}">
+                                    <Border Width="10" Height="10" CornerRadius="3" Background="{Binding Brush}" Margin="0,4,8,0" VerticalAlignment="Top"/>
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" FontSize="13"/>
+                                            <TextBlock Text="{Binding Name}" Foreground="{StaticResource TextBrush}" FontSize="13" TextTrimming="CharacterEllipsis" Margin="0,0,6,0"/>
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Desc}" Style="{StaticResource Caption}" FontSize="11.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding ReservedText}" Style="{StaticResource Caption}" FontSize="12" TextWrapping="Wrap"
+                               Visibility="{Binding HasReserved, Converter={StaticResource BoolToVis}}"/>
+                    <TextBlock Text="{Binding CommitText}" Style="{StaticResource Caption}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                </StackPanel>
+            </c:GlassCard>
+
+            <!-- ============ ce merită știut ============ -->
+            <ItemsControl ItemsSource="{Binding Warnings}" Margin="0,14,0,0">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border CornerRadius="14" Padding="16,12" Margin="0,0,0,8" Background="{Binding Level, Converter={StaticResource LevelSoftBrush}}">
+                            <DockPanel>
+                                <Ellipse Width="8" Height="8" Margin="0,6,12,0" VerticalAlignment="Top" Fill="{Binding Level, Converter={StaticResource LevelBrush}}"/>
+                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="{StaticResource TextBrush}" FontSize="13.5"/>
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- ============ ce folosește memoria ============ -->
+            <c:GlassCard Padding="24,20" Margin="0,6,0,0">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,6">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{l:T mem.showsys}" Style="{StaticResource Caption}" FontSize="13" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding ShowSystem}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="{l:T mem.apps}" Style="{StaticResource H3}"/>
+                            <TextBlock Text="{l:T mem.apps.d}" Style="{StaticResource Caption}" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <TextBlock Text="{l:T mem.loading}" Style="{StaticResource Caption}" Margin="0,10,0,0" Visibility="{Binding Loading, Converter={StaticResource BoolToVis}}"/>
+                    <ItemsControl ItemsSource="{Binding Apps}" ItemTemplate="{StaticResource AppRow}"/>
+                </StackPanel>
+            </c:GlassCard>
+
+            <!-- ============ memoria video ============ -->
+            <c:GlassCard Padding="24,20" Margin="0,14,0,0" Visibility="{Binding HasVram, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding VramText}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                        <StackPanel>
+                            <TextBlock Text="{l:T mem.vram}" Style="{StaticResource H3}"/>
+                            <TextBlock Text="{l:T mem.vram.d}" Style="{StaticResource Caption}" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <c:StackBar Height="12" Radius="6" Segments="{Binding VramSegments}" Margin="0,0,0,6"/>
+                    <ItemsControl ItemsSource="{Binding VramApps}" ItemTemplate="{StaticResource AppRow}"/>
+                </StackPanel>
+            </c:GlassCard>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -20,6 +20,7 @@ public sealed class MainViewModel : ObservableObject
         {
             ["dashboard"] = () => new DashboardViewModel(Navigate),
             ["sensors"] = () => new SensorsViewModel(),
+            ["memory"] = () => new MemoryViewModel(),
             ["specs"] = () => new SpecsViewModel(),
             ["network"] = () => new NetworkViewModel(),
             ["bench"] = () => new BenchmarkViewModel(),
@@ -74,7 +75,7 @@ public sealed class MainViewModel : ObservableObject
         ("games", new[] { "library", "gamesettings", "gamecheck", "fivem" }),
         ("optimize", new[] { "boost", "optimize", "startup", "cleaner", "apps" }),
         ("bench", new[] { "bench" }),
-        ("monitor", new[] { "sensors", "specs", "network" }),
+        ("monitor", new[] { "sensors", "memory", "specs", "network" }),
         ("live", new[] { "live", "obs" }),
         ("care", new[] { "maintenance", "stability", "bios", "profiles", "tools", "history" }),
         ("settings", new[] { "settings" }),

@@ -41,6 +41,7 @@
             <DataTemplate DataType="{x:Type vm:FiveMViewModel}"><v:FiveMView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:GameCheckViewModel}"><v:GameCheckView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:GameSettingsViewModel}"><v:GameSettingsView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:MemoryViewModel}"><v:MemoryView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:StabilityViewModel}"><v:StabilityView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:BoostViewModel}"><v:BoostView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:OptimizeViewModel}"><v:OptimizeView/></DataTemplate>
