@@ -1,0 +1,14 @@
+CONSTA Shaders 0.1 (prototip) - FiveM Legacy
+
+1. Dezarhivează tot folderul.
+2. Închide FiveM și pornește "Instaleaza.bat".
+3. Dacă îți cere, pornește FiveM până la meniu, închide-l și rulează din nou "Instaleaza.bat".
+4. În joc, apasă Insert. Ctrl + Insert oprește tot.
+
+"Instaleaza versiunea de dezvoltare.bat" adaugă căutarea efectelor (nori, ploaie, fum).
+Merge doar cât rulează serverul local (FXServer) pe același PC.
+
+Testează întâi pe serverul local. Fiecare server decide dacă permite shadere.
+Nu merge pe FiveM pentru GTA V Enhanced.
+
+Folosește: ReShade (BSD-3, descărcat de pe reshade.me), Dear ImGui (MIT), Inter (OFL 1.1), Lucide (ISC).
