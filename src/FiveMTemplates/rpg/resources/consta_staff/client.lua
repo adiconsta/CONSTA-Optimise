@@ -1,0 +1,389 @@
+-- ============================================================
+--  CONSTA Staff (client): STAFF deasupra capului, noclip, freecam, invizibil, god,
+--  ID-uri deasupra capului, panoul de tickete si /cadmin
+-- ============================================================
+local RankOrder = { helper = 1, moderator = 2, admin = 3, owner = 4 }
+local onDuty, myRank = false, nil
+local noclip, freecam, invisible, god, showIds = false, false, false, false, false
+local activeTicket = nil
+local panelOpen = false
+local speeds = { 0.2, 0.6, 1.4, 3.0, 6.0 }
+local speedIdx = 3
+
+local function can(need) return onDuty and myRank and (RankOrder[myRank] or 0) >= (RankOrder[need] or 99) end
+local function nui(kind, data) SendNUIMessage({ type = kind, data = data }) end
+local function note(msg, kind) TriggerEvent('consta:notify', msg, kind or 'info') end
+
+local function updateDutyHud()
+    nui('duty', { on = onDuty, rank = myRank, noclip = noclip, freecam = freecam, invisible = invisible, god = god, ids = showIds, speed = speedIdx, ticket = activeTicket })
+end
+
+-- ---------------- duty ----------------
+RegisterNetEvent('consta_staff:duty', function(on, rank)
+    onDuty, myRank = on, rank
+    if not on then
+        if noclip then ExecuteCommand('cs_noclip') end
+        if freecam then ExecuteCommand('cs_freecam') end
+        invisible, god, showIds = false, false, false
+        local ped = PlayerPedId()
+        SetEntityVisible(ped, true, false)
+        SetEntityInvincible(ped, false)
+        ResetEntityAlpha(ped)
+    end
+    updateDutyHud()
+end)
+
+-- numarul de tickete deschise in bannerul de duty
+CreateThread(function()
+    while true do
+        if onDuty then nui('count', GlobalState.cs_openTickets or 0) end
+        Wait(2000)
+    end
+end)
+
+-- ---------------- STAFF deasupra capului ----------------
+local function text3d(x, y, z, text, r, g, b, scale)
+    SetDrawOrigin(x, y, z, 0)
+    SetTextScale(0.0, scale or 0.4)
+    SetTextFont(4)
+    SetTextProportional(true)
+    SetTextColour(r, g, b, 255)
+    SetTextOutline()
+    SetTextCentre(true)
+    BeginTextCommandDisplayText('STRING')
+    AddTextComponentSubstringPlayerName(text)
+    EndTextCommandDisplayText(0.0, 0.0)
+    ClearDrawOrigin()
+end
+
+CreateThread(function()
+    while true do
+        local sleep = 400
+        local me = PlayerPedId()
+        local myPos = GetEntityCoords(me)
+        for _, pl in ipairs(GetActivePlayers()) do
+            local ped = GetPlayerPed(pl)
+            local sid = GetPlayerServerId(pl)
+            local st = Player(sid).state
+            local duty = st and st.csDuty
+            if (duty or showIds) and DoesEntityExist(ped) then
+                local head = GetPedBoneCoords(ped, 31086, 0.0, 0.0, 0.0)
+                local dist = #(myPos - head)
+                local maxDist = showIds and 120.0 or 40.0
+                if dist < maxDist and (ped ~= me or freecam) and IsEntityVisible(ped) then
+                    sleep = 0
+                    local z = head.z + 0.38
+                    if duty then
+                        text3d(head.x, head.y, z + 0.13, 'STAFF', 139, 124, 255, 0.5)
+                        z = z - 0.02
+                    end
+                    local label = showIds and ('[' .. sid .. '] ' .. GetPlayerName(pl)) or (duty and GetPlayerName(pl) or nil)
+                    if label then text3d(head.x, head.y, z, label, 238, 242, 248, 0.33) end
+                end
+            end
+        end
+        Wait(sleep)
+    end
+end)
+
+-- ---------------- noclip ----------------
+local function camDirection()
+    local rot = GetGameplayCamRot(2)
+    local z, x = math.rad(rot.z), math.rad(rot.x)
+    local n = math.abs(math.cos(x))
+    return vector3(-math.sin(z) * n, math.cos(z) * n, math.sin(x)), rot
+end
+
+RegisterCommand('cs_noclip', function()
+    if not noclip and not can('moderator') then return note('Noclip: intra la datorie (/adminduty), rang minim moderator.', 'error') end
+    noclip = not noclip
+    local ped = PlayerPedId()
+    local veh = GetVehiclePedIsIn(ped, false)
+    local ent = veh ~= 0 and veh or ped
+    if noclip then
+        SetEntityCollision(ent, false, false)
+        FreezeEntityPosition(ent, true)
+        SetEntityInvincible(ent, true)
+        if not invisible then SetEntityAlpha(ent, 140, false) end
+    else
+        SetEntityCollision(ent, true, true)
+        FreezeEntityPosition(ent, false)
+        SetEntityInvincible(ent, god)
+        if not invisible then ResetEntityAlpha(ent) end
+        local c = GetEntityCoords(ent)
+        local found, gz = GetGroundZFor_3dCoord(c.x, c.y, c.z, false)
+        if found and c.z - gz < 3.0 then SetEntityCoords(ent, c.x, c.y, gz, false, false, false, false) end
+    end
+    updateDutyHud()
+end, false)
+RegisterKeyMapping('cs_noclip', 'Staff: noclip (zbor prin pereti)', 'keyboard', 'F2')
+
+CreateThread(function()
+    while true do
+        if noclip then
+            local ped = PlayerPedId()
+            local veh = GetVehiclePedIsIn(ped, false)
+            local ent = veh ~= 0 and veh or ped
+            local dir, rot = camDirection()
+            local pos = GetEntityCoords(ent)
+            DisableControlAction(0, 21, true) -- shift (sprint)
+            DisableControlAction(0, 36, true) -- ctrl
+            DisableControlAction(0, 44, true) -- Q (cover)
+            DisableControlAction(0, 38, true) -- E
+            if IsDisabledControlJustPressed(0, 21) then speedIdx = math.min(#speeds, speedIdx + 1); updateDutyHud() end
+            if IsDisabledControlJustPressed(0, 36) then speedIdx = math.max(1, speedIdx - 1); updateDutyHud() end
+            local s = speeds[speedIdx]
+            local move = vector3(0.0, 0.0, 0.0)
+            if IsControlPressed(0, 32) then move = move + dir * s end
+            if IsControlPressed(0, 33) then move = move - dir * s end
+            local right = vector3(dir.y, -dir.x, 0.0)
+            if IsControlPressed(0, 35) then move = move + right * s end
+            if IsControlPressed(0, 34) then move = move - right * s end
+            if IsDisabledControlPressed(0, 38) then move = move + vector3(0.0, 0.0, s) end
+            if IsDisabledControlPressed(0, 44) then move = move - vector3(0.0, 0.0, s) end
+            local np = pos + move
+            SetEntityCoordsNoOffset(ent, np.x, np.y, np.z, true, true, true)
+            SetEntityHeading(ent, rot.z)
+            Wait(0)
+        else
+            Wait(250)
+        end
+    end
+end)
+
+-- ---------------- freecam ----------------
+local cam = nil
+RegisterCommand('cs_freecam', function()
+    if not freecam and not can('moderator') then return note('Freecam: intra la datorie, rang minim moderator.', 'error') end
+    freecam = not freecam
+    local ped = PlayerPedId()
+    if freecam then
+        local c, r = GetGameplayCamCoord(), GetGameplayCamRot(2)
+        cam = CreateCam('DEFAULT_SCRIPTED_CAMERA', true)
+        SetCamCoord(cam, c.x, c.y, c.z)
+        SetCamRot(cam, r.x, r.y, r.z, 2)
+        SetCamFov(cam, 60.0)
+        RenderScriptCams(true, true, 300, true, true)
+        FreezeEntityPosition(ped, true)
+    else
+        RenderScriptCams(false, true, 300, true, true)
+        if cam then DestroyCam(cam, false) cam = nil end
+        ClearFocus()
+        FreezeEntityPosition(ped, false)
+    end
+    updateDutyHud()
+end, false)
+RegisterKeyMapping('cs_freecam', 'Staff: freecam (camera libera)', 'keyboard', 'F3')
+
+CreateThread(function()
+    while true do
+        if freecam and cam then
+            DisableAllControlActions(0)
+            EnableControlAction(0, 245, true) -- chat (T)
+            EnableControlAction(0, 249, true) -- push to talk
+            local c = GetCamCoord(cam)
+            local r = GetCamRot(cam, 2)
+            local mx, my = GetDisabledControlNormal(0, 1), GetDisabledControlNormal(0, 2)
+            local rx = math.max(-89.0, math.min(89.0, r.x - my * 8.0))
+            local rz = r.z - mx * 8.0
+            SetCamRot(cam, rx, 0.0, rz, 2)
+            local zr, xr = math.rad(rz), math.rad(rx)
+            local n = math.abs(math.cos(xr))
+            local fwd = vector3(-math.sin(zr) * n, math.cos(zr) * n, math.sin(xr))
+            local right = vector3(fwd.y, -fwd.x, 0.0)
+            local s = speeds[speedIdx] * (IsDisabledControlPressed(0, 21) and 3.0 or 1.0)
+            local move = vector3(0.0, 0.0, 0.0)
+            if IsDisabledControlPressed(0, 32) then move = move + fwd * s end
+            if IsDisabledControlPressed(0, 33) then move = move - fwd * s end
+            if IsDisabledControlPressed(0, 35) then move = move + right * s end
+            if IsDisabledControlPressed(0, 34) then move = move - right * s end
+            if IsDisabledControlPressed(0, 38) then move = move + vector3(0.0, 0.0, s) end
+            if IsDisabledControlPressed(0, 44) then move = move - vector3(0.0, 0.0, s) end
+            local np = c + move
+            SetCamCoord(cam, np.x, np.y, np.z)
+            SetFocusPosAndVel(np.x, np.y, np.z, 0.0, 0.0, 0.0)
+            Wait(0)
+        else
+            Wait(250)
+        end
+    end
+end)
+
+-- ---------------- invizibil / god / ID-uri ----------------
+RegisterCommand('cs_invisible', function()
+    if not can('moderator') then return note('Invizibil: intra la datorie, rang minim moderator.', 'error') end
+    invisible = not invisible
+    local ped = PlayerPedId()
+    SetEntityVisible(ped, not invisible, false)
+    if invisible then SetEntityAlpha(ped, 90, false) else ResetEntityAlpha(ped) end
+    updateDutyHud()
+end, false)
+RegisterKeyMapping('cs_invisible', 'Staff: invizibil', 'keyboard', 'F4')
+
+RegisterCommand('cs_god', function()
+    if not can('moderator') then return note('God mode: intra la datorie, rang minim moderator.', 'error') end
+    god = not god
+    SetEntityInvincible(PlayerPedId(), god)
+    updateDutyHud()
+end, false)
+RegisterKeyMapping('cs_god', 'Staff: god mode', 'keyboard', 'F5')
+
+CreateThread(function()
+    while true do
+        if god then SetEntityInvincible(PlayerPedId(), true) end
+        if invisible then SetEntityVisible(PlayerPedId(), false, false) end
+        Wait(1000)
+    end
+end)
+
+RegisterCommand('cs_ids', function()
+    if not can('helper') then return note('ID-uri: intra la datorie (/adminduty).', 'error') end
+    showIds = not showIds
+    updateDutyHud()
+end, false)
+RegisterKeyMapping('cs_ids', 'Staff: nume si ID deasupra capului', 'keyboard', 'F9')
+
+-- ---------------- teleport ----------------
+RegisterNetEvent('consta_staff:teleport', function(c)
+    local ped = PlayerPedId()
+    local veh = GetVehiclePedIsIn(ped, false)
+    local ent = veh ~= 0 and GetPedInVehicleSeat(veh, -1) == ped and veh or ped
+    DoScreenFadeOut(200)
+    Wait(250)
+    RequestCollisionAtCoord(c.x, c.y, c.z)
+    SetEntityCoords(ent, c.x + 1.0, c.y, c.z, false, false, false, false)
+    local t = GetGameTimer() + 2000
+    while not HasCollisionLoadedAroundEntity(ent) and GetGameTimer() < t do Wait(50) end
+    DoScreenFadeIn(300)
+end)
+
+RegisterNetEvent('consta_staff:activeTicket', function(t)
+    activeTicket = t
+    updateDutyHud()
+end)
+
+RegisterCommand('cs_tpticket', function()
+    if not activeTicket then return note('Nu ai un ticket activ. Deschide /tickete.', 'error') end
+    TriggerServerEvent('consta_staff:action', 'tp', activeTicket.id)
+end, false)
+RegisterKeyMapping('cs_tpticket', 'Staff: teleport la jucatorul din ticketul activ', 'keyboard', 'F6')
+
+RegisterCommand('cs_goback', function() ExecuteCommand('goback') end, false)
+RegisterKeyMapping('cs_goback', 'Staff: inapoi unde erai', 'keyboard', 'F7')
+
+local frozen = false
+RegisterNetEvent('consta_staff:freeze', function()
+    frozen = not frozen
+    FreezeEntityPosition(PlayerPedId(), frozen)
+    note(frozen and 'Ai fost inghetat de staff.' or 'Poti sa te misti din nou.', frozen and 'error' or 'success')
+end)
+
+RegisterNetEvent('consta_staff:announce', function(msg)
+    nui('announce', msg)
+    PlaySoundFrontend(-1, 'Event_Message_Purple', 'GTAO_FM_Events_Soundset', true)
+end)
+
+-- ---------------- panoul: tickete + admin ----------------
+local function openPanel(tab)
+    panelOpen = true
+    SetNuiFocus(true, true)
+    nui('open', { tab = tab, rank = myRank, duty = onDuty })
+    TriggerServerEvent('consta_staff:list')
+    if tab == 'admin' then TriggerServerEvent('consta_staff:players') end
+end
+
+RegisterCommand('tickete', function()
+    if not myRank then myRank = LocalPlayer.state.csRank or nil end
+    if not myRank then return note('Nu esti in staff.', 'error') end
+    openPanel('tickets')
+end, false)
+
+RegisterCommand('cadmin', function()
+    myRank = LocalPlayer.state.csRank or myRank
+    if not myRank or (RankOrder[myRank] or 0) < RankOrder.admin then return note('Doar adminii au acces la /cadmin.', 'error') end
+    openPanel('admin')
+end, false)
+
+RegisterNetEvent('consta_staff:tickets', function(list, rank, me)
+    myRank = rank or myRank
+    nui('tickets', { list = list, me = me })
+end)
+
+RegisterNetEvent('consta_staff:players', function(list) nui('players', list) end)
+
+RegisterNetEvent('consta_staff:newTicket', function(t)
+    nui('newTicket', t)
+    TriggerEvent('chat:addMessage', { color = { 139, 124, 255 }, args = { 'Ticket nou #' .. t.id, ('%s (%s): %s · /tickete'):format(t.player, t.cat, t.text) } })
+    PlaySoundFrontend(-1, 'Text_Arrive_Tone', 'Phone_SoundSet_Default', true)
+end)
+
+RegisterNetEvent('consta_staff:ticketForm', function()
+    panelOpen = true
+    SetNuiFocus(true, true)
+    nui('ticketForm', nil)
+end)
+
+RegisterNUICallback('close', function(_, cb)
+    panelOpen = false
+    SetNuiFocus(false, false)
+    cb('ok')
+end)
+
+RegisterNUICallback('action', function(d, cb)
+    TriggerServerEvent('consta_staff:action', d.act, d.id, d.text)
+    if d.act == 'tp' or d.act == 'bring' then
+        panelOpen = false
+        SetNuiFocus(false, false)
+        nui('hide', nil)
+    end
+    cb('ok')
+end)
+
+RegisterNUICallback('admin', function(d, cb)
+    TriggerServerEvent('consta_staff:admin', d.act, d.target, d.value)
+    if d.act == 'tp' or d.act == 'bring' then
+        panelOpen = false
+        SetNuiFocus(false, false)
+        nui('hide', nil)
+    end
+    cb('ok')
+end)
+
+RegisterNUICallback('toggle', function(d, cb)
+    local map = { noclip = 'cs_noclip', freecam = 'cs_freecam', invisible = 'cs_invisible', god = 'cs_god', ids = 'cs_ids' }
+    if map[d.what] then ExecuteCommand(map[d.what]) end
+    cb('ok')
+end)
+
+RegisterNUICallback('refresh', function(_, cb)
+    TriggerServerEvent('consta_staff:list')
+    TriggerServerEvent('consta_staff:players')
+    cb('ok')
+end)
+
+RegisterNUICallback('createTicket', function(d, cb)
+    panelOpen = false
+    SetNuiFocus(false, false)
+    TriggerServerEvent('consta_staff:create', d.cat, d.text)
+    cb('ok')
+end)
+
+TriggerEvent('chat:addSuggestion', '/ticket', 'Cere ajutor de la staff', { { name = 'text', help = 'problema ta (sau gol pentru formular)' } })
+TriggerEvent('chat:addSuggestion', '/r', 'Raspunde la ticketul tau', { { name = 'text', help = 'mesajul' } })
+TriggerEvent('chat:addSuggestion', '/adminduty', 'Staff: intri / iesi de la datorie')
+TriggerEvent('chat:addSuggestion', '/tickete', 'Staff: panoul de tickete')
+TriggerEvent('chat:addSuggestion', '/cadmin', 'Admin: panoul de admin')
+TriggerEvent('chat:addSuggestion', '/tp', 'Staff: teleport la jucator', { { name = 'id', help = 'ID-ul jucatorului (F9)' } })
+TriggerEvent('chat:addSuggestion', '/bring', 'Staff: aduce jucatorul la tine', { { name = 'id', help = 'ID-ul jucatorului' } })
+TriggerEvent('chat:addSuggestion', '/goback', 'Staff: inapoi unde erai')
+TriggerEvent('chat:addSuggestion', '/setrank', 'Admin: rang de staff', { { name = 'id', help = 'ID' }, { name = 'rang', help = 'admin / moderator / helper / none' } })
+
+AddEventHandler('onResourceStop', function(res)
+    if res ~= GetCurrentResourceName() then return end
+    if freecam then RenderScriptCams(false, false, 0, true, true) ClearFocus() end
+    local ped = PlayerPedId()
+    SetEntityVisible(ped, true, false)
+    ResetEntityAlpha(ped)
+    SetEntityCollision(ped, true, true)
+    FreezeEntityPosition(ped, false)
+end)

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>CONSTA RPG</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- ================= HUD ================= -->
+<div id="hud">
+  <div class="glass brand">
+    <div class="logo">C</div>
+    <div><b id="srvName">CONSTA RPG</b><span id="online">1 / 10 jucatori online</span></div>
+  </div>
+
+  <div class="glass pill event" id="eventPill">
+    <svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
+    <span id="eventText">Drop de aprovizionare</span><b id="eventTime">--:--</b>
+  </div>
+
+  <div class="topright">
+    <div class="glass stat"><span class="lbl">NIVEL</span><b class="accent" id="lvl">1</b></div>
+    <div class="glass stat"><svg viewBox="0 0 24 24" class="gold"><circle cx="12" cy="12" r="9"/><path d="M12 7v10"/></svg><b id="money">0</b></div>
+  </div>
+
+  <div id="notes"></div>
+
+  <div class="glass tracker" id="tracker">
+    <div class="row"><span class="kicker">MISIUNE ACTIVA</span><b id="trTime">0:00</b></div>
+    <b class="trName" id="trName"></b>
+    <div id="trSteps"></div>
+    <div class="row foot"><span>Recompensa</span><b id="trReward"></b></div>
+    <span class="hint">/anuleaza ca sa renunti</span>
+  </div>
+
+  <div class="glass pill race" id="racePill">
+    <span id="raceName"></span><b id="raceCp"></b><b class="accent" id="raceTime"></b>
+  </div>
+
+  <div class="xpwrap">
+    <div class="xppop" id="xpPop"></div>
+    <div class="xpinfo"><span id="xpLvl">Nivel 1 → <b>2</b></span><span id="xpNum">0 / 300 XP</span></div>
+    <div class="bar"><div id="xpBar"></div></div>
+  </div>
+
+  <div class="keys">
+    <span class="glass key"><b>/zilnic</b> recompensa</span>
+    <span class="glass key"><b>E</b> in hub: misiuni, curse, magazin</span>
+  </div>
+</div>
+
+<div id="countdown"></div>
+
+<!-- ================= LEVEL UP ================= -->
+<div id="levelup" class="overlay">
+  <div class="lu">
+    <span class="kicker gold">NIVEL NOU</span>
+    <div class="ring"><b id="luLevel">2</b></div>
+    <h1 id="luTitle">Felicitari!</h1>
+    <div id="luUnlocks" class="cards"></div>
+  </div>
+</div>
+
+<!-- ================= REZULTAT ================= -->
+<div id="result" class="overlay focus">
+  <div class="panel res">
+    <span class="kicker" id="resKind">MISIUNE TERMINATA</span>
+    <h1 id="resTitle"></h1>
+    <div class="big" id="resBig"></div>
+    <span class="muted" id="resSub"></span>
+    <div class="grid3" id="resStats"></div>
+    <div class="won">
+      <span class="kicker">AI CASTIGAT</span>
+      <div><b class="accent" id="resXp"></b><b class="gold" id="resMoney"></b></div>
+    </div>
+    <button class="btn primary" data-close>Continua</button>
+  </div>
+</div>
+
+<!-- ================= MENIURI ================= -->
+<div id="menu" class="overlay focus">
+  <div class="panel menu">
+    <div class="mhead">
+      <div><span class="kicker" id="mKicker">HUB</span><h1 id="mTitle"></h1></div>
+      <div class="mright"><span class="moneytag" id="mMoney"></span><button class="btn ghost" data-close>Inchide · ESC</button></div>
+    </div>
+    <div class="mbody">
+      <div class="list" id="mList"></div>
+      <div class="side" id="mSide"></div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

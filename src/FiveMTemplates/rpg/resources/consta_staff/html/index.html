@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>CONSTA Staff</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- bannerul + uneltele de la duty -->
+<div id="duty">
+  <div class="banner"><i></i><b>ADMIN DUTY ACTIV</b><span id="dCount">· 0 tickete deschise</span></div>
+  <div class="tools">
+    <div class="th"><span>UNELTE STAFF</span><code>/adminduty</code></div>
+    <div class="tool" data-t="noclip"><kbd>F2</kbd><div><b>Noclip (zbor)</b><span>treci prin pereti</span></div><em></em></div>
+    <div class="tool" data-t="freecam"><kbd>F3</kbd><div><b>Freecam</b><span>camera libera, corpul ramane</span></div><em></em></div>
+    <div class="tool" data-t="invisible"><kbd>F4</kbd><div><b>Invizibil</b><span>jucatorii nu te vad</span></div><em></em></div>
+    <div class="tool" data-t="god"><kbd>F5</kbd><div><b>God mode</b><span>nu primesti damage</span></div><em></em></div>
+    <div class="tool" data-t="ids"><kbd>F9</kbd><div><b>Nume deasupra capului</b><span>vezi ID-ul tuturor</span></div><em></em></div>
+    <div class="ticket" id="dTicket"></div>
+  </div>
+  <div class="speed" id="dSpeed"><span>NOCLIP</span><div id="dBars"></div><small><b>Shift</b> mai repede · <b>Ctrl</b> mai incet · <b>E/Q</b> sus/jos</small></div>
+</div>
+
+<div id="announce"><span>ANUNT STAFF</span><b id="aText"></b></div>
+
+<!-- panoul -->
+<div id="panel" class="overlay">
+  <div class="win">
+    <div class="side">
+      <div class="badge"><span>STAFF</span><code id="pRank">helper</code></div>
+      <button class="tab" data-tab="tickets">Tickete</button>
+      <button class="tab" data-tab="admin" id="tabAdmin">Admin</button>
+      <div class="grow"></div>
+      <button class="ghost" data-close>Inchide · ESC</button>
+    </div>
+    <div class="main">
+      <!-- tickete -->
+      <section id="tTickets">
+        <div class="head"><h1>Tickete</h1>
+          <div class="filters">
+            <button class="chip" data-f="open">Deschise</button>
+            <button class="chip" data-f="mine">Ale mele</button>
+            <button class="chip" data-f="closed">Inchise</button>
+          </div>
+        </div>
+        <div class="split">
+          <div class="tlist" id="tList"></div>
+          <div class="tdetail" id="tDetail"><p class="empty">Alege un ticket din stanga.</p></div>
+        </div>
+      </section>
+      <!-- admin -->
+      <section id="tAdmin">
+        <div class="head"><h1>Panou admin</h1><button class="ghost" id="aRefresh">Reimprospateaza</button></div>
+        <div class="split">
+          <div class="tlist" id="aPlayers"></div>
+          <div class="tdetail" id="aDetail"><p class="empty">Alege un jucator.</p></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- formularul de ticket pentru jucatori -->
+<div id="form" class="overlay">
+  <div class="win small">
+    <h1>Cere ajutor</h1>
+    <p class="muted">Un membru staff primeste ticketul imediat. Raspunzi cu /r &lt;text&gt; in chat.</p>
+    <div class="filters" id="fCats">
+      <button class="chip on" data-c="Intrebare">Intrebare</button>
+      <button class="chip" data-c="Bug">Bug</button>
+      <button class="chip" data-c="Raport jucator">Raport jucator</button>
+    </div>
+    <label for="fText">Ce s-a intamplat?</label>
+    <textarea id="fText" maxlength="400" placeholder="Scrie aici…"></textarea>
+    <div class="row"><button class="ghost" data-close>Renunta</button><button class="primary" id="fSend">Trimite ticketul</button></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

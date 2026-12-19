@@ -54,6 +54,7 @@
             <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><v:SettingsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:AdminViewModel}"><v:AdminView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:ClothStudioViewModel}"><v:ClothStudioView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:FiveMServerViewModel}"><v:FiveMServerView/></DataTemplate>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

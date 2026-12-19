@@ -167,6 +167,9 @@
                             <!-- Cloth Studio: editorul de haine FiveM, pentru admin și cei cărora le-a dat acces -->
                             <RadioButton x:Name="NavCloth" Style="{StaticResource NavButton}" Tag="&#xE790;" Content="{l:T nav.cloth}" Command="{Binding NavigateGroupCommand}" CommandParameter="cloth"
                                          Visibility="{Binding CanCloth, Converter={StaticResource BoolToVis}}"/>
+                            <!-- Serverul meu FiveM: deocamdată doar pentru administratori (etapa de test) -->
+                            <RadioButton x:Name="NavFiveMServer" Style="{StaticResource NavButton}" Tag="&#xE968;" Content="{l:T nav.fivemserver}" Command="{Binding NavigateGroupCommand}" CommandParameter="fivemserver"
+                                         Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVis}}"/>
 
                             <!-- modul avansat: arată și Întreținere (BIOS, stabilitate, profiluri, unelte, istoric) -->
                             <DockPanel Margin="12,14,8,0" ToolTip="{l:T nav.advanced.tip}">

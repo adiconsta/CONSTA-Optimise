@@ -45,6 +45,7 @@ public sealed class MainViewModel : ObservableObject
             ["settings"] = () => new SettingsViewModel(),
             ["admin"] = () => new AdminViewModel(),
             ["cloth"] = () => new ClothStudioViewModel(),
+            ["fivemserver"] = () => new FiveMServerViewModel(),
         };
         NavigateCommand = new RelayCommand(p => Navigate(p as string));
         NavigateGroupCommand = new RelayCommand(p => NavigateGroup(p as string));
@@ -84,6 +85,7 @@ public sealed class MainViewModel : ObservableObject
         ("account", new[] { "account" }),
         ("admin", new[] { "admin" }),
         ("cloth", new[] { "cloth" }),
+        ("fivemserver", new[] { "fivemserver" }),
     };
 
     public static string GroupOf(string key) => Groups.FirstOrDefault(g => g.pages.Contains(key)).group;
@@ -103,6 +105,7 @@ public sealed class MainViewModel : ObservableObject
     public void NavigateGroup(string group)
     {
         if (group == "cloth" && !CanCloth) return;
+        if (group == "fivemserver" && !IsAdmin) return;
         var g = Groups.FirstOrDefault(x => x.group == group);
         if (g.pages == null) return;
         Navigate(_lastInGroup.TryGetValue(group, out var last) ? last : g.pages[0]);
@@ -179,6 +182,7 @@ public sealed class MainViewModel : ObservableObject
         if (key == "cloth" && CurrentKey != "cloth") _beforeCloth = CurrentKey;
         if (key == null || !_factories.ContainsKey(key)) return;
         if (key == "admin" && !IsAdmin) return;
+        if (key == "fivemserver" && !IsAdmin) return; // „Serverul meu FiveM”: deocamdată doar administratorii (etapa de test)
         if (key == "cloth" && !CanCloth) return; // Cloth Studio: adminul și cei cărora le-a dat acces
         if (!_pages.TryGetValue(key, out var page)) { page = _factories[key](); _pages[key] = page; }
         CurrentKey = key;

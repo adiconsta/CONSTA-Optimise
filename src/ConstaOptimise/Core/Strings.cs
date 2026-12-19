@@ -50,6 +50,7 @@ public static class Strings
         ["nav.account"] = ("Contul meu", "My account"),
         ["nav.admin"] = ("Administrare", "Admin"),
         ["nav.cloth"] = ("Cloth Studio", "Cloth Studio"),
+        ["nav.fivemserver"] = ("Server FiveM", "FiveM server"),
 
         // ---------------- autentificare ----------------
         ["login.title"] = ("Bine ai revenit", "Welcome back"),

@@ -1,0 +1,250 @@
+-- ============================================================
+--  Datele jucatorilor (nivel, XP, bani, masini) + rang-urile de staff
+--  Se salveaza in KVP-ul serverului (fara baza de date), pe licenta Rockstar.
+-- ============================================================
+Players = {}            -- [src] = { lic, name, data }
+local Ranks = {}        -- [licenta] = 'owner' | 'admin' | 'moderator' | 'helper'
+local RankOrder = { helper = 1, moderator = 2, admin = 3, owner = 4 }
+
+local function licenseOf(src)
+    for _, id in ipairs(GetPlayerIdentifiers(src)) do
+        if id:sub(1, 8) == 'license:' then return id end
+    end
+    return nil
+end
+
+local function defaultData()
+    return {
+        level = 1, xp = 0, money = Config.StartMoney,
+        vehicles = { 'blista' },
+        daily = { last = '', streak = 0 },
+        stats = { missions = 0, races = 0, drops = 0 },
+        records = {},
+        created = os.time(),
+    }
+end
+
+local function loadRanks()
+    local raw = GetResourceKvpString('ranks')
+    local ok, t = pcall(json.decode, raw or '{}')
+    Ranks = (ok and type(t) == 'table') and t or {}
+end
+loadRanks()
+
+local function saveRanks() SetResourceKvp('ranks', json.encode(Ranks)) end
+
+local function hasOwner()
+    for _, r in pairs(Ranks) do if r == 'owner' then return true end end
+    return false
+end
+
+function Notify(src, msg, kind)
+    TriggerClientEvent('consta:notify', src, msg, kind or 'info')
+end
+
+function Announce(msg)
+    TriggerClientEvent('chat:addMessage', -1, { color = { 61, 214, 245 }, multiline = true, args = { 'CONSTA', msg } })
+end
+
+-- ---------------- rang-uri ----------------
+function GetRank(src)
+    local p = Players[src]
+    local lic = p and p.lic or licenseOf(src)
+    if lic and Ranks[lic] then return Ranks[lic] end
+    if IsPlayerAceAllowed(src, 'consta.admin') then return 'admin' end
+    return nil
+end
+
+function HasRank(src, need)
+    if src == 0 then return true end -- consola serverului (si aplicatia) are toate drepturile
+    local r = GetRank(src)
+    return r ~= nil and RankOrder[r] ~= nil and RankOrder[r] >= (RankOrder[need] or 99)
+end
+
+local function syncRank(src)
+    Player(src).state:set('csRank', GetRank(src) or false, true)
+end
+
+--- schimba rangul unui jucator online; rank = nil scoate rangul
+function SetRankFor(target, rank)
+    local p = Players[target]
+    if not p then return false end
+    if rank ~= nil and not RankOrder[rank] then return false end
+    Ranks[p.lic] = rank
+    saveRanks()
+    syncRank(target)
+    TriggerClientEvent('consta:data', target, PublicData(target))
+    return true
+end
+
+function RankLevel(r) return RankOrder[r] or 0 end
+
+-- ---------------- incarcare / salvare ----------------
+function LoadPlayer(src)
+    local lic = licenseOf(src)
+    if not lic then return nil end
+    local raw = GetResourceKvpString('p:' .. lic)
+    local ok, d = pcall(json.decode, raw or '')
+    if not ok or type(d) ~= 'table' then d = defaultData() end
+    for k, v in pairs(defaultData()) do
+        if d[k] == nil then d[k] = v end
+    end
+    Players[src] = { lic = lic, name = GetPlayerName(src) or ('#' .. src), data = d }
+
+    -- primul jucator care intra pe server devine owner
+    if not hasOwner() then
+        Ranks[lic] = 'owner'
+        saveRanks()
+        print(('[CONSTA] %s este owner-ul serverului (primul jucator intrat).'):format(Players[src].name))
+        SetTimeout(4000, function()
+            Notify(src, 'Esti owner-ul serverului: ai toate drepturile de staff. /adminduty, /tickete, /cadmin', 'success')
+        end)
+    end
+    syncRank(src)
+    return Players[src]
+end
+
+function SavePlayer(src)
+    local p = Players[src]
+    if p then SetResourceKvp('p:' .. p.lic, json.encode(p.data)) end
+end
+
+function PublicData(src)
+    local p = Players[src]
+    if not p then return nil end
+    local d = p.data
+    return {
+        name = p.name, level = d.level, xp = d.xp, need = XpFor(d.level), money = d.money,
+        vehicles = d.vehicles, rank = GetRank(src), records = d.records, serverName = Config.ServerName,
+    }
+end
+
+function SendData(src)
+    TriggerClientEvent('consta:data', src, PublicData(src))
+end
+
+-- ---------------- bani si XP ----------------
+function AddMoney(src, amount)
+    local p = Players[src]
+    if not p then return false end
+    p.data.money = math.max(0, math.floor(p.data.money + amount))
+    SavePlayer(src)
+    SendData(src)
+    return true
+end
+
+function RemoveMoney(src, amount)
+    local p = Players[src]
+    if not p or p.data.money < amount then return false end
+    p.data.money = math.floor(p.data.money - amount)
+    SavePlayer(src)
+    SendData(src)
+    return true
+end
+
+function AddXP(src, amount, reason)
+    local p = Players[src]
+    if not p or amount <= 0 then return end
+    local d = p.data
+    d.xp = d.xp + math.floor(amount)
+    TriggerClientEvent('consta:xp', src, math.floor(amount), reason or '')
+    while d.level < Config.MaxLevel and d.xp >= XpFor(d.level) do
+        d.xp = d.xp - XpFor(d.level)
+        d.level = d.level + 1
+        local bonus = d.level * Config.LevelBonus
+        d.money = d.money + bonus
+        TriggerClientEvent('consta:levelup', src, { level = d.level, unlocks = UnlocksAt(d.level), bonus = bonus, name = p.name })
+        Announce(('%s a ajuns la nivelul %d'):format(p.name, d.level))
+    end
+    SavePlayer(src)
+    SendData(src)
+end
+
+function SetLevel(src, level)
+    local p = Players[src]
+    if not p then return false end
+    p.data.level = math.max(1, math.min(Config.MaxLevel, math.floor(level)))
+    p.data.xp = 0
+    SavePlayer(src)
+    SendData(src)
+    return true
+end
+
+function ResetPlayer(src)
+    local p = Players[src]
+    if not p then return false end
+    p.data = defaultData()
+    SavePlayer(src)
+    SendData(src)
+    return true
+end
+
+exports('GetRank', GetRank)
+exports('HasRank', HasRank)
+exports('RankLevel', RankLevel)
+exports('SetRankFor', SetRankFor)
+exports('AddXP', AddXP)
+exports('AddMoney', AddMoney)
+exports('SetLevel', SetLevel)
+exports('ResetPlayer', ResetPlayer)
+exports('PublicData', PublicData)
+
+-- ---------------- evenimente ----------------
+RegisterNetEvent('consta:ready', function()
+    local src = source
+    if not Players[src] then LoadPlayer(src) end
+    if not Players[src] then return end
+    SendData(src)
+    TriggerEvent('consta:playerReady', src)
+    -- recompensa zilnica disponibila?
+    if Players[src].data.daily.last ~= os.date('%Y-%m-%d') then
+        SetTimeout(6000, function() Notify(src, 'Recompensa zilnica e gata: scrie /zilnic', 'gold') end)
+    end
+end)
+
+AddEventHandler('playerDropped', function()
+    local src = source
+    SavePlayer(src)
+    Players[src] = nil
+end)
+
+-- resursa repornita cu jucatori pe server
+AddEventHandler('onResourceStart', function(res)
+    if res ~= GetCurrentResourceName() then return end
+    for _, id in ipairs(GetPlayers()) do LoadPlayer(tonumber(id)) end
+end)
+
+AddEventHandler('onResourceStop', function(res)
+    if res ~= GetCurrentResourceName() then return end
+    for src in pairs(Players) do SavePlayer(src) end
+end)
+
+-- salvare periodica + jucatori online pentru HUD
+CreateThread(function()
+    local n = 0
+    while true do
+        Wait(10000)
+        GlobalState.cs_online = #GetPlayers()
+        GlobalState.cs_slots = GetConvarInt('sv_maxclients', 10)
+        n = n + 1
+        if n % 12 == 0 then
+            for src in pairs(Players) do SavePlayer(src) end
+        end
+    end
+end)
+
+-- ---------------- recompensa zilnica ----------------
+RegisterCommand('zilnic', function(src)
+    local p = Players[src]
+    if not p then return end
+    local today = os.date('%Y-%m-%d')
+    local d = p.data.daily
+    if d.last == today then return Notify(src, 'Ai luat deja recompensa de azi. Revino maine!', 'error') end
+    local yesterday = os.date('%Y-%m-%d', os.time() - 86400)
+    d.streak = (d.last == yesterday) and (d.streak + 1) or 1
+    d.last = today
+    local r = Config.Daily[((d.streak - 1) % #Config.Daily) + 1]
+    p.data.money = p.data.money + r.money
+    Notify(src, ('Recompensa zilnica (ziua %d): +%s%s'):format(d.streak, FormatMoney(r.money), Config.Currency), 'gold')
+    AddXP(src, r.xp, 'Recompensa zilnica')
+end, false)

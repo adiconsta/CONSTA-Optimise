@@ -1,0 +1,128 @@
+-- ============================================================
+--  Client: datele jucatorului, HUD-ul (NUI), notificari, level up, rezultate
+-- ============================================================
+Data = nil
+MenuOpen = false
+
+function Nui(kind, payload)
+    SendNUIMessage({ type = kind, data = payload })
+end
+
+function OpenFocus()
+    MenuOpen = true
+    SetNuiFocus(true, true)
+end
+
+function CloseFocus()
+    MenuOpen = false
+    SetNuiFocus(false, false)
+    Nui('close', nil)
+end
+
+function HelpText(text)
+    BeginTextCommandDisplayHelp('STRING')
+    AddTextComponentSubstringPlayerName(text)
+    EndTextCommandDisplayHelp(0, false, false, -1)
+end
+
+function ClientNotify(msg, kind)
+    Nui('notify', { msg = msg, kind = kind or 'info' })
+end
+
+-- ---------------- spawn: mereu in hub ----------------
+local readySent = false
+local function sendReady()
+    if readySent then return end
+    readySent = true
+    TriggerServerEvent('consta:ready')
+end
+
+AddEventHandler('playerSpawned', function()
+    local s = Config.Hub.spawn
+    local ped = PlayerPedId()
+    SetEntityCoords(ped, s.x + math.random(-3, 3), s.y + math.random(-3, 3), s.z, false, false, false, false)
+    SetEntityHeading(ped, s.w)
+    sendReady()
+end)
+
+-- resursa pornita/repornita cand jucatorul e deja in joc
+CreateThread(function()
+    while not NetworkIsPlayerActive(PlayerId()) do Wait(500) end
+    Wait(1500)
+    sendReady()
+end)
+
+-- ---------------- date de la server ----------------
+RegisterNetEvent('consta:data', function(d)
+    Data = d
+    Nui('data', d)
+end)
+
+RegisterNetEvent('consta:xp', function(amount, reason)
+    Nui('xp', { amount = amount, reason = reason })
+    PlaySoundFrontend(-1, 'PICK_UP', 'HUD_FRONTEND_DEFAULT_SOUNDSET', true)
+end)
+
+RegisterNetEvent('consta:levelup', function(info)
+    Nui('levelup', info)
+    PlaySoundFrontend(-1, 'RANK_UP', 'HUD_AWARDS', true)
+end)
+
+RegisterNetEvent('consta:notify', function(msg, kind)
+    ClientNotify(msg, kind)
+end)
+
+RegisterNetEvent('consta:result', function(r)
+    Nui('result', r)
+    OpenFocus()
+end)
+
+RegisterNUICallback('close', function(_, cb)
+    CloseFocus()
+    cb('ok')
+end)
+
+-- ---------------- HUD: o data pe secunda ----------------
+CreateThread(function()
+    while true do
+        local now = GetCloudTimeAsInt()
+        Nui('tick', {
+            online = GlobalState.cs_online or 1,
+            slots = GlobalState.cs_slots or 10,
+            nextEvent = math.max(0, (GlobalState.cs_nextEventAt or now) - now),
+            dropActive = GlobalState.cs_dropActive == true,
+            hidden = IsPauseMenuActive() or IsScreenFadedOut(),
+        })
+        Wait(1000)
+    end
+end)
+
+-- ascundem banii si alte elemente GTA care se bat cu HUD-ul nostru
+CreateThread(function()
+    while true do
+        HideHudComponentThisFrame(3)  -- cash
+        HideHudComponentThisFrame(4)  -- MP cash
+        HideHudComponentThisFrame(13) -- cash change
+        Wait(0)
+    end
+end)
+
+-- ---------------- comenzi utile ----------------
+RegisterCommand('coords', function()
+    local ped = PlayerPedId()
+    local c = GetEntityCoords(ped)
+    local h = GetEntityHeading(ped)
+    local text = ('vector4(%.2f, %.2f, %.2f, %.1f)'):format(c.x, c.y, c.z, h)
+    TriggerEvent('chat:addMessage', { args = { 'Coordonate', text } })
+    print(text)
+end, false)
+
+RegisterCommand('hud', function()
+    Nui('toggleHud', nil)
+end, false)
+
+TriggerEvent('chat:addSuggestion', '/zilnic', 'Ia recompensa zilnica')
+TriggerEvent('chat:addSuggestion', '/anuleaza', 'Opreste misiunea sau cursa pornita')
+TriggerEvent('chat:addSuggestion', '/coords', 'Iti arata coordonatele (pentru config)')
+TriggerEvent('chat:addSuggestion', '/hud', 'Ascunde / arata HUD-ul')
+TriggerEvent('chat:addSuggestion', '/level', 'Nivelul, XP-ul si banii tai')

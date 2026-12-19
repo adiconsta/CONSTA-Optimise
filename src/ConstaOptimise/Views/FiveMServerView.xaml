@@ -1,0 +1,193 @@
+<UserControl x:Class="ConstaOptimise.Views.FiveMServerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:ConstaOptimise.Controls">
+    <UserControl.Resources>
+        <Style x:Key="TplCard" TargetType="Border">
+            <Setter Property="Background" Value="#0FFFFFFF"/>
+            <Setter Property="BorderBrush" Value="#1FFFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Padding" Value="16"/>
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer Style="{StaticResource Page}">
+        <StackPanel>
+            <!-- antet -->
+            <DockPanel Margin="0,0,0,22">
+                <Border DockPanel.Dock="Right" VerticalAlignment="Center" CornerRadius="12" Padding="12,6" Background="#1AFFFFFF"
+                        Visibility="{Binding Installed, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="10" Height="10" Fill="{Binding StatusBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Text="{Binding StatusText}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding TTitle}" Style="{StaticResource Title}"/>
+                        <Border Background="#8B7CFF" CornerRadius="6" Padding="7,2" VerticalAlignment="Center" Margin="12,4,0,0">
+                            <TextBlock Text="ADMIN" FontSize="11" FontWeight="Bold" Foreground="#0B0820"/>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Text="{Binding TSub}" Style="{StaticResource Subtitle}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- ================= ASISTENTUL (până e instalat) ================= -->
+            <StackPanel Visibility="{Binding NotInstalled, Converter={StaticResource BoolToVis}}">
+                <!-- 1. verificări -->
+                <c:GlassCard Margin="0,0,0,16">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{Binding TRecheck}" Command="{Binding RecheckCommand}"/>
+                            <TextBlock Text="{Binding TChecks}" Style="{StaticResource H2}"/>
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding Checks}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,4">
+                                        <TextBlock DockPanel.Dock="Left" Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="16" Width="28" VerticalAlignment="Center"/>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Detail}" Style="{StaticResource Caption}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460" TextAlignment="Right"/>
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </c:GlassCard>
+
+                <!-- 2. alegerea -->
+                <c:GlassCard Margin="0,0,0,16" Tint="{DynamicResource AccentSoftBrush}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding TPick}" Style="{StaticResource H2}" Margin="0,0,0,14"/>
+                        <UniformGrid Columns="3">
+                            <Border Style="{StaticResource TplCard}" Margin="0,0,10,0">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <RadioButton DockPanel.Dock="Right" GroupName="tpl" IsChecked="{Binding IsRpg, Mode=OneWay}" Command="{Binding PickTemplateCommand}" CommandParameter="rpg" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding TRpg}" FontSize="16" FontWeight="Bold"/>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding TRpgSub}" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,6,0,0" MinHeight="80"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource TplCard}" Margin="0,0,10,0" Opacity="0.5">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding TRp}" FontSize="16" FontWeight="Bold"/>
+                                    <TextBlock Text="{Binding TRpSub}" Style="{StaticResource Body}" Margin="0,6,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource TplCard}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <RadioButton DockPanel.Dock="Right" GroupName="tpl" IsChecked="{Binding IsEmpty, Mode=OneWay}" Command="{Binding PickTemplateCommand}" CommandParameter="empty" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding TEmpty}" FontSize="16" FontWeight="Bold"/>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding TEmptySub}" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+                    </StackPanel>
+                </c:GlassCard>
+
+                <!-- 3. nume + locuri -->
+                <c:GlassCard Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="{Binding TDetails}" Style="{StaticResource H2}" Margin="0,0,0,12"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <StackPanel><TextBlock Text="{Binding TName}" Style="{StaticResource Caption}" Margin="2,0,0,6"/><TextBox Style="{StaticResource Field}" Text="{Binding ServerName, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                            <StackPanel Grid.Column="2"><TextBlock Text="{Binding TSlots}" Style="{StaticResource Caption}" Margin="2,0,0,6"/><TextBox Style="{StaticResource Field}" Text="{Binding MaxPlayers, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </c:GlassCard>
+            </StackPanel>
+
+            <!-- ================= CHEIA (mereu vizibilă) ================= -->
+            <c:GlassCard Margin="0,0,0,16">
+                <StackPanel>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding KeyStatus}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding TKey}" Style="{StaticResource H2}"/>
+                    </DockPanel>
+                    <TextBlock Text="{Binding TKeySub}" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Content="{Binding TKeySave}" Command="{Binding SaveKeyCommand}" Margin="10,0,0,0"/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Content="{Binding TKeyOpen}" Command="{Binding PortalCommand}" Margin="10,0,0,0"/>
+                        <TextBox Style="{StaticResource Field}" Text="{Binding KeyText, UpdateSourceTrigger=PropertyChanged}"/>
+                    </DockPanel>
+                </StackPanel>
+            </c:GlassCard>
+
+            <!-- instalarea -->
+            <DockPanel Margin="0,0,0,16">
+                <Button DockPanel.Dock="Left" Style="{StaticResource PrimaryButton}" Content="{Binding TInstall}" Command="{Binding InstallCommand}"
+                        Visibility="{Binding NotInstalled, Converter={StaticResource BoolToVis}}" Margin="0,0,14,0"/>
+                <Button DockPanel.Dock="Left" Style="{StaticResource GlassButton}" Content="{Binding TDefender}" Command="{Binding DefenderCommand}" Margin="0,0,14,0"/>
+                <TextBlock Text="{Binding Progress}" Style="{StaticResource Body}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
+
+            <!-- ================= PANOUL (după instalare) ================= -->
+            <StackPanel Visibility="{Binding Installed, Converter={StaticResource BoolToVis}}">
+                <c:GlassCard Margin="0,0,0,16" Tint="{DynamicResource AccentSoftBrush}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding InfoLine}" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                        <WrapPanel>
+                            <Button Style="{StaticResource PrimaryButton}" Content="{Binding TStart}" Command="{Binding StartCommand}" Margin="0,0,10,10"/>
+                            <Button Style="{StaticResource GlassButton}" Content="{Binding TRestart}" Command="{Binding RestartCommand}" Margin="0,0,10,10"/>
+                            <Button Style="{StaticResource DangerButton}" Content="{Binding TStop}" Command="{Binding StopCommand}" Margin="0,0,10,10"/>
+                            <Button Style="{StaticResource AccentButton}" Content="{Binding TJoin}" Command="{Binding JoinCommand}" Margin="0,0,10,10"/>
+                        </WrapPanel>
+                        <WrapPanel>
+                            <Button Style="{StaticResource SmallButton}" Content="{Binding TFolder}" Command="{Binding FolderCommand}" Margin="0,0,8,0"/>
+                            <Button Style="{StaticResource SmallButton}" Content="{Binding TMods}" Command="{Binding ModsFolderCommand}" Margin="0,0,8,0"/>
+                            <Button Style="{StaticResource SmallButton}" Content="{Binding TCfg}" Command="{Binding CfgCommand}" Margin="0,0,8,0"/>
+                            <Button Style="{StaticResource SmallButton}" Content="{Binding TUpdate}" Command="{Binding UpdateTemplateCommand}" Margin="0,0,8,0"/>
+                            <Button Style="{StaticResource SmallButton}" Content="{Binding TInstall}" Command="{Binding InstallCommand}"/>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding TOwner}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,14,0,0"/>
+                    </StackPanel>
+                </c:GlassCard>
+
+                <!-- consola -->
+                <c:GlassCard>
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{Binding TClear}" Command="{Binding ClearConsoleCommand}"/>
+                            <TextBlock Text="{Binding TConsole}" Style="{StaticResource H2}"/>
+                        </DockPanel>
+                        <Border Background="#66000000" CornerRadius="12" Padding="10" Height="380">
+                            <ListBox x:Name="ConsoleList" ItemsSource="{Binding Lines}" Background="Transparent" BorderThickness="0"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Padding" Value="0,1"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="#D9E1EC" TextWrapping="Wrap"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Border>
+                        <DockPanel Margin="0,10,0,0">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Content="{Binding TSend}" Command="{Binding SendCommand}" Margin="10,0,0,0"/>
+                            <TextBox x:Name="CmdBox" Style="{StaticResource Field}" Text="{Binding CommandText, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding TCmdHint}">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Enter" Command="{Binding SendCommand}"/>
+                                </TextBox.InputBindings>
+                            </TextBox>
+                        </DockPanel>
+                        <TextBlock Text="{Binding TCmdHint}" Style="{StaticResource Caption}" Margin="2,6,0,0"/>
+                    </StackPanel>
+                </c:GlassCard>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

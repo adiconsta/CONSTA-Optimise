@@ -29,6 +29,11 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
   </ItemGroup>
 
+  <!-- „Serverul meu FiveM”: template-urile de server (resursele CONSTA RPG) merg lângă aplicație, în FiveMTemplates -->
+  <ItemGroup>
+    <None Include="..\FiveMTemplates\**\*" Link="FiveMTemplates\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <Resource Include="Assets\icon.ico" />
     <Resource Include="Assets\logo.png" />
