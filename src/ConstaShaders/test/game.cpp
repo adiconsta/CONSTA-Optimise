@@ -1,8 +1,8 @@
 // Un „joc” mic pentru verificari automate: fereastra DirectX 11 (WARP), o strada ca fundal si un strat de „nori” desenat cu alt shader.
 // Incarca ReShade-ul adevarat (dxgi.dll din acelasi folder) si add-on-ul, apasa taste si salveaza ce s-ar vedea pe ecran.
-#define NOMINMAX
 #include <windows.h>
 #include <d3d11.h>
+#include <dxgi1_4.h>
 #include <d3dcompiler.h>
 #include <cstdio>
 #include <cstring>
@@ -24,7 +24,9 @@ int main(int argc, char **argv) {
     HWND w = CreateWindowExW(0, L"grcWindow", L"test", WS_POPUP | WS_VISIBLE, 0, 0, W, H, nullptr, nullptr, wc.hInstance, nullptr); SetForegroundWindow(w);
     DXGI_SWAP_CHAIN_DESC sd = {}; sd.BufferDesc.Width = W; sd.BufferDesc.Height = H; sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM; sd.SampleDesc.Count = 1; sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT; sd.BufferCount = 1; sd.OutputWindow = w; sd.Windowed = TRUE; sd.SwapEffect = DXGI_SWAP_EFFECT_SEQUENTIAL;
     ID3D11Device *d; ID3D11DeviceContext *c; IDXGISwapChain *sc; D3D_FEATURE_LEVEL fl = D3D_FEATURE_LEVEL_11_0;
-    if (FAILED(D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, 0, &fl, 1, D3D11_SDK_VERSION, &sd, &sc, &d, nullptr, &c))) { printf("fara DirectX\n"); return 3; }
+    // ReShade sare peste D3D_DRIVER_TYPE_WARP, asa ca alegem explicit adaptorul software
+    IDXGIFactory4 *fac = nullptr; IDXGIAdapter *ad = nullptr; CreateDXGIFactory1(IID_PPV_ARGS(&fac)); if (fac) fac->EnumWarpAdapter(IID_PPV_ARGS(&ad));
+    if (FAILED(D3D11CreateDeviceAndSwapChain(ad, D3D_DRIVER_TYPE_UNKNOWN, nullptr, 0, &fl, 1, D3D11_SDK_VERSION, &sd, &sc, &d, nullptr, &c))) { printf("fara DirectX\n"); return 3; }
     ID3DBlob *b = nullptr, *e = nullptr; ID3D11VertexShader *vs; ID3D11PixelShader *ps, *pc; auto comp = [&](const char *n, const char *m) { b = nullptr; if (FAILED(D3DCompile(SH, strlen(SH), nullptr, nullptr, nullptr, n, m, 0, 0, &b, &e))) { printf("%s\n", e ? (char *)e->GetBufferPointer() : "?"); exit(5); } };
     comp("VS", "vs_5_0"); d->CreateVertexShader(b->GetBufferPointer(), b->GetBufferSize(), nullptr, &vs); comp("PSScene", "ps_5_0"); d->CreatePixelShader(b->GetBufferPointer(), b->GetBufferSize(), nullptr, &ps);
     comp("PSCloud", "ps_5_0"); d->CreatePixelShader(b->GetBufferPointer(), b->GetBufferSize(), nullptr, &pc);

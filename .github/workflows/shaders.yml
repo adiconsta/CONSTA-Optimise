@@ -45,7 +45,7 @@ jobs:
             Copy-Item g "g-$m" -Recurse; Copy-Item t/scene.ppm, "$out/game.exe" "g-$m"; Push-Location "g-$m"
             if ($m -eq "dev") { Copy-Item "$out/consta-shaders-dev.addon64" consta-shaders.addon64 -Force; Copy-Item "$env:WINDIR/System32/ping.exe" FXServer.exe; Start-Process ./FXServer.exe "-n 600 127.0.0.1" -WindowStyle Hidden }
             Write-Host "== $m"; & ./game.exe scene.ppm $m; if ($LASTEXITCODE) { $bad++ }
-            Get-Content ReShade.log -ErrorAction SilentlyContinue | Select-String "CONSTA|add-on|ERROR|WARN" | Select-Object -First 25; Pop-Location
+            Get-Content ReShade.log -ErrorAction SilentlyContinue | Where-Object { $_ -match "CONSTA Sh|ERROR|WARN" } | Select-Object -First 20; Pop-Location
           }
           Get-Process FXServer -ErrorAction SilentlyContinue | Stop-Process
           if ($bad) { exit 1 }
