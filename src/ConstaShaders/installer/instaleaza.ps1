@@ -6,7 +6,7 @@ param([string]$FiveMApp, [switch]$Uninstall, [switch]$Dev, [switch]$Yes)
 $ErrorActionPreference = "Stop"; $ProgressPreference = "SilentlyContinue"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $ReShadeUrl = "https://reshade.me/downloads/ReShade_Setup_6.9.1_Addon.exe"
-$ReShadeSha = "@@SHA@@"
+$ReShadeSha = "BBC176D567B1C4F68B91F1362FB24F3F607104A494F431D99427C2D819551F5A"
 function Say($t, $c = "Gray") { Write-Host "  $t" -ForegroundColor $c }
 function Stop-With($t) { Write-Host ""; Say $t "Yellow"; exit 2 }
 function Ask($t) { if ($Yes) { return $true }; return (Read-Host "  $t [D/N]") -match '^(d|da|y|yes)$' }

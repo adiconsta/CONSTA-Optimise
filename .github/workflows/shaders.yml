@@ -4,7 +4,7 @@ on:
     branches: [consta-shaders]
     paths: ["src/ConstaShaders/**", ".github/workflows/shaders.yml"]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
@@ -55,8 +55,13 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force shots | Out-Null
           python -c "import glob; from PIL import Image; [Image.open(f).save('shots/' + f.replace('\\','-').replace('/','-')[:-4] + '.png') for f in glob.glob('t/[0-9]*.ppm') + glob.glob('g-*/r*.ppm')]"
-      - uses: actions/upload-artifact@v4
+      - name: Pune rezultatul pe ramura consta-shaders-build
         if: always()
-        with: { name: capturi, path: shots/, retention-days: 7 }
-      - uses: actions/upload-artifact@v4
-        with: { name: CONSTA-Shaders, path: pkg/, retention-days: 30 }
+        shell: pwsh
+        run: |
+          $d = "$env:RUNNER_TEMP/res"; New-Item -ItemType Directory $d | Out-Null; Copy-Item shots "$d/capturi" -Recurse; if (Test-Path pkg) { Copy-Item pkg "$d/pachet" -Recurse }
+          cd $d; git init -q -b consta-shaders-build; git config user.name "consta-ci"; git config user.email "ci@consta.local"; git config core.autocrlf false; git add -A; git commit -q -m "rezultat $env:GITHUB_SHA"
+          $h = "AUTHORIZATION: basic " + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:GH_TOKEN"))
+          git -c "http.extraheader=$h" push -q -f "https://github.com/$env:GITHUB_REPOSITORY" consta-shaders-build
+        env:
+          GH_TOKEN: ${{ github.token }}
