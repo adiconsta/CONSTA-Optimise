@@ -15,7 +15,7 @@
                         <Image Source="{Binding Icon}" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality"
                                Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}"/>
                     </Grid>
-                    <Button DockPanel.Dock="Right" Style="{StaticResource SmallButton}" Content="{l:T mem.close}" VerticalAlignment="Center" Margin="14,0,0,0"
+                    <Button DockPanel.Dock="Right" Content="{l:T mem.close}" VerticalAlignment="Center" Margin="14,0,0,0"
                             Command="{Binding DataContext.CloseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource SmallButton}">
