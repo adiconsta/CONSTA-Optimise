@@ -1,0 +1,112 @@
+-- ============================================================
+--  Unelte de dezvoltator (/dev): locatiile serverului editabile din joc.
+--  Lista de mai jos se face singura din config.lua: orice cursa, job sau misiune
+--  noua apare automat in meniul /dev. Ce schimbi in joc se salveaza pe server
+--  (KVP 'devpoints') si se aplica peste config.lua, fara restart.
+-- ============================================================
+DevSets, DevOrder = {}, {}
+local Originals = {}
+
+local function pt(v)   -- vector -> tabel simplu (pentru json / NUI)
+    if not v then return nil end
+    return { x = v.x, y = v.y, z = v.z, h = v.w }
+end
+
+local function vec(p, heading)
+    if heading then return vector4(p.x + 0.0, p.y + 0.0, p.z + 0.0, (p.h or 0.0) + 0.0) end
+    return vector3(p.x + 0.0, p.y + 0.0, p.z + 0.0)
+end
+
+--- inregistreaza o locatie editabila
+--- kind: 'one' (un punct) sau 'list' (mai multe, in ordine); heading: are si directie (vector4)
+local function add(id, group, label, kind, heading, get, set, extra)
+    local s = { id = id, group = group, label = label, kind = kind, heading = heading, get = get, set = set, path = extra and extra.path, named = extra and extra.named, line = extra and extra.line }
+    DevSets[id] = s
+    DevOrder[#DevOrder + 1] = id
+end
+
+local function one(id, group, label, heading, tbl, key, path)
+    add(id, group, label, 'one', heading, function() return pt(tbl[key]) end, function(v) tbl[key] = vec(v, heading) end, { path = path })
+end
+
+local function list(id, group, label, heading, tbl, key, path, line)
+    add(id, group, label, 'list', heading,
+        function() local o = {} for i, v in ipairs(tbl[key] or {}) do o[i] = pt(v) end return o end,
+        function(v) local o = {} for i, p in ipairs(v) do o[i] = vec(p, heading) end tbl[key] = o end,
+        { path = path, line = line })
+end
+
+local function build()
+    -- spawn si hub
+    add('hub_spawn', 'Spawn si hub', 'Spawn-ul jucatorilor (hub)', 'one', true,
+        function() return pt(Config.Hub.spawn) end,
+        function(v) Config.Hub.spawn = vec(v, true) Config.Hub.blip = vec(v, false) end, { path = 'Config.Hub.spawn' })
+    one('veh_spawn', 'Spawn si hub', 'Unde apar masinile (garaj, misiuni)', true, Config, 'VehicleSpawn', 'Config.VehicleSpawn')
+    local pkeys = {}
+    for key in pairs(Config.Points) do pkeys[#pkeys + 1] = key end
+    table.sort(pkeys)
+    for _, key in ipairs(pkeys) do
+        local p = Config.Points[key]
+        one('point_' .. key, 'Spawn si hub', 'Punct hub: ' .. p.label, false, p, 'coords', ('Config.Points.%s.coords'):format(key))
+    end
+    add('teleports', 'Spawn si hub', 'Teleporturi (meniul M)', 'list', true,
+        function() local o = {} for i, t in ipairs(Config.Teleports) do local q = pt(t.coords) q.name = t.name q.area = t.area o[i] = q end return o end,
+        function(v) local o = {} for i, p in ipairs(v) do o[i] = { name = p.name or ('Teleport ' .. i), area = p.area or '', coords = vec(p, true) } end Config.Teleports = o end,
+        { path = 'Config.Teleports', named = true })
+
+    -- joburi
+    local jobs = {}
+    for k in pairs(Config.Jobs) do jobs[#jobs + 1] = k end
+    table.sort(jobs)
+    for _, k in ipairs(jobs) do
+        local j = Config.Jobs[k]
+        list('job_' .. k .. '_stops', 'Joburi', j.name .. ': opriri', false, j, 'stops', ('Config.Jobs.%s.stops'):format(k), j.air)
+        add('job_' .. k .. '_spawn', 'Joburi', j.name .. ': unde apare vehiculul', 'one', true,
+            function() return pt(j.spawn or Config.VehicleSpawn) end, function(v) j.spawn = vec(v, true) end, { path = ('Config.Jobs.%s.spawn'):format(k) })
+        if j.hospital then one('job_' .. k .. '_hospital', 'Joburi', j.name .. ': spital', false, j, 'hospital', ('Config.Jobs.%s.hospital'):format(k)) end
+    end
+
+    -- curse
+    for i, r in ipairs(Config.Races) do
+        one('race_' .. r.id .. '_start', 'Curse', r.name .. ': start', true, r, 'start', ('Config.Races[%d].start'):format(i))
+        list('race_' .. r.id .. '_cp', 'Curse', r.name .. ': marcaje (checkpoint-uri)', false, r, 'checkpoints', ('Config.Races[%d].checkpoints'):format(i), true)
+    end
+
+    -- misiuni si evenimente
+    for i, m in ipairs(Config.Missions) do
+        one('mission_' .. m.id, 'Misiuni si evenimente', m.name .. ': destinatie', false, m, 'dest', ('Config.Missions[%d].dest'):format(i))
+    end
+    list('event_drops', 'Misiuni si evenimente', 'Locuri pentru lada de aprovizionare', false, Config.Events, 'drops', 'Config.Events.drops')
+
+    -- arena si raid
+    one('arena_center', 'Arena si raid', 'Arena: centrul zonei', false, Config.Arena, 'center', 'Config.Arena.center')
+    list('arena_spawns', 'Arena si raid', 'Arena: puncte de spawn', true, Config.Arena, 'spawns', 'Config.Arena.spawns')
+    one('raid_center', 'Arena si raid', 'Raid: centrul depozitului', false, Config.Raid, 'center', 'Config.Raid.center')
+    one('raid_start', 'Arena si raid', 'Raid: unde intra echipa', true, Config.Raid, 'start', 'Config.Raid.start')
+
+    for id, s in pairs(DevSets) do Originals[id] = json.decode(json.encode(s.get())) end
+end
+build()
+
+--- aplica modificarile salvate peste config.lua; nil = inapoi la config.lua
+function DevApply(over)
+    for id, s in pairs(DevSets) do
+        local v = over and over[id]
+        if v == nil then v = Originals[id] end
+        if v ~= nil and (s.kind == 'one' or type(v) == 'table') then
+            local ok, err = pcall(s.set, v)
+            if not ok then print('[consta_rpg] /dev: nu am putut aplica ' .. id .. ': ' .. tostring(err)) end
+        end
+    end
+end
+
+--- lista pentru meniul /dev (fara functii)
+function DevPayload(over)
+    local sets = {}
+    for _, id in ipairs(DevOrder) do
+        local s = DevSets[id]
+        sets[#sets + 1] = { id = id, group = s.group, label = s.label, kind = s.kind, heading = s.heading, path = s.path, named = s.named, line = s.line,
+            value = s.get(), changed = over and over[id] ~= nil or false }
+    end
+    return sets
+end

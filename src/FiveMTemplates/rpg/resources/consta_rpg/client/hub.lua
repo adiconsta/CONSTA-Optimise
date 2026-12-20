@@ -13,10 +13,15 @@ local function addBlip(coords, sprite, color, label, scale)
     return b
 end
 
-CreateThread(function()
-    addBlip(Config.Hub.blip, 491, 3, 'Hub CONSTA', 1.0)
-    for _, p in pairs(Config.Points) do addBlip(p.coords, p.blip, p.color, p.label) end
-end)
+local hubBlips = {}
+local function buildBlips()
+    for _, b in ipairs(hubBlips) do RemoveBlip(b) end
+    hubBlips = { addBlip(Config.Hub.blip, 491, 3, 'Hub CONSTA', 1.0) }
+    for _, p in pairs(Config.Points) do hubBlips[#hubBlips + 1] = addBlip(p.coords, p.blip, p.color, p.label) end
+end
+CreateThread(buildBlips)
+-- locatiile schimbate din /dev se vad imediat
+AddEventHandler('consta:configChanged', buildBlips)
 
 local function openMissions()
     local list = {}

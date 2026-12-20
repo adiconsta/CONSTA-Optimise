@@ -5,6 +5,7 @@
 <title>CONSTA RPG</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="bag.css">
+<link rel="stylesheet" href="dev.css">
 </head>
 <body>
 <!-- ================= HUD ================= -->
@@ -216,8 +217,21 @@
   <div id="ivFlash" class="ivflash"></div>
 </div>
 
+<div id="dev" class="devpanel">
+  <div class="dvtop">
+    <div class="dvbrand"><span class="dvbadge">DEV</span><div><b>Unelte de dezvoltator</b><span>Ce schimbi aici se aplica imediat pe server</span></div></div>
+    <div class="dvbtns"><button class="ghost" data-dvfree>Mod liber · F10</button><button class="ghost" data-dvclose>Inchide</button></div>
+  </div>
+  <div class="dvlive"><div id="dvPos" class="dvpos"></div><div class="dvcopy"><button data-copypos="3">vector3</button><button data-copypos="4">vector4</button></div><div id="dvAim" class="dvaim"></div></div>
+  <div class="dvtabs"><button data-dvtab="loc">Locatii</button><button data-dvtab="tools">Unelte</button></div>
+  <div id="dvMain" class="dvmain"></div>
+  <div class="dvfree"><kbd>F10</kbd> cursor · <kbd>F11</kbd> adauga pozitia ta · <kbd>F2</kbd> noclip</div>
+  <div id="dvToast" class="dvtoast"></div>
+</div>
+
 <script src="app.js"></script>
 <script src="menus.js"></script>
 <script src="bag.js"></script>
+<script src="dev.js"></script>
 </body>
 </html>
