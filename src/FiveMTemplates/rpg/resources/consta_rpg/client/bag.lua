@@ -31,12 +31,112 @@ local function nearPlayers()
     return list
 end
 
+-- ---------------- hainele de pe tine (0.18.0) ----------------
+-- Fiecare slot poate fi scos si pus la loc. Ce scoti se tine minte pana la relog.
+local CLOTH = {
+    { id = 'hat',     label = 'Palarie',   prop = 0 },
+    { id = 'glasses', label = 'Ochelari',  prop = 1 },
+    { id = 'mask',    label = 'Masca',     comp = 1, off = { 0, 0 } },
+    { id = 'ears',    label = 'Cercei',    prop = 2 },
+    { id = 'chain',   label = 'Lant',      comp = 7, off = { 0, 0 } },
+    { id = 'torso',   label = 'Geaca',     comp = 11, offM = { 15, 0 }, offF = { 15, 0 } },
+    { id = 'pants',   label = 'Pantaloni', comp = 4, offM = { 21, 0 }, offF = { 15, 0 } },
+    { id = 'shoes',   label = 'Pantofi',   comp = 6, offM = { 34, 0 }, offF = { 35, 0 } },
+    { id = 'watch',   label = 'Ceas',      prop = 6 },
+    { id = 'bag',     label = 'Rucsac',    comp = 5, off = { 0, 0 } },
+}
+local removed = {}  -- [id] = { d, t, extra }
+
+local function isFemale(ped) return GetEntityModel(ped) == GetHashKey('mp_f_freemode_01') end
+local function offOf(c, ped) return c.off or (isFemale(ped) and c.offF or c.offM) end
+
+local function clothState()
+    local ped = PlayerPedId()
+    local list = {}
+    for _, c in ipairs(CLOTH) do
+        local worn
+        if c.prop then worn = GetPedPropIndex(ped, c.prop) ~= -1
+        else local off = offOf(c, ped) worn = GetPedDrawableVariation(ped, c.comp) ~= off[1] end
+        list[#list + 1] = { id = c.id, label = c.label, worn = worn, removed = removed[c.id] ~= nil }
+    end
+    return list
+end
+ClothState = clothState
+
+RegisterNUICallback('clothToggle', function(d, cb)
+    cb('ok')
+    local ped = PlayerPedId()
+    local c
+    for _, x in ipairs(CLOTH) do if x.id == d.id then c = x end end
+    if not c or IsPedInAnyVehicle(ped, false) and (c.id == 'pants' or c.id == 'shoes') then return end
+    RequestAnimDict('mp_masks@standard_car@ds@')
+    local t = GetGameTimer()
+    while not HasAnimDictLoaded('mp_masks@standard_car@ds@') and GetGameTimer() - t < 1000 do Wait(0) end
+    TaskPlayAnim(ped, 'mp_masks@standard_car@ds@', 'put_on_mask', 8.0, -8.0, 800, 49, 0, false, false, false)
+    Wait(500)
+    local r = removed[c.id]
+    if r then
+        -- il pui la loc
+        if c.prop then SetPedPropIndex(ped, c.prop, r.d, r.t, true)
+        else
+            SetPedComponentVariation(ped, c.comp, r.d, r.t, 0)
+            if r.arms then SetPedComponentVariation(ped, 3, r.arms[1], r.arms[2], 0) end
+            if r.under then SetPedComponentVariation(ped, 8, r.under[1], r.under[2], 0) end
+        end
+        removed[c.id] = nil
+    else
+        -- il scoti
+        if c.prop then
+            local dv = GetPedPropIndex(ped, c.prop)
+            if dv == -1 then return Nui('invClothes', clothState()) end
+            removed[c.id] = { d = dv, t = GetPedPropTextureIndex(ped, c.prop) }
+            ClearPedProp(ped, c.prop)
+        else
+            local off = offOf(c, ped)
+            local dv = GetPedDrawableVariation(ped, c.comp)
+            if dv == off[1] then return Nui('invClothes', clothState()) end
+            local r2 = { d = dv, t = GetPedTextureVariation(ped, c.comp) }
+            if c.id == 'torso' then
+                r2.arms = { GetPedDrawableVariation(ped, 3), GetPedTextureVariation(ped, 3) }
+                r2.under = { GetPedDrawableVariation(ped, 8), GetPedTextureVariation(ped, 8) }
+                SetPedComponentVariation(ped, 3, 15, 0, 0)
+                SetPedComponentVariation(ped, 8, 15, 0, 0)
+            end
+            removed[c.id] = r2
+            SetPedComponentVariation(ped, c.comp, off[1], off[2], 0)
+        end
+    end
+    Nui('invClothes', clothState())
+end)
+-- dupa o schimbare de aspect, ce ai scos nu mai e valabil
+AddEventHandler('consta:lookApplied', function() removed = {} end)
+
+-- ---------------- camera pe personaj cat e deschis inventarul ----------------
+local invCam = nil
+local function invCamOn()
+    local ped = PlayerPedId()
+    if IsPedInAnyVehicle(ped, false) or invCam then return end
+    local from = GetOffsetFromEntityInWorldCoords(ped, 0.15, 2.7, 0.25)
+    local at = GetOffsetFromEntityInWorldCoords(ped, -1.15, 0.0, -0.05)
+    invCam = CreateCamWithParams('DEFAULT_SCRIPTED_CAMERA', from.x, from.y, from.z, 0.0, 0.0, 0.0, 42.0, false, 0)
+    PointCamAtCoord(invCam, at.x, at.y, at.z)
+    SetCamActive(invCam, true)
+    RenderScriptCams(true, true, 450, true, false)
+end
+local function invCamOff()
+    if not invCam then return end
+    RenderScriptCams(false, true, 450, true, false)
+    DestroyCam(invCam, false)
+    invCam = nil
+end
+
 local function invPayload()
     return {
         data = Data, items = Config.Items, weapons = Config.Weapons, rarities = Config.Rarities,
         maxEquipped = Config.MaxEquipped, maxWeight = Config.MaxWeight, maxWeapons = Config.MaxWeapons,
         ground = ground(), players = nearPlayers(), armor = GetPedArmour(PlayerPedId()),
         locked = InArena or InRaid or false, container = Container,
+        clothes = clothState(), inVehicle = IsPedInAnyVehicle(PlayerPedId(), false),
     }
 end
 
@@ -54,6 +154,7 @@ function OpenInventory(container)
     invOpen = true
     Nui('inv', invPayload())
     OpenFocus()
+    if not container then invCamOn() end
     -- cat timp e deschis: ce e pe jos si cine e langa tine se schimba
     CreateThread(function()
         while invOpen and MenuOpen do
@@ -71,6 +172,7 @@ function OpenInventory(container)
             end
         end
         invOpen = false
+        invCamOff()
         closeTrunk()
     end)
 end

@@ -279,10 +279,10 @@ function PlayerLoggedIn(src)
     return true
 end
 
-RegisterNetEvent('consta:ready', function()
+RegisterNetEvent('consta:ready', function(hint)
     local src = source
-    -- fara cont logat: ecranul de login
-    if not Player(src).state.csAccount then return TriggerClientEvent('consta:auth', src, AuthInfo and AuthInfo(src) or {}) end
+    -- fara cont logat: ecranul de login (hint = ultimul cont tinut minte pe calculatorul jucatorului)
+    if not Player(src).state.csAccount then return TriggerClientEvent('consta:auth', src, AuthInfo and AuthInfo(src, hint) or {}) end
     if Players[src] then return SendData(src) end
     PlayerLoggedIn(src)
 end)

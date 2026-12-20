@@ -5,6 +5,33 @@ let iv = null;              // payload-ul inventarului
 let ivQty = 1;              // cantitatea pentru aruncat / dat
 let drag = null;            // { key, el, ghost, x, y, moved }
 let hotTimer = null;
+let ivFilter = 'all';        // filtrul din rucsac
+const CLIC = {
+  hat: '<path d="M4 15h16M6 15c0-5 2.5-8 6-8s6 3 6 8"/><path d="M2 17c4 1.5 16 1.5 20 0"/>',
+  glasses: '<circle cx="7" cy="13" r="3.5"/><circle cx="17" cy="13" r="3.5"/><path d="M10.5 13h3M3.5 12 2 9M20.5 12 22 9"/>',
+  mask: '<path d="M4 8c3-2 13-2 16 0 0 6-3 10-8 10S4 14 4 8z"/><circle cx="9" cy="11" r="1.4"/><circle cx="15" cy="11" r="1.4"/>',
+  ears: '<path d="M9 4a5 5 0 0 1 8 4c0 3-3 4-3 7a3 3 0 0 1-6 0"/><circle cx="14" cy="18" r="2"/>',
+  chain: '<path d="M6 4c0 7 3 11 6 11s6-4 6-11"/><circle cx="12" cy="18" r="2.5"/>',
+  torso: '<path d="M8 3 3 6l2 5 2-1v11h10V10l2 1 2-5-5-3c-1 2-2.5 3-4 3S9 5 8 3z"/>',
+  pants: '<path d="M7 3h10l1 18h-4l-2-12-2 12H6z"/>',
+  shoes: '<path d="M3 16v-5h5l3 3 7 1c2 .3 3 1.3 3 3H3z"/>',
+  watch: '<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 7V3h6v4M9 17v4h6v-4M12 10v2l1.5 1"/>',
+  bag: '<rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 7V5a3 3 0 0 1 6 0v2M9 13h6"/>',
+};
+const ILLEGAL = ['sperclu', 'hack', 'telefon_furat', 'bijuterii', 'ceas_aur', 'portofel', 'laptop', 'bani_murdari'];
+function catOf(key) {
+  if (!key) return 'all';
+  if (key.startsWith('w:')) return 'arme';
+  const it = iv.items[key.slice(2)] || {};
+  if (['drug', 'drugraw', 'seed', 'dirty'].includes(it.use) || ILLEGAL.includes(key.slice(2))) return 'ilegale';
+  if (it.use === 'material' || it.use === 'ammo') return 'materiale';
+  return 'consum';
+}
+function clothSlot(c) {
+  const st = c.removed ? 'Scos · click il pui' : c.worn ? 'Purtat · click il scoti' : 'Nimic purtat';
+  return `<button class="clslot ${c.worn ? 'on' : ''} ${c.removed ? 'off' : ''}" data-cloth="${c.id}" ${!c.worn && !c.removed ? 'disabled' : ''}>
+    <svg viewBox="0 0 24 24">${CLIC[c.id] || ''}</svg><b>${esc(c.label)}</b><span>${st}</span></button>`;
+}
 
 const RCOL = { Comun: '#C8D2E1', Rar: '#3DA0F5', Epic: '#AA6EFF', Legendar: '#FFC24B' };
 const WCLASS = { pistol: 'pistol', smg: 'smg', shotgun: 'shotgun', rifle: 'rifle', sniper: 'sniper' };
@@ -95,10 +122,13 @@ function renderInv() {
     ...(d.weapons || []).filter((x) => !eq.includes(x.id)).sort((a, b) => RAR_ORDER.indexOf(b.r) - RAR_ORDER.indexOf(a.r)).map((x) => 'w:' + x.id),
     ...Object.keys(inv).filter((k) => inv[k] > 0 && iv.items[k]).sort((a, b) => RAR_ORDER.indexOf(iv.items[b].rar) - RAR_ORDER.indexOf(iv.items[a].rar) || iv.items[a].label.localeCompare(iv.items[b].label)).map((k) => 'i:' + k),
   ];
-  const cells = Math.max(20, Math.ceil((bagKeys.length + 1) / 4) * 4);
+  const counts = { all: bagKeys.length, arme: 0, consum: 0, materiale: 0, ilegale: 0 };
+  bagKeys.forEach((k) => counts[catOf(k)]++);
+  const shown = ivFilter === 'all' ? bagKeys : bagKeys.filter((k) => catOf(k) === ivFilter);
+  const cells = Math.max(30, Math.ceil((shown.length + 1) / 5) * 5);
   let bag = '';
   for (let i = 0; i < cells; i++) {
-    const o = objOf(bagKeys[i]);
+    const o = objOf(shown[i]);
     bag += o ? `<div class="ivt" data-key="${o.key}">${tileInner(o)}</div>` : '<div class="ivt empty"></div>';
   }
 
@@ -127,37 +157,42 @@ function renderInv() {
     let cg = '';
     for (let i = 0; i < Math.max(12, Math.ceil((ck.length + 1) / 3) * 3); i++) { const o = objOf(ck[i]); cg += o ? `<div class="ivt" data-key="${o.key}">${tileInner(o)}</div>` : '<div class="ivt empty"></div>'; }
     const cpct = Math.min(1, (c.weight || 0) / (c.maxWeight || 1));
-    third = `<section class="ivcol gcol contcol" data-drop="cont">
+    third = `<div class="contbox" data-drop="cont">
       <div class="ivhead">${icon('box')}<div><h3>${c.kind === 'house' ? 'DULAP' : c.kind === 'glove' ? 'TORPEDOU' : 'PORTBAGAJ'}</h3><span>${c.kind === 'house' ? 'ramane in casa ta' : esc(c.model) + ' · ramane salvat in masina'}</span></div>
         <div class="gauge small"><svg viewBox="0 0 120 70"><path class="gtrack" d="M10 62a50 50 0 0 1 100 0"/><path class="gfill" d="M10 62a50 50 0 0 1 100 0" style="stroke-dasharray:${157 * cpct} 200"/></svg>
           <b>${kg(c.weight || 0)}<small>/${kg(c.maxWeight)}</small></b><span>KG</span></div></div>
       <div class="ggrid cgrid">${cg}</div>
-      <p class="ivmuted">Trage din rucsac aici ca sa pui in masina, si invers ca sa iei.</p></section>`;
+      <p class="ivmuted">Trage din rucsac aici ca sa pui in masina, si invers ca sa iei.</p></div>`;
   }
+  const cl = iv.clothes || [];
+  const segs = 24, on = Math.round(segs * pct);
+  const filters = [['all', 'Toate'], ['arme', 'Arme'], ['consum', 'Consumabile'], ['materiale', 'Materiale'], ['ilegale', 'Ilegale']];
   $('ivBody').innerHTML = `
-    <section class="ivcol eqcol">
-      <div class="ivhead">${icon('shield')}<div><h3>ECHIPAMENT</h3><span>Arme la tine si ce porti</span></div></div>
-      <span class="ivsect">ZONA DE ARME · ${eq.length}/${iv.maxEquipped}</span>
-      <div class="wzone">${wz}</div>
-      <span class="ivsect">PROTECTIE</span>
+    <section class="ivcol percol">
+      <div class="ivhead">${icon('shield')}<div><h3>PERSONAJ</h3><span>Click pe o haina: o scoti sau o pui la loc</span></div></div>
+      <div class="perstage">
+        <div class="clcol">${cl.slice(0, 5).map(clothSlot).join('')}</div>
+        <div class="pedspace">${iv.inVehicle ? '<p class="ivmuted">Esti intr-o masina: personajul se vede cand cobori.</p>' : '<i class="pedglow"></i>'}</div>
+        <div class="clcol">${cl.slice(5).map(clothSlot).join('')}</div>
+      </div>
       <div class="ivt armor" data-drop="armor"><i class="rbar" style="--rc:#3DA0F5"></i><div class="ivic">${icon('shield')}</div>
         <div class="arinfo"><b>Armura</b><div class="wab"><i style="width:${armor}%"></i></div><span>${armor}% · trage o vesta aici</span></div></div>
-      <span class="ivsect">HAINE <em>in curand</em></span>
-      <div class="clgrid">${clothes}</div>
     </section>
     <section class="ivcol bagcol" data-drop="bag">
-      <div class="ivhead">${icon('box')}<div><h3>RUCSAC</h3><span>${bagKeys.length} obiecte · ${(d.weapons || []).length}/${iv.maxWeapons} arme</span></div>
-        <div class="gauge ${over ? 'over' : ''}"><svg viewBox="0 0 120 70"><path class="gtrack" d="M10 62a50 50 0 0 1 100 0"/><path class="gfill" d="M10 62a50 50 0 0 1 100 0" style="stroke-dasharray:${157 * pct} 200"/></svg>
-          <b>${kg(weight)}<small>/${kg(iv.maxWeight)}</small></b><span>KG</span></div></div>
+      <div class="ivhead">${icon('box')}<div><h3>RUCSAC</h3><span>${bagKeys.length} obiecte · ${(d.weapons || []).length}/${iv.maxWeapons} arme</span></div></div>
+      <div class="ivfilters">${filters.map(([k, t]) => `<button class="${ivFilter === k ? 'on' : ''}" data-ivf="${k}">${t}<em>${counts[k]}</em></button>`).join('')}</div>
       <div class="baggrid">${bag}</div>
+      <div class="ivweight ${over ? 'over' : ''}"><div class="segs">${Array.from({ length: segs }, (_, i) => `<i class="${i < on ? 'f' : ''}"></i>`).join('')}</div><b>${kg(weight)}<small> / ${kg(iv.maxWeight)} kg</small></b></div>
       <div class="ivhotwrap"><span class="ivsect">BARA RAPIDA · tastele 1-5</span><div class="hotbar">${hot}</div></div>
     </section>
-    ${third || `<section class="ivcol gcol">
-      <div class="ivhead">${icon('pin')}<div><h3>PE JOS</h3><span>Obiecte langa tine (3 m)</span></div></div>
+    <section class="ivcol sidecol">
+      <div class="ivhead">${icon('shield')}<div><h3>ARME</h3><span>Zona de arme · ${eq.length}/${iv.maxEquipped}</span></div></div>
+      <div class="wzone">${wz}</div>
+      ${third || `<div class="ivhead sub">${icon('pin')}<div><h3>PE JOS</h3><span>Obiecte langa tine (3 m)</span></div></div>
       <div class="ggrid" data-drop="ground">${gr}<div class="gdrop">Trage aici ca sa arunci</div></div>
       <span class="ivsect">JUCATORI LANGA TINE</span>
-      <div class="ivplayers">${players}</div>
-    </section>`}`;
+      <div class="ivplayers">${players}</div>`}
+    </section>`;
   $('ivQty').value = ivQty;
   $('ivLocked').classList.toggle('show', !!iv.locked);
 }
@@ -373,6 +408,8 @@ document.addEventListener('click', (e) => {
   const q = e.target.closest('[data-ivq]');
   if (q) { ivQty = Math.max(1, Math.min(999, ivQty + Number(q.dataset.ivq))); $('ivQty').value = ivQty; return; }
   if (e.target.closest('[data-ivclose]')) { closeInv(); post('close'); }
+  const fb = e.target.closest('[data-ivf]'); if (fb && iv) { ivFilter = fb.dataset.ivf; renderInv(); return; }
+  const cb = e.target.closest('[data-cloth]'); if (cb && iv && !cb.disabled) { cb.classList.add('busy'); post('clothToggle', { id: cb.dataset.cloth }); return; }
 });
 
 document.addEventListener('input', (e) => {
@@ -414,6 +451,7 @@ window.addEventListener('message', (ev) => {
     case 'invLive': if (iv) { const same = JSON.stringify(iv.ground) === JSON.stringify(d.ground) && JSON.stringify(iv.players) === JSON.stringify(d.players) && iv.armor === d.armor; Object.assign(iv, d); if (!same && !drag) renderInv(); } break;
     case 'hotPress': hotPress(d); break;
     case 'invCont': if (iv) { iv.container = d; renderInv(); } break;
+    case 'invClothes': if (iv) { iv.clothes = d; renderInv(); } break;
     case 'close': closeInv(); break;
   }
 });

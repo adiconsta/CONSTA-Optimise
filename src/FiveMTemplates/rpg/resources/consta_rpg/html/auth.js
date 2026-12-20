@@ -67,7 +67,7 @@ function renderSpawn() {
   $('spawnCards').innerHTML = cards;
   $('spGo').classList.remove('busy');
   let def = l.findIndex((x) => x.prev); if (def < 0) def = l.findIndex((x) => x.kind === 'last'); if (def < 0) def = 0;
-  spPick(def, false);
+  spPick(def);
   spLeft = 30; clearInterval(spTimer);
   const tick = () => {
     const it = spList()[spSel];

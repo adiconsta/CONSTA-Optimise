@@ -50,11 +50,12 @@ CreateThread(function()
 end)
 
 --- ce vede ecranul de login (numele contului sugerat pentru licenta asta)
-function AuthInfo(src)
+function AuthInfo(src, hint)
     local lic = RockstarLicense(src)
     local list = lic and json.decode(GetResourceKvpString('acclic:' .. lic) or '[]') or {}
-    -- ultimul cont cu care a intrat de pe jocul asta (il tinem minte la fiecare login)
-    local last = lic and GetResourceKvpString('lastacc:' .. lic) or list[#list]
+    -- ultimul cont cu care a intrat de pe jocul asta (il tinem minte la fiecare login, pe server si pe calculatorul lui)
+    local last = (lic and GetResourceKvpString('lastacc:' .. lic)) or list[#list]
+    if not last and type(hint) == 'string' and validUser(hint:lower()) then last = hint:lower() end
     local info = { server = Config.ServerName, name = GetPlayerName(src) }
     local a = last and getAcc(last)
     if a then

@@ -188,3 +188,59 @@ body.hudedit [data-hud]::before{content:attr(data-hudname);position:absolute;lef
 body.hudedit [data-hud].dragging{cursor:grabbing;outline-color:var(--gold)}
 body.hudedit #speedo{display:block!important}
 body.hudedit #hsWeapon{display:flex}
+
+/* ---------- 0.18.0: totul se mareste dupa rezolutie (gandit pe 1920x1080; pe 1440p e x1.33, pe 4K x2) ---------- */
+#hud,#big,#garage,#inv,#auth,#spawnSel,#xraid-wrap{
+  width:calc(100vw / var(--s,1))!important;height:calc(100vh / var(--s,1))!important;
+  left:0!important;top:0!important;right:auto!important;bottom:auto!important;inset:auto!important;
+  transform:scale(var(--s,1));transform-origin:0 0}
+#big.show,#garage.show,#inv.show,#auth.show,#spawnSel.show{animation:uiFade .3s ease-out!important}
+@keyframes uiFade{from{opacity:0}to{opacity:1}}
+#big.show .bmain>*,#garage.show .gwrap>*{animation:uiRise .45s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes uiRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* spawn: eticheta sta deasupra hartii jocului (harta e minimapa, mutata in dreapta) */
+.splabel{left:69.5%!important;right:auto!important;top:7%!important;transform:translateX(-50%)!important;text-align:center;min-width:420px}
+.splabel::after{display:none}
+#spawnSel.spawnwrap{background:linear-gradient(90deg,rgba(4,6,10,.92) 0,rgba(4,6,10,.75) 34%,rgba(4,6,10,.35) 41%,transparent 46%)!important}
+
+/* ---------- 0.18.0: inventarul refacut: personaj cu haine, rucsac cu filtre, arme pe dreapta ---------- */
+#inv{background:linear-gradient(90deg,rgba(4,6,10,.55) 0%,rgba(4,6,10,.18) 14%,rgba(4,6,10,.18) 24%,rgba(4,6,10,.88) 33%,rgba(4,6,10,.9) 100%)!important;padding:40px 56px 28px!important}
+#inv .ivtitle h1{font-family:var(--disp);font-stretch:118%;font-weight:900;font-size:64px;line-height:.95;background:linear-gradient(180deg,#fff,var(--accent2) 55%,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+.ivbody{grid-template-columns:minmax(0,1.05fr) minmax(0,1.35fr) minmax(0,.95fr)!important;gap:34px!important}
+.ivhead h3{font-family:var(--disp);font-stretch:115%;font-weight:900;font-size:22px;letter-spacing:.02em}
+.ivhead.sub{margin-top:14px}
+/* personajul: sloturi in stanga si dreapta, la mijloc se vede personajul din joc */
+.percol{background:none!important}
+.perstage{flex:1;min-height:0;display:grid;grid-template-columns:128px 1fr 128px;gap:10px}
+.clcol{display:flex;flex-direction:column;gap:10px;justify-content:center}
+.pedspace{position:relative;display:flex;align-items:center;justify-content:center;text-align:center}
+.pedspace .pedglow{position:absolute;bottom:4%;left:50%;width:70%;height:40px;margin-left:-35%;border-radius:50%;background:radial-gradient(ellipse,rgba(61,214,245,.35),transparent 70%);filter:blur(6px)}
+.clslot{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:112px;border-radius:16px;cursor:pointer;text-align:center;
+  background:rgba(12,16,23,.72);border:1px solid var(--rim);backdrop-filter:blur(8px);transition:transform .15s,border-color .15s,background .15s}
+.clslot:hover:not(:disabled){transform:translateY(-2px);border-color:rgba(61,214,245,.5)}
+.clslot svg{width:34px;height:34px;fill:none;stroke:#7F8BA0;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.clslot b{font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.clslot span{font-size:10.5px;color:var(--muted);line-height:1.2;padding:0 6px}
+.clslot.on{border-color:rgba(61,214,245,.45);background:linear-gradient(180deg,rgba(61,214,245,.16),rgba(12,16,23,.75))}
+.clslot.on svg{stroke:var(--accent);filter:drop-shadow(0 0 8px rgba(61,214,245,.6))}
+.clslot.off{border-style:dashed;border-color:rgba(255,194,75,.5)}.clslot.off svg{stroke:var(--gold)}.clslot.off span{color:var(--gold)}
+.clslot:disabled{opacity:.4;cursor:default}
+.clslot.busy{opacity:.5;pointer-events:none}
+/* rucsac */
+.ivfilters{display:flex;gap:8px;flex-wrap:wrap}
+.ivfilters button{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:12px;font-weight:700;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;background:rgba(255,255,255,.05);border:1px solid var(--rim);color:var(--muted);transition:all .15s}
+.ivfilters button em{font-style:normal;font-size:11px;padding:1px 7px;border-radius:7px;background:rgba(255,255,255,.08);color:var(--text)}
+.ivfilters button.on{background:rgba(61,214,245,.16);border-color:rgba(61,214,245,.55);color:var(--accent)}
+.baggrid{grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-rows:118px!important}
+.baggrid .ivt{height:118px!important}
+.ivweight{display:flex;align-items:center;gap:16px}
+.ivweight .segs{flex:1;display:grid;grid-template-columns:repeat(24,1fr);gap:4px}
+.ivweight .segs i{height:12px;border-radius:3px;background:rgba(255,255,255,.08)}
+.ivweight .segs i.f{background:linear-gradient(180deg,#8BEFFF,#3DD6F5);box-shadow:0 0 10px rgba(61,214,245,.45)}
+.ivweight.over .segs i.f{background:linear-gradient(180deg,#FF9A8A,#FF6B5A);box-shadow:0 0 10px rgba(255,107,90,.45)}
+.ivweight b{font-family:var(--disp);font-weight:900;font-size:22px;white-space:nowrap}.ivweight small{font-size:13px;color:var(--muted)}
+/* dreapta */
+.sidecol{overflow:auto;scrollbar-width:none}
+.sidecol::-webkit-scrollbar{display:none}
+.contbox{display:flex;flex-direction:column;gap:10px;margin-top:14px;padding:14px;border-radius:18px;background:rgba(61,214,245,.05);border:1px solid rgba(61,214,245,.25)}

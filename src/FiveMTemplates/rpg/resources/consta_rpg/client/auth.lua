@@ -83,6 +83,7 @@ RegisterNUICallback('authRegister', function(d, cb) TriggerServerEvent('consta:r
 RegisterNetEvent('consta:authResult', function(r)
     if not r.ok then return Nui('authError', r.msg) end
     LoggedIn = true
+    if r.user then SetResourceKvp('consta_lastacc', r.user) end
     if r.needCreator then
         -- jucator nou: direct la crearea personajului (camera ei), apoi in hub
         Nui('authDone', nil)
@@ -100,12 +101,67 @@ RegisterNetEvent('consta:authResult', function(r)
     Nui('spawnSelect', r.spawn)
 end)
 
+-- ---------------- harta de la alegerea spawn-ului ----------------
+-- Folosim harta jocului (minimapa), mutata si marita in dreapta ecranului, cu nordul in sus,
+-- centrata pe locul ales. La intrarea in joc o punem la loc.
+local mapOn, mapBlip = false, nil
+local function mapComponents(big)
+    if big then
+        SetMinimapComponentPosition('minimap', 'L', 'B', 0.415, -0.02, 0.56, 0.95)
+        SetMinimapComponentPosition('minimap_mask', 'L', 'B', 0.415, -0.02, 0.56, 0.95)
+        SetMinimapComponentPosition('minimap_blur', 'L', 'B', 0.38, -0.06, 0.66, 1.05)
+    else
+        SetMinimapComponentPosition('minimap', 'L', 'B', -0.0045, 0.002, 0.150, 0.188888)
+        SetMinimapComponentPosition('minimap_mask', 'L', 'B', 0.020, 0.032, 0.111, 0.159)
+        SetMinimapComponentPosition('minimap_blur', 'L', 'B', -0.03, 0.022, 0.266, 0.237)
+    end
+    SetRadarBigmapEnabled(true, false)
+    Wait(0)
+    SetRadarBigmapEnabled(false, false)
+end
+local function spawnMap(at)
+    if not mapOn then
+        mapOn = true
+        mapComponents(true)
+        CreateThread(function()
+            while mapOn do
+                DisplayRadar(true)
+                LockMinimapAngle(0)
+                SetRadarZoom(1050)
+                local mb = GetMainPlayerBlipId()
+                if mb and mb ~= 0 then SetBlipAlpha(mb, 0) end
+                Wait(0)
+            end
+        end)
+    end
+    if mapBlip and DoesBlipExist(mapBlip) then RemoveBlip(mapBlip) end
+    mapBlip = AddBlipForCoord(at.x, at.y, at.z)
+    SetBlipSprite(mapBlip, 162)
+    SetBlipColour(mapBlip, 3)
+    SetBlipScale(mapBlip, 1.6)
+    SetBlipFlashes(mapBlip, true)
+    LockMinimapPosition(at.x, at.y)
+end
+local function spawnMapOff()
+    if not mapOn then return end
+    mapOn = false
+    if mapBlip and DoesBlipExist(mapBlip) then RemoveBlip(mapBlip) end
+    mapBlip = nil
+    UnlockMinimapPosition()
+    UnlockMinimapAngle()
+    SetRadarZoom(0)
+    local mb = GetMainPlayerBlipId()
+    if mb and mb ~= 0 then SetBlipAlpha(mb, 255) end
+    mapComponents(false)
+    DisplayRadar(Settings == nil or Settings.showMinimap ~= false)
+end
+
 RegisterNUICallback('spawnHover', function(d, cb)
     local at
     if d.kind == 'hub' then at = Config.Hub.spawn
     elseif d.kind == 'last' and pending and pending.last then at = pending.last
     elseif d.kind == 'house' then for _, h in ipairs(Config.Houses) do if h.id == d.id then at = h.door end end end
-    if at then focusCam(at.x, at.y, at.z) end
+    if at then focusCam(at.x, at.y, at.z) CreateThread(function() spawnMap(at) end) end
     cb('ok')
 end)
 
@@ -115,6 +171,7 @@ RegisterNUICallback('spawnChoose', function(d, cb)
 end)
 
 RegisterNetEvent('consta:spawnAt', function(c)
+    spawnMapOff()
     authUi = false
     Nui('authDone', nil)
     DoScreenFadeOut(400)
@@ -149,13 +206,19 @@ CreateThread(function()
 end)
 
 -- Z = cere cursorul (cand un meniu e deschis si nu vezi mouse-ul)
-RegisterCommand('cs_cursor', function()
-    if authUi or MenuOpen or Creating then
-        SetNuiFocus(true, true)
-        Nui('authFocus', nil)
-        PlaySoundFrontend(-1, 'NAV_UP_DOWN', 'HUD_FRONTEND_DEFAULT_SOUNDSET', true)
-    end
-end, false)
+-- cursorul "pierdut": oprim si pornim din nou focusul paginii, cu cursorul pe mijloc
+function FixCursor()
+    if not (authUi or MenuOpen or Creating) then return end
+    SetNuiFocus(false, false)
+    Wait(50)
+    SetNuiFocus(true, true)
+    SetCursorLocation(0.5, 0.5)
+    Nui('authFocus', nil)
+    PlaySoundFrontend(-1, 'NAV_UP_DOWN', 'HUD_FRONTEND_DEFAULT_SOUNDSET', true)
+end
+RegisterCommand('cs_cursor', function() CreateThread(FixCursor) end, false)
+-- cand pagina are focus, Z ajunge la ea (nu la tasta din joc): ne anunta ea
+RegisterNUICallback('cursorFix', function(_, cb) cb('ok') CreateThread(FixCursor) end)
 RegisterKeyMapping('cs_cursor', 'CONSTA: arata cursorul (daca nu apare)', 'keyboard', 'Z')
 
 -- HUD-ul apare doar dupa login

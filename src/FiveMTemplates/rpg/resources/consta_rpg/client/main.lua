@@ -34,7 +34,7 @@ local readySent = false
 local function sendReady()
     if readySent then return end
     readySent = true
-    TriggerServerEvent('consta:ready')
+    TriggerServerEvent('consta:ready', GetResourceKvpString('consta_lastacc'))
 end
 
 AddEventHandler('playerSpawned', function()
@@ -173,6 +173,8 @@ CreateThread(function()
         HideHudComponentThisFrame(3)  -- cash
         HideHudComponentThisFrame(4)  -- MP cash
         HideHudComponentThisFrame(13) -- cash change
+        HideHudComponentThisFrame(2) HideHudComponentThisFrame(20) HideHudComponentThisFrame(22) -- arma si gloantele din GTA (le avem in HUD)
+        DisplayAmmoThisFrame(false)
         HideHudComponentThisFrame(6) HideHudComponentThisFrame(7) HideHudComponentThisFrame(8) HideHudComponentThisFrame(9) -- numele masinii, zona, strada (le avem in HUD)
         Wait(0)
     end

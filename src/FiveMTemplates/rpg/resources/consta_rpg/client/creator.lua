@@ -33,6 +33,7 @@ end
 
 --- aplica aspectul pe ped-ul jucatorului (schimba modelul la freemode daca e nevoie)
 function ApplyLook(look)
+    TriggerEvent('consta:lookApplied')
     if type(look) ~= 'table' then return end
     local model = GetHashKey(look.sex == 'f' and 'mp_f_freemode_01' or 'mp_m_freemode_01')
     if GetEntityModel(PlayerPedId()) ~= model then

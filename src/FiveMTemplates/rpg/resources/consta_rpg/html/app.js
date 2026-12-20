@@ -1,3 +1,6 @@
+// marimea interfetei dupa rezolutie (totul e desenat pentru 1080p)
+function uiScale() { document.documentElement.style.setProperty('--s', Math.max(0.75, Math.min(2.2, window.innerHeight / 1080)).toFixed(4)); }
+uiScale(); window.addEventListener('resize', uiScale);
 // CONSTA RPG Fun – interfata din joc (HUD, level up, rezultate, meniuri)
 const $ = (id) => document.getElementById(id);
 const RES = typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'consta_rpg';
@@ -381,6 +384,13 @@ document.addEventListener('click', (e) => {
 // cand scrii intr-o caseta de text (placuta, suma, chat de clan...), tastele nu mai declanseaza scurtaturi
 const isTyping = (e) => !!(e && e.target && e.target.matches && e.target.matches('input:not([type=range]):not([type=checkbox]),textarea'));
 window.isTyping = isTyping;
+// cursorul nu apare? Z (cand nu scrii intr-o casuta) sau Alt il reporneste
+document.addEventListener('keydown', (e) => {
+  const typing = /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '');
+  const onAuth = ['auth', 'spawnSel', 'creator'].some((id) => { const el = document.getElementById(id); return el && el.classList.contains('show'); });
+  if (!onAuth) return;
+  if (e.key === 'Alt' || ((e.key === 'z' || e.key === 'Z') && !typing)) { e.preventDefault(); post('cursorFix'); }
+});
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && ($('menu').classList.contains('show') || $('result').classList.contains('show'))) { closeAll(); post('close'); }
 });

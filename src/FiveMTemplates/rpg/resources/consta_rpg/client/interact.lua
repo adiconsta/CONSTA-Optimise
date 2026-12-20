@@ -171,10 +171,20 @@ local function scan()
     -- cele mai apropiate 14
     table.sort(list, function(a, b) return #(GetEntityCoords(a.id) - me) < #(GetEntityCoords(b.id) - me) end)
     while #list > 14 do ixEnts[list[#list].id] = nil table.remove(list) end
-    -- contur
-    for e in pairs(outlined) do if not ixEnts[e] then if DoesEntityExist(e) then SetEntityDrawOutline(e, false) end outlined[e] = nil end end
+    -- contur: doar pe masini si bancomate. Pe pietoni conturul nativ crapa jocul (b3889) cand jocul
+    -- sterge pietonul cat timp are contur, asa ca pe ei ii marcam doar cu semnul din pagina.
+    for e in pairs(outlined) do
+        if not ixEnts[e] or not DoesEntityExist(e) then
+            if DoesEntityExist(e) then SetEntityDrawOutline(e, false) end
+            outlined[e] = nil
+        end
+    end
+    local n = 0
     for e, k in pairs(ixEnts) do
-        if not outlined[e] and k ~= 'invehicle' then SetEntityDrawOutline(e, true) outlined[e] = true end
+        if (k == 'vehicle' or k == 'atm') and DoesEntityExist(e) and n < 6 then
+            n = n + 1
+            if not outlined[e] then SetEntityDrawOutline(e, true) outlined[e] = true end
+        end
     end
     return list
 end
@@ -194,7 +204,7 @@ local function ixOpen()
     ixOn = true
     MenuOpen = true
     SetEntityDrawOutlineColor(61, 214, 245, 255)
-    SetEntityDrawOutlineShader(1)
+    SetEntityDrawOutlineShader(0)
     SetNuiFocus(true, true)
     SetNuiFocusKeepInput(false)
     Nui('ix', { on = true })
