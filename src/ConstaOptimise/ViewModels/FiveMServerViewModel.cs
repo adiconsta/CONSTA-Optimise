@@ -73,6 +73,8 @@ public sealed class FiveMServerViewModel : ObservableObject, IPageActivated, IDi
     public string TRpg => L("CONSTA RPG Fun", "CONSTA RPG Fun");
     public string TRpgSub => L("Server RPG cu progres: nivele, joburi, case, clanuri, poliție și detectivi, droguri, jafuri la bănci, arene, telefon și staff cu tickete. Se joacă din prima.",
                                "RPG server with progression: levels, jobs, houses, clans, police and detectives, drugs, bank heists, arenas, phone and staff with tickets. Playable right away.");
+    public string TRp => L("CONSTA Roleplay", "CONSTA Roleplay");
+    public string TRpSub => L("În curând", "Coming soon");
     public string TEmpty => L("Gol", "Empty");
     public string TEmptySub => L("Doar serverul FiveM și resursele de bază, pentru cine construiește de la zero.", "Just the FiveM server and the basic resources, to build from scratch.");
     public string TDetails => L("Nume și locuri", "Name and slots");
