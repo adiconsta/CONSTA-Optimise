@@ -107,8 +107,15 @@ RegisterCommand('ck_menufaction', function() openBig('faction') end, false)
 RegisterCommand('ck_garage', function()
     if blocked() then return end
     if MenuOpen then CloseFocus() return end
-    Nui('garage', garagePayload())
-    OpenFocus()
+    -- la volanul masinii tale: garajul vechi cu tuner-ul; altfel garajul nou (showroom)
+    local ped = PlayerPedId()
+    local v = GetVehiclePedIsIn(ped, false)
+    if (v ~= 0 and PersonalVehicle and v == PersonalVehicle and GetPedInVehicleSeat(v, -1) == ped) or not OpenShowroom then
+        Nui('garage', garagePayload())
+        OpenFocus()
+        return
+    end
+    OpenShowroom('garage')
 end, false)
 -- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 

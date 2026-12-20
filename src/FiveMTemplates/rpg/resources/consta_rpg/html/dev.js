@@ -192,12 +192,12 @@ function tabObj() {
     <div class="ds-card"><span class="ds-k">PUNE UN OBIECT</span>
       <div class="ds-row"><input id="dsProp" class="ds-input" placeholder="model, ex: prop_bench_01a"><button class="ds-btn primary" data-dsa="spawnobj">Pune</button></div>
       <div class="ds-chips">${PROPS.map((p) => `<button data-dsprop="${p}">${p.replace('prop_', '')}</button>`).join('')}</div>
-      <p class="ds-muted">Obiectul apare in fata ta si intri direct in <b>mutare fina</b>. <kbd>Enter</kbd> il lasi acolo. Obiectele sunt pentru teste si pentru coordonate: dispar la restart.</p></div>
+      <p class="ds-muted">Obiectul apare in fata ta si intri direct in <b>mutare fina</b>. <kbd>Enter</kbd> il salvezi: il vad toti jucatorii si ramane dupa restart si update. <kbd>Backspace</kbd> renunti.</p></div>
     <div class="ds-card"><span class="ds-k">VEHICULE (cere /adminduty)</span>
       <div class="ds-row"><input id="dsCar" class="ds-input" placeholder="model, ex: sultan"><button class="ds-btn primary" data-dsa="car">Spawn</button></div>
       <div class="ds-chips">${CARS.map((c) => `<button data-dscar="${c}">${c}</button>`).join('')}</div>
       <div class="ds-acts"><button class="ds-btn sm" data-dscmd="fix">Repara</button><button class="ds-btn sm warn" data-dscmd="dv">Sterge vehiculul</button></div></div>
-    <div class="ds-card span"><span class="ds-k">OBIECTE PUSE · ${D.placed.length}</span>
+    <div class="ds-card span"><span class="ds-k">OBIECTE SALVATE PE SERVER · ${D.placed.length}</span>
       ${D.placed.length ? `<div class="ds-plist">${D.placed.map((o) => `<div class="ds-prow"><b>${esc(o.name)}</b><code>${luaPoint(o, true)}</code>
         <button class="ds-btn sm" data-dspl="edit" data-i="${o.i}">${ic('move', 14)} Muta</button><button class="ds-btn sm" data-dspl="copy" data-i="${o.i}">${ic('copy', 14)} Cod</button><button class="ds-btn sm" data-dspl="tp" data-i="${o.i}">TP</button><button class="ds-btn sm warn" data-dspl="del" data-i="${o.i}">${ic('del', 14)}</button></div>`).join('')}</div>`
       : '<p class="ds-empty-s">Niciun obiect pus inca.</p>'}</div>

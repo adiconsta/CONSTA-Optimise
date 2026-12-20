@@ -20,8 +20,10 @@ end
 local function load()
     local ok, t = pcall(json.decode, GetResourceKvpString('devpoints') or '{}')
     Over = ok and type(t) == 'table' and t or {}
-    for id in pairs(Over) do if not DevSets[id] then Over[id] = nil end end   -- locatii care nu mai exista in config
-    DevApply(Over)
+    -- locatiile care nu mai exista in config raman salvate (nu se pierd la un update), doar nu se aplica
+    local known = {}
+    for id, v in pairs(Over) do if DevSets[id] then known[id] = v end end
+    DevApply(known)
 end
 
 local function save()
@@ -137,3 +139,50 @@ RegisterNetEvent('consta:ready', function() sync(source) end)
 RegisterNetEvent('consta:devRequest', function() sync(source) end)
 
 load()
+
+-- ============================================================
+--  0.24.2: obiectele puse din Dev Studio se salveaza pe server (KVP 'devobjects'),
+--  le vad toti jucatorii si raman dupa restart si dupa update.
+-- ============================================================
+local Objs, objSeq = {}, 0
+do
+    local ok, t = pcall(json.decode, GetResourceKvpString('devobjects') or '[]')
+    if ok and type(t) == 'table' then Objs = t end
+    for _, o in ipairs(Objs) do objSeq = math.max(objSeq, tonumber(o.id) or 0) end
+end
+local function pushObjs(target) TriggerClientEvent('consta:devObjects', target or -1, Objs) end
+local function saveObjs() SetResourceKvp('devobjects', json.encode(Objs)) pushObjs() end
+local r2 = function(v) return math.floor(v * 100 + 0.5) / 100 end
+
+RegisterNetEvent('consta:devObjSave', function(o)
+    local src = source
+    if not allowed(src) or type(o) ~= 'table' then return end
+    local model = tostring(o.model or ''):sub(1, 64)
+    if model == '' or model:find('[^%w_]') then return end
+    local x, y, z, h = num(o.x, 20000), num(o.y, 20000), num(o.z, 5000), num(o.h, 720) or 0.0
+    if not x or not y or not z then return end
+    local rec = { model = model, x = r2(x), y = r2(y), z = r2(z), h = r2(h % 360) }
+    local id = tonumber(o.id)
+    if id then
+        for i, e in ipairs(Objs) do if e.id == id then rec.id = id Objs[i] = rec end end
+        if not rec.id then return end
+    else
+        if #Objs >= 500 then return Notify(src, 'Ai pus deja 500 de obiecte. Sterge din ele intai.', 'error') end
+        objSeq = objSeq + 1
+        rec.id = objSeq
+        Objs[#Objs + 1] = rec
+    end
+    saveObjs()
+    print(('[consta_rpg] dev: %s a salvat obiectul #%d (%s)'):format(GetPlayerName(src) or src, rec.id, model))
+end)
+
+RegisterNetEvent('consta:devObjDel', function(id)
+    local src = source
+    if not allowed(src) then return end
+    id = tonumber(id)
+    for i, e in ipairs(Objs) do
+        if e.id == id then table.remove(Objs, i) saveObjs() return end
+    end
+end)
+
+RegisterNetEvent('consta:devObjSync', function() pushObjs(source) end)

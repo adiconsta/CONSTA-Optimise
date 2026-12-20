@@ -4,7 +4,8 @@
 -- ============================================================
 local function marks() return json.decode(GetResourceKvpString('carcheck') or '{}') or {} end
 
-local function modCars()
+--- masinile din mod-uri (resursele cu consta-mod.json, Kind = vehicle); folosita si de showroom
+function ModCars()
     local list = {}
     for i = 0, GetNumResources() - 1 do
         local r = GetResourceByFindIndex(i)
@@ -24,7 +25,7 @@ end
 
 RegisterCommand('carcheck', function(src)
     if src == 0 or not HasRank(src, 'admin') then return end
-    local cars = modCars()
+    local cars = ModCars()
     if #cars == 0 then return Notify(src, 'Nu ai masini din mod-uri. Le adaugi din aplicatie: Server FiveM › Mod-uri.', 'error') end
     TriggerClientEvent('consta:carcheck', src, { cars = cars, marks = marks(), spot = Config.CarCheck })
 end, false)
@@ -38,3 +39,13 @@ RegisterNetEvent('consta:carcheckMark', function(model, mark, note)
     SetResourceKvp('carcheck', txt)
     SaveResourceFile(GetCurrentResourceName(), 'carcheck.json', txt, -1)
 end)
+
+--- masinile bune din mod-uri (fara cele marcate Stricata in /carcheck)
+function ModCarsGood()
+    local m = marks()
+    local out = {}
+    for _, c in ipairs(ModCars()) do
+        if not (m[c.model] and m[c.model].mark == 'bad') then out[#out + 1] = c end
+    end
+    return out
+end

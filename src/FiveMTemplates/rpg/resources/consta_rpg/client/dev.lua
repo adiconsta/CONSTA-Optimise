@@ -88,13 +88,12 @@ AddEventHandler('onClientResourceStart', function(res)
     if res == GetCurrentResourceName() then TriggerServerEvent('consta:devRequest') end
 end)
 
+-- 0.24.2: obiectele salvate pe server (le vad toti, raman dupa restart): [id] = { ent, rec }
+local World, WorldList = {}, {}
 local function placedList()
     local o = {}
-    for i, e in ipairs(placed) do
-        if DoesEntityExist(e.ent) then
-            local c = GetEntityCoords(e.ent)
-            o[#o + 1] = { i = i, name = e.name, x = c.x, y = c.y, z = c.z, h = GetEntityHeading(e.ent), veh = e.veh }
-        end
+    for _, r in ipairs(WorldList) do
+        o[#o + 1] = { i = r.id, name = r.model, x = r.x, y = r.y, z = r.z, h = r.h }
     end
     return o
 end
@@ -188,6 +187,24 @@ local function stopEdit(save)
                 end
             end
             beep()
+        end
+    elseif e.kind == 'entity' and e.newModel then
+        -- obiect nou: il salvam pe server (apare la toti); cel de proba dispare
+        if save and DoesEntityExist(e.ent) then
+            local c = GetEntityCoords(e.ent)
+            TriggerServerEvent('consta:devObjSave', { model = e.newModel, x = c.x, y = c.y, z = c.z, h = GetEntityHeading(e.ent) })
+            ClientNotify('Obiect salvat: il vad toti si ramane dupa restart si update.', 'success')
+        end
+        if DoesEntityExist(e.ent) then DeleteEntity(e.ent) end
+    elseif e.kind == 'entity' and e.objId then
+        if save and DoesEntityExist(e.ent) then
+            local c = GetEntityCoords(e.ent)
+            FreezeEntityPosition(e.ent, true)
+            TriggerServerEvent('consta:devObjSave', { id = e.objId, model = e.model, x = c.x, y = c.y, z = c.z, h = GetEntityHeading(e.ent) })
+        elseif e.orig and DoesEntityExist(e.ent) then
+            SetEntityCoords(e.ent, e.orig.x, e.orig.y, e.orig.z, false, false, false, false)
+            SetEntityHeading(e.ent, e.orig.h)
+            FreezeEntityPosition(e.ent, true)
         end
     elseif e.kind == 'entity' then
         if not save and e.orig and DoesEntityExist(e.ent) then
@@ -519,26 +536,22 @@ cbs('devSpawnObject', function(d)
     while not HasModelLoaded(h) and GetGameTimer() < t do Wait(20) end
     local p = GetOffsetFromEntityInWorldCoords(PlayerPedId(), 0.0, 2.5, 0.0)
     local gz = groundZ(p.x, p.y, p.z + 1.0)
-    local ent = CreateObject(h, p.x, p.y, gz or p.z, true, true, false)
+    -- obiect de proba (doar la tine) pana apesi Enter; atunci se salveaza pe server si apare la toti
+    local ent = CreateObject(h, p.x, p.y, gz or p.z, false, false, false)
     SetModelAsNoLongerNeeded(h)
     SetEntityHeading(ent, GetEntityHeading(PlayerPedId()))
     FreezeEntityPosition(ent, true)
-    placed[#placed + 1] = { ent = ent, name = name }
     local c = GetEntityCoords(ent)
-    startEdit('entity', { ent = ent, p = { x = c.x, y = c.y, z = c.z, h = GetEntityHeading(ent) }, orig = { x = c.x, y = c.y, z = c.z, h = GetEntityHeading(ent) }, label = name })
+    startEdit('entity', { ent = ent, newModel = name, p = { x = c.x, y = c.y, z = c.z, h = GetEntityHeading(ent) }, orig = { x = c.x, y = c.y, z = c.z, h = GetEntityHeading(ent) }, label = name .. ' (Enter = salveaza)' })
 end)
 cbs('devPlacedEdit', function(d)
-    local e = placed[tonumber(d.i) or 0]
-    if not e or not DoesEntityExist(e.ent) then return end
-    local c = GetEntityCoords(e.ent)
-    startEdit('entity', { ent = e.ent, p = { x = c.x, y = c.y, z = c.z, h = GetEntityHeading(e.ent) }, orig = { x = c.x, y = c.y, z = c.z, h = GetEntityHeading(e.ent) }, label = e.name })
+    local w = World[tonumber(d.i) or 0]
+    if not w or not DoesEntityExist(w.ent) then return ClientNotify('Obiectul nu e incarcat (du-te mai aproape de el).', 'error') end
+    local c = GetEntityCoords(w.ent)
+    startEdit('entity', { ent = w.ent, objId = w.rec.id, model = w.rec.model, p = { x = c.x, y = c.y, z = c.z, h = GetEntityHeading(w.ent) }, orig = { x = c.x, y = c.y, z = c.z, h = GetEntityHeading(w.ent) }, label = w.rec.model })
 end)
 cbs('devPlacedDelete', function(d)
-    local i = tonumber(d.i) or 0
-    local e = placed[i]
-    if e and DoesEntityExist(e.ent) then SetEntityAsMissionEntity(e.ent, true, true) DeleteEntity(e.ent) end
-    table.remove(placed, i)
-    Nui('devPlaced', placedList())
+    TriggerServerEvent('consta:devObjDel', tonumber(d.i))
 end)
 cbs('devAimDelete', function()
     -- sterge entitatea la care te-ai uitat ultima data (doar vehicule / obiecte / NPC, niciodata jucatori)
@@ -564,4 +577,47 @@ AddEventHandler('onResourceStop', function(res)
     if res ~= GetCurrentResourceName() then return end
     clearBlips()
     for _, e in ipairs(placed) do if DoesEntityExist(e.ent) then DeleteEntity(e.ent) end end
+    for _, w in pairs(World) do if DoesEntityExist(w.ent) then DeleteEntity(w.ent) end end
+end)
+
+-- obiectele salvate: le pune fiecare client la el (nu se misca, nu se pot lua)
+local function sameRec(a, b) return a and b and a.model == b.model and a.x == b.x and a.y == b.y and a.z == b.z and a.h == b.h end
+RegisterNetEvent('consta:devObjects', function(list)
+    WorldList = type(list) == 'table' and list or {}
+    local keep = {}
+    for _, r in ipairs(WorldList) do
+        keep[r.id] = true
+        local w = World[r.id]
+        local editing = edit and edit.objId == r.id
+        if w and (not DoesEntityExist(w.ent) or (not sameRec(w.rec, r) and not editing)) then
+            if DoesEntityExist(w.ent) then DeleteEntity(w.ent) end
+            World[r.id], w = nil, nil
+        end
+        if not w then
+            local h = tonumber(r.model) or GetHashKey(r.model)
+            if IsModelInCdimage(h) then
+                RequestModel(h)
+                local t = GetGameTimer() + 5000
+                while not HasModelLoaded(h) and GetGameTimer() < t do Wait(20) end
+                local ent = CreateObjectNoOffset(h, r.x, r.y, r.z, false, false, false)
+                SetModelAsNoLongerNeeded(h)
+                SetEntityHeading(ent, r.h or 0.0)
+                FreezeEntityPosition(ent, true)
+                World[r.id] = { ent = ent, rec = r }
+            end
+        elseif editing then
+            w.rec = r
+        end
+    end
+    for id, w in pairs(World) do
+        if not keep[id] then
+            if DoesEntityExist(w.ent) then DeleteEntity(w.ent) end
+            World[id] = nil
+        end
+    end
+    if devOpen then Nui('devPlaced', placedList()) end
+end)
+CreateThread(function()
+    while not LoggedIn do Wait(1000) end
+    TriggerServerEvent('consta:devObjSync')
 end)

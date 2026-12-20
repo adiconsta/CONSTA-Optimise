@@ -177,3 +177,23 @@ Config.ServerInfo = {
         { v = '0.21.0', t = 'Usi incuiate, rucsaci, sofer de autobuz, gunoier refacut, armurerie de politie.' },
     },
 }
+
+-- ============================================================
+--  0.25.0: showroom (doar masinile din mod-urile tale) + garajul in acelasi stil
+-- ============================================================
+Config.Showroom = {
+    -- unde sta masina in showroom-ul Premium Deluxe Motorsport (pozitie luata din qb-vehicleshop, GPL-3.0)
+    spot = vector4(-43.31, -1099.02, 25.44, 52.5),
+    camAngle = 35.0,          -- din ce parte o vezi (grade fata de botul masinii)
+    camHeight = 1.05,
+    spin = 0.22,              -- cat de repede se roteste singura (grade pe frame)
+    -- pretul de pornire pe clasa GTA (se inmulteste cu viteza masinii); adminul il schimba din showroom
+    classPrice = { [0] = 18000, [1] = 26000, [2] = 45000, [3] = 42000, [4] = 48000, [5] = 85000, [6] = 120000, [7] = 320000,
+                   [8] = 24000, [9] = 40000, [10] = 60000, [11] = 35000, [12] = 30000, [13] = 1500, [14] = 90000, [15] = 650000,
+                   [16] = 900000, [17] = 32000, [18] = 60000, [19] = 400000, [20] = 70000, [21] = 999999, [22] = 450000 },
+    -- culorile din care alegi la cumparare (index de culoare GTA, nume, culoare pe ecran)
+    paints = { { 0, 'Negru', '#0e0f12' }, { 112, 'Alb', '#eef0f2' }, { 4, 'Argintiu', '#a4a8ad' }, { 1, 'Grafit', '#3a3d42' },
+               { 27, 'Rosu', '#b5121b' }, { 38, 'Portocaliu', '#e2661a' }, { 89, 'Galben', '#f2c414' }, { 92, 'Verde', '#6cc624' },
+               { 64, 'Albastru', '#1f4aa8' }, { 70, 'Albastru deschis', '#2f86e0' }, { 145, 'Mov', '#6a2bb0' }, { 135, 'Roz', '#e0559f' } },
+}
+Config.Points.shop.label = 'Showroom & garaj'
