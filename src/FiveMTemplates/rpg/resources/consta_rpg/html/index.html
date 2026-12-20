@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>CONSTA RPG</title>
+<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="bag.css">
 <link rel="stylesheet" href="dev.css">
@@ -16,6 +17,7 @@
 <link rel="stylesheet" href="street.css">
 <link rel="stylesheet" href="faction.css">
 <link rel="stylesheet" href="extra.css">
+<link rel="stylesheet" href="theme.css">
 </head>
 <body class="preauth">
 <!-- ================= HUD ================= -->
@@ -273,8 +275,15 @@
   <div class="authside"><span class="kicker">BINE AI VENIT</span><h1>Orasul te asteapta.</h1><p>Misiuni, joburi, arene PvP, raiduri, case si evenimente live. Totul cu progres salvat pe contul tau.</p></div>
 </div>
 <div id="spawnSel" class="spawnwrap">
-  <div class="spawnhead"><span class="kicker">ALEGE UNDE APARI</span><h1 id="spawnHello">Salut!</h1></div>
-  <div class="spawncards" id="spawnCards"></div>
+  <div class="sppanel">
+    <div class="spbrand"><div class="alogo">C</div><div><b id="spServer">CONSTA RPG</b><span>ULTIMUL PAS</span></div></div>
+    <div class="sphead"><span class="kicker">INTRI IN ORAS</span><h1>Unde apari?</h1><p id="spawnHello">Alege locul. Treci cu mouse-ul peste el ca sa-l vezi.</p></div>
+    <div class="splist" id="spawnCards"></div>
+    <div class="spgrow"></div>
+    <button class="spgo" id="spGo">Intra in joc <kbd>ENTER</kbd></button>
+    <div class="spauto" id="spAuto"></div>
+  </div>
+  <div class="splabel" id="spLabel"></div>
   <div class="zhint"><kbd>Z</kbd> Nu vezi cursorul? Apasa Z</div>
 </div>
 <div id="deathScr" class="deathscr">

@@ -148,8 +148,10 @@ function chest(c) {
 
 function notify(n) {
   const el = document.createElement('div');
-  el.className = `glass note ${n.kind || 'info'}`;
-  el.innerHTML = `<i></i><span>${esc(n.msg)}</span>`;
+  const k = n.kind || 'info';
+  const KN = { success: ['SUCCES', '✓'], error: ['ATENTIE', '!'], gold: ['RECOMPENSA', '★'], info: ['INFORMARE', 'i'] }[k] || ['INFORMARE', 'i'];
+  el.className = `note ${k}`;
+  el.innerHTML = `<i>${KN[1]}</i><span class="nk">${KN[0]}<em>· acum</em></span><span class="nt">${esc(n.msg)}</span>`;
   $('notes').prepend(el);
   while ($('notes').children.length > 4) $('notes').lastChild.remove();
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 350); }, 6000);

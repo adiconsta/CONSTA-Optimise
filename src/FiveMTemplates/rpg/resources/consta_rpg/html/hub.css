@@ -117,7 +117,7 @@ body.nocompass .loc{display:none!important}
 .gcar .top{display:flex;justify-content:space-between;align-items:center}
 .gcar .top b{font-size:17px}
 .gcar .meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
-.gplate{font:900 12px "Arial Black",Inter,sans-serif;color:#1D2B4A;background:linear-gradient(#F7F8FA,#DDE2EA);border:2px solid #1D2B4A;border-radius:5px;padding:2px 7px;letter-spacing:.05em}
+.gplate{font:900 12px 'CS Display',Inter,sans-serif;color:#1D2B4A;background:linear-gradient(#F7F8FA,#DDE2EA);border:2px solid #1D2B4A;border-radius:5px;padding:2px 7px;letter-spacing:.05em}
 #garage .gside{display:flex;flex-direction:column;gap:14px;padding:26px;border-radius:24px;background:rgba(12,18,28,.78);border:1px solid var(--rim);overflow:auto}
 .gside .gimg.big{height:220px}.gside .gimg.big img{max-height:210px}
 #garage .gside h2{margin:0;font-size:34px;font-weight:900}

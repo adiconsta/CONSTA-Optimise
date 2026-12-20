@@ -15,6 +15,11 @@ client_script 'client.lua'
 ui_page 'html/index.html'
 
 files {
+    'html/fonts/fonts.css',
+    'html/fonts/inter.woff2',
+    'html/fonts/inter-ext.woff2',
+    'html/fonts/archivo.woff2',
+    'html/fonts/archivo-ext.woff2',
     'html/index.html',
     'html/style.css',
     'html/app.js',

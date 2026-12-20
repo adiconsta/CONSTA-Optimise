@@ -1,0 +1,135 @@
+/* ============================================================
+   CONSTA RPG Fun 0.15.0 – tema "CONSTA Next": fonturi incluse, titluri mari, panouri mai inchise,
+   bara laterala cu iconite colorate, notificari noi, alegerea spawn-ului pe tot ecranul.
+   Se incarca ultima, peste stilurile vechi.
+   ============================================================ */
+:root{
+  --accent:#3DD6F5; --accent2:#8BEFFF; --gold:#FFC24B; --ok:#5EE38E; --bad:#FF6B5A; --violet:#9D8CFF;
+  --text:#F2F5FA; --muted:#9AA6B8; --rim:rgba(255,255,255,.09);
+  --panel:rgba(14,18,25,.86); --panel2:rgba(22,27,36,.9); --ink:#05070B;
+  --disp:'CS Display',Inter,sans-serif;
+}
+html,body{font-family:Inter,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.kicker{font-family:var(--disp)!important;font-stretch:112%;font-weight:700!important;letter-spacing:.28em!important;font-size:11.5px!important;color:var(--accent)}
+kbd{font-family:var(--disp);font-stretch:105%;font-weight:700}
+
+/* titlu mare de ecran: litere mari, latite, cu gradient si stralucire */
+.xtitle,.btl h1,#xcrates h1,#xbiz h1,#xcrew h1,#garage .btl h1{font-family:var(--disp)!important;font-stretch:118%;font-weight:900!important;text-transform:uppercase;letter-spacing:-.01em!important;line-height:.95!important;
+  background:linear-gradient(180deg,#FFFFFF 0%,var(--accent2) 55%,var(--accent) 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 6px 26px rgba(61,214,245,.28))}
+.btl h1{font-size:64px!important}
+#xcrates h1,#xbiz h1,#xcrew h1{font-size:52px!important}
+.btl .ksub,.xsub{display:block;margin-top:8px;font-size:15.5px;color:var(--muted)}
+
+/* fundalul ferestrelor pe tot ecranul */
+#big,#garage,#xcrates,#xbiz,#xcrew{background:
+  radial-gradient(900px 520px at 0% 0%,rgba(61,214,245,.17),transparent 62%),
+  radial-gradient(800px 600px at 100% 100%,rgba(255,194,75,.07),transparent 60%),
+  radial-gradient(circle at 1px 1px,rgba(255,255,255,.035) 1px,transparent 0) 0 0/22px 22px,
+  rgba(5,7,11,.9)!important;backdrop-filter:blur(16px)!important}
+
+/* ---------- meniul M: bara laterala ca un panou ---------- */
+#big .bnav{margin:26px 0 26px 26px;border-radius:28px;border:1px solid var(--rim)!important;background:linear-gradient(180deg,rgba(20,25,34,.92),rgba(11,14,20,.92))!important;box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05);width:300px!important;padding:26px 16px 18px!important}
+#big .bbrand .logo,#garage .bbrand .logo{background:linear-gradient(135deg,#9BF2FF,#3DD6F5 50%,#139AC0);color:#041018;font-family:var(--disp);font-stretch:120%;font-weight:900}
+#big .bbrand b{font-family:var(--disp);font-stretch:118%;font-weight:900;letter-spacing:.06em;font-size:19px!important}
+.bsect{font-family:var(--disp);font-stretch:115%;letter-spacing:.26em!important;font-size:10.5px!important;color:rgba(154,166,184,.7)!important}
+#big .bt{border-radius:14px;font-weight:600;font-size:15.5px!important;min-height:52px!important}
+#big .bt i{width:38px!important;height:38px!important;border-radius:11px!important;color:var(--c,var(--accent));background:color-mix(in srgb,var(--c,#3DD6F5) 16%,transparent)!important;border:1px solid color-mix(in srgb,var(--c,#3DD6F5) 30%,transparent)}
+#big .bt.on{background:linear-gradient(90deg,color-mix(in srgb,var(--c,#3DD6F5) 22%,transparent),transparent)!important}
+#big .bt.on::before{left:-16px!important;background:var(--c,var(--accent))!important;box-shadow:0 0 16px var(--c,var(--accent))!important}
+#big .bt.on i{background:var(--c,var(--accent))!important;color:#061018!important;box-shadow:0 6px 20px color-mix(in srgb,var(--c,#3DD6F5) 45%,transparent)}
+#big .bt[data-bt=profile]{--c:#3DD6F5}#big .bt[data-bt=activities]{--c:#5EE38E}#big .bt[data-bt=battlepass]{--c:#FFC24B}
+#big .bt[data-bt=clan]{--c:#FF8A5C}#big .bt[data-bt=faction]{--c:#5B9BFF}#big .bt[data-bt=teleport]{--c:#B47CFF}
+#big .bt[data-bt=shop]{--c:#FF6BB5}#big .bt[data-bt=inventory]{--c:#FFB04D}#big .bt[data-bt=account]{--c:#7FE0C8}
+#big .bt[data-bt=settings]{--c:#A9B4C6}#big .bt[data-bt=keys]{--c:#C2B9FF}
+.bclose{font-family:var(--disp)!important;font-stretch:112%;letter-spacing:.1em;text-transform:uppercase;font-weight:800!important;border-radius:16px!important}
+.btop{padding:44px 52px 22px!important}
+.bchip{border-radius:18px!important;background:rgba(16,20,28,.85)!important;padding:12px 18px!important}
+.bchip b{font-family:var(--disp);font-stretch:110%;font-weight:800}
+
+/* carduri: mai inchise, colturi mari, lumina subtire sus */
+.hhero,.hcard,.hset,.bpcard,.icard,.xsafe,.xup,.xmember,.xbz,.xcr,.xodd,.xstats div{box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.hhero{border-radius:28px!important;background:linear-gradient(120deg,rgba(61,214,245,.16),rgba(91,63,217,.1) 55%,rgba(14,18,25,.85))!important}
+.hinfo h2{font-family:var(--disp);font-stretch:118%;text-transform:uppercase;font-size:52px!important;letter-spacing:-.01em}
+.hset.tog{background:rgba(20,25,34,.8)!important;border-radius:18px!important;padding:18px 20px!important}
+
+/* butoane principale */
+.btn.primary,.xwin button.primary,.authgo,.spgo{font-family:var(--disp)!important;font-stretch:115%;font-weight:900!important;letter-spacing:.12em;text-transform:uppercase;
+  background:linear-gradient(135deg,#8BEFFF,#3DD6F5 45%,#18A4CF)!important;color:#03131B!important;box-shadow:0 10px 34px rgba(61,214,245,.35),inset 0 1px 0 rgba(255,255,255,.5)!important;border:0!important}
+.btn.primary:hover,.xwin button.primary:hover:not(:disabled),.spgo:hover{filter:brightness(1.08)}
+
+/* ---------- notificari: stanga, cu eticheta si bara colorata ---------- */
+#notes{left:26px!important;top:auto!important;bottom:300px;width:420px!important;flex-direction:column-reverse!important;gap:12px!important}
+.note{position:relative;display:grid!important;grid-template-columns:30px 1fr;gap:4px 12px!important;align-items:start!important;padding:14px 18px 14px 16px!important;border-radius:16px!important;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--nc) 16%,rgba(10,13,19,.88)),rgba(10,13,19,.8) 55%)!important;border:1px solid color-mix(in srgb,var(--nc) 26%,transparent)!important;backdrop-filter:blur(12px);box-shadow:0 14px 40px rgba(0,0,0,.35);overflow:hidden;animation:noteIn .45s cubic-bezier(.2,.9,.2,1)!important}
+.note{--nc:var(--accent)}.note.success{--nc:var(--ok)}.note.error{--nc:var(--bad)}.note.gold{--nc:var(--gold)}
+.note::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--nc);box-shadow:0 0 14px var(--nc)}
+.note::after{content:'';position:absolute;left:0;bottom:0;height:2px;background:var(--nc);opacity:.7;animation:noteLife 6s linear forwards}
+.note i{grid-row:1/3;width:30px!important;height:30px!important;border-radius:10px!important;display:grid;place-items:center;background:color-mix(in srgb,var(--nc) 20%,transparent)!important;color:var(--nc);font-style:normal;font-weight:900;font-size:15px}
+.note .nk{font-family:var(--disp);font-stretch:115%;font-weight:800;font-size:11px;letter-spacing:.24em;color:var(--nc)}
+.note .nk em{font-style:normal;font-family:Inter;letter-spacing:0;font-weight:500;color:var(--muted);margin-left:6px;font-size:11.5px}
+.note .nt{font-size:14.5px;line-height:1.4;color:var(--text)}
+.note.out{opacity:0;transform:translateX(-24px)!important}
+@keyframes noteIn{from{opacity:0;transform:translateX(-30px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes noteLife{from{width:100%}to{width:0}}
+
+/* ---------- alegerea spawn-ului ---------- */
+#spawnSel.spawnwrap{justify-content:stretch!important;align-items:stretch!important;padding:0!important;gap:0!important;background:linear-gradient(90deg,rgba(4,6,10,.9) 0,rgba(4,6,10,.6) 36%,transparent 60%)!important;flex-direction:row!important}
+.sppanel{position:relative;width:min(760px,40vw);margin:34px;padding:56px 56px 40px;border-radius:34px;display:flex;flex-direction:column;
+  background:linear-gradient(180deg,rgba(22,27,36,.9),rgba(10,13,19,.92));border:1px solid var(--rim);box-shadow:0 40px 120px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden;animation:spIn .6s cubic-bezier(.2,.9,.2,1)}
+.sppanel::before{content:'';position:absolute;left:10%;right:10%;top:0;height:3px;background:linear-gradient(90deg,transparent,var(--accent),transparent);box-shadow:0 0 30px var(--accent)}
+@keyframes spIn{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+.spbrand{display:flex;align-items:center;gap:16px}
+.spbrand .alogo{width:60px;height:60px;border-radius:18px;display:grid;place-items:center;font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:30px;color:#041018;background:linear-gradient(135deg,#9BF2FF,#3DD6F5 50%,#139AC0);box-shadow:0 12px 40px rgba(61,214,245,.4)}
+.spbrand b{display:block;font-family:var(--disp);font-stretch:125%;font-weight:900;font-size:30px;letter-spacing:.14em}
+.spbrand span{font-family:var(--disp);font-stretch:118%;font-weight:700;font-size:12px;letter-spacing:.34em;color:var(--muted)}
+.sphead{margin:64px 0 34px}
+.sphead h1{margin:10px 0 14px;font-family:var(--disp);font-stretch:118%;font-weight:900;font-size:76px;line-height:.92;text-transform:uppercase;letter-spacing:-.015em;color:#fff}
+.sphead p{margin:0;font-size:18px;color:var(--muted);line-height:1.45}
+.splist{display:flex;flex-direction:column;gap:14px}
+.spc{all:unset;position:relative;display:grid;grid-template-columns:120px 1fr auto;align-items:center;gap:22px;padding:14px 22px 14px 14px;border-radius:22px;cursor:pointer;
+  background:rgba(255,255,255,.045);border:1px solid var(--rim);transition:transform .18s,background .18s,border-color .18s}
+.spc:hover{transform:translateX(6px);background:rgba(255,255,255,.07)}
+.spc.sel{border-color:color-mix(in srgb,var(--sc) 70%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--sc) 18%,transparent),rgba(255,255,255,.03));box-shadow:0 0 0 1px color-mix(in srgb,var(--sc) 40%,transparent) inset,0 18px 50px rgba(0,0,0,.35)}
+.spc.sel::before{content:'';position:absolute;left:-1px;top:16px;bottom:16px;width:4px;border-radius:0 4px 4px 0;background:var(--sc);box-shadow:0 0 18px var(--sc)}
+.spc.off{opacity:.42;cursor:default}.spc.off:hover{transform:none}
+.spthumb{width:120px;height:84px;border-radius:16px;display:grid;place-items:center;position:relative;overflow:hidden;
+  background:radial-gradient(circle at 30% 30%,color-mix(in srgb,var(--sc) 45%,transparent),transparent 70%),repeating-linear-gradient(35deg,rgba(255,255,255,.05) 0 2px,transparent 2px 14px),#121722}
+.spthumb svg{width:38px;height:38px;fill:none;stroke:var(--sc);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 12px var(--sc))}
+.spc b{display:block;font-family:var(--disp);font-stretch:115%;font-weight:900;font-size:24px;text-transform:uppercase;letter-spacing:.01em}
+.spc em{display:block;font-style:normal;color:var(--muted);font-size:15.5px;margin-top:4px}
+.spc .sptag{display:inline-block;margin-top:8px;font-size:10.5px;font-weight:800;letter-spacing:.14em;padding:3px 8px;border-radius:7px;background:rgba(94,227,142,.14);color:var(--ok)}
+.spkey{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-family:var(--disp);font-weight:800;border:1px solid var(--rim);color:var(--muted)}
+.spc.sel .spkey{background:var(--sc);border-color:transparent;color:#05121A;box-shadow:0 0 22px color-mix(in srgb,var(--sc) 60%,transparent)}
+.spc.sel .spkey span{display:none}.spc.sel .spkey::after{content:'✓';font-size:20px;font-weight:900}
+.spgrow{flex:1;min-height:20px}
+.spgo{all:unset;display:flex;justify-content:center;align-items:center;gap:16px;height:74px;border-radius:22px;cursor:pointer;font-size:22px!important;font-family:var(--disp);font-stretch:118%;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#03131B;background:linear-gradient(135deg,#8BEFFF,#3DD6F5 45%,#18A4CF);box-shadow:0 10px 34px rgba(61,214,245,.35),inset 0 1px 0 rgba(255,255,255,.5)}
+.spgo kbd{font-size:13px;padding:5px 10px;border-radius:8px;background:rgba(3,19,27,.18);color:#03131B;border:1px solid rgba(3,19,27,.25)}
+.spgo.busy{opacity:.6;pointer-events:none}
+.spauto{margin-top:16px;text-align:center;color:var(--muted);font-size:15px}.spauto b{color:var(--text);font-size:17px}
+.splabel{position:absolute;right:9vw;top:50%;transform:translateY(-50%);min-width:380px;padding:22px 26px;border-radius:24px;background:rgba(10,13,19,.82);border:1px solid var(--rim);backdrop-filter:blur(12px);box-shadow:0 30px 90px rgba(0,0,0,.5);animation:spIn .4s ease}
+.splabel b{display:block;font-family:var(--disp);font-stretch:118%;font-weight:900;font-size:34px;text-transform:uppercase;margin:6px 0 4px}
+.splabel em{font-style:normal;color:var(--muted);font-size:16px}
+.splabel::after{content:'';position:absolute;left:50%;bottom:-62px;width:46px;height:46px;margin-left:-23px;border-radius:50%;border:2px solid var(--accent);background:radial-gradient(circle,var(--accent) 0 6px,rgba(61,214,245,.15) 7px);box-shadow:0 0 30px rgba(61,214,245,.6);animation:pin 1.6s ease-in-out infinite}
+@keyframes pin{50%{transform:scale(1.15)}}
+#spawnSel .zhint{position:absolute;right:34px;bottom:30px}
+
+/* ---------- login ---------- */
+.authpanel{border-radius:30px!important;background:linear-gradient(180deg,rgba(22,27,36,.92),rgba(10,13,19,.94))!important}
+.authside h1{font-family:var(--disp);font-stretch:118%;font-weight:900;text-transform:uppercase;font-size:72px!important;line-height:.95}
+.authbrand b,.authback h2{font-family:var(--disp);font-stretch:115%;font-weight:900}
+
+/* ---------- inventar si garaj: titluri mari ---------- */
+#bag h1,.bagtitle,#garage h1{font-family:var(--disp)!important;font-stretch:118%;font-weight:900!important;text-transform:uppercase}
+.islot,.gcar,.gcard{border-radius:18px!important}
+
+/* ---------- garaj: carduri mari cu masina in prim-plan ---------- */
+#garage .mhead h1{font-family:var(--disp)!important;font-stretch:118%;font-weight:900;text-transform:uppercase;font-size:60px!important;line-height:.95;
+  background:linear-gradient(180deg,#FFFFFF 0%,var(--accent2) 55%,var(--accent) 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 6px 26px rgba(61,214,245,.28))}
+#garage .glist{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))!important;gap:18px!important}
+#garage .gcar{padding:14px!important;border-radius:24px!important;background:linear-gradient(180deg,rgba(26,32,43,.9),rgba(12,15,21,.92))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 18px 40px rgba(0,0,0,.3)}
+#garage .gcar .gimg{height:170px!important;border-radius:18px!important}
+#garage .gcar .gimg img{max-height:160px!important}
+#garage .gcar .top b,#garage .gside h2{font-family:var(--disp);font-stretch:115%;font-weight:900;text-transform:uppercase}
+#garage .gcar .top b{font-size:18px!important}
+#garage .gside{border-radius:28px!important;background:linear-gradient(180deg,rgba(22,27,36,.92),rgba(10,13,19,.94))!important}
+#garage .gside h2{font-size:40px!important}

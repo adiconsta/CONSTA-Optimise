@@ -47,7 +47,7 @@
 .atmcard>.ghost{align-self:center}
 .plate{position:relative;align-self:center;width:340px;height:110px;border-radius:12px;background:linear-gradient(#F7F8FA,#DDE2EA);border:4px solid #1D2B4A;box-shadow:0 10px 30px rgba(0,0,0,.4) inset,0 8px 24px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center}
 .plate .pstate{position:absolute;top:6px;left:0;right:0;text-align:center;font:italic 700 14px Georgia,serif;color:#C0272D}
-.plate input{width:100%;background:transparent!important;border:none!important;text-align:center;font:900 48px "Arial Black",Inter,sans-serif!important;color:#1D2B4A!important;letter-spacing:.06em;margin-top:14px;padding:0!important}
+.plate input{width:100%;background:transparent!important;border:none!important;text-align:center;font:900 48px 'CS Display',Inter,sans-serif!important;color:#1D2B4A!important;letter-spacing:.06em;margin-top:14px;padding:0!important}
 .doorbell{position:fixed;right:28px;top:50%;transform:translate(120%,-50%);display:flex;flex-direction:column;gap:6px;padding:16px 20px;border-radius:16px;background:rgba(12,18,28,.92);border:1px solid rgba(255,194,75,.5);box-shadow:0 0 30px rgba(255,194,75,.2);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 .doorbell.show{transform:translate(0,-50%)}
 .doorbell b{font-size:16px}

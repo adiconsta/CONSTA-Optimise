@@ -1,7 +1,7 @@
 :root{--accent:#3DD6F5;--staff:#C2B9FF;--text:#EEF2F8;--muted:#A9B4C6}
 *{box-sizing:border-box}
 html,body{margin:0;width:100vw;height:100vh;overflow:hidden;background:transparent;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:var(--text)}
-#chat{position:fixed;left:28px;top:38vh;width:min(620px,40vw);display:flex;flex-direction:column;gap:8px}
+#chat{position:fixed;left:28px;top:104px;width:min(620px,40vw);display:flex;flex-direction:column;gap:8px}
 #chat.hidden{opacity:0}
 #msgs{display:flex;flex-direction:column;gap:3px;max-height:28vh;overflow:hidden;transition:opacity .5s;mask-image:linear-gradient(to bottom,transparent 0,#000 18px)}
 #chat.open #msgs{overflow-y:auto;mask-image:none;scrollbar-width:none}
