@@ -38,8 +38,14 @@ RegisterNetEvent('consta:carryReq', function(target, kind)
     if busy(src) then return CarryStop(src, 'cmd') end
     if busy(target) then return Notify(src, 'Persoana e deja tinuta de altcineva.', 'error') end
     if GetPlayerRoutingBucket(src) ~= GetPlayerRoutingBucket(target) or not near(src, target) then return Notify(src, 'Stai langa el (maxim 3 metri).', 'error') end
-    -- pe cei cazuti ii poti cara fara sa accepte (ca sa-i duci la medic)
-    if kind == 'carry' and isDown(target) then return start(src, target, kind) end
+    -- carat pe umar / in spate: fara acceptare; cel luat scrie /carry (sau /carry spate) ca sa coboare
+    if kind == 'carry' or kind == 'back' then
+        start(src, target, kind)
+        if not isDown(target) then
+            Notify(target, ('%s te-a luat %s. Scrie /carry ca sa cobori.'):format(Players[src].name, kind == 'back' and 'in spate' or 'pe umar'), 'info')
+        end
+        return
+    end
     -- ostatic: fara cerere daca are catuse
     if kind == 'hostage' and Player(target).state.csCuffed then return start(src, target, kind) end
     Ask[target] = { from = src, kind = kind, untilAt = os.time() + 12 }

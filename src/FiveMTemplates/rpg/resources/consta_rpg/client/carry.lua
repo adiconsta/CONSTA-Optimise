@@ -46,7 +46,7 @@ RegisterCommand('carry', function(_, args)
     TriggerServerEvent('consta:carryReq', t, kind)
 end, false)
 RegisterCommand('piggyback', function() ExecuteCommand('carry spate') end, false)
-TriggerEvent('chat:addSuggestion', '/carry', 'Cari pe umar jucatorul de langa tine (din nou: il lasi jos)', { { name = 'spate', help = 'scrie "spate" ca sa-l iei in spate' } })
+TriggerEvent('chat:addSuggestion', '/carry', 'Cari pe umar jucatorul de langa tine. Din nou: il lasi jos. Daca te cara cineva: cobori', { { name = 'spate', help = 'scrie "spate" ca sa-l iei in spate' } })
 
 -- ---------------- cererea (cel cerut) ----------------
 RegisterNetEvent('consta:carryAsk', function(d)
