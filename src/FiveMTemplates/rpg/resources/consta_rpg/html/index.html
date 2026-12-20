@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="systems.css">
 <link rel="stylesheet" href="music.css">
+<link rel="stylesheet" href="ui.css">
 </head>
 <body class="preauth">
 <!-- ================= HUD ================= -->
@@ -101,13 +102,15 @@
     <div class="sp"><b id="spd">0</b><span>KM/H</span></div>
     <div class="gear"><span>TREAPTA</span><b id="gear">N</b></div>
     <div class="vh"><i id="engWarn"></i><span id="vehName"></span></div>
+    <div class="rpmbar"><i id="rpmFill"></i></div>
+    <div class="spmini" id="spMini"></div>
   </div>
 
   <div class="keys" id="keys" data-hud="keys" data-hudname="Taste">
-    <span class="glass key"><b>M</b> meniu</span>
-    <span class="glass key"><b>I</b> inventar</span>
-    <span class="glass key"><b>K</b> garaj</span>
-    <span class="glass key"><b>T</b> chat</span>
+    <span class="glass key"><b data-kb="ck_menu">M</b> meniu</span>
+    <span class="glass key"><b data-kb="ck_inventory">I</b> inventar</span>
+    <span class="glass key"><b data-kb="ck_garage">K</b> garaj</span>
+    <span class="glass key"><b data-kb="ck_chat">T</b> chat</span>
   </div>
 </div>
 
@@ -340,5 +343,6 @@
 <script src="hudedit.js"></script>
 <script src="systems.js"></script>
 <script src="music.js"></script>
+<script src="ui.js"></script>
 </body>
 </html>

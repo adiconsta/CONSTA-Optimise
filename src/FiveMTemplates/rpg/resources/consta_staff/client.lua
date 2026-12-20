@@ -10,6 +10,13 @@ local panelOpen = false
 local speeds = { 0.2, 0.6, 1.4, 3.0, 6.0 }
 local speedIdx = 3
 
+-- 0.24.0: anunta consta_rpg cand pagina asta are cursorul (tastele schimbate din M > Taste nu pornesc cat scrii aici)
+local _setNuiFocus = SetNuiFocus
+SetNuiFocus = function(on, cursor)
+    _setNuiFocus(on, cursor)
+    TriggerEvent('consta:uiFocus', GetCurrentResourceName(), on == true)
+end
+
 local function can(need) return onDuty and myRank and (RankOrder[myRank] or 0) >= (RankOrder[need] or 99) end
 local function nui(kind, data) SendNUIMessage({ type = kind, data = data }) end
 local function note(msg, kind) TriggerEvent('consta:notify', msg, kind or 'info') end
@@ -22,8 +29,8 @@ end
 RegisterNetEvent('consta_staff:duty', function(on, rank)
     onDuty, myRank = on, rank
     if not on then
-        if noclip then ExecuteCommand('cs_noclip') end
-        if freecam then ExecuteCommand('cs_freecam') end
+        if noclip then ExecuteCommand('ck_noclip') end
+        if freecam then ExecuteCommand('ck_freecam') end
         invisible, god, showIds = false, false, false
         local ped = PlayerPedId()
         SetEntityVisible(ped, true, false)
@@ -103,7 +110,7 @@ local function camDirection()
     return vector3(-math.sin(z) * n, math.cos(z) * n, math.sin(x)), rot
 end
 
-RegisterCommand('cs_noclip', function()
+RegisterCommand('ck_noclip', function()
     if not noclip and not can('moderator') then return note('Noclip: intra la datorie (/adminduty), rang minim moderator.', 'error') end
     noclip = not noclip
     local ped = PlayerPedId()
@@ -125,7 +132,7 @@ RegisterCommand('cs_noclip', function()
     end
     updateDutyHud()
 end, false)
-RegisterKeyMapping('cs_noclip', 'Staff: noclip (zbor prin pereti)', 'keyboard', 'F2')
+-- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 
 CreateThread(function()
     while true do
@@ -162,7 +169,7 @@ end)
 
 -- ---------------- freecam ----------------
 local cam = nil
-RegisterCommand('cs_freecam', function()
+RegisterCommand('ck_freecam', function()
     if not freecam and not can('moderator') then return note('Freecam: intra la datorie, rang minim moderator.', 'error') end
     freecam = not freecam
     local ped = PlayerPedId()
@@ -182,7 +189,7 @@ RegisterCommand('cs_freecam', function()
     end
     updateDutyHud()
 end, false)
-RegisterKeyMapping('cs_freecam', 'Staff: freecam (camera libera)', 'keyboard', 'F3')
+-- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 
 CreateThread(function()
     while true do
@@ -219,7 +226,7 @@ CreateThread(function()
 end)
 
 -- ---------------- invizibil / god / ID-uri ----------------
-RegisterCommand('cs_invisible', function()
+RegisterCommand('ck_invisible', function()
     if not can('moderator') then return note('Invizibil: intra la datorie, rang minim moderator.', 'error') end
     invisible = not invisible
     local ped = PlayerPedId()
@@ -227,15 +234,15 @@ RegisterCommand('cs_invisible', function()
     if invisible then SetEntityAlpha(ped, 90, false) else ResetEntityAlpha(ped) end
     updateDutyHud()
 end, false)
-RegisterKeyMapping('cs_invisible', 'Staff: invizibil', 'keyboard', 'F4')
+-- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 
-RegisterCommand('cs_god', function()
+RegisterCommand('ck_god', function()
     if not can('moderator') then return note('God mode: intra la datorie, rang minim moderator.', 'error') end
     god = not god
     SetEntityInvincible(PlayerPedId(), god)
     updateDutyHud()
 end, false)
-RegisterKeyMapping('cs_god', 'Staff: god mode', 'keyboard', 'F5')
+-- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 
 CreateThread(function()
     while true do
@@ -245,12 +252,12 @@ CreateThread(function()
     end
 end)
 
-RegisterCommand('cs_ids', function()
+RegisterCommand('ck_ids', function()
     if not can('helper') then return note('ID-uri: intra la datorie (/adminduty).', 'error') end
     showIds = not showIds
     updateDutyHud()
 end, false)
-RegisterKeyMapping('cs_ids', 'Staff: nume si ID deasupra capului', 'keyboard', 'F9')
+-- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 
 -- ---------------- teleport ----------------
 RegisterNetEvent('consta_staff:teleport', function(c)
@@ -271,14 +278,14 @@ RegisterNetEvent('consta_staff:activeTicket', function(t)
     updateDutyHud()
 end)
 
-RegisterCommand('cs_tpticket', function()
+RegisterCommand('ck_tpticket', function()
     if not activeTicket then return note('Nu ai un ticket activ. Deschide /tickete.', 'error') end
     TriggerServerEvent('consta_staff:action', 'tp', activeTicket.id)
 end, false)
-RegisterKeyMapping('cs_tpticket', 'Staff: teleport la jucatorul din ticketul activ', 'keyboard', 'F6')
+-- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 
-RegisterCommand('cs_goback', function() ExecuteCommand('goback') end, false)
-RegisterKeyMapping('cs_goback', 'Staff: inapoi unde erai', 'keyboard', 'F7')
+RegisterCommand('ck_goback', function() ExecuteCommand('goback') end, false)
+-- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 
 local frozen = false
 RegisterNetEvent('consta_staff:freeze', function()
@@ -442,7 +449,7 @@ RegisterNUICallback('ea', function(d, cb)
 end)
 
 RegisterNUICallback('toggle', function(d, cb)
-    local map = { noclip = 'cs_noclip', freecam = 'cs_freecam', invisible = 'cs_invisible', god = 'cs_god', ids = 'cs_ids' }
+    local map = { noclip = 'ck_noclip', freecam = 'ck_freecam', invisible = 'ck_invisible', god = 'ck_god', ids = 'ck_ids' }
     if map[d.what] then ExecuteCommand(map[d.what]) end
     cb('ok')
 end)

@@ -99,7 +99,7 @@ function accountTab(d) {
 }
 
 // ---------------- Setari ----------------
-const SET_DEF = { hudScale: 1, speedoScale: 1.5, chatSize: 1, showMinimap: true, showKeys: true, showTags: true, showCompass: true };
+const SET_DEF = { speedoStyle: 'arc', hudScale: 1, speedoScale: 1.5, chatSize: 1, showMinimap: true, showKeys: true, showTags: true, showCompass: true };
 function curSettings(d) { return { ...SET_DEF, ...(d.settings || {}), ...(hubSet || {}) }; }
 function applySettings(s) {
   if (typeof hudApplyPos === 'function') hudApplyPos(s.hudPos || {});
@@ -108,6 +108,7 @@ function applySettings(s) {
   r.setProperty('--speedo-scale', s.speedoScale);
   document.body.classList.toggle('nokeys', s.showKeys === false);
   document.body.classList.toggle('nocompass', s.showCompass === false);
+  ['arc', 'digital', 'minimal'].forEach((k) => document.body.classList.toggle('spd-' + k, (s.speedoStyle || 'arc') === k));
 }
 function settingsTab(d) {
   const s = curSettings(d);
@@ -116,6 +117,8 @@ function settingsTab(d) {
   const pc = (v) => Math.round(v * 100) + '%';
   return `<div class="hgrid two">
       <div class="hcard big"><span class="kicker">HUD</span><h3>Cum arata ecranul</h3>
+        <div class="hset"><div><b>Stilul vitezometrului</b><span>${{ arc: 'Cu ac (rotund)', digital: 'Digital', minimal: 'Minimal' }[s.speedoStyle || 'arc']}</span></div>
+          <div class="spdpick">${[['arc', 'Rotund'], ['digital', 'Digital'], ['minimal', 'Minimal']].map(([k, l]) => `<button class="${(s.speedoStyle || 'arc') === k ? 'on' : ''}" data-hspd="${k}">${l}</button>`).join('')}</div></div>
         ${sl('hudScale', 'Marimea HUD-ului', 0.7, 1.3, 0.05, pc)}${sl('speedoScale', 'Marimea vitezometrului', 0.8, 1.6, 0.05, pc)}
         ${tg('showMinimap', 'Harta mica (minimap)', 'Harta din stanga jos')}${tg('showCompass', 'Busola si strada', 'Jos la mijloc')}${tg('showKeys', 'Indicii de taste', 'M meniu · I inventar · K garaj · T chat, dreapta jos')}</div>
       <div class="hcard big"><span class="kicker">CHAT SI JUCATORI</span><h3>Chat, tag-uri</h3>
@@ -145,7 +148,7 @@ const KEYGROUPS = [
 function keysTab() {
   const q = hubKeyQ.toLowerCase();
   const groups = KEYGROUPS.map(([g, list]) => [g, list.filter(([k, w]) => !q || k.toLowerCase().includes(q) || w.toLowerCase().includes(q))]).filter(([, l]) => l.length);
-  return `<div class="hkeyhead"><input id="hKeyQ" placeholder="Cauta o tasta sau o comanda…" value="${esc(hubKeyQ)}"><p class="muted">Tastele le schimbi din <b>Esc › Setari › Taste › FiveM</b>.</p></div>
+  return `${typeof bindsSection === 'function' ? bindsSection() : ''}<div class="hkeyhead"><input id="hKeyQ" placeholder="Cauta o tasta sau o comanda…" value="${esc(hubKeyQ)}"><p class="muted">Lista de mai jos arata tastele normale si comenzile. Cele schimbate de tine sunt sus.</p></div>
     <div class="hkeys">${groups.map(([g, l]) => `<div class="hkgroup"><span class="hsect">${g}</span>${l.map(([k, w]) => `<div class="hkrow"><span class="kcap">${esc(k)}</span><span>${esc(w)}</span></div>`).join('')}</div>`).join('') || '<p class="muted">Nimic gasit.</p>'}</div>`;
 }
 
@@ -158,6 +161,8 @@ document.addEventListener('click', (e) => {
   if (!big) return;
   const el = (q) => e.target.closest('#big ' + q);
   if (el('[data-hgo]')) { big.tab = el('[data-hgo]').dataset.hgo; return renderBig(); }
+  const sp = el('[data-hspd]');
+  if (sp) { hubSet = { ...(hubSet || {}), speedoStyle: sp.dataset.hspd }; applySettings(curSettings(big.data)); post('previewSettings', curSettings(big.data)); return renderBig(); }
   const t = el('[data-htog]');
   if (t) { const k = t.dataset.htog; const s = curSettings(big.data); hubSet = { ...(hubSet || {}), [k]: s[k] === false }; applySettings(curSettings(big.data)); post('previewSettings', curSettings(big.data)); return renderBig(); }
   if (el('[data-hedit]')) { post('hudEditOpen'); return; }

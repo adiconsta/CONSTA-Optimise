@@ -14,16 +14,13 @@ function OpenFocus()
 end
 
 function CloseFocus()
+    UiClosedAt = GetGameTimer()
     MenuOpen = false
     SetNuiFocus(false, false)
     Nui('close', nil)
 end
 
-function HelpText(text)
-    BeginTextCommandDisplayHelp('STRING')
-    AddTextComponentSubstringPlayerName(text)
-    EndTextCommandDisplayHelp(0, false, false, -1)
-end
+-- HelpText(text): prompt-ul „Apasa E” e in client/ui.lua (0.24.0, desenat de pagina, nu cutia GTA)
 
 function ClientNotify(msg, kind)
     Nui('notify', { msg = msg, kind = kind or 'info' })
@@ -239,6 +236,7 @@ RegisterNUICallback('escAll', function(_, cb)
     Nui('ix', false)
     MenuOpen = false
     CursorFree = false
+    UiClosedAt = GetGameTimer()
     SetNuiFocusKeepInput(false)
     SetNuiFocus(false, false)
 end)

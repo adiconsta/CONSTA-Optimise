@@ -92,6 +92,8 @@ function vitals(v) {
     $('rpmArc').style.strokeDashoffset = 326 * (1 - Math.min(1, v.car.rpm));
     $('gear').textContent = v.car.speed < 1 && v.car.gear <= 1 ? 'N' : v.car.gear === 0 ? 'R' : v.car.gear;
     $('vehName').textContent = v.car.name || '';
+    const rf = $('rpmFill'); if (rf) rf.style.width = Math.round(Math.min(1, v.car.rpm) * 100) + '%';
+    const sm = $('spMini'); if (sm) sm.textContent = 'KM/H · ' + $('gear').textContent;
     $('engWarn').classList.toggle('bad', v.car.engine < 400);
   } else { sp.classList.remove('show'); $('keys').classList.remove('hide'); }
 }

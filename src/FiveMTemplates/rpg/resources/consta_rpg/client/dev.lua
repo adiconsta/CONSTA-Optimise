@@ -121,8 +121,8 @@ RegisterCommand('dev', function()
     if devOpen then focus(not devFocus) return end
     TriggerServerEvent('consta:devOpen')
 end, false)
-RegisterCommand('cs_devfocus', function() if devOpen and not edit then focus(not devFocus) end end, false)
-RegisterKeyMapping('cs_devfocus', 'Dev: cursor / mod liber in meniul /dev', 'keyboard', 'F10')
+RegisterCommand('ck_devfocus', function() if devOpen and not edit then focus(not devFocus) end end, false)
+-- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 
 local function addPoint(id, p)
     local s = DevSets[id]
@@ -139,8 +139,8 @@ local function addPoint(id, p)
     beep()
 end
 
-RegisterCommand('cs_devadd', function() if devOpen and not edit then addPoint(selected, myPoint()) end end, false)
-RegisterKeyMapping('cs_devadd', 'Dev: adauga pozitia ta in locatia selectata', 'keyboard', 'F11')
+RegisterCommand('ck_devadd', function() if devOpen and not edit then addPoint(selected, myPoint()) end end, false)
+-- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 
 local function groundZ(x, y, z)
     RequestCollisionAtCoord(x, y, z)
@@ -483,7 +483,7 @@ cbs('devMap', function()
 end)
 cbs('devCmd', function(d)
     local cmd = tostring(d.cmd or '')
-    local okCmds = { car = true, dv = true, fix = true, heal = true, tpm = true, weather = true, time = true, coords = true, giveitem = true, giveweapon = true, cs_noclip = true }
+    local okCmds = { car = true, dv = true, fix = true, heal = true, tpm = true, weather = true, time = true, coords = true, giveitem = true, giveweapon = true, ck_noclip = true }
     local first = cmd:match('^(%S+)')
     if first and okCmds[first] then ExecuteCommand(cmd) end
 end)

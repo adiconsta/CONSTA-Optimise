@@ -1,6 +1,13 @@
 -- CONSTA Chat (client)
 local open = false
 
+-- 0.24.0: anunta consta_rpg cand pagina asta are cursorul (tastele schimbate din M > Taste nu pornesc cat scrii aici)
+local _setNuiFocus = SetNuiFocus
+SetNuiFocus = function(on, cursor)
+    _setNuiFocus(on, cursor)
+    TriggerEvent('consta:uiFocus', GetCurrentResourceName(), on == true)
+end
+
 -- pana se incarca interfata, mesajele asteapta aici (altfel s-ar pierde)
 local uiReady, queue = false, {}
 local function nui(kind, data)
@@ -48,8 +55,8 @@ local function openChat()
     nui('open', nil)
 end
 
-RegisterCommand('cs_chat', openChat, false)
-RegisterKeyMapping('cs_chat', 'CONSTA: deschide chat-ul', 'keyboard', 'T')
+RegisterCommand('ck_chat', openChat, false)
+-- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 
 RegisterNUICallback('send', function(d, cb)
     open = false

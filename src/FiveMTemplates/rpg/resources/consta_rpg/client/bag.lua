@@ -200,14 +200,14 @@ RegisterNUICallback('storageMove', function(d, cb)
     cb('ok')
 end)
 
-RegisterCommand('cs_inventory', function()
+RegisterCommand('ck_inventory', function()
     -- in masina ta personala: inventarul se deschide cu torpedoul alaturi
     local ped = PlayerPedId()
     local veh = GetVehiclePedIsIn(ped, false)
     if veh ~= 0 and not Container and IsPersonalVehicle and IsPersonalVehicle(veh) and OpenStorage then return OpenStorage('glove', veh) end
     OpenInventory(nil)
 end, false)
-RegisterKeyMapping('cs_inventory', 'CONSTA: inventar', 'keyboard', 'I')
+-- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 RegisterNUICallback('openInv', function(_, cb) CloseFocus() SetTimeout(50, function() OpenInventory(nil) end) cb('ok') end)
 
 RegisterNetEvent('consta:data', function(d)
@@ -330,8 +330,8 @@ local function useHotbar(slot)
 end
 
 for i = 1, 5 do
-    RegisterCommand('cs_hot' .. i, function() CreateThread(function() useHotbar(i) end) end, false)
-    RegisterKeyMapping('cs_hot' .. i, 'CONSTA: bara rapida ' .. i, 'keyboard', tostring(i))
+    RegisterCommand('ck_hot' .. i, function() CreateThread(function() useHotbar(i) end) end, false)
+    -- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 end
 
 local heavy = false

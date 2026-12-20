@@ -250,10 +250,10 @@ function FixCursor()
         PlaySoundFrontend(-1, 'NAV_UP_DOWN', 'HUD_FRONTEND_DEFAULT_SOUNDSET', true)
     end
 end
-RegisterCommand('cs_cursor', function() CreateThread(FixCursor) end, false)
+RegisterCommand('ck_cursor', function() CreateThread(FixCursor) end, false)
 -- cand pagina are focus, Z ajunge la ea (nu la tasta din joc): ne anunta ea
 RegisterNUICallback('cursorFix', function(_, cb) cb('ok') CreateThread(FixCursor) end)
-RegisterKeyMapping('cs_cursor', 'CONSTA: arata / ascunde cursorul', 'keyboard', 'Z')
+-- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 
 -- HUD-ul apare doar dupa login
 CreateThread(function()

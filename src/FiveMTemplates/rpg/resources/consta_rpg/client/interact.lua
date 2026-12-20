@@ -225,9 +225,9 @@ local function ixOpen()
     end)
 end
 
-RegisterCommand('+cs_radial', ixOpen, false)
-RegisterCommand('-cs_radial', function() end, false)
-RegisterKeyMapping('+cs_radial', 'CONSTA: interactiune (tii apasat, click pe ce vrei)', 'keyboard', 'LMENU')
+RegisterCommand('+ck_radial', ixOpen, false)
+RegisterCommand('-ck_radial', function() end, false)
+-- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 
 RegisterNUICallback('ixPick', function(d, cb)
     local ent = tonumber(d.id)
@@ -248,7 +248,7 @@ local function closeRadial()
 end
 
 -- ---------------- Y: meniul tau (cand nu esti langa nimic) ----------------
-RegisterCommand('cs_self', function()
+RegisterCommand('ck_self', function()
     if DoorbellActive or MenuOpen or Creating or Dead or not Data or not LoggedIn or IsPauseMenuActive() then return end
     target = { kind = 'self' }
     radialOpen = true
@@ -257,7 +257,7 @@ RegisterCommand('cs_self', function()
     SetNuiFocus(true, true)
     SetNuiFocusKeepInput(false)
 end, false)
-RegisterKeyMapping('cs_self', 'CONSTA: meniul tau (animatii, inventar, garaj, telefon)', 'keyboard', 'Y')
+-- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 
 -- ---------------- animatii ----------------
 local function stopEmote()
@@ -302,8 +302,8 @@ CreateThread(function()
     if GetResourceState('rpemotes-reborn') ~= 'started' then RegisterCommand('e', emoteCmd, false) end
     RegisterCommand('ce', emoteCmd, false)
 end)
-RegisterCommand('cs_emotestop', stopEmote, false)
-RegisterKeyMapping('cs_emotestop', 'CONSTA: opreste animatia', 'keyboard', 'X')
+RegisterCommand('ck_emotestop', stopEmote, false)
+-- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 
 -- ---------------- actiuni ----------------
 local function toggleDoor(veh, door)
@@ -323,11 +323,11 @@ function OpenStorage(kind, veh)
 end
 
 local ACTIONS = {
-    inventory = function() ExecuteCommand('cs_inventory') end,
-    garage = function() ExecuteCommand('cs_garage') end,
-    menu = function() ExecuteCommand('cs_menu') end,
+    inventory = function() ExecuteCommand('ck_inventory') end,
+    garage = function() ExecuteCommand('ck_garage') end,
+    menu = function() ExecuteCommand('ck_menu') end,
     hud = function() ExecuteCommand('hud') end,
-    phone = function() ExecuteCommand('cs_phone') end,
+    phone = function() ExecuteCommand('ck_phone') end,
     npcask = function()
         local npc = target.ent
         TaskTurnPedToFaceEntity(npc, PlayerPedId(), 1500)
@@ -395,7 +395,7 @@ local ACTIONS = {
         SetNuiFocus(true, true)
     end,
     giveitems = function()
-        ExecuteCommand('cs_inventory')
+        ExecuteCommand('ck_inventory')
         ClientNotify('Trage obiectul pe numele lui ' .. target.name .. ' (dreapta jos).', 'info')
     end,
     introduce = function() TriggerServerEvent('consta:introduce', target.sid) end,

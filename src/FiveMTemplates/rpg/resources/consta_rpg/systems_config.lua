@@ -155,3 +155,25 @@ Config.Music = {
 }
 Config.Items.boxa = { label = 'Boxa portabila', desc = 'O pui jos si canta pentru toti din jur. Dublu-click o pune langa tine; langa ea apesi E (melodia) sau G (o iei).', icon = 'music', img = 'tech/portable_speaker', rar = 'Rar', price = 7500, use = 'boombox', weight = 1.5 }
 table.insert(Config.ItemShop, 'boxa')
+
+-- ============================================================
+--  0.24.0: meniul de pauza (Esc), lista de jucatori, prompt-urile cu taste
+-- ============================================================
+Config.ServerInfo = {
+    name = 'CONSTA RPG Fun',
+    discord = '',               -- link-ul de Discord (ex. 'https://discord.gg/abc'); gol = butonul nu apare
+    rules = {                   -- regulile scurte din meniul de pauza
+        'Fara cheaturi, mod-uri de trisat sau exploit-uri.',
+        'Respecta jucatorii si staff-ul. Fara injurii de familie.',
+        'Nu omori la intamplare in hub si la spawn.',
+        'Bug gasit? /ticket si primesti o recompensa.',
+    },
+    -- noutatile din meniul de pauza (cele mai noi sus)
+    news = {
+        { v = '0.24.0', t = 'Meniu de pauza nou pe Esc, lista de jucatori pe Home, prompt-uri noi cu taste, 3 stiluri de vitezometru (M > Setari).' },
+        { v = '0.23.0', t = 'Muzica: radio in masina, boxa portabila, club si case. Joburi noi: Tractari auto si Camionagiu.' },
+        { v = '0.22.3', t = 'Meniul Alt merge din nou, cufere animate, click pe obiect in inventar, Z arata / ascunde cursorul.' },
+        { v = '0.22.0', t = 'Dev Studio refacut: harta, inspector, obiecte, verificare locatii, istoric cu anulare.' },
+        { v = '0.21.0', t = 'Usi incuiate, rucsaci, sofer de autobuz, gunoier refacut, armurerie de politie.' },
+    },
+}

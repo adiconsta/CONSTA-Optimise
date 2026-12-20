@@ -210,7 +210,7 @@ function tabTools() {
   return `<div class="ds-cols">
     <div class="ds-card"><span class="ds-k">TELEPORT LA COORDONATE</span>
       <div class="ds-row"><input id="dsTpIn" class="ds-input" placeholder="ex: 441.8, -982.0, 30.69 sau vector4(...)"><button class="ds-btn primary" data-dsa="tpin">TP</button></div>
-      <div class="ds-acts"><button class="ds-btn sm" data-dscmd="tpm">TP la waypoint</button><button class="ds-btn sm" data-dscmd="cs_noclip">Noclip</button><button class="ds-btn sm" data-dscmd="heal">Viata + armura</button></div></div>
+      <div class="ds-acts"><button class="ds-btn sm" data-dscmd="tpm">TP la waypoint</button><button class="ds-btn sm" data-dscmd="ck_noclip">Noclip</button><button class="ds-btn sm" data-dscmd="heal">Viata + armura</button></div></div>
     <div class="ds-card"><span class="ds-k">LUME (cere /adminduty)</span>
       <div class="ds-chips">${wx.map(([k, n]) => `<button data-dswx="${k}">${n}</button>`).join('')}</div>
       <div class="ds-range"><span>Ora</span><input type="range" id="dsTime" min="0" max="23" value="12"><b id="dsTimeV">12:00</b><button class="ds-btn sm" data-dsa="time">Seteaza</button></div></div>

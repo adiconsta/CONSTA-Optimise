@@ -93,10 +93,10 @@ local function answer(yes)
     DoorbellActive = false
     Nui('doorbell', false)
 end
-RegisterCommand('cs_door_yes', function() answer(true) end, false)
-RegisterCommand('cs_door_no', function() answer(false) end, false)
-RegisterKeyMapping('cs_door_yes', 'CONSTA: deschizi usa (sonerie)', 'keyboard', 'Y')
-RegisterKeyMapping('cs_door_no', 'CONSTA: nu deschizi usa (sonerie)', 'keyboard', 'N')
+RegisterCommand('ck_door_yes', function() answer(true) end, false)
+RegisterCommand('ck_door_no', function() answer(false) end, false)
+-- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
+-- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 
 -- ---------------- bucla: usi + interior ----------------
 CreateThread(function()

@@ -47,7 +47,7 @@ local function menuPayload(tab)
     local tps = {}
     for i, t in ipairs(Config.Teleports) do tps[i] = { name = t.name, area = t.area } end
     return {
-        tab = tab, data = Data, keys = KEYS, teleports = tps, shop = shop, items = Config.Items, weapons = Config.Weapons, maxEquipped = Config.MaxEquipped,
+        tab = tab, data = Data, keys = KEYS, binds = KeyBinds and KeyBinds() or nil, teleports = tps, shop = shop, items = Config.Items, weapons = Config.Weapons, maxEquipped = Config.MaxEquipped,
         bp = { name = Config.Battlepass.name, tierXp = Config.Battlepass.tierXp, tiers = tiers },
         cooldown = Config.TeleportCooldown,
     }
@@ -95,22 +95,22 @@ local function garagePayload()
     return { list = list, money = Data and Data.money or 0, repair = Config.RepairPrice, canTune = canTune and PersonalModel or false }
 end
 
-RegisterCommand('cs_menu', function() openBig('profile') end, false)
-RegisterKeyMapping('cs_menu', 'CONSTA: meniul principal', 'keyboard', 'M')
-RegisterCommand('cs_menuclan', function() openBig('clan') end, false)
+RegisterCommand('ck_menu', function() openBig('profile') end, false)
+-- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
+RegisterCommand('ck_menuclan', function() openBig('clan') end, false)
 -- deschide M pe un tab (sau schimba tabul daca M e deja deschis)
 function OpenHub(tab)
     if MenuOpen then Nui('hubTab', tab) return end
     openBig(tab)
 end
-RegisterCommand('cs_menufaction', function() openBig('faction') end, false)
-RegisterCommand('cs_garage', function()
+RegisterCommand('ck_menufaction', function() openBig('faction') end, false)
+RegisterCommand('ck_garage', function()
     if blocked() then return end
     if MenuOpen then CloseFocus() return end
     Nui('garage', garagePayload())
     OpenFocus()
 end, false)
-RegisterKeyMapping('cs_garage', 'CONSTA: garaj si tuner', 'keyboard', 'K')
+-- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 
 -- datele noi ajung si in meniul deschis
 RegisterNetEvent('consta:data', function(d)
@@ -196,7 +196,7 @@ end)
 
 RegisterCommand('masina', function(_, args)
     local q = (args[1] or ''):lower()
-    if q == '' then return ExecuteCommand('cs_garage') end
+    if q == '' then return ExecuteCommand('ck_garage') end
     for _, m in ipairs(Data and Data.vehicles or {}) do
         local name = (vehLabel(m)):lower()
         if m == q or name:find(q, 1, true) then

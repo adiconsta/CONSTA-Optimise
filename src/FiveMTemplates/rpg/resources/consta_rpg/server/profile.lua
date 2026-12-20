@@ -20,7 +20,7 @@ AddEventHandler('consta:playerReady', function(src)
 end)
 
 local HUD_BLOCKS = { brand = true, status = true, bottom = true, speedo = true, keys = true, event = true, notes = true }
-local ALLOWED = { hudPos = 'pos', hudScale = 'num', speedoScale = 'num', chatSize = 'num', showTags = 'bool', sounds = 'bool', showKeys = 'bool', showCompass = 'bool', showMinimap = 'bool', streamer = 'bool' }
+local ALLOWED = { speedoStyle = 'style', hudPos = 'pos', hudScale = 'num', speedoScale = 'num', chatSize = 'num', showTags = 'bool', sounds = 'bool', showKeys = 'bool', showCompass = 'bool', showMinimap = 'bool', streamer = 'bool' }
 RegisterNetEvent('consta:saveSettings', function(s)
     local src = source
     local p = Players[src]
@@ -30,6 +30,7 @@ RegisterNetEvent('consta:saveSettings', function(s)
         local v = s[k]
         if kind == 'num' and tonumber(v) then out[k] = math.max(0.6, math.min(1.6, tonumber(v)))
         elseif kind == 'bool' and type(v) == 'boolean' then out[k] = v
+        elseif kind == 'style' and (v == 'arc' or v == 'digital' or v == 'minimal') then out[k] = v
         elseif kind == 'pos' and type(v) == 'table' then
             local pos = {}
             for id, xy in pairs(v) do

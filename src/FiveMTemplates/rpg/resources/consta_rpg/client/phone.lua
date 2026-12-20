@@ -59,8 +59,8 @@ local function openPhone()
     TriggerServerEvent('consta:phoneData')
 end
 
-RegisterCommand('cs_phone', openPhone, false)
-RegisterKeyMapping('cs_phone', 'CONSTA: telefon', 'keyboard', 'L')
+RegisterCommand('ck_phone', openPhone, false)
+-- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 
 -- cu telefonul deschis: mergi, dar nu tragi si nu misti camera cu mouse-ul
 CreateThread(function()
@@ -154,10 +154,10 @@ RegisterNUICallback('phoneApp', function(d, cb)
     if a == 'jobs' then TriggerServerEvent('consta:jobInfo')
     elseif a == 'arena' then TriggerServerEvent('consta:arenaInfo')
     elseif a == 'raid' then TriggerServerEvent('consta:raidInfo')
-    elseif a == 'garage' then ExecuteCommand('cs_garage')
-    elseif a == 'clan' then SetTimeout(100, function() ExecuteCommand('cs_menuclan') end)
+    elseif a == 'garage' then ExecuteCommand('ck_garage')
+    elseif a == 'clan' then SetTimeout(100, function() ExecuteCommand('ck_menuclan') end)
     elseif a == 'daily' then ExecuteCommand('zilnic')
-    elseif a == 'faction' then SetTimeout(100, function() ExecuteCommand('cs_menufaction') end) end
+    elseif a == 'faction' then SetTimeout(100, function() ExecuteCommand('ck_menufaction') end) end
 end)
 
 -- mesaje / postari noi: ajung si cu telefonul inchis (notificare mica)
