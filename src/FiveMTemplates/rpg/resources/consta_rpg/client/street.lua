@@ -42,59 +42,88 @@ RegisterNUICallback('skillResult', function(d, cb)
     cb('ok')
 end)
 
--- ---------------- martori ----------------
+-- ---------------- martori (0.24.1) ----------------
+-- Politia afla doar daca te VEDE cineva: un NPC in raza, cu vedere libera spre tine si
+-- care se uita spre tine (sau e foarte aproape si aude). Fara martori = nimeni nu suna.
+-- Exceptie: la droguri, cumparatorul insusi te poate turna.
 local witnessBusy = false
-function ReportCrime(kind, victim)
-    if witnessBusy or InArena or InRaid or (InHouse and InHouse()) then return end
+local function isStaffDuty() return LocalPlayer.state.csDuty == true end
+
+--- NPC-ii care te vad acum (cei mai apropiati primii); victim = cel jefuit (nu se pune)
+function WitnessesOf(victim)
     local me = PlayerPedId()
     local pos = GetEntityCoords(me)
-    local best, bd
+    local list = {}
     for _, p in ipairs(GetGamePool('CPed')) do
-        if p ~= me and p ~= victim and not IsPedAPlayer(p) and not IsEntityDead(p) and not IsPedInAnyVehicle(p, false) then
+        if p ~= me and p ~= victim and not IsPedAPlayer(p) and not IsEntityDead(p) and GetPedType(p) ~= 28 then
+            local inVeh = IsPedInAnyVehicle(p, false)
             local d = #(GetEntityCoords(p) - pos)
-            if d < S.witnessRadius and (not bd or d < bd) and HasEntityClearLosToEntity(p, me, 17) then best, bd = p, d end
+            local range = inVeh and S.witnessRadius * 0.55 or S.witnessRadius
+            if d < range and HasEntityClearLosToEntity(p, me, 17) then
+                -- se uita spre tine (in fata lui) sau e la cativa metri si aude
+                if d < 7.0 or HasEntityClearLosToEntityInFront(p, me) then list[#list + 1] = { ped = p, d = d } end
+            end
         end
     end
-    -- fara martori: victima suna ea, daca scapa
-    best = best or (victim and DoesEntityExist(victim) and not IsEntityDead(victim) and victim) or nil
-    if not best then return end
+    table.sort(list, function(x, y) return x.d < y.d end)
+    return list
+end
+
+function ReportCrime(kind, victim)
+    if witnessBusy or InArena or InRaid or (InHouse and InHouse()) or isStaffDuty() then return end
+    local seen = WitnessesOf(victim)
+    if #seen == 0 and kind == 'drugs' and victim and DoesEntityExist(victim) and not IsEntityDead(victim) then seen = { { ped = victim, d = 0 } } end
+    if #seen == 0 then
+        if kind == 'rob' then ClientNotify('Nu te-a vazut nimeni. Politia nu afla nimic.', 'success') end
+        return
+    end
     witnessBusy = true
-    local w = best
     local plate, mask = myPlate(), masked()
     CreateThread(function()
-        ClearPedTasks(w)
-        SetBlockingOfNonTemporaryEvents(w, true)
-        TaskStartScenarioInPlace(w, 'WORLD_HUMAN_STAND_MOBILE', 0, true)
-        local heat = (Data and Data.heat) or 0
-        local delay = math.max(2.5, S.witnessDelay - heat * 0.3) * 1000
-        local t0 = GetGameTimer()
-        ClientNotify('Un martor scoate telefonul! Opreste-l (tinteste-l) sau pleaca repede.', 'error')
-        local stopped = false
-        while GetGameTimer() - t0 < delay do
-            if not DoesEntityExist(w) or IsEntityDead(w) then stopped = true break end
-            if IsPlayerFreeAimingAtEntity(PlayerId(), w) then
-                stopped = true
+        local called = false
+        -- primul martor scoate telefonul; daca il opresti (il tintesti), poate suna urmatorul care te vede
+        for i = 1, math.min(3, #seen) do
+            local w = seen[i].ped
+            if DoesEntityExist(w) and not IsEntityDead(w) and (i == 1 or HasEntityClearLosToEntity(w, PlayerPedId(), 17)) then
                 ClearPedTasks(w)
-                TaskHandsUp(w, 6000, PlayerPedId(), -1, true)
-                ClientNotify('L-ai speriat: martorul nu mai suna.', 'success')
-                break
+                SetBlockingOfNonTemporaryEvents(w, true)
+                if not IsPedInAnyVehicle(w, false) then TaskStartScenarioInPlace(w, 'WORLD_HUMAN_STAND_MOBILE', 0, true) end
+                local heat = (Data and Data.heat) or 0
+                local delay = math.max(2.5, S.witnessDelay - heat * 0.3) * 1000
+                local t0 = GetGameTimer()
+                ClientNotify(#seen > 1 and ('Te-au vazut %d martori! Unul scoate telefonul: tinteste-l sau pleaca.'):format(#seen)
+                    or 'Un martor te-a vazut si scoate telefonul! Tinteste-l sau pleaca repede.', 'error')
+                local stopped = false
+                while GetGameTimer() - t0 < delay do
+                    if not DoesEntityExist(w) or IsEntityDead(w) or isStaffDuty() then stopped = true break end
+                    if IsPlayerFreeAimingAtEntity(PlayerId(), w) then
+                        stopped = true
+                        ClearPedTasks(w)
+                        TaskHandsUp(w, 6000, PlayerPedId(), -1, true)
+                        ClientNotify('L-ai speriat: martorul nu mai suna.', 'success')
+                        break
+                    end
+                    local c = GetEntityCoords(w)
+                    DrawMarker(0, c.x, c.y, c.z + 1.25, 0, 0, 0, 0, 0, 0, 0.25, 0.25, 0.25, 255, 70, 70, 220, true, true, 2, false, nil, nil, false)
+                    Wait(0)
+                end
+                SetBlockingOfNonTemporaryEvents(w, false)
+                if not stopped then
+                    TriggerServerEvent('consta:crime', kind, mask, plate)
+                    ClearPedTasks(w)
+                    TaskSmartFleePed(w, PlayerPedId(), 150.0, -1, false, false)
+                    called = true
+                    break
+                end
             end
-            local c = GetEntityCoords(w)
-            DrawMarker(0, c.x, c.y, c.z + 1.25, 0, 0, 0, 0, 0, 0, 0.25, 0.25, 0.25, 255, 70, 70, 220, true, true, 2, false, nil, nil, false)
-            Wait(0)
         end
-        if not stopped then
-            TriggerServerEvent('consta:crime', kind, mask, plate)
-            ClearPedTasks(w)
-            TaskSmartFleePed(w, PlayerPedId(), 150.0, -1, false, false)
-        end
-        SetBlockingOfNonTemporaryEvents(w, false)
         witnessBusy = false
     end)
 end
 
 RegisterNetEvent('consta:wanted', function(stars, heat)
     if Data then Data.heat = heat end
+    if isStaffDuty() then return end
     SetPlayerWantedLevel(PlayerId(), stars, false)
     SetPlayerWantedLevelNow(PlayerId(), false)
     ClientNotify(('Un martor a sunat la politie! Esti cautat (%d %s).'):format(stars, stars == 1 and 'stea' or 'stele'), 'error')
@@ -123,7 +152,10 @@ end)
 -- ---------------- optiuni noi in meniul Alt ----------------
 function NpcOptions(npc, items)
     if IsEntityDead(npc) then return end
-    if hasGun() and not robbedLocal[npc] then table.insert(items, 1, { id = 'npcrob', label = 'Jefuieste (cu arma)', icon = 'money' }) end
+    if hasGun() and not robbedLocal[npc] then
+        local n = #WitnessesOf(npc)
+        table.insert(items, 1, { id = 'npcrob', label = n == 0 and 'Jefuieste · nu te vede nimeni' or ('Jefuieste · te vad %d martori'):format(n), icon = 'money' })
+    end
 end
 
 function StreetVehicleOptions(veh, opts)
@@ -284,3 +316,27 @@ end)
 RegisterNetEvent('consta:pawnMenu', function(d) Nui('pawn', d) OpenFocus() end)
 RegisterNetEvent('consta:pawnSold', function() TriggerServerEvent('consta:pawnOpen') end)
 RegisterNUICallback('pawnSell', function(d, cb) TriggerServerEvent('consta:pawnSell', d.id, d.count) cb('ok') end)
+
+-- ---------------- staff la /adminduty: fara wanted (0.24.1) ----------------
+CreateThread(function()
+    local was = false
+    while true do
+        local duty = isStaffDuty()
+        if duty then
+            if GetPlayerWantedLevel(PlayerId()) > 0 then ClearPlayerWantedLevel(PlayerId()) end
+            SetMaxWantedLevel(0)
+            SetPoliceIgnorePlayer(PlayerId(), true)
+            SetEveryoneIgnorePlayer(PlayerId(), true)
+            was = true
+            Wait(0)
+        else
+            if was then
+                was = false
+                SetMaxWantedLevel(5)
+                SetPoliceIgnorePlayer(PlayerId(), false)
+                SetEveryoneIgnorePlayer(PlayerId(), false)
+            end
+            Wait(500)
+        end
+    end
+end)

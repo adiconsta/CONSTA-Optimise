@@ -121,6 +121,7 @@ RegisterNetEvent('consta:crime', function(kind, masked, plate)
     local p = Players[src]
     if not p or not S.heat[kind] then return end
     if GetPlayerRoutingBucket(src) ~= 0 then return end
+    if Player(src).state.csDuty then return end   -- staff la /adminduty: fara wanted
     local v = addHeat(src, S.heat[kind])
     local stars = math.min(5, 1 + math.floor(v / 4))
     if masked then stars = math.max(1, stars - 1) end

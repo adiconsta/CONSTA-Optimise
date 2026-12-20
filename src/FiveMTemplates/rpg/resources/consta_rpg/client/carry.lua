@@ -73,6 +73,7 @@ RegisterNetEvent('consta:carryStart', function(d)
         local other = GetPlayerPed(GetPlayerFromServerId(d.other))
         local o = a.at
         AttachEntityToEntity(me, other, 0, o[1], o[2], o[3], o[4], o[5], o[6], false, false, false, false, 2, false)
+        SetEntityCollision(me, false, false)   -- nu-l mai blochezi pe cel care te tine
         play(me, a.held)
     else
         play(me, a.holder)
@@ -85,6 +86,8 @@ RegisterNetEvent('consta:carryStart', function(d)
             local ped = PlayerPedId()
             local an = d.role == 'held' and a.held or a.holder
             if not IsEntityPlayingAnim(ped, an[1], an[2], 3) then play(ped, an) end
+            local op = d.other and GetPlayerPed(GetPlayerFromServerId(d.other))
+            if op and op ~= 0 and DoesEntityExist(op) then SetEntityNoCollisionEntity(ped, op, true) SetEntityNoCollisionEntity(op, ped, true) end
             if d.role == 'held' then
                 DisableControlAction(0, 21, true) DisableControlAction(0, 22, true) DisableControlAction(0, 24, true) DisableControlAction(0, 25, true)
                 DisableControlAction(0, 30, true) DisableControlAction(0, 31, true) DisableControlAction(0, 140, true)
@@ -104,7 +107,7 @@ RegisterNetEvent('consta:carryStop', function(d)
     local me = PlayerPedId()
     local was = state
     state = nil
-    if d.role == 'held' then DetachEntity(me, true, false) end
+    if d.role == 'held' then DetachEntity(me, true, false) SetEntityCollision(me, true, true) end
     ClearPedTasks(me)
     if d.how == 'shove' then
         if d.role == 'holder' then play(me, { 'reaction@shove', 'shove_var_a', 120 })
@@ -126,6 +129,10 @@ local function releaseNpc(shove)
     ClearPedTasks(PlayerPedId())
     if npc and DoesEntityExist(npc) then
         DetachEntity(npc, true, false)
+        SetEntityCollision(npc, true, true)
+        SetPedCanRagdoll(npc, true)
+        local f = GetOffsetFromEntityInWorldCoords(PlayerPedId(), 0.0, 0.9, 0.0)
+        SetEntityCoords(npc, f.x, f.y, f.z - 0.98, false, false, false, false)
         ClearPedTasksImmediately(npc)
         if shove then SetPedToRagdoll(npc, 1500, 1500, 0, false, false, false) Wait(1500) end
         TaskReactAndFleePed(npc, PlayerPedId())
@@ -149,9 +156,10 @@ local function takeNpc(npc)
     play(me, a.holder)
     npcHostage = npc
     TriggerServerEvent('consta:hostageNpc', true)
+    SetPedCanRagdoll(npc, false)
+    SetEntityCollision(npc, false, false)   -- prins de tine: nu se mai loveste de tine, merge odata cu tine
+    -- politia afla doar daca te vede cineva (martorii din street.lua)
     if ReportCrime then ReportCrime('rob', npc) end
-    SetPlayerWantedLevel(PlayerId(), math.max(2, GetPlayerWantedLevel(PlayerId())), false)
-    SetPlayerWantedLevelNow(PlayerId(), false)
     ClientNotify('Ai un ostatic. Cat stai pe loc, politia nu trage. G ii dai drumul, H il impingi.', 'info')
     CreateThread(function()
         while npcHostage do
@@ -160,6 +168,8 @@ local function takeNpc(npc)
             if not DoesEntityExist(npcHostage) or IsEntityDead(npcHostage) or IsEntityDead(ped) then releaseNpc(false) break end
             if not IsEntityPlayingAnim(ped, a.holder[1], a.holder[2], 3) then play(ped, a.holder) end
             if not IsEntityPlayingAnim(npcHostage, a.held[1], a.held[2], 3) then play(npcHostage, a.held) end
+            SetEntityNoCollisionEntity(ped, npcHostage, true)
+            SetEntityNoCollisionEntity(npcHostage, ped, true)
             DisableControlAction(0, 21, true) DisableControlAction(0, 22, true)
             -- cu ostaticul in brate si fara sa fugi, politia NPC nu trage
             SetPoliceIgnorePlayer(PlayerId(), GetEntitySpeed(ped) < 1.5)
@@ -199,5 +209,5 @@ end
 AddEventHandler('onResourceStop', function(res)
     if res ~= GetCurrentResourceName() then return end
     if npcHostage and DoesEntityExist(npcHostage) then DetachEntity(npcHostage, true, false) end
-    if state and state.role == 'held' then DetachEntity(PlayerPedId(), true, false) end
+    if state and state.role == 'held' then DetachEntity(PlayerPedId(), true, false) SetEntityCollision(PlayerPedId(), true, true) end
 end)
