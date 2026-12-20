@@ -225,8 +225,11 @@ function showTip(el, x, y) {
   }
   tip.classList.add('show');
   const r = tip.getBoundingClientRect();
-  tip.style.left = Math.min(window.innerWidth - r.width - 12, x + 18) + 'px';
-  tip.style.top = Math.min(window.innerHeight - r.height - 12, y + 14) + 'px';
+  // tooltip-ul e in inventarul scalat (x2 pe 4K): pozitia de pe ecran se imparte la scala
+  const sc = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s')) || 1;
+  const fx = x + 18 + r.width > window.innerWidth - 12 ? x - r.width - 18 : x + 18;
+  tip.style.left = Math.max(12, fx) / sc + 'px';
+  tip.style.top = Math.max(12, Math.min(window.innerHeight - r.height - 12, y + 14)) / sc + 'px';
 }
 
 function ctxMenu(key, x, y) {
@@ -358,6 +361,9 @@ document.addEventListener('mousemove', (e) => {
       const g = drag.el.cloneNode(true);
       g.className = drag.el.className + ' ivghost';
       g.style.width = drag.el.offsetWidth + 'px'; g.style.height = drag.el.offsetHeight + 'px';
+      // pe 4K inventarul e marit: bucata trasa se mareste la fel
+      const gsc = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s')) || 1;
+      g.style.transform = `rotate(-3deg) scale(${(1.05 * gsc).toFixed(3)})`;
       document.body.appendChild(g);
       drag.ghost = g;
       drag.el.classList.add('dragging');

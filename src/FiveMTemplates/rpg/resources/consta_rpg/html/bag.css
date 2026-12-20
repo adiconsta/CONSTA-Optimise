@@ -150,7 +150,7 @@ kbd{font:600 11px Inter,sans-serif;padding:3px 7px;border-radius:6px;background:
 body.invopen #hud,body.invopen #hudHot{opacity:0!important}
 .contcol .ivhead{position:relative}
 .gauge.small{transform:scale(.8);transform-origin:right center}
-.cgrid{overflow:auto;max-height:calc(100vh - 330px)}
+.cgrid{overflow:auto;max-height:calc(100vh / var(--s,1) - 330px)}
 .cgrid .ivt{height:132px;aspect-ratio:auto}
 /* 0.20.0: iconite foto */
 .ivt .ivic{display:flex;line-height:0;flex:none}
@@ -161,3 +161,4 @@ body.invopen #hud,body.invopen #hudHot{opacity:0!important}
 .pwrap.w{width:100%;height:52px;flex:none}
 .pwrap.w .pimg{transform:rotate(-8deg)}
 .clslot.bagit .pwrap{width:40px;height:40px;margin-bottom:2px}
+.pwrap.w .pimg{filter:brightness(1.9) contrast(1.05) drop-shadow(0 0 12px rgba(200,230,255,.35))!important}

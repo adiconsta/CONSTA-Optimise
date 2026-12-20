@@ -74,7 +74,7 @@ kbd{font-family:var(--disp);font-stretch:105%;font-weight:700}
 
 /* ---------- alegerea spawn-ului ---------- */
 #spawnSel.spawnwrap{justify-content:stretch!important;align-items:stretch!important;padding:0!important;gap:0!important;background:linear-gradient(90deg,rgba(4,6,10,.9) 0,rgba(4,6,10,.6) 36%,transparent 60%)!important;flex-direction:row!important}
-.sppanel{position:relative;width:min(760px,40vw);margin:34px;padding:56px 56px 40px;border-radius:34px;display:flex;flex-direction:column;
+.sppanel{position:relative;width:min(760px,calc(40vw / var(--s,1)));margin:34px;padding:56px 56px 40px;border-radius:34px;display:flex;flex-direction:column;
   background:linear-gradient(180deg,rgba(22,27,36,.9),rgba(10,13,19,.92));border:1px solid var(--rim);box-shadow:0 40px 120px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden;animation:spIn .6s cubic-bezier(.2,.9,.2,1)}
 .sppanel::before{content:'';position:absolute;left:10%;right:10%;top:0;height:3px;background:linear-gradient(90deg,transparent,var(--accent),transparent);box-shadow:0 0 30px var(--accent)}
 @keyframes spIn{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
@@ -106,7 +106,7 @@ kbd{font-family:var(--disp);font-stretch:105%;font-weight:700}
 .spgo kbd{font-size:13px;padding:5px 10px;border-radius:8px;background:rgba(3,19,27,.18);color:#03131B;border:1px solid rgba(3,19,27,.25)}
 .spgo.busy{opacity:.6;pointer-events:none}
 .spauto{margin-top:16px;text-align:center;color:var(--muted);font-size:15px}.spauto b{color:var(--text);font-size:17px}
-.splabel{position:absolute;right:9vw;top:50%;transform:translateY(-50%);min-width:380px;padding:22px 26px;border-radius:24px;background:rgba(10,13,19,.82);border:1px solid var(--rim);backdrop-filter:blur(12px);box-shadow:0 30px 90px rgba(0,0,0,.5);animation:spIn .4s ease}
+.splabel{position:absolute;right:calc(9vw / var(--s,1));top:50%;transform:translateY(-50%);min-width:380px;padding:22px 26px;border-radius:24px;background:rgba(10,13,19,.82);border:1px solid var(--rim);backdrop-filter:blur(12px);box-shadow:0 30px 90px rgba(0,0,0,.5);animation:spIn .4s ease}
 .splabel b{display:block;font-family:var(--disp);font-stretch:118%;font-weight:900;font-size:34px;text-transform:uppercase;margin:6px 0 4px}
 .splabel em{font-style:normal;color:var(--muted);font-size:16px}
 .splabel::after{content:'';position:absolute;left:50%;bottom:-62px;width:46px;height:46px;margin-left:-23px;border-radius:50%;border:2px solid var(--accent);background:radial-gradient(circle,var(--accent) 0 6px,rgba(61,214,245,.15) 7px);box-shadow:0 0 30px rgba(61,214,245,.6);animation:pin 1.6s ease-in-out infinite}

@@ -10,7 +10,7 @@ body.nocompass .loc{display:none!important}
 #big,#garage{background:radial-gradient(1400px 900px at 70% 0%,rgba(28,60,90,.55),rgba(5,8,14,.86) 60%);backdrop-filter:blur(14px)}
 #big.show,#garage.show{animation:hubIn .35s cubic-bezier(.2,.8,.2,1)}
 @keyframes hubIn{from{opacity:0;transform:scale(1.02)}to{opacity:1;transform:none}}
-#big .bigwin,#garage .bigwin{width:100vw;height:100vh;max-width:none;max-height:none;border-radius:0;border:none;background:transparent;backdrop-filter:none}
+#big .bigwin,#garage .bigwin{width:100%;height:100%;max-width:none;max-height:none;border-radius:0;border:none;background:transparent;backdrop-filter:none}
 
 /* bara laterala */
 #big .bnav{width:290px;padding:34px 20px 26px;gap:4px;background:linear-gradient(180deg,rgba(10,15,24,.8),rgba(10,15,24,.55));border-right:1px solid rgba(255,255,255,.06)}

@@ -200,7 +200,13 @@ RegisterNUICallback('storageMove', function(d, cb)
     cb('ok')
 end)
 
-RegisterCommand('cs_inventory', function() OpenInventory(nil) end, false)
+RegisterCommand('cs_inventory', function()
+    -- in masina ta personala: inventarul se deschide cu torpedoul alaturi
+    local ped = PlayerPedId()
+    local veh = GetVehiclePedIsIn(ped, false)
+    if veh ~= 0 and not Container and IsPersonalVehicle and IsPersonalVehicle(veh) and OpenStorage then return OpenStorage('glove', veh) end
+    OpenInventory(nil)
+end, false)
 RegisterKeyMapping('cs_inventory', 'CONSTA: inventar', 'keyboard', 'I')
 RegisterNUICallback('openInv', function(_, cb) CloseFocus() SetTimeout(50, function() OpenInventory(nil) end) cb('ok') end)
 

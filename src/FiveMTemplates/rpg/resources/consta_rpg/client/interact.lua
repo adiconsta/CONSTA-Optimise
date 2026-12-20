@@ -62,6 +62,14 @@ local NPC_LINES = {
 
 local function vehTitle(veh) return GetLabelText(GetDisplayNameFromVehicleModel(GetEntityModel(veh))) end
 
+-- o extensie (strada, droguri, carat, politie...) care da eroare nu mai blocheaza meniul: o sarim si scriem in F8
+local function hook(name, ...)
+    local fn = _G[name]
+    if not fn then return end
+    local ok, err = pcall(fn, ...)
+    if not ok then print(('^1[consta_rpg] meniul Alt: %s a dat eroare: %s^0'):format(name, tostring(err))) end
+end
+
 function OptionsFor(ent, kind)
     local ped = PlayerPedId()
     if kind == 'invehicle' then
@@ -74,7 +82,7 @@ function OptionsFor(ent, kind)
         }
         if isPersonal(veh) then table.insert(opts, 1, { id = 'glove', label = 'Torpedou', icon = 'box' }) end
         if GetPedInVehicleSeat(veh, -1) == ped then opts[#opts + 1] = { id = 'lights', label = 'Lumini', icon = 'bulb' } end
-        if InVehicleOptions and not isPersonal(veh) then InVehicleOptions(veh, opts) end
+        if not isPersonal(veh) then hook('InVehicleOptions', veh, opts) end
         return { title = vehTitle(veh), sub = isPersonal(veh) and 'Masina ta (esti in ea)' or 'Vehiculul in care esti', items = opts }
     end
     if kind == 'atm' then
@@ -93,7 +101,7 @@ function OptionsFor(ent, kind)
             opts[#opts + 1] = { id = 'park', label = 'Parcheaza', icon = 'park' }
         end
         opts[#opts + 1] = { id = 'doors', label = 'Usi', icon = 'door' }
-        if StreetVehicleOptions then StreetVehicleOptions(ent, opts) end
+        hook('StreetVehicleOptions', ent, opts)
         return { title = vehTitle(ent), sub = isPersonal(ent) and 'Masina ta' or 'Vehicul strain', items = opts }
     end
     if t == 1 and IsPedAPlayer(ent) then
@@ -112,7 +120,7 @@ function OptionsFor(ent, kind)
             { id = 'introduce', label = 'Prezinta-te', icon = 'user' },
             { id = 'emote:salut', label = 'Saluta', icon = 'smile' },
         }
-        if PlayerExtraOptions then PlayerExtraOptions(ent, sid, items) end
+        hook('PlayerExtraOptions', ent, sid, items)
         return { title = GetPlayerName(pl), sub = 'Jucator · ID ' .. sid, items = items }
     end
     if t == 1 then
@@ -122,7 +130,7 @@ function OptionsFor(ent, kind)
             items[#items + 1] = { id = 'npcask', label = 'Intreaba', icon = 'user' }
             items[#items + 1] = { id = 'npcwave', label = 'Saluta', icon = 'smile' }
         end
-        if NpcOptions then NpcOptions(ent, items) end
+        hook('NpcOptions', ent, items)
         if #items == 0 then items[1] = { id = 'none', label = 'Nimic de facut', icon = 'stop' } end
         return { title = 'Trecator', sub = IsEntityDead(ent) and 'Cazut' or 'NPC', items = items }
     end
@@ -224,7 +232,9 @@ RegisterNUICallback('ixPick', function(d, cb)
     local ent = tonumber(d.id)
     local kind = ent and ixEnts[ent]
     if not kind or not DoesEntityExist(ent) then return cb({}) end
-    cb(OptionsFor(ent, kind) or {})
+    local ok, res = pcall(OptionsFor, ent, kind)
+    if not ok then print('^1[consta_rpg] meniul Alt: ' .. tostring(res) .. '^0') return cb({}) end
+    cb(res or {})
 end)
 RegisterNUICallback('ixClose', function(_, cb) ixClose() cb('ok') end)
 
