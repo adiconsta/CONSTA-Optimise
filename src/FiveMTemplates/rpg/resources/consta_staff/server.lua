@@ -212,6 +212,57 @@ RegisterCommand('announce', function(src, args)
     log(src, 'announce: ' .. msg)
 end, false)
 
+-- ---------------- vehicule, vreme, ora, vindecare ----------------
+--  /car <model>   (admin)        masina oricare din joc, langa tine
+--  /dv            (moderator)    sterge masina in care esti / cea mai apropiata
+--  /fix           (moderator)    repara masina in care esti
+--  /heal [id]     (moderator)    viata + armura
+--  /tpm           (moderator)    teleport la waypoint (pe harta)
+--  /weather <tip> (admin)        CLEAR, EXTRASUNNY, CLOUDS, RAIN, THUNDER, FOGGY, SNOW, XMAS, HALLOWEEN, reset
+--  /time <ora>    (admin)        0-23 sau reset
+RegisterCommand('car', function(src, args)
+    if not onDuty(src, 'admin') then return end
+    local model = (args[1] or ''):lower()
+    if model == '' then return notify(src, 'Foloseste: /car <model> (ex: /car adder)', 'error') end
+    TriggerClientEvent('consta_staff:spawnCar', src, model)
+    log(src, 'car ' .. model)
+end, false)
+
+RegisterCommand('dv', function(src) if onDuty(src, 'moderator') then TriggerClientEvent('consta_staff:dv', src) end end, false)
+RegisterCommand('fix', function(src) if onDuty(src, 'moderator') then TriggerClientEvent('consta:itemEffect', src, 'repair', 'Reparatie staff') end end, false)
+RegisterCommand('tpm', function(src) if onDuty(src, 'moderator') then TriggerClientEvent('consta_staff:tpm', src) end end, false)
+
+RegisterCommand('heal', function(src, args)
+    if not onDuty(src, 'moderator') then return end
+    local t = tonumber(args[1]) or src
+    if not coordsOf(t) then return notify(src, 'Jucatorul nu e online.', 'error') end
+    TriggerClientEvent('consta:itemEffect', t, 'heal', 'Vindecare')
+    TriggerClientEvent('consta:itemEffect', t, 'armor', 'Armura')
+    log(src, 'heal ' .. name(t))
+end, false)
+
+local WEATHERS = { CLEAR = true, EXTRASUNNY = true, CLOUDS = true, OVERCAST = true, RAIN = true, CLEARING = true, THUNDER = true, SMOG = true, FOGGY = true, SNOW = true, SNOWLIGHT = true, BLIZZARD = true, XMAS = true, HALLOWEEN = true }
+RegisterCommand('weather', function(src, args)
+    if not onDuty(src, 'admin') then return end
+    local w = (args[1] or ''):upper()
+    if w == 'RESET' then GlobalState.cs_weather = '' return notify(src, 'Vremea revine la normal.', 'success') end
+    if not WEATHERS[w] then return notify(src, 'Vremi: CLEAR, EXTRASUNNY, CLOUDS, RAIN, THUNDER, FOGGY, SNOW, XMAS, HALLOWEEN sau reset', 'error') end
+    GlobalState.cs_weather = w
+    log(src, 'weather ' .. w)
+    notify(src, 'Vremea: ' .. w, 'success')
+end, false)
+
+RegisterCommand('time', function(src, args)
+    if not onDuty(src, 'admin') then return end
+    local a = (args[1] or ''):lower()
+    if a == 'reset' then GlobalState.cs_hour = -1 return notify(src, 'Ora revine la normal.', 'success') end
+    local h = tonumber(a)
+    if not h or h < 0 or h > 23 then return notify(src, 'Foloseste: /time <0-23> sau /time reset', 'error') end
+    GlobalState.cs_hour = math.floor(h)
+    log(src, 'time ' .. h)
+    notify(src, ('Ora: %02d:00'):format(h), 'success')
+end, false)
+
 -- ---------------- tickete: actiunile staff-ului ----------------
 RegisterNetEvent('consta_staff:list', function()
     local src = source

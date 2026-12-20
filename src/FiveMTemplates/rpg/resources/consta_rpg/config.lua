@@ -120,3 +120,93 @@ Config.Vehicles = {
     { model = 'banshee2', name = 'Banshee 900R', price = 95000, level = 20, rar = 'Epic' },
     { model = 'zentorno', name = 'Zentorno',  price = 180000, level = 30, rar = 'Legendar' },
 }
+
+-- ============================================================
+--  0.2.0: inventar, iteme, battlepass, teleport, garaj, personaj
+-- ============================================================
+
+-- itemele din inventar (tasta I). use = ce face cand il folosesti
+Config.Items = {
+    medkit      = { label = 'Trusa medicala',      desc = 'Iti umple viata.',                             icon = 'heart',   rar = 'Comun',    price = 600,  use = 'heal' },
+    burger      = { label = 'Burger',              desc = '+40 viata. Bun intre misiuni.',               icon = 'food',    rar = 'Comun',    price = 150,  use = 'snack' },
+    armura      = { label = 'Vesta antiglont',     desc = 'Armura plina.',                               icon = 'shield',  rar = 'Rar',      price = 1500, use = 'armor' },
+    energizant  = { label = 'Bautura energizanta', desc = 'Alergi si inoti mai repede 90 de secunde.',    icon = 'bolt',    rar = 'Comun',    price = 400,  use = 'speed' },
+    kit_reparatii = { label = 'Kit de reparatii',  desc = 'Repara masina in care esti.',                 icon = 'wrench',  rar = 'Rar',      price = 1200, use = 'repair' },
+    nitro       = { label = 'Butelie de nitro',    desc = 'Masina ta primeste putere dubla 10 secunde.',  icon = 'flame',   rar = 'Epic',     price = 2500, use = 'nitro' },
+    parasuta    = { label = 'Parasuta',            desc = 'Pentru sarituri de pe cladiri si din avion.',  icon = 'para',    rar = 'Comun',    price = 300,  use = 'parachute' },
+    artificii   = { label = 'Artificii',           desc = 'Spectacol de artificii deasupra ta.',          icon = 'spark',   rar = 'Rar',      price = 800,  use = 'fireworks' },
+    booster_xp  = { label = 'Booster XP x2',       desc = 'XP dublu 30 de minute.',                       icon = 'star',    rar = 'Epic',     price = 0,    use = 'boost' },
+    bilet_tp    = { label = 'Bilet de teleport',   desc = 'Un teleport din meniul M fara asteptare.',     icon = 'pin',     rar = 'Rar',      price = 0,    use = 'tpticket' },
+    cutie       = { label = 'Cutie misterioasa',   desc = 'Bani, iteme sau un booster. Se castiga jucand, nu se cumpara.', icon = 'box', rar = 'Legendar', price = 0, use = 'box' },
+}
+-- ordinea in magazinul de iteme din meniul M (doar ce are pret)
+Config.ItemShop = { 'medkit', 'burger', 'armura', 'energizant', 'kit_reparatii', 'nitro', 'parasuta', 'artificii' }
+-- ce poate iesi din cutia misterioasa (sansa = greutate)
+Config.BoxLoot = {
+    { money = 5000, w = 30 }, { money = 12000, w = 12 },
+    { item = 'medkit', count = 3, w = 15 }, { item = 'armura', count = 2, w = 12 },
+    { item = 'nitro', count = 2, w = 10 }, { item = 'booster_xp', count = 1, w = 8 },
+    { item = 'bilet_tp', count = 3, w = 8 }, { item = 'artificii', count = 3, w = 5 },
+}
+-- iteme primite la start
+Config.StartItems = { medkit = 2, burger = 3, parasuta = 1 }
+-- sansa (0-1) sa primesti un item bonus dupa o misiune / cursa
+Config.ActivityDrops = {
+    { item = 'medkit', chance = 0.35 }, { item = 'energizant', chance = 0.25 },
+    { item = 'kit_reparatii', chance = 0.15 }, { item = 'cutie', chance = 0.08 },
+}
+
+-- teleport din meniul M: gratuit, cu asteptare intre teleporturi (secunde)
+Config.TeleportCooldown = 90
+Config.Teleports = {
+    { name = 'Hub CONSTA',          area = 'Legion Square',    coords = vector4(195.17, -933.77, 30.69, 144.0) },
+    { name = 'Aeroportul LS',       area = 'Los Santos',       coords = vector4(-1037.6, -2737.4, 20.17, 330.0) },
+    { name = 'Del Perro Pier',      area = 'Del Perro',        coords = vector4(-1604.5, -1031.1, 13.02, 50.0) },
+    { name = 'Semnul Vinewood',     area = 'Dealurile Vinewood', coords = vector4(711.4, 1198.1, 348.5, 180.0) },
+    { name = 'Mount Chiliad',       area = 'Varful muntelui',  coords = vector4(501.8, 5604.5, 797.9, 170.0) },
+    { name = 'Sandy Shores',        area = 'Desertul',         coords = vector4(1747.8, 3273.6, 41.14, 100.0) },
+    { name = 'Paleto Bay',          area = 'Nordul hartii',    coords = vector4(-142.4, 6355.6, 31.49, 315.0) },
+    { name = 'Plaja Vespucci',      area = 'Vespucci',         coords = vector4(-1223.0, -1490.0, 4.37, 125.0) },
+}
+
+-- garajul (tasta K): masina apare langa tine
+Config.GarageCooldown = 20
+Config.RepairPrice = 500
+
+-- battlepass: gratuit pentru toti, XP-ul de sezon vine din tot ce faci
+Config.Battlepass = {
+    season = 1,
+    name = 'Sezonul 1: Noaptea Orasului',
+    tierXp = 600,
+    tiers = {
+        { money = 2500 }, { item = 'medkit', count = 3 }, { item = 'energizant', count = 3 }, { money = 5000 }, { item = 'cutie', count = 1 },
+        { item = 'armura', count = 2 }, { item = 'booster_xp', count = 1 }, { money = 7500 }, { item = 'nitro', count = 2 }, { title = 'Pilot de noapte' },
+        { item = 'kit_reparatii', count = 3 }, { money = 10000 }, { item = 'bilet_tp', count = 5 }, { item = 'cutie', count = 2 }, { vehicle = 'comet2', name = 'Pfister Comet' },
+        { money = 12500 }, { item = 'artificii', count = 5 }, { item = 'booster_xp', count = 2 }, { money = 15000 }, { title = 'Legenda strazii' },
+        { item = 'cutie', count = 3 }, { money = 20000 }, { item = 'nitro', count = 4 }, { item = 'armura', count = 5 }, { vehicle = 'infernus', name = 'Pegassi Infernus' },
+        { money = 30000 }, { item = 'booster_xp', count = 3 }, { item = 'cutie', count = 5 }, { money = 50000 }, { vehicle = 'cheetah', name = 'Grotti Cheetah', title = 'Regele sezonului' },
+    },
+}
+
+-- crearea personajului (camera de creare din joc)
+Config.Creator = {
+    room = vector4(402.86, -996.73, -99.0, 180.0),
+}
+
+-- tuner (din garaj, tasta K): pret pe fiecare treapta de performanta, pret fix pe schimbarile de aspect
+Config.Tune = {
+    engine = { label = 'Motor',         max = 3, price = 4000 },
+    brakes = { label = 'Frane',         max = 2, price = 2000 },
+    trans  = { label = 'Transmisie',    max = 2, price = 3000 },
+    susp   = { label = 'Suspensie',     max = 3, price = 1500 },
+    armor  = { label = 'Blindaj',       max = 4, price = 2500 },
+    turbo  = { label = 'Turbo',         max = 1, price = 8000 },
+    cosmetic = 400, -- vopsea, geamuri, xenon, neon, jante, eleron (fiecare schimbare)
+}
+-- culorile de vopsea din tuner (index GTA, nume afisat, culoare pentru meniu)
+Config.Paints = {
+    { 0, 'Negru', '#0D0D0D' }, { 111, 'Alb', '#F2F2F2' }, { 4, 'Argintiu', '#B8BCC2' }, { 27, 'Rosu', '#C1121F' },
+    { 38, 'Portocaliu', '#F77F00' }, { 89, 'Galben', '#FFD60A' }, { 55, 'Verde lime', '#7BD13A' }, { 49, 'Verde inchis', '#1B4332' },
+    { 64, 'Albastru', '#1D4ED8' }, { 70, 'Albastru deschis', '#38BDF8' }, { 145, 'Mov', '#7C3AED' }, { 135, 'Roz', '#F472B6' },
+    { 12, 'Negru mat', '#222222' }, { 120, 'Crom', '#D9DDE3' }, { 158, 'Auriu', '#C9A227' },
+}

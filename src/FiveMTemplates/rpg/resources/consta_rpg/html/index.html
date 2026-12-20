@@ -44,8 +44,10 @@
   </div>
 
   <div class="keys">
-    <span class="glass key"><b>/zilnic</b> recompensa</span>
-    <span class="glass key"><b>E</b> in hub: misiuni, curse, magazin</span>
+    <span class="glass key"><b>M</b> meniu</span>
+    <span class="glass key"><b>I</b> inventar</span>
+    <span class="glass key"><b>K</b> garaj</span>
+    <span class="glass key"><b>T</b> chat</span>
   </div>
 </div>
 
@@ -91,6 +93,65 @@
   </div>
 </div>
 
+
+<!-- ================= CREARE PERSONAJ ================= -->
+<div id="creator">
+  <div class="cpanel">
+    <span class="kicker" id="crKicker">BINE AI VENIT</span>
+    <h1>Creeaza-ti personajul</h1>
+    <div class="ctabs">
+      <button class="ctab on" data-ct="base">Baza</button>
+      <button class="ctab" data-ct="hair">Par si fata</button>
+      <button class="ctab" data-ct="clothes">Haine</button>
+    </div>
+    <div class="cbody" id="crBody"></div>
+    <div class="cfoot">
+      <div class="crow">
+        <button class="ghost" data-cam="body">Corp</button>
+        <button class="ghost" data-cam="face">Fata</button>
+        <button class="ghost" data-rot="-35" aria-label="Roteste stanga">⟲</button>
+        <button class="ghost" data-rot="35" aria-label="Roteste dreapta">⟳</button>
+        <button class="ghost" id="crRandom">Aleator</button>
+      </div>
+      <button class="btn primary wide" id="crSave">Gata, intru in oras</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MENIUL MARE (M / I) ================= -->
+<div id="big" class="overlay focus">
+  <div class="panel bigwin">
+    <nav class="bnav">
+      <div class="bbrand"><div class="logo">C</div><b id="bServer">CONSTA RPG</b></div>
+      <button class="bt" data-bt="profile">Profil</button>
+      <button class="bt" data-bt="inventory">Inventar <kbd>I</kbd></button>
+      <button class="bt" data-bt="battlepass">Battlepass</button>
+      <button class="bt" data-bt="teleport">Teleport</button>
+      <button class="bt" data-bt="shop">Magazin iteme</button>
+      <button class="bt" data-bt="keys">Taste si comenzi</button>
+      <div class="grow"></div>
+      <button class="ghost" data-close>Inchide · ESC</button>
+    </nav>
+    <div class="bmain" id="bMain"></div>
+  </div>
+</div>
+
+<!-- ================= GARAJ (K) + TUNER ================= -->
+<div id="garage" class="overlay focus">
+  <div class="panel bigwin">
+    <div class="gmain">
+      <div class="mhead">
+        <div><span class="kicker">GARAJUL TAU · K</span><h1 id="gTitle">Garaj</h1></div>
+        <div class="mright"><span class="moneytag" id="gMoney"></span><button class="ghost" data-close>Inchide · ESC</button></div>
+      </div>
+      <div class="gbody" id="gBody"></div>
+    </div>
+  </div>
+</div>
+
+<div id="boxPop"><span class="kicker gold">CUTIE MISTERIOASA</span><b id="boxText"></b></div>
+
 <script src="app.js"></script>
+<script src="menus.js"></script>
 </body>
 </html>

@@ -1,0 +1,122 @@
+-- ============================================================
+--  Inventar (tasta I): iteme, folosire, magazin de iteme, cutia misterioasa
+--  Efectele de pe server (booster, cutie) se fac aici; restul le face clientul
+--  doar dupa ce serverul a scazut itemul.
+-- ============================================================
+Pending = {} -- [src] = ultimul item folosit (pentru restituire daca nu a mers)
+
+function GiveItem(src, item, count)
+    local p = Players[src]
+    if not p or not Config.Items[item] then return false end
+    count = math.floor(count or 1)
+    p.data.inv[item] = math.max(0, (p.data.inv[item] or 0) + count)
+    if p.data.inv[item] == 0 then p.data.inv[item] = nil end
+    SavePlayer(src)
+    SendData(src)
+    return true
+end
+exports('GiveItem', GiveItem)
+
+function RemoveItem(src, item, count)
+    local p = Players[src]
+    count = count or 1
+    if not p or (p.data.inv[item] or 0) < count then return false end
+    p.data.inv[item] = p.data.inv[item] - count
+    if p.data.inv[item] <= 0 then p.data.inv[item] = nil end
+    SavePlayer(src)
+    SendData(src)
+    return true
+end
+
+local function pickLoot()
+    local total = 0
+    for _, l in ipairs(Config.BoxLoot) do total = total + l.w end
+    local r = math.random() * total
+    for _, l in ipairs(Config.BoxLoot) do
+        r = r - l.w
+        if r <= 0 then return l end
+    end
+    return Config.BoxLoot[1]
+end
+
+--- da recompensa unei activitati: uneori un item bonus
+function RollActivityDrop(src)
+    for _, d in ipairs(Config.ActivityDrops) do
+        if math.random() < d.chance then
+            GiveItem(src, d.item, 1)
+            Notify(src, 'Item bonus: ' .. Config.Items[d.item].label .. ' (vezi inventarul, tasta I)', 'gold')
+            return
+        end
+    end
+end
+
+RegisterNetEvent('consta:useItem', function(item)
+    local src = source
+    local p = Players[src]
+    local def = Config.Items[item]
+    if not p or not def then return end
+    if (p.data.inv[item] or 0) < 1 then return Notify(src, 'Nu mai ai acest item.', 'error') end
+
+    if def.use == 'boost' then
+        RemoveItem(src, item, 1)
+        local base = math.max(os.time(), p.data.boostUntil or 0)
+        p.data.boostUntil = base + 30 * 60
+        SavePlayer(src)
+        SendData(src)
+        return Notify(src, 'Booster XP x2 activ 30 de minute!', 'gold')
+    end
+    if def.use == 'box' then
+        RemoveItem(src, item, 1)
+        local l = pickLoot()
+        local text
+        if l.money then
+            AddMoney(src, l.money)
+            text = '+' .. FormatMoney(l.money) .. ' bani'
+        else
+            GiveItem(src, l.item, l.count)
+            text = l.count .. 'x ' .. Config.Items[l.item].label
+        end
+        TriggerClientEvent('consta:boxOpened', src, text)
+        return
+    end
+    if def.use == 'tpticket' then
+        return Notify(src, 'Biletul se foloseste singur cand te teleportezi din meniul M.', 'info')
+    end
+    -- efecte facute de client (viata, armura, viteza, reparatie...)
+    RemoveItem(src, item, 1)
+    Pending[src] = { item = item, t = os.time() }
+    TriggerClientEvent('consta:itemEffect', src, def.use, def.label, item)
+end)
+
+-- itemul nu a putut fi folosit (ex. kit de reparatii fara masina): il dam inapoi
+RegisterNetEvent('consta:itemRefund', function(item)
+    local src = source
+    local pend = Pending[src]
+    Pending[src] = nil
+    if not pend or pend.item ~= item or os.time() - pend.t > 10 then return end
+    GiveItem(src, item, 1)
+end)
+
+RegisterNetEvent('consta:buyItem', function(item, count)
+    local src = source
+    local def = Config.Items[item]
+    count = math.max(1, math.min(10, math.floor(tonumber(count) or 1)))
+    if not def or (def.price or 0) <= 0 then return end
+    if not RemoveMoney(src, def.price * count) then return Notify(src, 'Nu ai destui bani.', 'error') end
+    GiveItem(src, item, count)
+    Notify(src, ('Ai cumparat %dx %s.'):format(count, def.label), 'success')
+end)
+
+RegisterCommand('giveitem', function(src, args)
+    if not HasRank(src, 'admin') then return Notify(src, 'Nu ai drept de admin.', 'error') end
+    local id, item, n = tonumber(args[1]), args[2], tonumber(args[3]) or 1
+    if not id or not Players[id] or not Config.Items[item or ''] then
+        local names = {}
+        for k in pairs(Config.Items) do names[#names + 1] = k end
+        local msg = 'Foloseste: /giveitem <id> <item> <bucati>. Iteme: ' .. table.concat(names, ', ')
+        if src == 0 then print(msg) else Notify(src, msg, 'error') end
+        return
+    end
+    GiveItem(id, item, n)
+    if src == 0 then print('Gata.') else Notify(src, 'Gata.', 'success') end
+end, false)

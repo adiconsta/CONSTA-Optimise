@@ -4,7 +4,7 @@
 local Mission = nil   -- { m, veh, blip }
 local Race = nil      -- { r, veh, idx, started, blip }
 local DropState = nil -- { coords, blip, obj }
-local PersonalVehicle = nil
+PersonalVehicle = nil
 
 function IsActivityRunning() return Mission ~= nil or Race ~= nil end
 
@@ -34,16 +34,17 @@ function SpawnVehicle(model, at, warp)
     return veh
 end
 
-local function deleteVehicle(veh)
+function DeleteVeh(veh)
     if veh and DoesEntityExist(veh) then
         SetEntityAsMissionEntity(veh, true, true)
         DeleteVehicle(veh)
     end
 end
 
-RegisterNetEvent('consta:doSpawnVehicle', function(model)
-    deleteVehicle(PersonalVehicle)
+RegisterNetEvent('consta:doSpawnVehicle', function(model, tune)
+    DeleteVeh(PersonalVehicle)
     PersonalVehicle = SpawnVehicle(model, Config.VehicleSpawn, true)
+    if PersonalVehicle then PersonalModel = model; ApplyTune(PersonalVehicle, tune) end
     if PersonalVehicle then ClientNotify('Masina ta te asteapta. Drum bun!', 'success') end
 end)
 
@@ -65,7 +66,7 @@ local function endMission(keepVehicle)
     if Mission.blip then RemoveBlip(Mission.blip) end
     local veh = Mission.veh
     if not keepVehicle then
-        SetTimeout(4000, function() deleteVehicle(veh) end)
+        SetTimeout(4000, function() DeleteVeh(veh) end)
     end
     Mission = nil
     Nui('mission', nil)
@@ -123,7 +124,7 @@ RegisterCommand('anuleaza', function()
     if Race then
         if Race.blip then RemoveBlip(Race.blip) end
         local veh = Race.veh
-        SetTimeout(2000, function() deleteVehicle(veh) end)
+        SetTimeout(2000, function() DeleteVeh(veh) end)
         Race = nil
         Nui('race', nil)
     end
@@ -179,7 +180,7 @@ CreateThread(function()
                     PlaySoundFrontend(-1, 'CHECKPOINT_PERFECT', 'HUD_MINI_GAME_SOUNDSET', true)
                     TriggerServerEvent('consta:finishRace', elapsed)
                     local v = veh
-                    SetTimeout(5000, function() deleteVehicle(v) end)
+                    SetTimeout(5000, function() DeleteVeh(v) end)
                     Race = nil
                     Nui('race', nil)
                 else
@@ -255,6 +256,6 @@ end)
 AddEventHandler('onResourceStop', function(res)
     if res ~= GetCurrentResourceName() then return end
     clearDrop()
-    if Mission then deleteVehicle(Mission.veh) end
-    if Race then deleteVehicle(Race.veh) end
+    if Mission then DeleteVeh(Mission.veh) end
+    if Race then DeleteVeh(Race.veh) end
 end)

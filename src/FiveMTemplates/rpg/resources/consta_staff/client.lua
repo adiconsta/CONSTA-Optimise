@@ -283,6 +283,59 @@ RegisterNetEvent('consta_staff:announce', function(msg)
     PlaySoundFrontend(-1, 'Event_Message_Purple', 'GTAO_FM_Events_Soundset', true)
 end)
 
+-- ---------------- vehicule si waypoint ----------------
+RegisterNetEvent('consta_staff:spawnCar', function(model)
+    local hash = GetHashKey(model)
+    if not IsModelInCdimage(hash) or not IsModelAVehicle(hash) then return note('Modelul „' .. model .. '” nu exista.', 'error') end
+    RequestModel(hash)
+    local t = GetGameTimer() + 8000
+    while not HasModelLoaded(hash) and GetGameTimer() < t do Wait(50) end
+    local ped = PlayerPedId()
+    local old = GetVehiclePedIsIn(ped, false)
+    if old ~= 0 then SetEntityAsMissionEntity(old, true, true) DeleteVehicle(old) end
+    local c = GetEntityCoords(ped)
+    local veh = CreateVehicle(hash, c.x, c.y, c.z, GetEntityHeading(ped), true, false)
+    SetVehicleNumberPlateText(veh, 'STAFF')
+    SetVehicleOnGroundProperly(veh)
+    TaskWarpPedIntoVehicle(ped, veh, -1)
+    SetModelAsNoLongerNeeded(hash)
+    note('Masina: ' .. model, 'success')
+end)
+
+RegisterNetEvent('consta_staff:dv', function()
+    local ped = PlayerPedId()
+    local veh = GetVehiclePedIsIn(ped, false)
+    if veh == 0 then
+        local c = GetEntityCoords(ped)
+        veh = GetClosestVehicle(c.x, c.y, c.z, 6.0, 0, 70)
+    end
+    if veh == 0 or not DoesEntityExist(veh) then return note('Nicio masina langa tine.', 'error') end
+    SetEntityAsMissionEntity(veh, true, true)
+    DeleteVehicle(veh)
+    note('Masina stearsa.', 'success')
+end)
+
+RegisterNetEvent('consta_staff:tpm', function()
+    local blip = GetFirstBlipInfoId(8)
+    if not DoesBlipExist(blip) then return note('Pune intai un punct pe harta (waypoint).', 'error') end
+    local w = GetBlipInfoIdCoord(blip)
+    local ped = PlayerPedId()
+    local veh = GetVehiclePedIsIn(ped, false)
+    local ent = (veh ~= 0 and GetPedInVehicleSeat(veh, -1) == ped) and veh or ped
+    DoScreenFadeOut(250)
+    Wait(300)
+    local z = 0.0
+    for h = 1000.0, 0.0, -25.0 do
+        SetEntityCoordsNoOffset(ent, w.x, w.y, h, false, false, false)
+        RequestCollisionAtCoord(w.x, w.y, h)
+        Wait(20)
+        local found, gz = GetGroundZFor_3dCoord(w.x, w.y, h, false)
+        if found then z = gz break end
+    end
+    SetEntityCoordsNoOffset(ent, w.x, w.y, z + 1.0, false, false, false)
+    DoScreenFadeIn(400)
+end)
+
 -- ---------------- panoul: tickete + admin ----------------
 local function openPanel(tab)
     panelOpen = true
@@ -376,6 +429,14 @@ TriggerEvent('chat:addSuggestion', '/cadmin', 'Admin: panoul de admin')
 TriggerEvent('chat:addSuggestion', '/tp', 'Staff: teleport la jucator', { { name = 'id', help = 'ID-ul jucatorului (F9)' } })
 TriggerEvent('chat:addSuggestion', '/bring', 'Staff: aduce jucatorul la tine', { { name = 'id', help = 'ID-ul jucatorului' } })
 TriggerEvent('chat:addSuggestion', '/goback', 'Staff: inapoi unde erai')
+TriggerEvent('chat:addSuggestion', '/car', 'Admin: spawn masina', { { name = 'model', help = 'ex: adder, zentorno, t20' } })
+TriggerEvent('chat:addSuggestion', '/dv', 'Staff: sterge masina')
+TriggerEvent('chat:addSuggestion', '/fix', 'Staff: repara masina')
+TriggerEvent('chat:addSuggestion', '/heal', 'Staff: viata + armura', { { name = 'id', help = 'gol = tu' } })
+TriggerEvent('chat:addSuggestion', '/tpm', 'Staff: teleport la waypoint')
+TriggerEvent('chat:addSuggestion', '/weather', 'Admin: vremea', { { name = 'tip', help = 'CLEAR, RAIN, THUNDER, SNOW, XMAS... sau reset' } })
+TriggerEvent('chat:addSuggestion', '/time', 'Admin: ora', { { name = 'ora', help = '0-23 sau reset' } })
+TriggerEvent('chat:addSuggestion', '/announce', 'Admin: anunt pe ecran pentru toti', { { name = 'text', help = 'mesajul' } })
 TriggerEvent('chat:addSuggestion', '/setrank', 'Admin: rang de staff', { { name = 'id', help = 'ID' }, { name = 'rang', help = 'admin / moderator / helper / none' } })
 
 AddEventHandler('onResourceStop', function(res)

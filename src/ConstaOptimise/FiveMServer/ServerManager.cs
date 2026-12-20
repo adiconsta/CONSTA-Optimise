@@ -243,6 +243,51 @@ public static class ServerManager
         }
         Info.TemplateVersion = BundledTemplateVersion();
         Log("template rpg " + Info.TemplateVersion);
+        MigrateConfig();
+    }
+
+    /// <summary>
+    /// Adaugă în server.cfg resursele noi cerute de template (ensure.txt) și dezactivează pe cele înlocuite
+    /// (ex. chat-ul de bază → consta_chat). Restul fișierului rămâne cum l-a lăsat utilizatorul.
+    /// </summary>
+    public static void MigrateConfig()
+    {
+        try
+        {
+            var spec = Path.Combine(TemplatesDir, Info.Template, "ensure.txt");
+            if (!File.Exists(spec) || !File.Exists(Cfg)) return;
+            var lines = File.ReadAllLines(Cfg).ToList();
+            bool changed = false;
+            static string Ensured(string l) { var m = Regex.Match(l.Trim(), @"^(ensure|start)\s+(\S+)", RegexOptions.IgnoreCase); return m.Success ? m.Groups[2].Value : null; }
+            var order = File.ReadAllLines(spec).Select(x => x.Trim()).Where(x => x.Length > 0 && !x.StartsWith('#') && !x.StartsWith('-')).ToList();
+            foreach (var raw in File.ReadAllLines(spec))
+            {
+                var item = raw.Trim();
+                if (item.Length == 0 || item.StartsWith('#')) continue;
+                if (item.StartsWith('-'))
+                {
+                    var old = item[1..];
+                    for (int i = 0; i < lines.Count; i++)
+                        if (string.Equals(Ensured(lines[i]), old, StringComparison.OrdinalIgnoreCase)) { lines[i] = "# " + lines[i].Trim() + "   # înlocuit de CONSTA"; changed = true; }
+                    continue;
+                }
+                if (lines.Any(l => string.Equals(Ensured(l), item, StringComparison.OrdinalIgnoreCase))) continue;
+                // îl punem înaintea primei resurse care trebuie să pornească după el (ordinea din ensure.txt),
+                // altfel după ultima resursă CONSTA (sau la final)
+                var later = order.Skip(order.IndexOf(item) + 1).ToList();
+                int before = lines.FindIndex(l => Ensured(l) is string n && later.Contains(n, StringComparer.OrdinalIgnoreCase));
+                if (before >= 0) lines.Insert(before, "ensure " + item);
+                else
+                {
+                    int at = lines.FindLastIndex(l => (Ensured(l) ?? "").StartsWith("consta_", StringComparison.OrdinalIgnoreCase));
+                    if (at < 0) at = lines.FindLastIndex(l => Ensured(l) != null);
+                    lines.Insert(at < 0 ? lines.Count : at + 1, "ensure " + item);
+                }
+                changed = true;
+            }
+            if (changed) { File.WriteAllLines(Cfg, lines, new UTF8Encoding(false)); Log("server.cfg actualizat pentru template " + Info.TemplateVersion); }
+        }
+        catch (Exception ex) { Log("server.cfg: " + ex.Message); }
     }
 
     private static void CopyDir(string from, string to)
@@ -294,7 +339,7 @@ public static class ServerManager
         sb.AppendLine("set steam_webApiKey \"none\"");
         sb.AppendLine();
         sb.AppendLine("ensure mapmanager");
-        sb.AppendLine("ensure chat");
+        sb.AppendLine(Info.Template == "rpg" ? "ensure consta_chat" : "ensure chat");
         sb.AppendLine("ensure spawnmanager");
         sb.AppendLine("ensure basic-gamemode");
         if (map.Length > 0) sb.AppendLine($"ensure {map}");
@@ -411,6 +456,7 @@ public static class ServerManager
         if (string.IsNullOrEmpty(key)) return "Pune întâi cheia de server de pe portal.cfx.re.";
         if (IsRunning) return null;
         if (TemplateOutdated) { try { UpdateTemplate(); Emit("[CONSTA] Resursele CONSTA au fost actualizate la versiunea " + Info.TemplateVersion); } catch (Exception ex) { Log("template: " + ex.Message); } }
+        if (Info.Template == "rpg") MigrateConfig();
         var psi = new ProcessStartInfo(ExePath(Info))
         {
             WorkingDirectory = DataDir,

@@ -99,8 +99,8 @@ public sealed class FiveMServerViewModel : ObservableObject, IPageActivated, IDi
     public string TSend => L("Trimite", "Send");
     public string TDefender => L("Pornire mai rapidă (Defender)", "Faster startup (Defender)");
     public string TUpdate => L("Actualizează resursele CONSTA", "Update CONSTA resources");
-    public string TOwner => L("Primul jucător care intră pe server devine owner (toate drepturile de staff). În joc: /adminduty, F2 noclip, /tickete, /cadmin, /setrank <id> <rang>.",
-                              "The first player to join becomes owner (all staff rights). In game: /adminduty, F2 noclip, /tickete, /cadmin, /setrank <id> <rank>.");
+    public string TOwner => L("Primul jucător care intră pe server devine owner (toate drepturile de staff). În joc: M meniu, I inventar, K garaj și tuner, /adminduty, F2 noclip, /tickete, /cadmin, /car, /setrank <id> <rang>.",
+                              "The first player to join becomes owner (all staff rights). In game: M menu, I inventory, K garage and tuner, /adminduty, F2 noclip, /tickete, /cadmin, /car, /setrank <id> <rank>.");
 
     // ---------------- stare ----------------
     private bool _installed; public bool Installed { get => _installed; set { if (Set(ref _installed, value)) { OnPropertyChanged(nameof(NotInstalled)); OnPropertyChanged(nameof(TInstall)); } } }

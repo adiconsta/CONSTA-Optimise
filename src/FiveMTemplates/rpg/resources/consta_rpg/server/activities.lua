@@ -61,6 +61,7 @@ RegisterNetEvent('consta:finishMission', function(bodyHealth)
     p.data.stats.missions = (p.data.stats.missions or 0) + 1
     AddMoney(src, money)
     AddXP(src, xp, m.name)
+    RollActivityDrop(src)
     TriggerClientEvent('consta:result', src, {
         kind = 'MISIUNE TERMINATA', title = m.name, big = intact and 'Perfect!' or 'Livrat!',
         sub = mult < 1 and 'Ai depasit timpul: plata la jumatate' or ('Destinatie: ' .. m.destLabel),
@@ -118,6 +119,7 @@ RegisterNetEvent('consta:finishRace', function(clientTime)
     local money = math.floor(r.money * (fast and 1.5 or 1.0) + (serverRecord and 2500 or 0))
     AddMoney(src, money)
     AddXP(src, xp, r.name)
+    RollActivityDrop(src)
     TriggerClientEvent('consta:result', src, {
         kind = 'CURSA TERMINATA', title = r.name, big = ('%.2fs'):format(t),
         sub = serverRecord and 'Record nou pe server!' or (newPb and 'Record personal nou!' or ('Record server: %.2fs (%s)'):format(best.time, best.name)),
@@ -179,6 +181,8 @@ RegisterNetEvent('consta:claimDrop', function()
     endDrop(p.name)
     AddMoney(src, Config.Events.money)
     AddXP(src, Config.Events.xp, 'Lada de aprovizionare')
+    GiveItem(src, 'cutie', 1)
+    GiveItem(src, 'armura', 1)
     Announce(('%s a deschis lada de aprovizionare!'):format(p.name))
 end)
 
@@ -212,7 +216,7 @@ RegisterNetEvent('consta:spawnVehicle', function(model)
     local p = Players[src]
     if not p or not owns(p, model) then return end
     if Active[src] then return Notify(src, 'Termina intai activitatea pornita.', 'error') end
-    TriggerClientEvent('consta:doSpawnVehicle', src, model)
+    TriggerClientEvent('consta:doSpawnVehicle', src, model, (p.data.tune or {})[model] or false)
 end)
 
 --- clasamentul pentru meniul de curse

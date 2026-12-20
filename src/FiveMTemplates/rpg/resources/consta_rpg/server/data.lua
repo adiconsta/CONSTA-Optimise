@@ -20,6 +20,12 @@ local function defaultData()
         daily = { last = '', streak = 0 },
         stats = { missions = 0, races = 0, drops = 0 },
         records = {},
+        inv = {},                 -- [item] = bucati
+        bp = { season = Config.Battlepass.season, xp = 0, claimed = {} },
+        look = false,             -- aspectul personajului (false = nu l-a facut inca)
+        title = '',
+        tune = {},                -- [model] = tuning-ul salvat
+        boostUntil = 0,           -- booster XP x2 activ pana la (os.time)
         created = os.time(),
     }
 end
@@ -86,8 +92,14 @@ function LoadPlayer(src)
     local raw = GetResourceKvpString('p:' .. lic)
     local ok, d = pcall(json.decode, raw or '')
     if not ok or type(d) ~= 'table' then d = defaultData() end
+    local fresh = d.created == nil
     for k, v in pairs(defaultData()) do
         if d[k] == nil then d[k] = v end
+    end
+    if fresh then for item, n in pairs(Config.StartItems) do d.inv[item] = n end end
+    -- sezon nou de battlepass: XP-ul de sezon o ia de la zero
+    if type(d.bp) ~= 'table' or d.bp.season ~= Config.Battlepass.season then
+        d.bp = { season = Config.Battlepass.season, xp = 0, claimed = {} }
     end
     Players[src] = { lic = lic, name = GetPlayerName(src) or ('#' .. src), data = d }
 
@@ -113,9 +125,15 @@ function PublicData(src)
     local p = Players[src]
     if not p then return nil end
     local d = p.data
+    local claimed = {}
+    for _, t in ipairs(d.bp.claimed or {}) do claimed[tostring(t)] = true end
     return {
         name = p.name, level = d.level, xp = d.xp, need = XpFor(d.level), money = d.money,
         vehicles = d.vehicles, rank = GetRank(src), records = d.records, serverName = Config.ServerName,
+        inv = d.inv, title = d.title, stats = d.stats, look = d.look,
+        boost = math.max(0, (d.boostUntil or 0) - os.time()),
+        bp = { xp = d.bp.xp, tier = BpTier(d.bp.xp), claimed = claimed },
+        streak = d.daily.streak, dailyReady = d.daily.last ~= os.date('%Y-%m-%d'),
     }
 end
 
@@ -146,8 +164,17 @@ function AddXP(src, amount, reason)
     local p = Players[src]
     if not p or amount <= 0 then return end
     local d = p.data
-    d.xp = d.xp + math.floor(amount)
-    TriggerClientEvent('consta:xp', src, math.floor(amount), reason or '')
+    if (d.boostUntil or 0) > os.time() then amount = amount * 2 end
+    amount = math.floor(amount)
+    d.xp = d.xp + amount
+    -- acelasi XP intra si in battlepass
+    local before = BpTier(d.bp.xp)
+    d.bp.xp = d.bp.xp + amount
+    local after = BpTier(d.bp.xp)
+    if after > before then
+        TriggerClientEvent('consta:notify', src, ('Battlepass: ai ajuns la treapta %d! Ia-ti recompensa din meniul M.'):format(after), 'gold')
+    end
+    TriggerClientEvent('consta:xp', src, amount, reason or '')
     while d.level < Config.MaxLevel and d.xp >= XpFor(d.level) do
         d.xp = d.xp - XpFor(d.level)
         d.level = d.level + 1
@@ -246,5 +273,9 @@ RegisterCommand('zilnic', function(src)
     local r = Config.Daily[((d.streak - 1) % #Config.Daily) + 1]
     p.data.money = p.data.money + r.money
     Notify(src, ('Recompensa zilnica (ziua %d): +%s%s'):format(d.streak, FormatMoney(r.money), Config.Currency), 'gold')
+    if d.streak % 7 == 0 and Config.Items.cutie then
+        p.data.inv.cutie = (p.data.inv.cutie or 0) + 1
+        Notify(src, 'Ziua 7: ai primit o Cutie misterioasa!', 'gold')
+    end
     AddXP(src, r.xp, 'Recompensa zilnica')
 end, false)

@@ -38,6 +38,9 @@ local function sendReady()
 end
 
 AddEventHandler('playerSpawned', function()
+    if Creating then return end
+    -- spawnmanager pune modelul hartii: punem inapoi personajul tau
+    if Data and Data.look then ApplyLook(Data.look) end
     local s = Config.Hub.spawn
     local ped = PlayerPedId()
     SetEntityCoords(ped, s.x + math.random(-3, 3), s.y + math.random(-3, 3), s.z, false, false, false, false)
@@ -53,9 +56,19 @@ CreateThread(function()
 end)
 
 -- ---------------- date de la server ----------------
+local firstData = true
 RegisterNetEvent('consta:data', function(d)
     Data = d
     Nui('data', d)
+    if firstData then
+        firstData = false
+        if not d.look then
+            -- prima intrare: iti faci personajul
+            CreateThread(function() Wait(800) StartCreator(nil) end)
+        else
+            ApplyLook(d.look)
+        end
+    end
 end)
 
 RegisterNetEvent('consta:xp', function(amount, reason)
@@ -94,6 +107,20 @@ CreateThread(function()
             hidden = IsPauseMenuActive() or IsScreenFadedOut(),
         })
         Wait(1000)
+    end
+end)
+
+-- vremea si ora puse de admini (/weather, /time)
+CreateThread(function()
+    while true do
+        local w = GlobalState.cs_weather
+        if w and w ~= '' then
+            SetWeatherTypeNowPersist(w)
+            SetOverrideWeather(w)
+        end
+        local h = GlobalState.cs_hour
+        if h and h >= 0 then NetworkOverrideClockTime(h, 0, 0) end
+        Wait(5000)
     end
 end)
 

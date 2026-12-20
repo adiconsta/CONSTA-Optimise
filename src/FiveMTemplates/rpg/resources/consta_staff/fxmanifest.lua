@@ -4,7 +4,7 @@ lua54 'yes'
 
 author 'CONSTA'
 description 'CONSTA Staff: /adminduty, STAFF deasupra capului, noclip, freecam, tickete, panou admin'
-version '0.1.0'
+version '0.2.0'
 
 dependency 'consta_rpg'
 

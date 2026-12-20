@@ -18,7 +18,7 @@ button{font:inherit;cursor:pointer}
 .banner{position:fixed;left:50%;top:70px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:9px 18px;border-radius:999px;background:rgba(12,16,26,.82);border:1px solid var(--p);font-size:14px}
 .banner i{width:10px;height:10px;border-radius:50%;background:var(--p)}
 .banner b{letter-spacing:.08em}.banner span{color:var(--muted);font-size:13px}
-.tools{position:fixed;left:28px;top:96px;width:300px;padding:16px;border-radius:20px;background:rgba(12,16,26,.85);border:1px solid rgba(139,124,255,.45);display:flex;flex-direction:column;gap:8px;transform:translateY(190px)}
+.tools{position:fixed;right:28px;top:380px;width:300px;padding:16px;border-radius:20px;background:rgba(12,16,26,.85);border:1px solid rgba(139,124,255,.45);display:flex;flex-direction:column;gap:8px}
 .th{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.1em;color:var(--p2);font-weight:600}.th code{color:var(--muted);letter-spacing:0}
 .tool{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.04)}
 .tool kbd{min-width:30px;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.08);font-size:12px;text-align:center}

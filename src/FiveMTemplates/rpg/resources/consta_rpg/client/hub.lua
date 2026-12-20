@@ -55,7 +55,7 @@ local actions = { missions = openMissions, shop = openShop, race = openRaces }
 CreateThread(function()
     while true do
         local sleep = 800
-        if not MenuOpen and not IsActivityRunning() then
+        if not MenuOpen and not Creating and not IsActivityRunning() then
             local pos = GetEntityCoords(PlayerPedId())
             for key, p in pairs(Config.Points) do
                 local d = #(pos - p.coords)
