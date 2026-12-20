@@ -94,6 +94,7 @@ RegisterNetEvent('consta:useItem', function(item)
     if def.use == 'material' then return Notify(src, def.label .. ' e material de crafting: il folosesti la un atelier (marcat pe harta).', 'info') end
     if def.use == 'plate' then return TriggerClientEvent('consta:plateAsk', src) end
     if def.use == 'chest' then return OpenChest(src, item) end
+    if def.use == 'bag' then return EquipBag(src, item) end
     if def.use == 'none' then return Notify(src, def.label .. (def.desc and def.desc ~= '' and (': ' .. def.desc) or ' nu se foloseste.'), 'info') end
     if def.use == 'tpticket' then
         return Notify(src, 'Biletul se foloseste singur cand te teleportezi din meniul M.', 'info')
@@ -119,8 +120,8 @@ RegisterNetEvent('consta:buyItem', function(item, count)
     count = math.max(1, math.min(10, math.floor(tonumber(count) or 1)))
     if not def or (def.price or 0) <= 0 then return end
     local p = Players[src]
-    if p and InvWeight(p.data) + (def.weight or 0) * count > Config.MaxWeight + 0.001 then
-        return Notify(src, ('Nu incape in rucsac (maxim %s kg). Arunca sau foloseste ceva intai.'):format(Config.MaxWeight), 'error')
+    if p and InvWeight(p.data) + (def.weight or 0) * count > MaxWeightOf(p.data) + 0.001 then
+        return Notify(src, ('Nu incape in rucsac (maxim %s kg). Arunca sau foloseste ceva intai.'):format(MaxWeightOf(p.data)), 'error')
     end
     if not RemoveMoney(src, def.price * count) then return Notify(src, 'Nu ai destui bani.', 'error') end
     GiveItem(src, item, count)

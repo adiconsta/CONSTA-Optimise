@@ -90,7 +90,7 @@ RegisterNetEvent('consta:storageMove', function(dir, kind, netId, model, objKind
             obj = { kind = 'weapon', weapon = w, count = 1 }
         end
         local add = obj.kind == 'item' and ObjWeight('item', obj.item, obj.count) or ObjWeight('weapon', obj.weapon.w)
-        if InvWeight(p.data) + add > Config.MaxWeight + 0.001 then return Notify(src, 'Rucsacul tau e prea greu.', 'error') end
+        if InvWeight(p.data) + add > MaxWeightOf(p.data) + 0.001 then return Notify(src, 'Rucsacul tau e prea greu.', 'error') end
         if not PutIn(src, obj) then return Notify(src, 'Inventarul de arme e plin.', 'error') end
         if obj.kind == 'item' then
             st.inv[obj.item] = st.inv[obj.item] - obj.count

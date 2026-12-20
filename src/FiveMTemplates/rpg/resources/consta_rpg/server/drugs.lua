@@ -161,7 +161,7 @@ RegisterNetEvent('consta:dealerBuy', function(item, count)
     local c = D.dealer.coords
     count = math.max(1, math.min(20, math.floor(tonumber(count) or 1)))
     if not p or not price or #(GetEntityCoords(GetPlayerPed(src)) - vector3(c.x, c.y, c.z)) > 4.0 then return end
-    if InvWeight(p.data) + (Config.Items[item].weight or 0) * count > Config.MaxWeight then return Notify(src, 'Rucsacul e prea greu.', 'error') end
+    if InvWeight(p.data) + (Config.Items[item].weight or 0) * count > MaxWeightOf(p.data) then return Notify(src, 'Rucsacul e prea greu.', 'error') end
     if not RemoveMoney(src, price * count) then return Notify(src, 'Dealerul vrea cash. Nu ai destul la tine.', 'error') end
     GiveItem(src, item, count)
     Notify(src, ('Ai luat %dx %s.'):format(count, Config.Items[item].label), 'success')

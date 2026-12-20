@@ -23,6 +23,7 @@ end
 RegisterNetEvent('consta:factionDuty', function(on)
     onDuty = on
     giveDutyWeapons(on)
+    if ApplyUniform then ApplyUniform(on) end
     if on then
         local f = myFaction()
         ClientNotify(('Esti la duty in %s ca %s. Apelurile 112 ajung la tine. /r = radio, /panica = ajutor.'):format(f.label, f.rankName), 'success')
@@ -44,6 +45,7 @@ CreateThread(function()
             local pos = GetEntityCoords(PlayerPedId())
             local spots = { { c = cfg.station, txt = onDuty and '~INPUT_CONTEXT~ Iesi de la duty' or '~INPUT_CONTEXT~ Intra la duty (' .. f.label .. ')', act = 'duty' } }
             if onDuty then spots[#spots + 1] = { c = vector3(cfg.garage.x, cfg.garage.y, cfg.garage.z), txt = '~INPUT_CONTEXT~ Garajul de serviciu', act = 'garage' } end
+            if onDuty and cfg.armory then spots[#spots + 1] = { c = cfg.armory, txt = '~INPUT_CONTEXT~ Armureria', act = 'armory' } end
             if onDuty and cfg.lab then spots[#spots + 1] = { c = cfg.lab, txt = '~INPUT_CONTEXT~ Laborator: analizeaza probele', act = 'lab' } end
             for _, s in ipairs(spots) do
                 local d = #(pos - s.c)
@@ -55,6 +57,7 @@ CreateThread(function()
                         if IsControlJustReleased(0, 38) then
                             if s.act == 'duty' then TriggerServerEvent('consta:factionDuty')
                             elseif s.act == 'garage' then Nui('facGarage', { vehicles = cfg.vehicles, rank = f.rank, label = f.label }) OpenFocus()
+                            elseif s.act == 'armory' then TriggerServerEvent('consta:armoryOpen')
                             elseif s.act == 'lab' then TriggerServerEvent('consta:labAnalyze') end
                         end
                     end
@@ -81,7 +84,9 @@ end)
 
 RegisterNUICallback('facVehicle', function(d, cb) CloseFocus() TriggerServerEvent('consta:factionVehicle', d.model) cb('ok') end)
 RegisterNetEvent('consta:factionVehicle', function(model, at, short)
+    if FactionVehicle and DoesEntityExist(FactionVehicle) then DeleteVeh(FactionVehicle) end
     local veh = SpawnVehicle(model, at, true)
+    FactionVehicle = veh
     if veh then
         SetVehicleNumberPlateText(veh, short .. math.random(100, 999))
         SetVehicleLivery(veh, 0)

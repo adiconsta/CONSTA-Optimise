@@ -28,6 +28,7 @@ function catOf(key) {
   return 'consum';
 }
 function clothSlot(c) {
+  if (c.item) return `<button class="clslot on bagit" data-cloth="${c.id}">${itemPic(c.item)}<b>${esc(c.item.label)}</b><span>+${c.item.kg} kg · click il scoti</span></button>`;
   const st = c.removed ? 'Scos · click il pui' : c.worn ? 'Purtat · click il scoti' : 'Nimic purtat';
   return `<button class="clslot ${c.worn ? 'on' : ''} ${c.removed ? 'off' : ''}" data-cloth="${c.id}" ${!c.worn && !c.removed ? 'disabled' : ''}>
     <svg viewBox="0 0 24 24">${CLIC[c.id] || ''}</svg><b>${esc(c.label)}</b><span>${st}</span></button>`;

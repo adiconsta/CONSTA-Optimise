@@ -81,7 +81,7 @@ local function fits(src, obj)
     local p = Players[src]
     if not p then return false end
     local add = obj.kind == 'item' and ObjWeight('item', obj.item, obj.count) or ObjWeight('weapon', obj.weapon.w)
-    return InvWeight(p.data) + add <= Config.MaxWeight + 0.001
+    return InvWeight(p.data) + add <= MaxWeightOf(p.data) + 0.001
 end
 Fits = fits
 
@@ -166,7 +166,7 @@ RegisterNetEvent('consta:invPickup', function(id)
     if not d or GetPlayerRoutingBucket(src) ~= 0 then return end
     local pos = pedPos(src)
     if not pos or #(pos - d.pos) > NEAR + 1.0 then return Notify(src, 'Esti prea departe.', 'error') end
-    if not fits(src, d) then return Notify(src, ('Rucsacul e prea greu (maxim %s kg). Arunca ceva intai.'):format(Config.MaxWeight), 'error') end
+    if not fits(src, d) then return Notify(src, ('Rucsacul e prea greu (maxim %s kg). Arunca ceva intai.'):format(MaxWeightOf(Players[src].data)), 'error') end
     Drops[tonumber(id)] = nil    -- intai il scoatem, ca sa nu-l ia doi deodata
     if not putIn(src, d) then
         Drops[tonumber(id)] = d

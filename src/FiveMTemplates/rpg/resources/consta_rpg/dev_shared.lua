@@ -63,6 +63,7 @@ local function build()
         list('job_' .. k .. '_stops', 'Joburi', j.name .. ': opriri', false, j, 'stops', ('Config.Jobs.%s.stops'):format(k), j.air)
         add('job_' .. k .. '_spawn', 'Joburi', j.name .. ': unde apare vehiculul', 'one', true,
             function() return pt(j.spawn or Config.VehicleSpawn) end, function(v) j.spawn = vec(v, true) end, { path = ('Config.Jobs.%s.spawn'):format(k) })
+        if j.depot then one('job_' .. k .. '_depot', 'Joburi', j.name .. ': depou', false, j, 'depot', ('Config.Jobs.%s.depot'):format(k)) end
         if j.hospital then one('job_' .. k .. '_hospital', 'Joburi', j.name .. ': spital', false, j, 'hospital', ('Config.Jobs.%s.hospital'):format(k)) end
     end
 
@@ -88,6 +89,7 @@ local function build()
     one('pawn', 'Misiuni si evenimente', 'Amanetul', false, Config.Pawn, 'coords', 'Config.Pawn.coords')
     for fk, f in pairs(Config.Factions) do
         one('fac_' .. fk .. '_station', 'Factiuni', f.label .. ': sectia (duty, armurerie)', false, f, 'station', ('Config.Factions.%s.station'):format(fk))
+        if f.armory then one('fac_' .. fk .. '_armory', 'Factiuni', f.label .. ': armurerie', false, f, 'armory', ('Config.Factions.%s.armory'):format(fk)) end
         one('fac_' .. fk .. '_garage', 'Factiuni', f.label .. ': garajul de serviciu', true, f, 'garage', ('Config.Factions.%s.garage'):format(fk))
         if f.lab then one('fac_' .. fk .. '_lab', 'Factiuni', f.label .. ': laborator', false, f, 'lab', ('Config.Factions.%s.lab'):format(fk)) end
     end

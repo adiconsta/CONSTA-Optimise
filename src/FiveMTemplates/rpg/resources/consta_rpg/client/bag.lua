@@ -57,7 +57,12 @@ local function clothState()
         local worn
         if c.prop then worn = GetPedPropIndex(ped, c.prop) ~= -1
         else local off = offOf(c, ped) worn = GetPedDrawableVariation(ped, c.comp) ~= off[1] end
-        list[#list + 1] = { id = c.id, label = c.label, worn = worn, removed = removed[c.id] ~= nil }
+        local e = { id = c.id, label = c.label, worn = worn, removed = removed[c.id] ~= nil }
+        if c.id == 'bag' and Data and Data.bag and Config.Items[Data.bag] then
+            local it = Config.Items[Data.bag]
+            e.worn, e.removed, e.item = true, false, { label = it.label, img = it.img, kg = Config.Bags[Data.bag] and Config.Bags[Data.bag].kg or 0 }
+        end
+        list[#list + 1] = e
     end
     return list
 end
@@ -68,6 +73,8 @@ RegisterNUICallback('clothToggle', function(d, cb)
     local ped = PlayerPedId()
     local c
     for _, x in ipairs(CLOTH) do if x.id == d.id then c = x end end
+    -- rucsacul purtat (item): il scoti in inventar
+    if c and c.id == 'bag' and Data and Data.bag then return TriggerServerEvent('consta:bagOff') end
     if not c or IsPedInAnyVehicle(ped, false) and (c.id == 'pants' or c.id == 'shoes') then return end
     RequestAnimDict('mp_masks@standard_car@ds@')
     local t = GetGameTimer()
@@ -133,7 +140,7 @@ end
 local function invPayload()
     return {
         data = Data, items = Config.Items, weapons = Config.Weapons, rarities = Config.Rarities,
-        maxEquipped = Config.MaxEquipped, maxWeight = Config.MaxWeight, maxWeapons = Config.MaxWeapons,
+        maxEquipped = Config.MaxEquipped, maxWeight = MaxWeightOf(Data), maxWeapons = Config.MaxWeapons,
         ground = ground(), players = nearPlayers(), armor = GetPedArmour(PlayerPedId()),
         locked = InArena or InRaid or false, container = Container,
         clothes = clothState(), inVehicle = IsPedInAnyVehicle(PlayerPedId(), false),
@@ -324,7 +331,7 @@ end
 local heavy = false
 CreateThread(function()
     while true do
-        heavy = Config.OverweightNoSprint and Data and not InArena and not InRaid and InvWeight(Data) > Config.MaxWeight or false
+        heavy = Config.OverweightNoSprint and Data and not InArena and not InRaid and InvWeight(Data) > MaxWeightOf(Data) or false
         Wait(500)
     end
 end)
@@ -340,7 +347,7 @@ CreateThread(function()
         end
         if heavy then
             DisableControlAction(0, 21, true)
-            if not warned then warned = true ClientNotify(('Rucsacul e prea greu (peste %s kg): nu mai poti alerga. Arunca ceva din inventar (I).'):format(Config.MaxWeight), 'error') end
+            if not warned then warned = true ClientNotify(('Rucsacul e prea greu (peste %s kg): nu mai poti alerga. Arunca ceva din inventar (I).'):format(MaxWeightOf(Data)), 'error') end
         elseif warned then
             warned = false
         end

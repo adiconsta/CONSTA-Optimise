@@ -352,7 +352,7 @@ local function pushCall(c)
     for _, s in ipairs(officersOnDuty()) do TriggerClientEvent('consta:dispatchCall', s, c) end
 end
 
-local KIND_TXT = { hostage = 'LUARE DE OSTATICI', store = 'Jaf la magazin', bank = 'JAF LA BANCA', drugs = 'Vanzare de droguri', rob = 'Jaf armat', smash = 'Masina sparta', lockpick = 'Furt de masina', carjack = 'Masina furata din trafic', shoot = 'Focuri de arma', kill = 'Om impuscat' }
+local KIND_TXT = { door = 'Usa sparta (efractie)', hostage = 'LUARE DE OSTATICI', store = 'Jaf la magazin', bank = 'JAF LA BANCA', drugs = 'Vanzare de droguri', rob = 'Jaf armat', smash = 'Masina sparta', lockpick = 'Furt de masina', carjack = 'Masina furata din trafic', shoot = 'Focuri de arma', kill = 'Om impuscat' }
 AddEventHandler('consta:dispatch', function(d)
     local desc = d.masked and 'Persoana mascata' or (Players[d.src] and Players[d.src].name or 'Necunoscut')
     pushCall({ kind = d.kind, title = KIND_TXT[d.kind] or 'Incident', desc = desc, plate = d.plate, x = d.coords.x, y = d.coords.y, z = d.coords.z, suspect = d.src })
