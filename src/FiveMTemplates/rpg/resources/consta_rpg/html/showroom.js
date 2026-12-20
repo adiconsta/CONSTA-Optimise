@@ -42,30 +42,46 @@ function swRender(keepSearch) {
     ${shop ? `
       ${paints.length && !c.owned ? `<div class="swpaint"><span>Culoarea</span><div>${paints.map((p) => `<button title="${sesc2(p[1])}" style="--pc:${p[2]}" class="${swColor === p[0] ? 'on' : ''}" data-swc="${p[0]}"></button>`).join('')}</div></div>` : ''}
       <div class="swprice"><span>PRET</span><b>${c.price > 0 ? smoney(c.price) : 'Fara pret'}</b></div>
-      ${c.owned ? '<div class="swowned">Ai deja masina asta · o scoti din Garajul meu</div>' : `
+      ${c.owned ? '<div class="swowned">Ai deja masina asta · o scoti din garaj (K)</div>' : `
         <button class="swbuy swcash" data-swbuy="cash" ${canCash ? '' : 'disabled'}><i>${swi('cash')}</i><span><b>Plateste cash</b><small>${canCash ? 'Ai ' + smoney(sw.money) : 'Nu ai destui bani cash'}</small></span></button>
         <button class="swbuy swcardb" data-swbuy="card" ${canCard ? '' : 'disabled'}><i>${swi('card')}</i><span><b>Plateste cu cardul</b><small>${canCard ? 'In banca: ' + smoney(sw.bank) : 'Nu ai destui bani in banca'}</small></span></button>`}
       ${sw.admin ? `<div class="swadmin"><span>ADMIN · pretul masinii (0 = nu se vinde)</span><div><input id="swPrice" type="number" min="0" value="${sesc2(swPriceEdit !== '' ? swPriceEdit : (c.price ?? ''))}"><button class="sghost" data-swprice>Salveaza</button></div><small>model: ${sesc2(c.model)}</small></div>` : ''}`
     : `<div class="swplate">${sesc2(c.plate || 'CONSTA')}</div>
       <button class="swbuy swcash" data-swspawn><i>${swi('key')}</i><span><b>${c.out ? 'Scoate din nou langa mine' : 'Scoate langa mine'}</b><small>Apare la locul de parcare</small></span></button>
       <p class="swnote">Tuning: scoate masina, urca la volan si apasa ${sesc2(typeof bindLabel === 'function' && bindLabel('ck_garage') || 'K')}.</p>`}`;
+  const prevTrack = document.getElementById('swTrack');
+  const keepScroll = prevTrack ? prevTrack.scrollLeft : null;
+  const brandList = Object.keys(brands).sort();
   r.className = 'show';
   r.innerHTML = `<div class="swin">
     <header class="swtop">
-      <div class="swmode"><button class="${shop ? 'on' : ''}" data-swmode="shop">Showroom</button><button class="${shop ? '' : 'on'}" data-swmode="garage">Garajul meu</button></div>
+      <div class="swtitle"><span class="kicker">PREMIUM DELUXE MOTORSPORT</span><b>Showroom auto</b></div>
       <div class="swmoney"><span>${swi('cash')} ${smoney(sw.money)}</span><span>${swi('card')} ${smoney(sw.bank)}</span><button data-swclose title="Iesi (Esc)">${swi('x')}</button></div>
     </header>
-    <aside class="swl">
-      <input id="swQ" class="swq" placeholder="Cauta o masina…" value="${sesc2(swQ)}" spellcheck="false">
-      <div class="swcats"><button class="${swCat === 'all' ? 'on' : ''}" data-swcat="all">Toate <em>${sw.list.length}</em></button>${Object.entries(cats).sort((a, b) => a[0] - b[0]).map(([k, v]) => `<button class="${swCat === k ? 'on' : ''}" data-swcat="${k}">${sesc2(v.name)} <em>${v.n}</em></button>`).join('')}</div>
-      ${shop && Object.keys(brands).length > 1 ? `<div class="swbrands"><button class="${swBrand === 'all' ? 'on' : ''}" data-swbrand="all">Toate marcile</button>${Object.keys(brands).sort().map((b) => `<button class="${swBrand === b ? 'on' : ''}" data-swbrand="${sesc2(b)}">${sesc2(b)}</button>`).join('')}</div>` : ''}
-      <div class="swlist">${list.map((x, i) => `<button class="swcar ${x.model === swSel ? 'sel' : ''}" data-swcar="${sesc2(x.model)}" style="--d:${Math.min(i, 14) * 25}ms">
-          <i>${swi('car')}</i><span><b>${sesc2(x.name)}</b><small>${sesc2(shop ? x.brand : x.clsName)}${shop ? ' · ' + sesc2(x.clsName) : ''}</small></span>
-          <em class="${x.owned && shop ? 'own' : ''}">${shop ? (x.owned ? 'AI DEJA' : x.price > 0 ? smoney(x.price) : 'Fara pret') : (x.out ? 'SCOASA' : x.stats.speed + ' km/h')}</em></button>`).join('') || '<p class="swnone">Nimic gasit.</p>'}</div>
-    </aside>
     <section class="swr">${right}</section>
-    <div class="swhint">Trage cu mouse-ul ca s-o invarti · Rotita = zoom · <kbd>Esc</kbd> iesi</div>
+    <footer class="swbot">
+      <div class="swfilters">
+        <div class="swcats"><button class="${swCat === 'all' ? 'on' : ''}" data-swcat="all">Toate</button>${Object.entries(cats).sort((a2, b2) => a2[0] - b2[0]).map(([k, v]) => `<button class="${swCat === k ? 'on' : ''}" data-swcat="${k}">${sesc2(v.name)}</button>`).join('')}</div>
+        ${brandList.length > 1 ? `<select id="swBrand" class="swsel"><option value="all">Toate marcile</option>${brandList.map((b2) => `<option value="${sesc2(b2)}" ${swBrand === b2 ? 'selected' : ''}>${sesc2(b2)}</option>`).join('')}</select>` : ''}
+        <input id="swQ" class="swq" placeholder="Cauta…" value="${sesc2(swQ)}" spellcheck="false">
+        <span class="swcount">${list.length} masini</span>
+      </div>
+      <div class="swrail">
+        <button class="swarrow" data-swnav="-1">‹</button>
+        <div class="swtrack" id="swTrack">${list.map((x) => `<button class="swcard ${x.model === swSel ? 'sel' : ''}" data-swcar="${sesc2(x.model)}">
+            <b>${sesc2(x.name)}</b><small>${sesc2(x.brand)}</small>
+            <em class="${x.owned ? 'own' : ''}">${x.owned ? 'AI DEJA' : x.price > 0 ? smoney(x.price) : 'Fara pret'}</em></button>`).join('') || '<p class="swnone">Nimic gasit.</p>'}</div>
+        <button class="swarrow" data-swnav="1">›</button>
+      </div>
+    </footer>
+    <div class="swhint">Trage de masina ca s-o invarti · Rotita = zoom · sagetile = alta masina · <kbd>Esc</kbd> iesi</div>
   </div>`;
+  const tr = document.getElementById('swTrack');
+  if (tr) {
+    if (keepScroll !== null) tr.scrollLeft = keepScroll;
+    const sel = tr.querySelector('.swcard.sel');
+    if (sel && (sel.offsetLeft < tr.scrollLeft || sel.offsetLeft + sel.offsetWidth > tr.scrollLeft + tr.clientWidth)) tr.scrollLeft = sel.offsetLeft - tr.clientWidth / 2 + sel.offsetWidth / 2;
+  }
   if (keepSearch) { const i = document.getElementById('swQ'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
 }
 
@@ -78,7 +94,7 @@ function swPick(model) {
 // ---------------- rotire si zoom (pe fundal, in afara panourilor) ----------------
 let swDrag = null, swLastSend = 0;
 document.addEventListener('mousedown', (e) => {
-  if (!sw || e.button !== 0 || e.target.closest('.swl,.swr,.swtop')) return;
+  if (!sw || e.button !== 0 || e.target.closest('.swr,.swtop,.swbot')) return;
   swDrag = { x: e.clientX }; post('srDrag', { on: true });
 });
 document.addEventListener('mousemove', (e) => {
@@ -90,7 +106,13 @@ document.addEventListener('mousemove', (e) => {
   post('srDrag', { on: true, dx });
 });
 document.addEventListener('mouseup', () => { if (swDrag) { swDrag = null; post('srDrag', { on: false }); } });
-document.addEventListener('wheel', (e) => { if (!sw || e.target.closest('.swl,.swr')) return; post('srZoom', { dz: Math.sign(e.deltaY) }); }, { passive: true });
+document.addEventListener('wheel', (e) => {
+  if (!sw) return;
+  const tr = e.target.closest('.swtrack');
+  if (tr) { tr.scrollLeft += (e.deltaY || e.deltaX); return; }
+  if (e.target.closest('.swr,.swbot')) return;
+  post('srZoom', { dz: Math.sign(e.deltaY) });
+}, { passive: true });
 
 document.addEventListener('click', (e) => {
   if (!sw) return;
@@ -100,6 +122,7 @@ document.addEventListener('click', (e) => {
   const cat = t('[data-swcat]'); if (cat) { swCat = cat.dataset.swcat; const l = swList(); if (l[0] && !l.find((x) => x.model === swSel)) return swPick(l[0].model); return swRender(); }
   const br = t('[data-swbrand]'); if (br) { swBrand = br.dataset.swbrand; const l = swList(); if (l[0] && !l.find((x) => x.model === swSel)) return swPick(l[0].model); return swRender(); }
   const car = t('[data-swcar]'); if (car) return swPick(car.dataset.swcar);
+  const nav = t('[data-swnav]'); if (nav) { const tr = document.getElementById('swTrack'); if (tr) tr.scrollBy({ left: Number(nav.dataset.swnav) * tr.clientWidth * 0.8, behavior: 'smooth' }); return; }
   const pc = t('[data-swc]'); if (pc) { swColor = Number(pc.dataset.swc); post('srPreview', { model: swSel, color: swColor }); return swRender(); }
   const b = t('[data-swbuy]'); if (b && !b.disabled) { b.disabled = true; return post('srBuy', { model: swSel, method: b.dataset.swbuy, color: swColor }); }
   if (t('[data-swprice]')) { const v = Number(document.getElementById('swPrice').value); if (v >= 0) { const c = sw.list.find((x) => x.model === swSel); if (c) c.price = v; swPriceEdit = ''; post('srPrice', { model: swSel, price: v }); swRender(); } return; }
@@ -110,13 +133,20 @@ document.addEventListener('input', (e) => {
   if (e.target.id === 'swQ') { swQ = e.target.value; swRender(true); }
   if (e.target.id === 'swPrice') swPriceEdit = e.target.value;
 });
+document.addEventListener('change', (e) => {
+  if (!sw || e.target.id !== 'swBrand') return;
+  swBrand = e.target.value;
+  const l = swList();
+  if (l[0] && !l.find((x) => x.model === swSel)) return swPick(l[0].model);
+  swRender();
+});
 document.addEventListener('keydown', (e) => {
   if (!sw) return;
   if (e.key === 'Escape') { e.stopPropagation(); sw = null; swRender(); return post('srClose'); }
-  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target.tagName !== 'INPUT') {
+  if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key) && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') {
     const l = swList(); const i = l.findIndex((x) => x.model === swSel);
-    const n = l[Math.max(0, Math.min(l.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
-    if (n) { swPick(n.model); const el = document.querySelector('.swcar.sel'); if (el) el.scrollIntoView({ block: 'nearest' }); }
+    const n = l[Math.max(0, Math.min(l.length - 1, i + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1)))];
+    if (n) swPick(n.model);
   }
 });
 window.addEventListener('message', (ev) => {

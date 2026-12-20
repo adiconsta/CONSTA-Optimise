@@ -4,7 +4,7 @@
 --  si dat unui jucator de langa tine. Totul e validat aici, pe server.
 -- ============================================================
 local Drops, nextDrop = {}, 0
-local DROP_LIFE = 10 * 60      -- secunde pana dispare un obiect de pe jos
+local DROP_LIFE = Config.DropLife or 90   -- secunde pana dispare un obiect de pe jos (1 min 30 s)
 local NEAR = 3.0               -- metri: cat de aproape trebuie sa fii
 
 local function findWeapon(p, id)
@@ -204,7 +204,7 @@ RegisterNetEvent('consta:requestDrops', function() syncDrops(source) end)
 -- obiectele vechi dispar
 CreateThread(function()
     while true do
-        Wait(30000)
+        Wait(5000)
         local now, changed = os.time(), false
         for id, d in pairs(Drops) do
             if d.expires <= now then Drops[id] = nil changed = true end

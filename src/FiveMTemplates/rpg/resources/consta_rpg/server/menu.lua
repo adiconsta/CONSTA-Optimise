@@ -97,6 +97,17 @@ RegisterNetEvent('consta:garageSpawn', function(model)
     TriggerClientEvent('consta:garageSpawn', src, model, (p.data.tune or {})[model] or false)
 end)
 
+-- /repair: costa Config.RepairPrice; staff-ul la /adminduty gratis
+RegisterNetEvent('consta:repairCmd', function()
+    local src = source
+    if not Players[src] then return end
+    local free = Player(src).state.csDuty == true
+    if not free and not RemoveMoney(src, Config.RepairPrice) then
+        return Notify(src, ('Reparatia costa %s$ si nu ai destui bani cash.'):format(FormatMoney(Config.RepairPrice)), 'error')
+    end
+    TriggerClientEvent('consta:repairDo', src, free and 0 or Config.RepairPrice)
+end)
+
 RegisterNetEvent('consta:repairVehicle', function()
     local src = source
     if not RemoveMoney(src, Config.RepairPrice) then return Notify(src, 'Nu ai destui bani pentru reparatie.', 'error') end

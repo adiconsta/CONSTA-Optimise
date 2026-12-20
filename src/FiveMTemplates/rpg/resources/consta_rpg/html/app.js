@@ -163,7 +163,18 @@ function chest(c) {
   const b = $('chestBox'); const old = b.innerHTML; b.innerHTML = ''; void b.offsetWidth; b.innerHTML = old;
   b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
   $('chestPop').classList.add('show');
+  // se inchide singur dupa 10 secunde (numaratoarea e pe buton); il poti inchide si tu oricand
+  clearInterval(chestTimer);
+  let left = 10;
+  const btn = document.querySelector('#chestPop [data-chest-close]');
+  const upd = () => { if (btn) btn.textContent = `Super! · ${left}`; };
+  upd();
+  chestTimer = setInterval(() => {
+    left -= 1; upd();
+    if (left <= 0) { clearInterval(chestTimer); $('chestPop').classList.remove('show'); post('chestClose', { keep: $('inv').classList.contains('show') }); }
+  }, 1000);
 }
+let chestTimer = null;
 
 function notify(n) {
   const el = document.createElement('div');
@@ -363,7 +374,7 @@ function closeAll() {
 }
 
 document.addEventListener('click', (e) => {
-  if (e.target.closest('[data-chest-close]')) { $('chestPop').classList.remove('show'); post('chestClose', { keep: $('inv').classList.contains('show') }); return; }
+  if (e.target.closest('[data-chest-close]')) { clearInterval(chestTimer); $('chestPop').classList.remove('show'); post('chestClose', { keep: $('inv').classList.contains('show') }); return; }
   const item = e.target.closest('.item');
   if (item && menu) { menu.sel = Number(item.dataset.i); renderMenu(); return; }
   if (e.target.closest('[data-close]')) { closeAll(); post('close'); return; }

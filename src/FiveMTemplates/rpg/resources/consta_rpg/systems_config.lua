@@ -196,7 +196,10 @@ Config.Showroom = {
                { 27, 'Rosu', '#b5121b' }, { 38, 'Portocaliu', '#e2661a' }, { 89, 'Galben', '#f2c414' }, { 92, 'Verde', '#6cc624' },
                { 64, 'Albastru', '#1f4aa8' }, { 70, 'Albastru deschis', '#2f86e0' }, { 145, 'Mov', '#6a2bb0' }, { 135, 'Roz', '#e0559f' } },
 }
-Config.Points.shop.label = 'Showroom & garaj'
+Config.Points.shop.label = 'Garaj'
+-- intrarea in showroom (Premium Deluxe Motorsport); o muti din /dev
+Config.Showroom.entry = vector3(-40.5, -1095.0, 26.42)
+Config.Showroom.blip = 326
 
 -- remat: vii cu masina ta si o dai pe bani (procent din valoarea ei)
 Config.Scrapyard = {

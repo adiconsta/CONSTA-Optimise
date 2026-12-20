@@ -304,7 +304,7 @@ local function useHotbar(slot)
     if not key then return end
     local kind, v = key:match('^([iw]):(.+)$')
     if kind == 'i' then
-        TriggerServerEvent('consta:useItem', v)
+        if UseItemChecked then UseItemChecked(v) else TriggerServerEvent('consta:useItem', v) end
     elseif kind == 'w' then
         if InArena or InRaid then return ClientNotify('In arena si in raid armele sunt ale activitatii.', 'error') end
         local id = tonumber(v)

@@ -74,6 +74,12 @@ local function preview(model, color)
     veh = CreateVehicle(h, s.x, s.y, s.z + 1.0, heading, false, false)
     SetModelAsNoLongerNeeded(h)
     SetEntityAsMissionEntity(veh, true, true)
+    -- asteptam podeaua showroom-ului, altfel masina ramane in aer
+    RequestCollisionAtCoord(s.x, s.y, s.z)
+    local t = GetGameTimer() + 4000
+    while not HasCollisionLoadedAroundEntity(veh) and GetGameTimer() < t do RequestCollisionAtCoord(s.x, s.y, s.z) Wait(0) end
+    local ok, gz = GetGroundZFor_3dCoord(s.x, s.y, s.z + 2.0, false)
+    if ok and gz > s.z - 3.0 and gz < s.z + 3.0 then SetEntityCoords(veh, s.x, s.y, gz + 0.05, false, false, false, false) end
     SetVehicleOnGroundProperly(veh)
     FreezeEntityPosition(veh, true)
     SetVehicleDirtLevel(veh, 0.0)
@@ -132,6 +138,7 @@ local function payload()
 end
 
 function OpenShowroom(mode)
+    mode = 'shop'   -- garajul e pe K (meniul de garaj); showroom-ul doar la locatia lui
     if sr or MenuOpen or not LoggedIn then return end
     if IsActivityRunning and IsActivityRunning() then return ClientNotify('Termina intai activitatea pornita.', 'error') end
     if IsPedInAnyVehicle(PlayerPedId(), false) and mode ~= 'garage' then return ClientNotify('Coboara din masina ca sa intri in showroom.', 'error') end
@@ -147,6 +154,8 @@ RegisterNetEvent('consta:srData', function(d)
     local s = SR.spot
     SetFocusPosAndVel(s.x, s.y, s.z, 0.0, 0.0, 0.0)
     RequestCollisionAtCoord(s.x, s.y, s.z)
+    local tl = GetGameTimer() + 1500
+    while GetGameTimer() < tl do RequestCollisionAtCoord(s.x, s.y, s.z) Wait(50) end
     FreezeEntityPosition(ped, true)
     SetEntityInvincible(ped, true)
     heading = s.w
@@ -246,8 +255,38 @@ RegisterNetEvent('consta:srBought', function(model, money, bank)
     PlaySoundFrontend(-1, 'PROPERTY_PURCHASE', 'HUD_AWARDS', true)
 end)
 
-RegisterCommand('showroom', function() OpenShowroom('shop') end, false)
-TriggerEvent('chat:addSuggestion', '/showroom', 'Showroom-ul de masini (si din hub, la Showroom & garaj)')
+-- /showroom: doar adminii (ca sa testeze preturile de oriunde); jucatorii merg la showroom
+RegisterCommand('showroom', function()
+    local r = LocalPlayer.state.csRank
+    if r ~= 'admin' and r ~= 'owner' then return ClientNotify('Showroom-ul e la Premium Deluxe Motorsport (marcat pe harta).', 'info') end
+    OpenShowroom('shop')
+end, false)
+
+-- intrarea in showroom (blip + marcaj, E)
+CreateThread(function()
+    local e = SR.entry
+    local b = AddBlipForCoord(e.x, e.y, e.z)
+    SetBlipSprite(b, SR.blip or 326)
+    SetBlipColour(b, 3)
+    SetBlipScale(b, 0.85)
+    SetBlipAsShortRange(b, true)
+    BeginTextCommandSetBlipName('STRING') AddTextComponentSubstringPlayerName('Showroom auto') EndTextCommandSetBlipName(b)
+    while true do
+        local sleep = 1000
+        e = SR.entry
+        local d = #(GetEntityCoords(PlayerPedId()) - e)
+        if d < 30.0 and LoggedIn and not sr then
+            sleep = 0
+            DrawMarker(36, e.x, e.y, e.z + 0.2, 0, 0, 0, 0, 0, 0, 0.9, 0.9, 0.9, 61, 214, 245, 180, true, true, 2, false, nil, nil, false)
+            DrawMarker(1, e.x, e.y, e.z - 0.98, 0, 0, 0, 0, 0, 0, 1.4, 1.4, 0.4, 61, 214, 245, 90, false, false, 2, false, nil, nil, false)
+            if d < 1.8 and not MenuOpen then
+                HelpText('~INPUT_CONTEXT~ Showroom: vezi si cumpara masini')
+                if IsControlJustReleased(0, 38) then OpenShowroom('shop') end
+            end
+        end
+        Wait(sleep)
+    end
+end)
 
 AddEventHandler('onResourceStop', function(res)
     if res ~= GetCurrentResourceName() or not sr then return end

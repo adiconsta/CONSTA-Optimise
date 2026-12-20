@@ -56,7 +56,7 @@ RegisterNetEvent('consta:raceRecords', function(records)
 end)
 
 local actions = {
-    missions = openMissions, shop = function() if OpenShowroom then OpenShowroom('shop') else openShop() end end, race = openRaces,
+    missions = openMissions, shop = function() ExecuteCommand('ck_garage') end, race = openRaces,
     jobs = function() TriggerServerEvent('consta:jobInfo') end,
     arena = function() TriggerServerEvent('consta:arenaInfo') end,
     raid = function() TriggerServerEvent('consta:raidInfo') end,

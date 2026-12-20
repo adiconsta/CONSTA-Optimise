@@ -88,6 +88,8 @@ local function build()
 
     one('creator_room', 'Spawn si hub', 'Camera de creare a personajului', true, Config.Creator, 'room', 'Config.Creator.room')
     one('pawn', 'Misiuni si evenimente', 'Amanetul', false, Config.Pawn, 'coords', 'Config.Pawn.coords')
+    one('showroom_entry', 'Spawn si hub', 'Showroom: intrarea (E)', false, Config.Showroom, 'entry', 'Config.Showroom.entry')
+    one('showroom_spot', 'Spawn si hub', 'Showroom: unde sta masina', true, Config.Showroom, 'spot', 'Config.Showroom.spot')
     one('scrapyard', 'Misiuni si evenimente', 'Remat (vinzi masina)', false, Config.Scrapyard, 'coords', 'Config.Scrapyard.coords')
     for fk, f in pairs(Config.Factions) do
         one('fac_' .. fk .. '_station', 'Factiuni', f.label .. ': sectia (duty, armurerie)', false, f, 'station', ('Config.Factions.%s.station'):format(fk))

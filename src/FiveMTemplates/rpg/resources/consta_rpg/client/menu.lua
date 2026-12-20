@@ -107,15 +107,8 @@ RegisterCommand('ck_menufaction', function() openBig('faction') end, false)
 RegisterCommand('ck_garage', function()
     if blocked() then return end
     if MenuOpen then CloseFocus() return end
-    -- la volanul masinii tale: garajul vechi cu tuner-ul; altfel garajul nou (showroom)
-    local ped = PlayerPedId()
-    local v = GetVehiclePedIsIn(ped, false)
-    if (v ~= 0 and PersonalVehicle and v == PersonalVehicle and GetPedInVehicleSeat(v, -1) == ped) or not OpenShowroom then
-        Nui('garage', garagePayload())
-        OpenFocus()
-        return
-    end
-    OpenShowroom('garage')
+    Nui('garage', garagePayload())
+    OpenFocus()
 end, false)
 -- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
 
@@ -125,7 +118,7 @@ RegisterNetEvent('consta:data', function(d)
 end)
 
 -- ---------------- callback-uri ----------------
-RegisterNUICallback('useItem', function(d, cb) TriggerServerEvent('consta:useItem', d.id) cb('ok') end)
+RegisterNUICallback('useItem', function(d, cb) cb('ok') if UseItemChecked then UseItemChecked(d.id) else TriggerServerEvent('consta:useItem', d.id) end end)
 RegisterNUICallback('buyItem', function(d, cb) TriggerServerEvent('consta:buyItem', d.id, d.count) cb('ok') end)
 RegisterNUICallback('claimTier', function(d, cb) TriggerServerEvent('consta:claimTier', d.tier) cb('ok') end)
 RegisterNUICallback('daily', function(_, cb) ExecuteCommand('zilnic') cb('ok') end)
@@ -308,13 +301,22 @@ end
 
 RegisterNetEvent('consta:itemEffect', function(kind, label, item)
     local ped = PlayerPedId()
+    local function refund(msg)
+        if item then TriggerServerEvent('consta:itemRefund', item) end
+        ClientNotify(msg .. ' (ai primit itemul inapoi)', 'error')
+    end
+    local msg = label .. ' folosit.'
     if kind == 'heal' then
         SetEntityHealth(ped, GetEntityMaxHealth(ped))
+        msg = 'Te-ai bandajat: viata e plina.'
     elseif kind == 'snack' then
         SetEntityHealth(ped, math.min(GetEntityMaxHealth(ped), GetEntityHealth(ped) + 40))
+        msg = 'Ai mancat: +40 viata.'
     elseif kind == 'armor' then
         SetPedArmour(ped, 100)
+        msg = 'Ti-ai pus vesta: armura plina.'
     elseif kind == 'speed' then
+        ItemFx.speedUntil = GetGameTimer() + 90000
         SetRunSprintMultiplierForPlayer(PlayerId(), 1.35)
         SetSwimMultiplierForPlayer(PlayerId(), 1.35)
         AnimpostfxPlay('FocusIn', 0, false)
@@ -323,34 +325,46 @@ RegisterNetEvent('consta:itemEffect', function(kind, label, item)
             SetSwimMultiplierForPlayer(PlayerId(), 1.0)
             ClientNotify('Efectul bauturii energizante s-a terminat.', 'info')
         end)
+        msg = 'Alergi si inoti mai repede 90 de secunde.'
     elseif kind == 'repair' then
-        local veh = inVehicle() or PersonalVehicle
-        if not veh or not DoesEntityExist(veh) then
-            if item then TriggerServerEvent('consta:itemRefund', item) end
-            return ClientNotify('Urca intai intr-o masina.', 'error')
+        local veh = NearVehicleForRepair and NearVehicleForRepair(5.0) or inVehicle() or PersonalVehicle
+        if not veh or not DoesEntityExist(veh) then return refund('Nu esti langa o masina.') end
+        local inside = GetVehiclePedIsIn(ped, false) == veh
+        if not inside then
+            TaskTurnPedToFaceEntity(ped, veh, 600) Wait(600)
+            SetVehicleDoorOpen(veh, 4, false, false)
+            TaskStartScenarioInPlace(ped, 'PROP_HUMAN_BUM_BIN', 0, true)
         end
+        Nui('craftProgress', { label = 'Repari masina', seconds = inside and 3 or 5, times = 1 })
+        Wait(inside and 3000 or 5000)
+        Nui('craftDone', {})
+        ClearPedTasks(ped)
         SetVehicleFixed(veh)
         SetVehicleDeformationFixed(veh)
         SetVehicleEngineHealth(veh, 1000.0)
         SetVehicleBodyHealth(veh, 1000.0)
+        SetVehiclePetrolTankHealth(veh, 1000.0)
+        SetVehicleUndriveable(veh, false)
         SetVehicleDirtLevel(veh, 0.0)
+        SetVehicleDoorShut(veh, 4, false)
+        msg = 'Masina e reparata ca noua.'
     elseif kind == 'nitro' then
         local veh = inVehicle()
-        if not veh then
-            if item then TriggerServerEvent('consta:itemRefund', item) end
-            return ClientNotify('Nitro merge doar la volan.', 'error')
-        end
+        if not veh or GetPedInVehicleSeat(veh, -1) ~= ped then return refund('Nu esti la volanul unei masini.') end
+        ItemFx.nitroUntil = GetGameTimer() + 10000
         CreateThread(function()
             AnimpostfxPlay('RaceTurbo', 0, false)
-            local stop = GetGameTimer() + 10000
-            while GetGameTimer() < stop and GetVehiclePedIsIn(PlayerPedId(), false) == veh do
+            while GetGameTimer() < ItemFx.nitroUntil and GetVehiclePedIsIn(PlayerPedId(), false) == veh do
                 SetVehicleCheatPowerIncrease(veh, 2.0)
                 Wait(0)
             end
+            ItemFx.nitroUntil = 0
             AnimpostfxStop('RaceTurbo')
         end)
+        msg = 'Nitro pornit: putere dubla 10 secunde!'
     elseif kind == 'parachute' then
         GiveWeaponToPed(ped, GetHashKey('GADGET_PARACHUTE'), 1, false, true)
+        msg = 'Ai parasuta pe tine. O deschizi in aer cu F.'
     elseif kind == 'fireworks' then
         CreateThread(function()
             local asset = 'scr_indep_fireworks'
@@ -365,13 +379,14 @@ RegisterNetEvent('consta:itemEffect', function(kind, label, item)
                 Wait(600)
             end
         end)
+        msg = 'Ai aprins artificiile!'
     end
-    ClientNotify(label .. ' folosit.', 'success')
+    ClientNotify(msg, 'success')
 end)
 
 RegisterNetEvent('consta:boxOpened', function(text)
-    Nui('box', text)
-    PlaySoundFrontend(-1, 'PICK_UP_COLLECTIBLE', 'HUD_FRONTEND_DEFAULT_SOUNDSET', true)
+    -- aceeasi fereastra animata ca la cufere (cu cursor, se inchide singura dupa 10 s)
+    TriggerEvent('consta:chestOpened', { name = 'Cutie misterioasa', items = { { text = text, r = 'Legendar' } } })
 end)
 
 TriggerEvent('chat:addSuggestion', '/masina', 'Scoti o masina din garaj', { { name = 'nume', help = 'numele masinii (gol = garajul)' } })
