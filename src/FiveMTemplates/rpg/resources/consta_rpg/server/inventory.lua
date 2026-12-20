@@ -84,6 +84,8 @@ RegisterNetEvent('consta:useItem', function(item)
         return
     end
     if def.use == 'ammo' then return UseAmmoItem(src, item) end
+    if def.use == 'seed' then return TriggerClientEvent('consta:plantHere', src) end
+    if def.use == 'drug' or def.use == 'drugraw' then return Notify(src, def.use == 'drug' and 'Se vinde la NPC-i in zonele de vanzare (Alt pe ei).' or 'Se proceseaza la un laborator ascuns.', 'info') end
     if def.use == 'wallet' then return OpenWallet(src) end
     if def.use == 'pawn' then return Notify(src, def.label .. ': il vinzi la amanet (marcat pe harta).', 'info') end
     if def.use == 'tool' then return Notify(src, 'Spercluul il folosesti cu Alt pe o masina incuiata.', 'info') end

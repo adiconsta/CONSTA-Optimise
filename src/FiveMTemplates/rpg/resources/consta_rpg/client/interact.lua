@@ -52,6 +52,12 @@ local NPC_LINES = {
     'Un prieten si-a luat apartament la Mirror Park. Zice ca are dulap mare.',
     'Ateliere de crafting gasesti in hub, la Sandy si la Paleto.',
     'Nu stiu nimic, lasa-ma in pace.',
+    'Pe plaja la Vespucci sta un tip care vinde de toate. Ii zice Dealerul.',
+    'Noaptea, pe Grove Street si la Vespucci se cumpara bine... stii tu ce.',
+    'Am auzit ca la Sandy e o masa unde se usuca iarba. Langa motel.',
+    'Pe dealurile de langa Grapeseed cresc plante ciudate.',
+    'Amanetul din Strawberry cumpara orice. Nu pune intrebari.',
+    'Ai grija, unii care cumpara pe strada sunt detectivi sub acoperire.',
 }
 
 local function vehTitle(veh) return GetLabelText(GetDisplayNameFromVehicleModel(GetEntityModel(veh))) end

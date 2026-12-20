@@ -94,6 +94,10 @@ local function build()
     one('jail_cell', 'Factiuni', 'Inchisoare: celula', true, Config.Jail, 'cell', 'Config.Jail.cell')
     one('jail_release', 'Factiuni', 'Inchisoare: iesirea', true, Config.Jail, 'release', 'Config.Jail.release')
     list('jail_jobs', 'Factiuni', 'Inchisoare: muncile din curte', false, Config.Jail, 'jobs', 'Config.Jail.jobs')
+    list('drug_grow', 'Droguri', 'Plantatii ascunse', false, Config.Drugs, 'growSpots', 'Config.Drugs.growSpots')
+    for i, l in ipairs(Config.Drugs.labs) do one('drug_lab_' .. l.kind, 'Droguri', l.label, false, l, 'coords', ('Config.Drugs.labs[%d].coords'):format(i)) end
+    one('drug_dealer', 'Droguri', 'Dealerul', true, Config.Drugs.dealer, 'coords', 'Config.Drugs.dealer.coords')
+    for i, z in ipairs(Config.Drugs.zones) do one('drug_zone_' .. z.id, 'Droguri', 'Zona de vanzare: ' .. z.name, false, z, 'coords', ('Config.Drugs.zones[%d].coords'):format(i)) end
     -- ateliere de crafting
     for i, b in ipairs(Config.CraftBenches) do
         one('craft_' .. i, 'Misiuni si evenimente', 'Atelier: ' .. b.name, false, b, 'coords', ('Config.CraftBenches[%d].coords'):format(i))

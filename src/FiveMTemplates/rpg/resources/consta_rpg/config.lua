@@ -576,3 +576,36 @@ Config.Jail = {
     jobs = { vector3(1705.5, 2560.0, 45.56), vector3(1680.5, 2553.0, 45.56), vector3(1667.0, 2570.0, 45.56), vector3(1720.0, 2575.0, 45.56) },
     jobCut = 30,
 }
+
+-- ---------------- 0.12.0: droguri (plantatii, laboratoare, dealer, vanzare pe zone) ----------------
+Config.Items.seminte      = { label = 'Seminte de cannabis', desc = 'Le plantezi la o plantatie ascunsa sau in casa ta.', icon = 'spark', rar = 'Comun', price = 0, use = 'seed',  weight = 0.05 }
+Config.Items.iarba_cruda  = { label = 'Cannabis crud',      desc = 'Se usuca si se ambaleaza la masa de procesare.',     icon = 'spark', rar = 'Comun', price = 0, use = 'drugraw', weight = 0.2 }
+Config.Items.frunze_coca  = { label = 'Frunze de coca',     desc = 'Materie prima pentru cocaina. Doar de la dealer.',   icon = 'spark', rar = 'Rar',   price = 0, use = 'drugraw', weight = 0.2 }
+Config.Items.pungi        = { label = 'Pungi zip',          desc = 'Pentru ambalat. De la dealer.',                      icon = 'box',   rar = 'Comun', price = 0, use = 'drugraw', weight = 0.02 }
+Config.Items.iarba        = { label = 'Iarba (punga)',      desc = 'Se vinde la NPC-i in zonele de vanzare, noaptea.',   icon = 'spark', rar = 'Rar',   price = 0, use = 'drug',  weight = 0.1 }
+Config.Items.pastile      = { label = 'Pastile (ecstasy)',  desc = 'Se vand la NPC-i in zonele de vanzare.',             icon = 'spark', rar = 'Epic',  price = 0, use = 'drug',  weight = 0.05 }
+Config.Items.cocaina      = { label = 'Cocaina (punga)',    desc = 'Cea mai scumpa. Si cea mai cautata de politie.',     icon = 'spark', rar = 'Legendar', price = 0, use = 'drug', weight = 0.1 }
+
+Config.Drugs = {
+    growTime = 15 * 60, harvest = { 3, 6 }, maxPlants = 6, houseMaxPlants = 3,
+    growSpots = { vector3(2221.0, 5577.0, 53.8), vector3(-1103.0, 4914.0, 215.0), vector3(1545.0, 6337.0, 24.1), vector3(2850.0, 4617.0, 48.0) },
+    -- laboratoare ascunse (le afli de la NPC-i sau de la clan)
+    labs = {
+        { kind = 'weed', label = 'Masa de procesare',  coords = vector3(1391.0, 3605.0, 38.94), needs = { iarba_cruda = 3, pungi = 1 }, out = 'iarba', yield = { 1, 2 }, time = 8 },
+        { kind = 'pills', label = 'Laborator de pastile', coords = vector3(2434.0, 4969.0, 46.81), needs = { chimicale = 2, componente = 1 }, out = 'pastile', yield = { 2, 4 }, time = 12 },
+        { kind = 'coke', label = 'Laborator de cocaina', coords = vector3(1532.0, 6326.0, 24.08), needs = { frunze_coca = 3, chimicale = 1, pungi = 1 }, out = 'cocaina', yield = { 1, 2 }, time = 15 },
+    },
+    dealer = { coords = vector4(-1171.0, -1572.0, 4.66, 125.0), model = 'g_m_y_famca_01', sells = { seminte = 350, frunze_coca = 900, pungi = 40 } },
+    -- zone de vanzare: pretul de baza x cererea zonei (scade cand vinzi mult acolo)
+    prices = { iarba = 260, pastile = 380, cocaina = 900 },
+    zones = {
+        { id = 'grove', name = 'Grove Street', coords = vector3(-50.0, -1800.0, 27.0), radius = 260.0 },
+        { id = 'vespucci', name = 'Plaja Vespucci', coords = vector3(-1320.0, -1520.0, 4.4), radius = 260.0 },
+        { id = 'sandy', name = 'Sandy Shores', coords = vector3(1800.0, 3700.0, 34.0), radius = 330.0 },
+        { id = 'paleto', name = 'Paleto Bay', coords = vector3(-200.0, 6350.0, 31.5), radius = 300.0 },
+    },
+    nightOnly = false, nightBonus = 1.25,      -- noaptea (20-05) platesc mai bine
+    refuseChance = 0.25, snitchChance = 0.35, undercoverChance = 0.05,
+    clanBonus = 0.10,
+}
+Config.Street.heat.drugs = 2
