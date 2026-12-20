@@ -2,7 +2,7 @@
 // Locatii editabile din joc (spawn, joburi, curse, arena, raid...), lista live, cod gata de copiat.
 let dv = null;            // { sets, selected }
 let dvTab = 'loc', dvSearch = '', dvOpenGroups = {}, dvLive = null, dvShowAll = false;
-const DGROUP_ICON = { 'Spawn si hub': 'pin', Joburi: 'wrench', Curse: 'flame', 'Misiuni si evenimente': 'box', 'Arena si raid': 'shield', Case: 'box', Factiuni: 'shield', Droguri: 'flame' };
+const DGROUP_ICON = { 'Spawn si hub': 'pin', Joburi: 'wrench', Curse: 'flame', 'Misiuni si evenimente': 'box', 'Arena si raid': 'shield', Case: 'box', Factiuni: 'shield', Droguri: 'flame', Jafuri: 'shield' };
 const f2 = (n) => Number(n || 0).toFixed(2);
 const f1 = (n) => Number(n || 0).toFixed(1);
 

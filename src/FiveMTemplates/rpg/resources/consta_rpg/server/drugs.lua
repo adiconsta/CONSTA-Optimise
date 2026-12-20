@@ -210,7 +210,7 @@ RegisterNetEvent('consta:drugSell', function(netId, item)
     local owner = zoneOwner(z.id)
     if tag and owner == tag then mult = mult + D.clanBonus end
     local price = math.floor(base * mult)
-    AddMoney(src, price)
+    GiveItem(src, 'bani_murdari', price)
     Demand[z.id] = math.max(0.4, Demand[z.id] - 0.04)
     if tag then
         ZoneSales[z.id][tag] = (ZoneSales[z.id][tag] or 0) + 1

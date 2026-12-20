@@ -10,6 +10,13 @@ do
     Chirp = ok and type(t) == 'table' and t or {}
 end
 
+function PostChirp(post)
+    table.insert(Chirp, 1, post)
+    while #Chirp > 80 do table.remove(Chirp) end
+    SetResourceKvp('chirp', json.encode(Chirp))
+    TriggerClientEvent('consta:phoneChirpNew', -1, post)
+end
+
 local function handleOf(src)
     local acc = Player(src).state.csAccount
     return acc
@@ -101,11 +108,7 @@ RegisterNetEvent('consta:phoneChirp', function(text)
     if text:gsub('%s', '') == '' then return end
     if (lastChirp[src] or 0) > os.time() then return TriggerClientEvent('consta:phoneError', src, 'Asteapta putin intre postari.') end
     lastChirp[src] = os.time() + 30
-    local post = { name = p.name, handle = me, text = text, t = os.time(), tag = Player(src).state.csClanTag or nil }
-    table.insert(Chirp, 1, post)
-    while #Chirp > 80 do table.remove(Chirp) end
-    SetResourceKvp('chirp', json.encode(Chirp))
-    TriggerClientEvent('consta:phoneChirpNew', -1, post)
+    PostChirp({ name = p.name, handle = me, text = text, t = os.time(), tag = Player(src).state.csClanTag or nil })
 end)
 
 RegisterNetEvent('consta:phoneTransfer', function(to, amount)

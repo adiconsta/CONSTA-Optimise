@@ -609,3 +609,31 @@ Config.Drugs = {
     clanBonus = 0.10,
 }
 Config.Street.heat.drugs = 2
+
+-- ---------------- 0.13.0: jafuri mari (magazine, banci Fleeca), bani murdari, recompense pe cap ----------------
+Config.Items.bani_murdari = { label = 'Bani murdari', desc = 'Din jafuri si droguri. Ii speli la spalatorie (pierzi o parte).', icon = 'money', rar = 'Rar', price = 0, use = 'dirty', weight = 0.0 }
+Config.Items.hack         = { label = 'Dispozitiv de hack', desc = 'Pentru seifurile Fleeca. Se face la atelier.', icon = 'bolt', rar = 'Epic', price = 0, use = 'tool', weight = 1.0 }
+table.insert(Config.Recipes, { id = 'hack', label = 'Dispozitiv de hack', level = 10, time = 20, needs = { electronice = 3, componente = 2 }, out = { item = 'hack', count = 1 } })
+
+Config.Stores = {
+    { name = '24/7 Strawberry',      coords = vector3(24.5, -1346.6, 29.5) },
+    { name = 'LTD Grove Street',     coords = vector3(-47.2, -1757.5, 29.4) },
+    { name = 'Rob\'s Liquor Vespucci', coords = vector3(-1222.9, -907.1, 12.3) },
+    { name = '24/7 Mirror Park',     coords = vector3(1164.9, -322.1, 69.2) },
+    { name = 'Rob\'s Liquor Morningwood', coords = vector3(-1486.6, -378.0, 40.2) },
+    { name = '24/7 Route 68',        coords = vector3(549.4, 2669.8, 42.2) },
+    { name = '24/7 Sandy Shores',    coords = vector3(1959.4, 3740.8, 32.3) },
+    { name = '24/7 Paleto Bay',      coords = vector3(1729.4, 6416.8, 35.0) },
+}
+Config.StoreRob = { time = 25, reward = { 1500, 4000 }, cooldown = 20 * 60, minLevel = 3 }
+
+Config.Fleeca = {
+    { name = 'Fleeca Legion Square', vault = vector3(147.0, -1046.0, 29.37) },
+    { name = 'Fleeca Burton',        vault = vector3(-353.8, -54.8, 49.04) },
+    { name = 'Fleeca Great Ocean',   vault = vector3(-2956.8, 481.8, 15.7) },
+    { name = 'Fleeca Route 68',      vault = vector3(1175.6, 2712.1, 38.1) },
+}
+Config.Heist = { minCops = 2, boxes = 3, boxTime = 12, perBox = { 6000, 12000 }, cooldown = 45 * 60, globalCooldown = 15 * 60, minLevel = 8 }
+
+Config.Laundry = { name = 'Spalatoria de pe Mirror Park', coords = vector3(1136.0, -989.0, 46.11), cut = 0.25, max = 50000, time = 30 }
+Config.Bounty = { minHeat = 10, perHeat = 500 }

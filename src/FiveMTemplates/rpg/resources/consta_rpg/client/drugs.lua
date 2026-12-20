@@ -172,7 +172,7 @@ RegisterNetEvent('consta:drugResult', function(r)
         while not HasAnimDictLoaded('mp_common') and GetGameTimer() - t < 1000 do Wait(0) end
         TaskPlayAnim(ped, 'mp_common', 'givetake1_a', 8.0, -8.0, 2000, 49, 0, false, false, false)
         if npc and DoesEntityExist(npc) then TaskPlayAnim(npc, 'mp_common', 'givetake1_b', 8.0, -8.0, 2000, 49, 0, false, false, false) end
-        ClientNotify(('Vandut cu %s%s · %s (cerere %d%%)'):format(FormatMoney(r.price), Config.Currency, r.zone, r.demand), 'gold')
+        ClientNotify(('Vandut cu %s%s bani murdari · %s (cerere %d%%)'):format(FormatMoney(r.price), Config.Currency, r.zone, r.demand), 'gold')
     elseif r.result == 'refuse' then
         ClientNotify(r.snitch and 'Nu vrea si scoate telefonul! Pleaca de aici.' or 'Nu e interesat.', 'error')
         if npc and DoesEntityExist(npc) then TaskWanderStandard(npc, 10.0, 10) end

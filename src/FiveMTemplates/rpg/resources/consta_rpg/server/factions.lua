@@ -277,7 +277,14 @@ RegisterNetEvent('consta:copAction', function(target, act, a1, a2)
         addRecord(accOf(target), { kind = 'amenda', text = reason, amount = amount, by = Players[src].name, t = os.time() })
     elseif act == 'jail' then
         if not st.csCuffed then return Notify(src, 'Pune-i intai catusele.', 'error') end
+        local bounty = BountyOf and BountyOf(target) or 0
         JailPlayer(target, tonumber(a1) or 5, tostring(a2 or ''), Players[src].name)
+        if bounty > 0 then
+            AddMoney(src, bounty)
+            if Players[target] then Players[target].data.heat = { v = 0, t = os.time() } end
+            Notify(src, ('Recompensa pe cap: +%s%s!'):format(FormatMoney(bounty), Config.Currency), 'gold')
+            if NewsPost then NewsPost(('%s, unul dintre cei mai cautati din oras, a fost arestat de %s.'):format(tp.name, Players[src].name)) end
+        end
     end
 end)
 
@@ -344,7 +351,7 @@ local function pushCall(c)
     for _, s in ipairs(officersOnDuty()) do TriggerClientEvent('consta:dispatchCall', s, c) end
 end
 
-local KIND_TXT = { drugs = 'Vanzare de droguri', rob = 'Jaf armat', smash = 'Masina sparta', lockpick = 'Furt de masina', carjack = 'Masina furata din trafic', shoot = 'Focuri de arma', kill = 'Om impuscat' }
+local KIND_TXT = { store = 'Jaf la magazin', bank = 'JAF LA BANCA', drugs = 'Vanzare de droguri', rob = 'Jaf armat', smash = 'Masina sparta', lockpick = 'Furt de masina', carjack = 'Masina furata din trafic', shoot = 'Focuri de arma', kill = 'Om impuscat' }
 AddEventHandler('consta:dispatch', function(d)
     local desc = d.masked and 'Persoana mascata' or (Players[d.src] and Players[d.src].name or 'Necunoscut')
     pushCall({ kind = d.kind, title = KIND_TXT[d.kind] or 'Incident', desc = desc, plate = d.plate, x = d.coords.x, y = d.coords.y, z = d.coords.z, suspect = d.src })
@@ -382,7 +389,8 @@ RegisterNetEvent('consta:mdtSearch', function(q)
     end
     for s, p in pairs(Players) do
         if p.name:upper():find(q, 1, true) or (accOf(s) or ''):upper() == q then
-            res[#res + 1] = { kind = 'Persoana', title = p.name, sub = '@' .. (accOf(s) or '?') .. ' · ID ' .. s .. ' · caldura ' .. (HeatOf and HeatOf(s) or 0), record = getRecord(accOf(s) or '') }
+            local bounty = BountyOf and BountyOf(s) or 0
+            res[#res + 1] = { kind = 'Persoana', title = p.name, sub = '@' .. (accOf(s) or '?') .. ' · ID ' .. s .. ' · caldura ' .. (HeatOf and HeatOf(s) or 0) .. (bounty > 0 and (' · RECOMPENSA ' .. FormatMoney(bounty) .. '$') or ''), record = getRecord(accOf(s) or '') }
         end
     end
     TriggerClientEvent('consta:mdtResult', src, res)

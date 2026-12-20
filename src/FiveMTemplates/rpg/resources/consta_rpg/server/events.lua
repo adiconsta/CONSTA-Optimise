@@ -17,7 +17,7 @@ local function finish(text)
     GlobalState.cs_event = false
     GlobalState.cs_nextEventAt = os.time() + Config.Events.every
     TriggerClientEvent('consta:liveEnd', -1, kind)
-    if text then Announce(text) end
+    if text then Announce(text) if NewsPost then NewsPost(text) end end
 end
 
 local function reward(src, r, label)

@@ -98,6 +98,9 @@ local function build()
     for i, l in ipairs(Config.Drugs.labs) do one('drug_lab_' .. l.kind, 'Droguri', l.label, false, l, 'coords', ('Config.Drugs.labs[%d].coords'):format(i)) end
     one('drug_dealer', 'Droguri', 'Dealerul', true, Config.Drugs.dealer, 'coords', 'Config.Drugs.dealer.coords')
     for i, z in ipairs(Config.Drugs.zones) do one('drug_zone_' .. z.id, 'Droguri', 'Zona de vanzare: ' .. z.name, false, z, 'coords', ('Config.Drugs.zones[%d].coords'):format(i)) end
+    for i, st in ipairs(Config.Stores) do one('store_' .. i, 'Jafuri', 'Magazin: ' .. st.name, false, st, 'coords', ('Config.Stores[%d].coords'):format(i)) end
+    for i, b in ipairs(Config.Fleeca) do one('fleeca_' .. i, 'Jafuri', 'Seif: ' .. b.name, false, b, 'vault', ('Config.Fleeca[%d].vault'):format(i)) end
+    one('laundry', 'Jafuri', 'Spalatoria de bani', false, Config.Laundry, 'coords', 'Config.Laundry.coords')
     -- ateliere de crafting
     for i, b in ipairs(Config.CraftBenches) do
         one('craft_' .. i, 'Misiuni si evenimente', 'Atelier: ' .. b.name, false, b, 'coords', ('Config.CraftBenches[%d].coords'):format(i))
