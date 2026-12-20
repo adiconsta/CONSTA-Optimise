@@ -145,6 +145,14 @@ RegisterNetEvent('consta:convoySpawn', function(d)
     Ev.hostEnts = {}
     local vh, gh = loadModel(d.vehicle), loadModel(d.model)
     if not vh or not gh then return end
+    -- blindatul sta pe cel mai apropiat drum (punctele sunt la banci; altfel aparea in cladire)
+    RequestCollisionAtCoord(d.x, d.y, d.z)
+    local ok, node, nh = GetClosestVehicleNodeWithHeading(d.x, d.y, d.z, 1, 3.0, 0)
+    if ok and node and #(vector3(d.x, d.y, d.z) - node) < 60.0 then
+        -- pe marginea drumului (dreapta), nu in mijloc
+        local r = math.rad(nh)
+        d.x, d.y, d.z, d.w = node.x + math.cos(r) * 2.6, node.y + math.sin(r) * 2.6, node.z + 0.5, nh
+    end
     local veh = CreateVehicle(vh, d.x, d.y, d.z, d.w, true, false)
     SetVehicleOnGroundProperly(veh)
     SetVehicleDoorsLocked(veh, 2)
