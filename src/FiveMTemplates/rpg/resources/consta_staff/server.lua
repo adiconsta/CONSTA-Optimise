@@ -331,7 +331,21 @@ RegisterNetEvent('consta_staff:players', function()
         local d = RPG:PublicData(id)
         list[#list + 1] = { id = id, name = name(id), level = d and d.level or 0, xp = d and d.xp or 0, money = d and d.money or 0, rank = rank(id) or '' }
     end
-    TriggerClientEvent('consta_staff:players', src, list)
+    TriggerClientEvent('consta_staff:players', src, list, RPG:ItemList())
+end)
+
+RegisterNetEvent('consta_staff:give', function(target, kind, id, amount)
+    local src = source
+    if not has(src, 'admin') then return end
+    target = tonumber(target)
+    if not target or not coordsOf(target) then return notify(src, 'Alege un jucator online.', 'error') end
+    if kind == 'item' then
+        local n = math.max(1, math.min(999, math.floor(tonumber(amount) or 1)))
+        if RPG:GiveItem(target, id, n) then notify(src, ('Ai dat %dx %s lui %s.'):format(n, id, name(target)), 'success') log(src, ('giveitem %s %dx %s'):format(name(target), n, id)) end
+    elseif kind == 'weapon' then
+        local w = RPG:GiveWeaponLoot(target, id, amount)
+        if w then notify(src, ('Ai dat %s (%s) lui %s.'):format(id, w.r, name(target)), 'success') log(src, ('giveweapon %s %s %s'):format(name(target), id, w.r)) end
+    end
 end)
 
 RegisterNetEvent('consta_staff:admin', function(act, target, value)

@@ -362,7 +362,7 @@ RegisterNetEvent('consta_staff:tickets', function(list, rank, me)
     nui('tickets', { list = list, me = me })
 end)
 
-RegisterNetEvent('consta_staff:players', function(list) nui('players', list) end)
+RegisterNetEvent('consta_staff:players', function(list, catalog) nui('players', { list = list, catalog = catalog }) end)
 
 RegisterNetEvent('consta_staff:newTicket', function(t)
     nui('newTicket', t)
@@ -389,6 +389,11 @@ RegisterNUICallback('action', function(d, cb)
         SetNuiFocus(false, false)
         nui('hide', nil)
     end
+    cb('ok')
+end)
+
+RegisterNUICallback('give', function(d, cb)
+    TriggerServerEvent('consta_staff:give', d.target, d.kind, d.id, d.amount)
     cb('ok')
 end)
 
@@ -437,6 +442,11 @@ TriggerEvent('chat:addSuggestion', '/tpm', 'Staff: teleport la waypoint')
 TriggerEvent('chat:addSuggestion', '/weather', 'Admin: vremea', { { name = 'tip', help = 'CLEAR, RAIN, THUNDER, SNOW, XMAS... sau reset' } })
 TriggerEvent('chat:addSuggestion', '/time', 'Admin: ora', { { name = 'ora', help = '0-23 sau reset' } })
 TriggerEvent('chat:addSuggestion', '/announce', 'Admin: anunt pe ecran pentru toti', { { name = 'text', help = 'mesajul' } })
+TriggerEvent('chat:addSuggestion', '/giveitem', 'Admin: iti dai un item', { { name = 'item', help = 'medkit, armura, nitro, cufar_arme, ammo_pistol...' }, { name = 'bucati', help = 'cate' } })
+TriggerEvent('chat:addSuggestion', '/giveweapon', 'Admin: iti dai o arma', { { name = 'arma', help = 'pistol, smg, rifle, carbine, sniper...' }, { name = 'raritate', help = 'Comun / Rar / Epic / Legendar' } })
+TriggerEvent('chat:addSuggestion', '/startarena', 'Admin: porneste lobby-ul de arena acum (merge si singur)')
+TriggerEvent('chat:addSuggestion', '/stoparena', 'Admin: opreste arena')
+TriggerEvent('chat:addSuggestion', '/stopraid', 'Admin: opreste raidul')
 TriggerEvent('chat:addSuggestion', '/setrank', 'Admin: rang de staff', { { name = 'id', help = 'ID' }, { name = 'rang', help = 'admin / moderator / helper / none' } })
 
 AddEventHandler('onResourceStop', function(res)

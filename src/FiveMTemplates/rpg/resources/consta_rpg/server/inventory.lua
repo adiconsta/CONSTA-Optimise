@@ -72,6 +72,10 @@ RegisterNetEvent('consta:useItem', function(item)
         if l.money then
             AddMoney(src, l.money)
             text = '+' .. FormatMoney(l.money) .. ' bani'
+        elseif l.weapon then
+            local w = GiveWeaponLoot(src, nil, RollRarity(2.0), true)
+            text = w and (Config.Weapons[w.w].label .. ' · ' .. w.r) or 'Inventar de arme plin: +5.000 bani'
+            if not w then AddMoney(src, 5000) end
         else
             GiveItem(src, l.item, l.count)
             text = l.count .. 'x ' .. Config.Items[l.item].label
@@ -79,6 +83,8 @@ RegisterNetEvent('consta:useItem', function(item)
         TriggerClientEvent('consta:boxOpened', src, text)
         return
     end
+    if def.use == 'ammo' then return UseAmmoItem(src, item) end
+    if def.use == 'chest' then return OpenChest(src, item) end
     if def.use == 'tpticket' then
         return Notify(src, 'Biletul se foloseste singur cand te teleportezi din meniul M.', 'info')
     end
@@ -109,14 +115,30 @@ end)
 
 RegisterCommand('giveitem', function(src, args)
     if not HasRank(src, 'admin') then return Notify(src, 'Nu ai drept de admin.', 'error') end
+    -- /giveitem <item> [bucati]  = tie;  /giveitem <id> <item> [bucati] = altcuiva
     local id, item, n = tonumber(args[1]), args[2], tonumber(args[3]) or 1
+    if not id and src ~= 0 then id, item, n = src, args[1], tonumber(args[2]) or 1 end
     if not id or not Players[id] or not Config.Items[item or ''] then
         local names = {}
         for k in pairs(Config.Items) do names[#names + 1] = k end
-        local msg = 'Foloseste: /giveitem <id> <item> <bucati>. Iteme: ' .. table.concat(names, ', ')
+        table.sort(names)
+        local msg = 'Foloseste: /giveitem <item> [bucati] (tie) sau /giveitem <id> <item> [bucati]. Iteme: ' .. table.concat(names, ', ')
         if src == 0 then print(msg) else Notify(src, msg, 'error') end
         return
     end
     GiveItem(id, item, n)
-    if src == 0 then print('Gata.') else Notify(src, 'Gata.', 'success') end
+    local msg = ('%dx %s pentru %s'):format(n, Config.Items[item].label, Players[id].name)
+    if src == 0 then print(msg) else Notify(src, msg, 'success') end
 end, false)
+
+--- lista de iteme si arme pentru panoul /cadmin
+exports('ItemList', function()
+    local items, weapons = {}, {}
+    for k, v in pairs(Config.Items) do items[#items + 1] = { id = k, label = v.label } end
+    for k, v in pairs(Config.Weapons) do weapons[#weapons + 1] = { id = k, label = v.label } end
+    table.sort(items, function(a, b) return a.label < b.label end)
+    table.sort(weapons, function(a, b) return a.label < b.label end)
+    local rar = {}
+    for _, r in ipairs(Config.Rarities) do rar[#rar + 1] = r.id end
+    return { items = items, weapons = weapons, rarities = rar }
+end)

@@ -9,7 +9,7 @@ const catClass = (c) => 'c-' + String(c || '').toLowerCase().split(' ')[0];
 const RANKS = { helper: 1, moderator: 2, admin: 3, owner: 4 };
 
 let tickets = [], filter = 'open', selId = null, me = '', rank = null;
-let players = [], selPlayer = null;
+let players = [], selPlayer = null, catalog = null;
 let duty = {};
 
 // ---------------- duty ----------------
@@ -97,6 +97,9 @@ function renderPlayers() {
     </div>
     <span class="label">TELEPORT</span>
     <div class="acts"><button class="soft" data-adm="tp">Teleport la el</button><button class="soft" data-adm="bring">Adu-l la mine</button><button class="soft" data-adm="event">Eveniment acum</button><span></span></div>
+    <span class="label">DA ITEM / ARMA</span>
+    ${catalog ? `<div class="reply"><select id="gItem">${catalog.items.map((i) => `<option value="${esc(i.id)}">${esc(i.label)}</option>`).join('')}</select><input id="gCount" type="number" min="1" max="999" value="1" style="flex:none;width:90px"><button class="soft" data-give="item">Da item</button></div>
+    <div class="reply"><select id="gWeapon">${catalog.weapons.map((i) => `<option value="${esc(i.id)}">${esc(i.label)}</option>`).join('')}</select><select id="gRar" style="flex:none;width:140px">${catalog.rarities.map((r) => `<option>${esc(r)}</option>`).join('')}</select><button class="soft" data-give="weapon">Da arma</button></div>` : '<p class="muted">Se incarca lista…</p>'}
     <span class="label">MODURI DE TEST (la duty)</span>
     <div class="toggles">${tg('noclip', 'Noclip (F2)')}${tg('god', 'God mode (F5)')}${tg('invisible', 'Invizibil (F4)')}${tg('ids', 'ID-uri deasupra capului (F9)')}</div>
     <div class="grow"></div>
@@ -130,6 +133,11 @@ document.addEventListener('click', (e) => {
     return post('admin', { act: a, target: selPlayer, value: v });
   }
   if (el('#aRefresh')) return post('refresh');
+  if (el('[data-give]')) {
+    const kind = el('[data-give]').dataset.give;
+    if (kind === 'item') return post('give', { target: selPlayer, kind, id: $('gItem').value, amount: Number($('gCount').value) || 1 });
+    return post('give', { target: selPlayer, kind, id: $('gWeapon').value, amount: $('gRar').value });
+  }
   if (el('#fSend')) {
     const text = $('fText').value.trim();
     if (text.length < 3) return;
@@ -159,7 +167,7 @@ window.addEventListener('message', (ev) => {
     case 'count': $('dCount').textContent = `· ${d} tickete deschise`; break;
     case 'open': me = ''; openPanel(d); break;
     case 'tickets': tickets = (d && d.list) || []; me = (d && d.me) || ''; renderTickets(); break;
-    case 'players': players = d || []; renderPlayers(); break;
+    case 'players': players = (d && d.list) || []; if (d && d.catalog) catalog = d.catalog; renderPlayers(); break;
     case 'newTicket': break;
     case 'hide': close(true); break;
     case 'ticketForm': $('form').classList.add('show'); setTimeout(() => $('fText').focus(), 50); break;

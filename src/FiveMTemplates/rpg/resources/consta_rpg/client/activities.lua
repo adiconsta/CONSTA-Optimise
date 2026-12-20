@@ -6,7 +6,7 @@ local Race = nil      -- { r, veh, idx, started, blip }
 local DropState = nil -- { coords, blip, obj }
 PersonalVehicle = nil
 
-function IsActivityRunning() return Mission ~= nil or Race ~= nil end
+function IsActivityRunning() return Mission ~= nil or Race ~= nil or InJob or InArena or InRaid end
 
 -- ---------------- masini ----------------
 local function loadModel(model)
@@ -120,6 +120,8 @@ CreateThread(function()
 end)
 
 RegisterCommand('anuleaza', function()
+    if InJob then ExecuteCommand('anuleazajob') return end
+    if InArena or InRaid then return ClientNotify('Din arena sau raid iesi cu /iesi.', 'info') end
     if Mission then endMission(false) end
     if Race then
         if Race.blip then RemoveBlip(Race.blip) end

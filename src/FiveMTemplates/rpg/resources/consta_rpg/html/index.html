@@ -10,7 +10,7 @@
 <div id="hud">
   <div class="glass brand">
     <div class="logo">C</div>
-    <div><b id="srvName">CONSTA RPG</b><span id="online">1 / 10 jucatori online</span></div>
+    <div><b id="srvName">CONSTA RPG</b><span><i class="live"></i><span id="online">1 / 10 online</span></span></div>
   </div>
 
   <div class="glass pill event" id="eventPill">
@@ -19,37 +19,73 @@
   </div>
 
   <div class="topright">
-    <div class="glass stat"><span class="lbl">NIVEL</span><b class="accent" id="lvl">1</b></div>
-    <div class="glass stat"><svg viewBox="0 0 24 24" class="gold"><circle cx="12" cy="12" r="9"/><path d="M12 7v10"/></svg><b id="money">0</b></div>
+    <div class="glass lvlbadge" id="lvlBadge">
+      <svg viewBox="0 0 44 44" class="ring"><circle cx="22" cy="22" r="19" class="trk"/><circle cx="22" cy="22" r="19" class="val" id="lvlRing"/></svg>
+      <b id="lvl">1</b>
+    </div>
+    <div class="glass stat money"><svg viewBox="0 0 24 24" class="gold"><circle cx="12" cy="12" r="9"/><path d="M12 7v10"/></svg><b id="money">0</b><span class="delta" id="moneyDelta"></span></div>
+    <div class="glass stat boost" id="boostPill"><svg viewBox="0 0 24 24" class="gold"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.5 6.4 20.4l1.1-6.3L3 9.7l6.2-.9z"/></svg><span id="boostTime">x2</span></div>
   </div>
 
   <div id="notes"></div>
+  <div id="feed"></div>
 
   <div class="glass tracker" id="tracker">
-    <div class="row"><span class="kicker">MISIUNE ACTIVA</span><b id="trTime">0:00</b></div>
+    <div class="row"><span class="kicker" id="trKicker">MISIUNE ACTIVA</span><b id="trTime">0:00</b></div>
     <b class="trName" id="trName"></b>
     <div id="trSteps"></div>
-    <div class="row foot"><span>Recompensa</span><b id="trReward"></b></div>
-    <span class="hint">/anuleaza ca sa renunti</span>
+    <div class="row foot"><span id="trFootL">Recompensa</span><b id="trReward"></b></div>
+    <span class="hint" id="trHint">/anuleaza ca sa renunti</span>
   </div>
 
   <div class="glass pill race" id="racePill">
     <span id="raceName"></span><b id="raceCp"></b><b class="accent" id="raceTime"></b>
   </div>
 
-  <div class="xpwrap">
-    <div class="xppop" id="xpPop"></div>
-    <div class="xpinfo"><span id="xpLvl">Nivel 1 → <b>2</b></span><span id="xpNum">0 / 300 XP</span></div>
-    <div class="bar"><div id="xpBar"></div></div>
+  <!-- arena / raid -->
+  <div class="glass board" id="board">
+    <div class="bhead"><span class="kicker" id="bKicker">ARENA</span><b id="bTitle"></b><b class="btime" id="bTime">0:00</b></div>
+    <div id="bRows"></div>
+    <span class="hint" id="bHint">/iesi ca sa parasesti</span>
   </div>
 
-  <div class="keys">
+  <!-- jos: vitale + locatie + XP -->
+  <div class="bottom">
+    <div class="xppop" id="xpPop"></div>
+    <div class="vitals">
+      <div class="vital hp"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="trk"/><circle cx="22" cy="22" r="18" class="val" id="vHp"/></svg><svg viewBox="0 0 24 24" class="ic"><path d="M12 21s-7-4.4-9.3-9A5.3 5.3 0 0 1 12 6a5.3 5.3 0 0 1 9.3 6C19 16.6 12 21 12 21z"/></svg></div>
+      <div class="vital ar"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="trk"/><circle cx="22" cy="22" r="18" class="val" id="vAr"/></svg><svg viewBox="0 0 24 24" class="ic"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></div>
+      <div class="vital st"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="trk"/><circle cx="22" cy="22" r="18" class="val" id="vSt"/></svg><svg viewBox="0 0 24 24" class="ic"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div>
+      <div class="loc"><b class="compass" id="compass">N</b><div><b id="street">Legion Square</b><span id="zone">Centru</span></div></div>
+    </div>
+    <div class="xpinfo"><span id="xpLvl">Nivel 1 → <b>2</b></span><span id="xpNum">0 / 300 XP</span></div>
+    <div class="bar"><div id="xpBar"><i></i></div></div>
+  </div>
+
+  <!-- vitezometru (doar in masina) -->
+  <div class="speedo" id="speedo">
+    <svg viewBox="0 0 200 200">
+      <defs><linearGradient id="spdG" x1="0" x2="1"><stop offset="0" stop-color="#3DD6F5"/><stop offset=".7" stop-color="#8B7CFF"/><stop offset="1" stop-color="#FF7A59"/></linearGradient></defs>
+      <path d="M38 150 A80 80 0 1 1 162 150" class="trk"/>
+      <path d="M38 150 A80 80 0 1 1 162 150" class="val" id="spdArc" stroke="url(#spdG)"/>
+      <path d="M58 140 A62 62 0 1 1 142 140" class="rpmtrk"/>
+      <path d="M58 140 A62 62 0 1 1 142 140" class="rpm" id="rpmArc"/>
+    </svg>
+    <div class="sp"><b id="spd">0</b><span>KM/H</span></div>
+    <div class="gear"><span>TREAPTA</span><b id="gear">N</b></div>
+    <div class="vh"><i id="engWarn"></i><span id="vehName"></span></div>
+  </div>
+
+  <div class="keys" id="keys">
     <span class="glass key"><b>M</b> meniu</span>
     <span class="glass key"><b>I</b> inventar</span>
     <span class="glass key"><b>K</b> garaj</span>
     <span class="glass key"><b>T</b> chat</span>
   </div>
 </div>
+
+<!-- loot de arma + cufere -->
+<div id="lootPop"><span class="kicker" id="lootRar">EPIC</span><b id="lootName"></b><small>Arma noua in inventar (I)</small></div>
 
 <div id="countdown"></div>
 
@@ -125,6 +161,7 @@
       <div class="bbrand"><div class="logo">C</div><b id="bServer">CONSTA RPG</b></div>
       <button class="bt" data-bt="profile">Profil</button>
       <button class="bt" data-bt="inventory">Inventar <kbd>I</kbd></button>
+      <button class="bt" data-bt="activities">Activitati</button>
       <button class="bt" data-bt="battlepass">Battlepass</button>
       <button class="bt" data-bt="teleport">Teleport</button>
       <button class="bt" data-bt="shop">Magazin iteme</button>
@@ -150,6 +187,15 @@
 </div>
 
 <div id="boxPop"><span class="kicker gold">CUTIE MISTERIOASA</span><b id="boxText"></b></div>
+
+<div id="chestPop" class="overlay focus">
+  <div class="chestwin">
+    <div class="chestbox" id="chestBox"><svg viewBox="0 0 64 64"><path d="M8 26h48v28H8z"/><path d="M8 26c0-10 8-16 24-16s24 6 24 16"/><path d="M8 34h48M28 30h8v10h-8z"/></svg></div>
+    <span class="kicker gold" id="chestName">CUFAR</span>
+    <div class="chestitems" id="chestItems"></div>
+    <button class="btn primary" data-chest-close>Super!</button>
+  </div>
+</div>
 
 <script src="app.js"></script>
 <script src="menus.js"></script>

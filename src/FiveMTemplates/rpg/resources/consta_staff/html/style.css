@@ -84,3 +84,5 @@ input:focus,textarea:focus{border-color:var(--p)}
 .row{display:flex;gap:10px;justify-content:flex-end}
 label{font-size:13px;color:var(--muted)}
 @keyframes rise{from{transform:translate(-50%,10px);opacity:.3}to{transform:translate(-50%,0);opacity:1}}
+select{font:inherit;color:var(--text);background:#161E2E;border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:0 12px;min-height:44px;flex:1;outline:none}
+.tdetail{overflow:auto}

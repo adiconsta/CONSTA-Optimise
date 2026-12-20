@@ -12,6 +12,7 @@ local KEYS = {
     { key = 'E', what = 'Interactiune (hub, lada)' }, { key = 'T', what = 'Chat' }, { key = '↑ / ↓', what = 'In chat: ultimele mesaje scrise' },
     { key = '/zilnic', what = 'Recompensa zilnica' }, { key = '/personaj', what = 'Schimbi aspectul' }, { key = '/ticket', what = 'Ceri ajutor de la staff' },
     { key = '/masina <nume>', what = 'Scoti o masina din garaj' }, { key = '/parcheaza', what = 'Parchezi masina scoasa' }, { key = '/anuleaza', what = 'Opresti misiunea / cursa' },
+    { key = '/joburi', what = 'Centrul de joburi' }, { key = '/arena', what = 'Arene PvP' }, { key = '/raid', what = 'Raid co-op' }, { key = '/iesi', what = 'Iesi din arena / raid' },
     { key = '/hud', what = 'Ascunzi HUD-ul' }, { key = '/level', what = 'Nivel, XP, bani' }, { key = '/coords', what = 'Coordonatele tale' },
 }
 
@@ -45,7 +46,7 @@ local function menuPayload(tab)
     local tps = {}
     for i, t in ipairs(Config.Teleports) do tps[i] = { name = t.name, area = t.area } end
     return {
-        tab = tab, data = Data, keys = KEYS, teleports = tps, shop = shop, items = Config.Items,
+        tab = tab, data = Data, keys = KEYS, teleports = tps, shop = shop, items = Config.Items, weapons = Config.Weapons, maxEquipped = Config.MaxEquipped,
         bp = { name = Config.Battlepass.name, tierXp = Config.Battlepass.tierXp, tiers = tiers },
         cooldown = Config.TeleportCooldown,
     }
@@ -96,6 +97,12 @@ RegisterNUICallback('useItem', function(d, cb) TriggerServerEvent('consta:useIte
 RegisterNUICallback('buyItem', function(d, cb) TriggerServerEvent('consta:buyItem', d.id, d.count) cb('ok') end)
 RegisterNUICallback('claimTier', function(d, cb) TriggerServerEvent('consta:claimTier', d.tier) cb('ok') end)
 RegisterNUICallback('daily', function(_, cb) ExecuteCommand('zilnic') cb('ok') end)
+RegisterNUICallback('openActivity', function(d, cb)
+    CloseFocus()
+    local ev = ({ jobs = 'consta:jobInfo', arena = 'consta:arenaInfo', raid = 'consta:raidInfo' })[d.kind]
+    if ev then TriggerServerEvent(ev) elseif d.kind == 'missions' then ClientNotify('Misiunile si cursele le gasesti in hub (Legion Square).', 'info') end
+    cb('ok')
+end)
 RegisterNUICallback('openCreator', function(_, cb) CloseFocus() ExecuteCommand('personaj') cb('ok') end)
 RegisterNUICallback('teleport', function(d, cb)
     if IsActivityRunning() then ClientNotify('Nu te poti teleporta in timpul unei activitati.', 'error') return cb('ok') end

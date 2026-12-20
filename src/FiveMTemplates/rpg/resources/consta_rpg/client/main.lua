@@ -38,7 +38,7 @@ local function sendReady()
 end
 
 AddEventHandler('playerSpawned', function()
-    if Creating then return end
+    if Creating or InArena or InRaid then return end
     -- spawnmanager pune modelul hartii: punem inapoi personajul tau
     if Data and Data.look then ApplyLook(Data.look) end
     local s = Config.Hub.spawn
@@ -107,6 +107,36 @@ CreateThread(function()
             hidden = IsPauseMenuActive() or IsScreenFadedOut(),
         })
         Wait(1000)
+    end
+end)
+
+-- vitalele, locatia si vitezometrul pentru HUD (de 5 ori pe secunda)
+CreateThread(function()
+    while true do
+        local ped = PlayerPedId()
+        local pid = PlayerId()
+        local c = GetEntityCoords(ped)
+        local maxHp = GetEntityMaxHealth(ped) - 100
+        local s1 = GetStreetNameAtCoord(c.x, c.y, c.z)
+        local zoneLabel = GetLabelText(GetNameOfZone(c.x, c.y, c.z))
+        local v = {
+            hp = maxHp > 0 and math.max(0, GetEntityHealth(ped) - 100) / maxHp or 0,
+            ar = GetPedArmour(ped) / 100.0,
+            st = 1.0 - (GetPlayerSprintStaminaRemaining(pid) / 100.0),
+            heading = GetGameplayCamRot(2).z % 360,
+            street = GetStreetNameFromHashKey(s1),
+            zone = zoneLabel ~= 'NULL' and zoneLabel or '',
+        }
+        local veh = GetVehiclePedIsIn(ped, false)
+        if veh ~= 0 then
+            local lbl = GetLabelText(GetDisplayNameFromVehicleModel(GetEntityModel(veh)))
+            v.car = {
+                speed = GetEntitySpeed(veh) * 3.6, rpm = GetVehicleCurrentRpm(veh), gear = GetVehicleCurrentGear(veh),
+                engine = GetVehicleEngineHealth(veh), name = lbl ~= 'NULL' and lbl or '',
+            }
+        end
+        Nui('vitals', v)
+        Wait(veh ~= 0 and 100 or 250)
     end
 end)
 

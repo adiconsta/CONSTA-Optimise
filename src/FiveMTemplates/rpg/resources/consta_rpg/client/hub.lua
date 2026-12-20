@@ -50,7 +50,12 @@ RegisterNetEvent('consta:raceRecords', function(records)
     OpenFocus()
 end)
 
-local actions = { missions = openMissions, shop = openShop, race = openRaces }
+local actions = {
+    missions = openMissions, shop = openShop, race = openRaces,
+    jobs = function() TriggerServerEvent('consta:jobInfo') end,
+    arena = function() TriggerServerEvent('consta:arenaInfo') end,
+    raid = function() TriggerServerEvent('consta:raidInfo') end,
+}
 
 CreateThread(function()
     while true do

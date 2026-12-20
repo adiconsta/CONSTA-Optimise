@@ -3,6 +3,9 @@
 const postJson = (name, data = {}) => fetch(`https://${RES}/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then((r) => r.json()).catch(() => null);
 
 const ICONS = {
+  ammo: '<path d="M7 3h4v4H7zM7 7h4v14H7zM13 3h4v4h-4zM13 7h4v14h-4z"/>',
+  chest: '<path d="M3 10h18v10H3z"/><path d="M3 10c0-4 3-6 9-6s9 2 9 6"/><path d="M3 13h18M10 12h4v4h-4z"/>',
+  gun: '<path d="M3 10h14l2-2h2v5h-4l-2 2h-4l-1 4H6l1-4H3z"/>',
   heart: '<path d="M12 21s-7-4.4-9.3-9A5.3 5.3 0 0 1 12 6a5.3 5.3 0 0 1 9.3 6C19 16.6 12 21 12 21z"/>',
   food: '<path d="M4 11h16M5 11a7 7 0 0 1 14 0M4 15h16M6 15v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2"/>',
   shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
@@ -39,7 +42,7 @@ function renderBig() {
   if (!big) return;
   document.querySelectorAll('.bt').forEach((b) => b.classList.toggle('on', b.dataset.bt === big.tab));
   const d = big.data || {};
-  const tabs = { profile, inventory, battlepass, teleport, shop, keys };
+  const tabs = { profile, inventory, activities, battlepass, teleport, shop, keys };
   $('bMain').innerHTML = (tabs[big.tab] || profile)(d);
 }
 
@@ -65,7 +68,7 @@ function profile(d) {
         <span class="kicker">ACTIV ACUM</span>
         <p>${d.boost > 0 ? `<b class="gold">Booster XP x2</b> inca ${timeLeft(d.boost)}` : 'Niciun booster activ. Il gasesti in battlepass si in cutii.'}</p>
         <span class="kicker" style="margin-top:6px">STATISTICI</span>
-        <p>Misiuni: <b>${st.missions || 0}</b> · Curse: <b>${st.races || 0}</b> · Lazi deschise: <b>${st.drops || 0}</b> · Masini: <b>${(d.vehicles || []).length}</b></p>
+        <p>Misiuni: <b>${st.missions || 0}</b> · Curse: <b>${st.races || 0}</b> · Lazi: <b>${st.drops || 0}</b> · Arene: <b>${st.arenas || 0}</b> (castigate ${st.arenaWins || 0}) · Raiduri: <b>${st.raids || 0}</b> · Masini: <b>${(d.vehicles || []).length}</b> · Arme: <b>${(d.weapons || []).length}</b></p>
       </div>
     </div>`;
 }
@@ -73,16 +76,55 @@ function profile(d) {
 function inventory(d) {
   const inv = d.inv || {};
   const ids = Object.keys(inv).filter((k) => inv[k] > 0 && big.items[k]);
-  if (bSel.inventory === null || !inv[bSel.inventory]) bSel.inventory = ids[0] || null;
-  const grid = ids.map((k) => { const it = big.items[k]; return `<div class="islot ${rar(it.rar)} ${k === bSel.inventory ? 'sel' : ''}" data-inv="${k}">
+  const weps = (d.weapons || []).slice().sort((a, b) => RAR_ORDER.indexOf(b.r) - RAR_ORDER.indexOf(a.r));
+  const eq = new Set(d.equipped || []);
+  const keys = [...weps.map((w) => 'w:' + w.id), ...ids];
+  if (bSel.inventory === null || !keys.includes(bSel.inventory)) bSel.inventory = keys[0] || null;
+  const wgrid = weps.map((w) => { const def = big.weapons[w.w] || {}; const k = 'w:' + w.id; return `<div class="islot wslot ${rar(w.r)} ${eq.has(w.id) ? 'eq' : ''} ${k === bSel.inventory ? 'sel' : ''}" data-inv="${k}">
+      <div class="ic">${icon('gun')}</div><span class="cnt" style="font-size:12px">${esc(w.r)}</span><b>${esc(def.label || w.w)}</b><span class="am">${w.ammo || 0} / ${def.ammo || 0} gloante</span>${eq.has(w.id) ? '<span class="eqtag">ECHIPATA</span>' : ''}</div>`; }).join('');
+  const igrid = ids.map((k) => { const it = big.items[k]; return `<div class="islot ${rar(it.rar)} ${k === bSel.inventory ? 'sel' : ''}" data-inv="${k}">
       <div class="ic">${icon(it.icon)}</div><span class="cnt">x${inv[k]}</span><b>${esc(it.label)}</b><span>${esc(it.rar)}</span></div>`; }).join('');
-  const it = bSel.inventory && big.items[bSel.inventory];
-  const side = it ? `<div class="card2 acc iside"><span class="kicker">${esc(it.rar).toUpperCase()}</span><h2 style="margin:0;font-size:26px">${esc(it.label)}</h2>
-      <p>${esc(it.desc)}</p><div class="kv" style="display:flex;justify-content:space-between"><span class="muted">Ai</span><b>${inv[bSel.inventory]} buc.</b></div>
-      <div class="grow"></div><button class="btn primary" data-use="${bSel.inventory}">${it.use === 'box' ? 'Deschide cutia' : it.use === 'tpticket' ? 'Se foloseste la teleport' : 'Foloseste'}</button></div>`
-    : '<div class="card2 iside"><p>Inventarul e gol. Iteme primesti din misiuni, lazi, battlepass si din Magazinul de iteme.</p></div>';
-  return `<div class="hrow"><div><span class="kicker">INVENTAR · I</span><h1>Itemele tale</h1></div><span class="muted">${ids.length} tipuri de iteme</span></div>
-    <div class="isplit"><div class="igrid">${grid || '<p class="muted">Nimic aici inca.</p>'}</div>${side}</div>`;
+  let side = '<div class="card2 iside"><p>Inventarul e gol. Iteme primesti din misiuni, joburi, arene, raiduri, lazi, battlepass si din Magazinul de iteme.</p></div>';
+  const sel = bSel.inventory;
+  if (sel && sel.startsWith('w:')) {
+    const w = weps.find((x) => 'w:' + x.id === sel);
+    const def = big.weapons[w.w] || {};
+    const on = eq.has(w.id);
+    const ammoItem = Object.keys(big.items).find((k) => big.items[k].use === 'ammo' && big.items[k].ammoType === def.ammoType);
+    side = `<div class="card2 acc iside"><span class="kicker">ARMA · ${esc(w.r).toUpperCase()}</span><h2 style="margin:0;font-size:26px">${esc(def.label)}</h2>
+      <p>${RAR_TEXT[w.r] || ''}</p>
+      <div class="kv" style="display:flex;justify-content:space-between"><span class="muted">Gloante</span><b>${w.ammo || 0} / ${def.ammo}</b></div>
+      <div class="kv" style="display:flex;justify-content:space-between"><span class="muted">Munitie</span><b>${ammoItem ? esc(big.items[ammoItem].label) + ' (ai ' + (inv[ammoItem] || 0) + ')' : '-'}</b></div>
+      <div class="kv" style="display:flex;justify-content:space-between"><span class="muted">Echipate</span><b>${eq.size} / ${big.maxEquipped}</b></div>
+      <div class="grow"></div>
+      <button class="btn primary" data-equip="${w.id}">${on ? 'Scoate de la tine' : 'Echipeaza'}</button>
+      ${ammoItem && inv[ammoItem] && on ? `<button class="btn ghost" data-use="${ammoItem}">Incarca gloante</button>` : ''}
+      <button class="btn ghost" data-scrap="${w.id}">Topeste pentru bani</button></div>`;
+  } else if (sel) {
+    const it = big.items[sel];
+    const label = it.use === 'box' ? 'Deschide cutia' : it.use === 'chest' ? 'Deschide cufarul' : it.use === 'ammo' ? 'Incarca in arma echipata' : it.use === 'tpticket' ? 'Se foloseste la teleport' : 'Foloseste';
+    side = `<div class="card2 acc iside"><span class="kicker">${esc(it.rar).toUpperCase()}</span><h2 style="margin:0;font-size:26px">${esc(it.label)}</h2>
+      <p>${esc(it.desc)}</p><div class="kv" style="display:flex;justify-content:space-between"><span class="muted">Ai</span><b>${inv[sel]} buc.</b></div>
+      <div class="grow"></div><button class="btn primary" data-use="${sel}">${label}</button></div>`;
+  }
+  return `<div class="hrow"><div><span class="kicker">INVENTAR · I</span><h1>Inventarul tau</h1></div><span class="muted">${weps.length} arme · ${ids.length} tipuri de iteme</span></div>
+    <div class="isplit"><div style="flex:1;display:flex;flex-direction:column;gap:12px;overflow:auto;min-height:0;padding-right:4px">
+      <span class="sect">ARME</span><div class="igrid">${wgrid || '<p class="muted">Nicio arma. Le gasesti in cufere, arene, raiduri si lazi.</p>'}</div>
+      <span class="sect">ITEME</span><div class="igrid">${igrid || '<p class="muted">Niciun item.</p>'}</div></div>${side}</div>`;
+}
+
+const RAR_ORDER = ['Comun', 'Rar', 'Epic', 'Legendar'];
+const RAR_TEXT = { Comun: 'Arma de baza.', Rar: '+10% damage si un accesoriu (incarcator mai mare).', Epic: '+20% damage, doua accesorii si vopsea speciala.', Legendar: '+35% damage, toate accesoriile si vopsea aurie.' };
+
+function activities() {
+  const card = (k, t, d, btn) => `<div class="card2"><span class="kicker">${t}</span><p>${d}</p><button class="btn primary" data-act-open="${k}">${btn}</button></div>`;
+  return `<div class="hrow"><div><span class="kicker">ACTIVITATI</span><h1>Ce faci acum?</h1></div><span class="muted">Le gasesti si in hub (Legion Square)</span></div>
+    <div class="stats4" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      ${card('jobs', 'JOBURI', 'Taxi, paramedic, gunoier, pilot de linie. Bani pe fiecare oprire, bonus de serie.', 'Centrul de joburi')}
+      ${card('arena', 'ARENE PVP', 'Deathmatch si Gun Game intr-o lume separata. Locul 1 ia o arma si un cufar.', 'Arene')}
+      ${card('raid', 'RAID CO-OP', 'Cu pana la 3 prieteni: 3 valuri de garzi si seful. Arme rare la final.', 'Raiduri')}
+      ${card('missions', 'MISIUNI SI CURSE', 'Livrari, curse cu record pe server si lada de aprovizionare.', 'Unde le gasesc?')}
+    </div>`;
 }
 
 function battlepass(d) {
@@ -261,6 +303,13 @@ document.addEventListener('click', (e) => {
   if (el('[data-shop]')) { bSel.shop = el('[data-shop]').dataset.shop; qty = 1; return renderBig(); }
   if (el('[data-q]')) { qty = Math.max(1, Math.min(10, qty + Number(el('[data-q]').dataset.q))); return renderBig(); }
   if (el('[data-use]')) return post('useItem', { id: el('[data-use]').dataset.use });
+  if (el('[data-equip]')) return post('equipWeapon', { id: Number(el('[data-equip]').dataset.equip) });
+  if (el('[data-scrap]')) {
+    const b = el('[data-scrap]');
+    if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Apasa din nou: arma dispare'; return; }
+    return post('scrapWeapon', { id: Number(b.dataset.scrap) });
+  }
+  if (el('[data-act-open]')) { closeMenus(); return post('openActivity', { kind: el('[data-act-open]').dataset.actOpen }); }
   if (el('[data-buy]') && !el('[data-buy]').disabled) return post('buyItem', { id: el('[data-buy]').dataset.buy, count: qty });
   if (el('[data-tier]')) return post('claimTier', { tier: Number(el('[data-tier]').dataset.tier) });
   if (el('[data-tp]')) { closeMenus(); return post('teleport', { index: Number(el('[data-tp]').dataset.tp) }); }

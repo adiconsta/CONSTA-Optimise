@@ -12,23 +12,133 @@ let hudOff = false;
 let menu = null; // { kind, list, level, money, owned, sel }
 
 // ---------------- HUD ----------------
+let shownMoney = null, moneyAnim = null;
+function animateMoney(to) {
+  const el = $('money');
+  if (shownMoney === null) { shownMoney = to; el.textContent = fmt(to); return; }
+  const diff = to - shownMoney;
+  if (diff === 0) return;
+  const dl = $('moneyDelta');
+  dl.textContent = (diff > 0 ? '+' : '−') + fmt(Math.abs(diff));
+  dl.className = 'delta ' + (diff > 0 ? 'up' : 'down');
+  void dl.offsetWidth; dl.classList.add('show');
+  const from = shownMoney, t0 = performance.now(), dur = 900;
+  cancelAnimationFrame(moneyAnim);
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmt(from + diff * e);
+    if (k < 1) moneyAnim = requestAnimationFrame(step);
+  };
+  moneyAnim = requestAnimationFrame(step);
+  shownMoney = to;
+}
+
+let lastLevel = null;
 function renderData(d) {
   data = d;
   if (!d) return;
   $('srvName').textContent = d.serverName || 'CONSTA RPG';
   $('lvl').textContent = d.level;
-  $('money').textContent = fmt(d.money);
+  if (lastLevel !== null && d.level > lastLevel) { const b = $('lvlBadge'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+  lastLevel = d.level;
+  $('lvlRing').style.strokeDashoffset = 119.4 * (1 - Math.min(1, d.xp / Math.max(1, d.need)));
+  animateMoney(d.money);
+  const bp = $('boostPill');
+  if (d.boost > 0) { bp.classList.add('show'); $('boostTime').textContent = 'XP x2 · ' + Math.ceil(d.boost / 60) + ' min'; } else bp.classList.remove('show');
   $('xpLvl').innerHTML = `Nivel ${d.level} → <b>${d.level + 1}</b>`;
   $('xpNum').textContent = `${fmt(d.xp)} / ${fmt(d.need)} XP`;
   $('xpBar').style.width = Math.min(100, (d.xp / Math.max(1, d.need)) * 100) + '%';
 }
 
 function tick(t) {
-  $('online').textContent = `${t.online} / ${t.slots} jucatori online`;
+  $('online').textContent = `${t.online} / ${t.slots} online`;
   const pill = $('eventPill');
   if (t.dropActive) { $('eventText').textContent = 'Lada de aprovizionare pe harta'; $('eventTime').textContent = 'ACUM'; pill.classList.add('live'); }
   else { $('eventText').textContent = 'Drop de aprovizionare'; $('eventTime').textContent = 'in ' + mmss(t.nextEvent); pill.classList.remove('live'); }
   $('hud').classList.toggle('hidden', hudOff || t.hidden);
+}
+
+const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SV', 'V', 'NV'];
+function vitals(v) {
+  const set = (id, pct) => { const c = $(id); c.style.strokeDashoffset = 113.1 * (1 - Math.max(0, Math.min(1, pct))); return c.closest('.vital'); };
+  set('vHp', v.hp).classList.toggle('low', v.hp < 0.3);
+  set('vAr', v.ar).classList.toggle('off', v.ar <= 0);
+  set('vSt', v.st);
+  $('street').textContent = v.street || '';
+  $('zone').textContent = v.zone || '';
+  $('compass').textContent = COMPASS[Math.round(((360 - v.heading) % 360) / 45) % 8];
+  const sp = $('speedo');
+  if (v.car) {
+    sp.classList.add('show'); $('keys').classList.add('hide');
+    $('spd').textContent = Math.round(v.car.speed);
+    $('spdArc').style.strokeDashoffset = 420 * (1 - Math.min(1, v.car.speed / 300));
+    $('rpmArc').style.strokeDashoffset = 326 * (1 - Math.min(1, v.car.rpm));
+    $('gear').textContent = v.car.speed < 1 && v.car.gear <= 1 ? 'N' : v.car.gear === 0 ? 'R' : v.car.gear;
+    $('vehName').textContent = v.car.name || '';
+    $('engWarn').classList.toggle('bad', v.car.engine < 400);
+  } else { sp.classList.remove('show'); $('keys').classList.remove('hide'); }
+}
+
+function board(b, kind) {
+  const el = $('board');
+  if (!b) { if (el.dataset.kind === kind) el.classList.remove('show'); return; }
+  el.dataset.kind = kind;
+  el.classList.add('show');
+  $('bTime').textContent = mmss(b.left || 0);
+  if (kind === 'arena') {
+    $('bKicker').textContent = b.state === 'lobby' ? 'LOBBY ARENA' : 'ARENA';
+    $('bTitle').textContent = b.name + (b.state === 'lobby' ? ` · ${b.list.length}/${b.min}+ jucatori` : '');
+    $('bRows').innerHTML = b.list.slice(0, 6).map((r, i) => `<div class="brow ${data && r.name === data.name ? 'me' : ''}"><span class="pos">${i + 1}</span><span class="nm">${esc(r.name)}</span><span class="sc">${b.mode === 'gungame' ? `arma ${r.gg}/${b.target}` : `${r.kills} / ${r.deaths}`}</span></div>`).join('');
+    $('bHint').textContent = b.state === 'lobby' ? 'Meciul porneste cand se termina timpul · /iesi' : (b.mode === 'gungame' ? 'Fiecare eliminare = arma urmatoare · /iesi' : `Primul la ${b.target} eliminari · /iesi`);
+  } else {
+    $('bKicker').textContent = b.state === 'lobby' ? 'ECHIPA DE RAID' : 'RAID';
+    $('bTitle').textContent = b.name;
+    const waves = Array.from({ length: b.waves + 1 }, (_, i) => `<i class="${i + 1 < b.wave ? 'done' : i + 1 === b.wave ? 'cur' : ''}"></i>`).join('');
+    const status = b.state === 'lobby' ? `${b.players.length}/${b.max} jucatori` : b.phase === 'boss' ? `SEFUL · ${b.alive} inamici` : `Valul ${b.wave}/${b.waves} · ${b.alive} inamici`;
+    $('bRows').innerHTML = `<div class="waves">${waves}</div><div class="brow"><span class="nm">${status}</span></div>` +
+      b.players.map((p) => `<div class="brow ${data && p.name === data.name ? 'me' : ''}"><span class="nm">${esc(p.name)}</span><span class="sc">${p.leader ? 'lider' : ''}</span></div>`).join('');
+    $('bHint').textContent = b.state === 'lobby' ? 'Raidul porneste cand se termina timpul (liderul poate porni mai devreme) · /iesi' : '/iesi ca sa parasesti raidul';
+  }
+}
+
+function feed(f) {
+  const el = document.createElement('div');
+  el.className = 'kill';
+  el.innerHTML = f.killer ? `<b>${esc(f.killer)}</b> ✕ <span class="v">${esc(f.victim)}</span>` : `<span class="v">${esc(f.victim)}</span> a murit`;
+  $('feed').prepend(el);
+  while ($('feed').children.length > 5) $('feed').lastChild.remove();
+  setTimeout(() => el.remove(), 6000);
+}
+
+function job(j) {
+  const t = $('tracker');
+  if (!j) { if (t.dataset.kind === 'job') t.classList.remove('show'); return; }
+  t.dataset.kind = 'job';
+  t.classList.add('show');
+  $('trKicker').textContent = 'TURA ACTIVA';
+  $('trName').textContent = j.name;
+  $('trTime').textContent = `${j.count} opriri`;
+  $('trSteps').innerHTML = `<div class="step"><i></i>${esc(j.step)}</div>` + (j.streak > 0 ? `<div class="step opt"><i></i>Serie: ${j.streak} (+${Math.min(50, j.streak * 5)}%)</div>` : '');
+  $('trFootL').textContent = 'Castigat';
+  $('trReward').textContent = fmt(j.earned) + ' bani';
+  $('trHint').textContent = '/anuleaza ca sa termini tura';
+}
+
+let lootTimer = null;
+function loot(w) {
+  const el = $('lootPop');
+  $('lootRar').textContent = String(w.r).toUpperCase();
+  $('lootName').textContent = w.label;
+  el.className = 'show r-' + w.r;
+  clearTimeout(lootTimer);
+  lootTimer = setTimeout(() => el.className = '', 4500);
+}
+
+function chest(c) {
+  $('chestName').textContent = String(c.name).toUpperCase();
+  $('chestItems').innerHTML = (c.items || []).map((g, i) => `<div class="citem r-${esc(g.r)}" style="animation-delay:${0.6 + i * 0.25}s">${esc(g.text)}<span>${esc(g.r)}</span></div>`).join('') || '<div class="citem">Ghinion: cufarul era gol</div>';
+  const b = $('chestBox'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+  $('chestPop').classList.add('show');
 }
 
 function notify(n) {
@@ -48,8 +158,12 @@ function xp(x) {
 
 function mission(m) {
   const t = $('tracker');
-  if (!m) { t.classList.remove('show'); return; }
+  if (!m) { if (t.dataset.kind !== 'job') t.classList.remove('show'); return; }
+  t.dataset.kind = 'mission';
   t.classList.add('show');
+  $('trKicker').textContent = 'MISIUNE ACTIVA';
+  $('trFootL').textContent = 'Recompensa';
+  $('trHint').textContent = '/anuleaza ca sa renunti';
   $('trName').textContent = m.name;
   $('trTime').textContent = mmss(m.time);
   $('trReward').textContent = m.reward;
@@ -98,7 +212,8 @@ function result(r) {
 }
 
 // ---------------- meniuri ----------------
-const TITLES = { missions: ['HUB · MISIUNI', 'Ce faci acum?'], races: ['HUB · CURSE', 'Alege cursa'], shop: ['MAGAZIN', 'Garaj'] };
+const TITLES = { missions: ['HUB · MISIUNI', 'Ce faci acum?'], races: ['HUB · CURSE', 'Alege cursa'], shop: ['MAGAZIN', 'Garaj'],
+  jobs: ['CENTRUL DE JOBURI', 'Alege-ti tura'], arenas: ['ARENE PVP', 'Intra in lupta'], raids: ['RAIDURI CO-OP', 'Formeaza echipa'] };
 
 function openMenu(m) {
   menu = { ...m, sel: 0 };
@@ -122,6 +237,18 @@ function renderMenu() {
         <div class="top"><b>${esc(it.name)}</b><span class="tag ${rarClass(it.diff)}">${esc(it.diff)}</span></div>
         <span class="desc">${esc(it.desc)}</span>
         <div class="meta"><span>~${Math.round(it.time / 60)} min</span><span>${locked ? 'Nivel ' + it.minLevel : esc(it.dest)}</span><b>+${it.xp} XP</b></div></div>`;
+    if (menu.kind === 'jobs') return `<div class="item ${sel} ${locked ? 'locked' : ''}" data-i="${i}">
+        <div class="top"><b>${esc(it.name)}</b><span class="tag ${it.id === menu.active ? 't-usor' : 't-mediu'}">${it.id === menu.active ? 'Tura ta acum' : 'Nivel ' + it.minLevel}</span></div>
+        <span class="desc">${esc(it.desc)}</span>
+        <div class="meta"><span>${it.done} opriri facute</span><b>${fmt(it.pay)}${it.perKm ? ' + ' + fmt(it.perKm) + '/km' : ''}</b></div></div>`;
+    if (menu.kind === 'arenas') return `<div class="item ${sel}" data-i="${i}">
+        <div class="top"><b>${esc(it.name)}</b><span class="tag t-greu">PvP</span></div>
+        <span class="desc">${esc(it.desc)}</span>
+        <div class="meta"><span>${Math.round(it.time / 60)} min</span>${menu.current && menu.current.mode === it.id ? `<b class="accent">${menu.current.state === 'lobby' ? 'Lobby deschis' : 'In desfasurare'} · ${menu.current.list.length} jucatori</b>` : ''}</div></div>`;
+    if (menu.kind === 'raids') return `<div class="item ${sel} ${locked ? 'locked' : ''}" data-i="${i}">
+        <div class="top"><b>${esc(it.name)}</b><span class="tag t-legendar">Co-op 1-4</span></div>
+        <span class="desc">${esc(it.desc)}</span>
+        <div class="meta"><span>${it.waves} valuri + ${esc(it.boss)}</span><b>+${fmt(it.reward.xp)} XP</b></div></div>`;
     if (menu.kind === 'races') return `<div class="item ${sel} ${locked ? 'locked' : ''}" data-i="${i}">
         <div class="top"><b>${esc(it.name)}</b><span class="tag t-mediu">${it.checkpoints} puncte</span></div>
         <span class="desc">Record: ${it.record ? it.record.toFixed(2) + 's (' + esc(it.recordBy) + ')' : 'nimeni inca'}</span>
@@ -140,7 +267,40 @@ function renderSide() {
   const need = it.minLevel || it.level || 1;
   const locked = menu.level < need;
   let html = '';
-  if (menu.kind === 'missions') {
+  if (menu.kind === 'jobs') {
+    const mine = it.id === menu.active;
+    html = `<span class="kicker">JOB</span><h2>${esc(it.name)}</h2><p>${esc(it.desc)}</p>
+      <div class="kv"><span>Nivel minim</span><b>${need}</b></div>
+      <div class="kv"><span>Vehicul</span><b>${esc(it.vehicle)}</b></div>
+      <div class="kv"><span>Plata pe oprire</span><b class="gold">${fmt(it.pay)}${it.perKm ? ' + ' + fmt(it.perKm) + '/km' : ''}</b></div>
+      <div class="kv"><span>XP pe oprire</span><b>+${it.xp}</b></div>
+      <p>Serie: fiecare oprire la rand iti da +5% (pana la +50%).</p>
+      <div class="grow"></div>
+      ${mine ? '<button class="btn primary" data-act="jobstop">Termina tura</button>' : `<button class="btn primary" data-act="job" ${locked || menu.active ? 'disabled' : ''}>${locked ? 'Se deblocheaza la nivelul ' + need : menu.active ? 'Termina intai tura pornita' : 'Incepe tura'}</button>`}`;
+  } else if (menu.kind === 'arenas') {
+    const cur = menu.current;
+    const busy = cur && cur.mode !== it.id;
+    const r = menu.rewards || [];
+    html = `<span class="kicker">ARENA</span><h2>${esc(it.name)}</h2><p>${esc(it.desc)}</p>
+      <div class="kv"><span>Durata</span><b>${Math.round(it.time / 60)} min</b></div>
+      <div class="kv"><span>Locul 1</span><b class="gold">+${fmt(r[0] && r[0].xp)} XP · arma + cufar</b></div>
+      <div class="kv"><span>Locul 2 / 3</span><b>+${fmt(r[1] && r[1].xp)} / +${fmt(r[2] && r[2].xp)} XP</b></div>
+      <p>In arena toti au aceleasi arme. Esti intr-o lume separata: restul serverului nu te vede.</p>
+      <div class="grow"></div>
+      <button class="btn primary" data-act="arena" ${busy ? 'disabled' : ''}>${busy ? 'Acum ruleaza alt mod' : cur ? 'Intra in lobby' : 'Deschide lobby-ul'}</button>
+      ${cur ? '<button class="btn ghost" data-act="arenaleave">Iesi din arena</button>' : ''}`;
+  } else if (menu.kind === 'raids') {
+    const cur = menu.current;
+    html = `<span class="kicker">RAID CO-OP</span><h2>${esc(it.name)}</h2><p>${esc(it.desc)}</p>
+      <div class="kv"><span>Nivel minim</span><b>${need}</b></div>
+      <div class="kv"><span>Valuri</span><b>${it.waves} + seful ${esc(it.boss)}</b></div>
+      <div class="kv"><span>Timp</span><b>${Math.round(it.time / 60)} min</b></div>
+      <div class="kv"><span>Recompensa</span><b class="gold">+${fmt(it.reward.xp)} XP · ${fmt(it.reward.money)} · ${it.reward.lootRolls} arme · cufere</b></div>
+      ${cur ? `<p>Echipa: ${cur.players.map((p) => esc(p.name) + (p.leader ? ' (lider)' : '')).join(', ')}</p>` : ''}
+      <div class="grow"></div>
+      <button class="btn primary" data-act="raid" ${locked || (cur && cur.state === 'running') ? 'disabled' : ''}>${locked ? 'Nivel ' + need : cur && cur.state === 'running' ? 'O echipa e deja in raid' : cur ? 'Intra in echipa' : 'Formeaza o echipa'}</button>
+      ${cur && cur.state === 'lobby' ? '<button class="btn ghost" data-act="raidgo">Porniti acum (lider)</button><button class="btn ghost" data-act="raidleave">Iesi din echipa</button>' : ''}`;
+  } else if (menu.kind === 'missions') {
     html = `<span class="kicker">SELECTAT</span><h2>${esc(it.name)}</h2><p>${esc(it.desc)}</p>
       <div class="kv"><span>Nivel minim</span><b>${need}</b></div>
       <div class="kv"><span>Destinatie</span><b>${esc(it.dest)}</b></div>
@@ -177,6 +337,7 @@ function closeAll() {
 }
 
 document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-chest-close]')) { $('chestPop').classList.remove('show'); return; }
   const item = e.target.closest('.item');
   if (item && menu) { menu.sel = Number(item.dataset.i); renderMenu(); return; }
   if (e.target.closest('[data-close]')) { closeAll(); post('close'); return; }
@@ -185,6 +346,13 @@ document.addEventListener('click', (e) => {
   const it = menu.list[menu.sel];
   const a = act.dataset.act;
   if (a === 'mission') { closeAll(); post('startMission', { id: it.id }); }
+  else if (a === 'job') { closeAll(); post('jobStart', { id: it.id }); }
+  else if (a === 'jobstop') { closeAll(); post('jobStop'); }
+  else if (a === 'arena') { closeAll(); post('arenaJoin', { id: it.id }); }
+  else if (a === 'arenaleave') { closeAll(); post('arenaLeave'); }
+  else if (a === 'raid') { closeAll(); post('raidJoin'); }
+  else if (a === 'raidgo') { closeAll(); post('raidGo'); }
+  else if (a === 'raidleave') { closeAll(); post('raidLeave'); }
   else if (a === 'race') { closeAll(); post('startRace', { id: it.id }); }
   else if (a === 'buy') post('buyVehicle', { model: it.model });
   else if (a === 'spawn') { closeAll(); post('spawnVehicle', { model: it.model }); }
@@ -211,5 +379,12 @@ window.addEventListener('message', (ev) => {
     case 'shopUpdate': if (menu && menu.kind === 'shop') { Object.assign(menu, d); renderMenu(); } break;
     case 'toggleHud': hudOff = !hudOff; $('hud').classList.toggle('hidden', hudOff); break;
     case 'close': closeAll(); break;
+    case 'vitals': vitals(d); break;
+    case 'arena': board(d, 'arena'); break;
+    case 'raid': board(d, 'raid'); break;
+    case 'feed': feed(d); break;
+    case 'job': job(d); break;
+    case 'loot': loot(d); break;
+    case 'chest': chest(d); break;
   }
 });

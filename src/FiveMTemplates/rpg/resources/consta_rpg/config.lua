@@ -147,6 +147,7 @@ Config.BoxLoot = {
     { item = 'medkit', count = 3, w = 15 }, { item = 'armura', count = 2, w = 12 },
     { item = 'nitro', count = 2, w = 10 }, { item = 'booster_xp', count = 1, w = 8 },
     { item = 'bilet_tp', count = 3, w = 8 }, { item = 'artificii', count = 3, w = 5 },
+    { weapon = true, w = 14 },
 }
 -- iteme primite la start
 Config.StartItems = { medkit = 2, burger = 3, parasuta = 1 }
@@ -181,10 +182,10 @@ Config.Battlepass = {
     tiers = {
         { money = 2500 }, { item = 'medkit', count = 3 }, { item = 'energizant', count = 3 }, { money = 5000 }, { item = 'cutie', count = 1 },
         { item = 'armura', count = 2 }, { item = 'booster_xp', count = 1 }, { money = 7500 }, { item = 'nitro', count = 2 }, { title = 'Pilot de noapte' },
-        { item = 'kit_reparatii', count = 3 }, { money = 10000 }, { item = 'bilet_tp', count = 5 }, { item = 'cutie', count = 2 }, { vehicle = 'comet2', name = 'Pfister Comet' },
+        { item = 'kit_reparatii', count = 3 }, { money = 10000 }, { item = 'bilet_tp', count = 5 }, { item = 'cufar_arme', count = 1 }, { vehicle = 'comet2', name = 'Pfister Comet' },
         { money = 12500 }, { item = 'artificii', count = 5 }, { item = 'booster_xp', count = 2 }, { money = 15000 }, { title = 'Legenda strazii' },
-        { item = 'cutie', count = 3 }, { money = 20000 }, { item = 'nitro', count = 4 }, { item = 'armura', count = 5 }, { vehicle = 'infernus', name = 'Pegassi Infernus' },
-        { money = 30000 }, { item = 'booster_xp', count = 3 }, { item = 'cutie', count = 5 }, { money = 50000 }, { vehicle = 'cheetah', name = 'Grotti Cheetah', title = 'Regele sezonului' },
+        { item = 'cufar_aur', count = 1 }, { money = 20000 }, { item = 'nitro', count = 4 }, { item = 'armura', count = 5 }, { vehicle = 'infernus', name = 'Pegassi Infernus' },
+        { money = 30000 }, { item = 'booster_xp', count = 3 }, { item = 'cufar_arme', count = 3 }, { money = 50000 }, { vehicle = 'cheetah', name = 'Grotti Cheetah', title = 'Regele sezonului' },
     },
 }
 
@@ -210,3 +211,144 @@ Config.Paints = {
     { 64, 'Albastru', '#1D4ED8' }, { 70, 'Albastru deschis', '#38BDF8' }, { 145, 'Mov', '#7C3AED' }, { 135, 'Roz', '#F472B6' },
     { 12, 'Negru mat', '#222222' }, { 120, 'Crom', '#D9DDE3' }, { 158, 'Auriu', '#C9A227' },
 }
+
+-- ============================================================
+--  0.3.0: arene PvP, joburi, arme cu raritate, raiduri co-op
+-- ============================================================
+-- PvP in lumea libera (false = nu te poti rani cu alti jucatori in afara arenelor / raidurilor)
+Config.FreeRoamPvP = false
+
+-- puncte noi in hub
+Config.Points.jobs  = { coords = vector3(203.6, -975.2, 30.1), label = 'Centrul de joburi', blip = 408, color = 2 }
+Config.Points.arena = { coords = vector3(165.3, -945.0, 30.1), label = 'Arene PvP', blip = 437, color = 1 }
+Config.Points.raid  = { coords = vector3(220.4, -945.6, 30.6), label = 'Raiduri co-op', blip = 84, color = 46 }
+
+-- ---------------- arme ----------------
+-- comps = accesorii puse in functie de raritate (cele care nu se potrivesc sunt ignorate de joc)
+Config.Weapons = {
+    pistol   = { label = 'Pistol',            hash = 'WEAPON_PISTOL',        ammoType = 'pistol', ammo = 120, comps = { 'COMPONENT_PISTOL_CLIP_02', 'COMPONENT_AT_PI_FLSH', 'COMPONENT_AT_PI_SUPP_02' } },
+    combatpistol = { label = 'Pistol de lupta', hash = 'WEAPON_COMBATPISTOL', ammoType = 'pistol', ammo = 120, comps = { 'COMPONENT_COMBATPISTOL_CLIP_02', 'COMPONENT_AT_PI_FLSH', 'COMPONENT_AT_PI_SUPP' } },
+    heavypistol = { label = 'Pistol greu',     hash = 'WEAPON_HEAVYPISTOL',   ammoType = 'pistol', ammo = 100, comps = { 'COMPONENT_HEAVYPISTOL_CLIP_02', 'COMPONENT_AT_PI_FLSH', 'COMPONENT_AT_PI_SUPP' } },
+    microsmg = { label = 'Micro SMG',         hash = 'WEAPON_MICROSMG',      ammoType = 'smg', ammo = 250, comps = { 'COMPONENT_MICROSMG_CLIP_02', 'COMPONENT_AT_PI_FLSH', 'COMPONENT_AT_SCOPE_MACRO', 'COMPONENT_AT_AR_SUPP_02' } },
+    smg      = { label = 'SMG',               hash = 'WEAPON_SMG',           ammoType = 'smg', ammo = 250, comps = { 'COMPONENT_SMG_CLIP_02', 'COMPONENT_AT_AR_FLSH', 'COMPONENT_AT_SCOPE_MACRO_02', 'COMPONENT_AT_PI_SUPP' } },
+    shotgun  = { label = 'Shotgun',           hash = 'WEAPON_PUMPSHOTGUN',   ammoType = 'shotgun', ammo = 60,  comps = { 'COMPONENT_AT_AR_FLSH', 'COMPONENT_AT_SR_SUPP' } },
+    rifle    = { label = 'Pusca de asalt',    hash = 'WEAPON_ASSAULTRIFLE',  ammoType = 'rifle', ammo = 300, comps = { 'COMPONENT_ASSAULTRIFLE_CLIP_02', 'COMPONENT_AT_AR_FLSH', 'COMPONENT_AT_SCOPE_MACRO', 'COMPONENT_AT_AR_SUPP_02' } },
+    carbine  = { label = 'Carabina',          hash = 'WEAPON_CARBINERIFLE',  ammoType = 'rifle', ammo = 300, comps = { 'COMPONENT_CARBINERIFLE_CLIP_02', 'COMPONENT_AT_AR_FLSH', 'COMPONENT_AT_SCOPE_MEDIUM', 'COMPONENT_AT_AR_SUPP' } },
+    sniper   = { label = 'Pusca cu luneta',   hash = 'WEAPON_SNIPERRIFLE',   ammoType = 'sniper', ammo = 40,  comps = { 'COMPONENT_AT_SCOPE_MAX', 'COMPONENT_AT_AR_SUPP_02' } },
+}
+-- raritatea: damage mai mare, mai multe accesorii; Legendar = vopsea aurie
+Config.Rarities = {
+    { id = 'Comun',    dmg = 1.00, comps = 0, tint = 0, w = 55 },
+    { id = 'Rar',      dmg = 1.10, comps = 1, tint = 0, w = 28 },
+    { id = 'Epic',     dmg = 1.20, comps = 2, tint = 5, w = 13 },
+    { id = 'Legendar', dmg = 1.35, comps = 4, tint = 2, w = 4 },
+}
+Config.MaxWeapons = 30    -- cate arme incap in inventar
+-- ammo (la fiecare arma de mai sus) = cate gloante poate avea arma maxim; gloantele vin din inventar
+Config.MaxEquipped = 3    -- cate arme ai la tine deodata
+Config.StartWeapon = 'pistol'
+
+-- ---------------- arene PvP ----------------
+Config.Arena = {
+    bucket = 77,            -- lume separata: cei din arena nu vad restul serverului
+    minPlayers = 2,         -- adminul poate porni si singur cu /startarena (pentru test)
+    lobbyTime = 25,
+    center = vector3(-155.0, -945.0, 29.3),   -- santierul Mile High (Pillbox Hill)
+    radius = 85.0,
+    spawns = {
+        vector4(-180.0, -960.0, 29.3, 0.0), vector4(-130.0, -925.0, 29.3, 180.0), vector4(-165.0, -910.0, 29.3, 200.0),
+        vector4(-120.0, -975.0, 29.3, 45.0), vector4(-195.0, -930.0, 29.3, 270.0), vector4(-145.0, -985.0, 29.3, 0.0),
+        vector4(-110.0, -940.0, 29.3, 90.0), vector4(-175.0, -995.0, 29.3, 315.0),
+    },
+    modes = {
+        deathmatch = { name = 'Deathmatch', desc = 'Toti contra toti. Primul la 20 de eliminari castiga.', target = 20, time = 6 * 60,
+                       loadout = { 'WEAPON_PISTOL', 'WEAPON_SMG', 'WEAPON_ASSAULTRIFLE' } },
+        gungame    = { name = 'Gun Game', desc = 'Fiecare eliminare iti da arma urmatoare. Primul care termina lista castiga.', time = 8 * 60,
+                       ladder = { 'WEAPON_PISTOL', 'WEAPON_MICROSMG', 'WEAPON_SMG', 'WEAPON_PUMPSHOTGUN', 'WEAPON_ASSAULTRIFLE', 'WEAPON_CARBINERIFLE', 'WEAPON_SNIPERRIFLE', 'WEAPON_KNIFE' } },
+    },
+    rewards = { { xp = 600, money = 8000, loot = true }, { xp = 400, money = 5000 }, { xp = 300, money = 3500 } },
+    participation = { xp = 150, money = 1500 },
+}
+
+-- ---------------- joburi (ture cu opriri) ----------------
+local stopsCity = {
+    vector3(-1037.6, -2737.4, 20.17), vector3(-1604.5, -1031.1, 13.02), vector3(127.4, -1306.5, 29.2), vector3(-1199.6, -889.0, 13.9),
+    vector3(1135.2, -982.3, 46.4), vector3(-48.5, -1757.5, 29.4), vector3(374.2, 326.5, 103.5), vector3(-712.5, -914.6, 19.2),
+    vector3(25.6, -1347.3, 29.5), vector3(-1487.4, -379.0, 40.2), vector3(1163.4, -323.4, 69.2), vector3(-3040.4, 586.4, 7.9),
+}
+Config.Jobs = {
+    taxi = {
+        name = 'Taxi', desc = 'Iei clienti din oras si ii duci unde vor. Cu cat drumul e mai lung, cu atat platesc mai mult.',
+        vehicle = 'taxi', passenger = true, minLevel = 1, stops = stopsCity, payBase = 300, payPerKm = 500, xp = 60,
+    },
+    paramedic = {
+        name = 'Paramedic', desc = 'Iei pacientii de pe strada si ii duci la spitalul Pillbox. Ai sirena!',
+        vehicle = 'ambulance', passenger = true, minLevel = 2, stops = stopsCity, hospital = vector3(294.0, -586.5, 43.2), payBase = 900, payPerKm = 300, xp = 90,
+    },
+    gunoier = {
+        name = 'Gunoier', desc = 'Treci cu camionul pe la puncte si incarci gunoiul (E). Plata la fiecare punct.',
+        vehicle = 'trash', passenger = false, minLevel = 1, stops = stopsCity, payBase = 650, payPerKm = 0, xp = 50, load = true,
+    },
+    pilot = {
+        name = 'Pilot de linie', desc = 'Zbori cu avionul prin punctele de pe traseu, de la aeroportul LS la Sandy Shores si inapoi.',
+        vehicle = 'velum2', passenger = false, minLevel = 5, air = true, payBase = 1500, payPerKm = 0, xp = 140,
+        spawn = vector4(-1336.0, -3044.0, 13.94, 330.0),
+        stops = { vector3(-1200.0, -2700.0, 150.0), vector3(200.0, -1200.0, 300.0), vector3(1200.0, 1500.0, 350.0), vector3(1700.0, 3250.0, 120.0),
+                  vector3(1500.0, 2200.0, 300.0), vector3(-200.0, -500.0, 350.0), vector3(-1400.0, -2600.0, 120.0) },
+    },
+}
+Config.JobStreakBonus = 0.05   -- +5% plata pentru fiecare oprire facuta la rand (max +50%)
+
+-- ---------------- raiduri co-op ----------------
+Config.Raid = {
+    name = 'Depozitul cartelului',
+    desc = 'Intrati in depozitul din port, rezistati la 3 valuri de garzi si invingeti seful. Loot de arme la final.',
+    bucket = 88, maxPlayers = 4, lobbyTime = 30, time = 12 * 60, minLevel = 4,
+    center = vector3(1015.0, -3110.0, 5.9),
+    start = vector4(985.0, -3110.0, 5.9, 270.0),
+    waves = {
+        { count = 5,  weapon = 'WEAPON_PISTOL',        health = 200, armor = 0 },
+        { count = 8,  weapon = 'WEAPON_SMG',           health = 220, armor = 50 },
+        { count = 10, weapon = 'WEAPON_ASSAULTRIFLE',  health = 250, armor = 100 },
+    },
+    boss = { model = 'g_m_m_chicold_01', weapon = 'WEAPON_COMBATMG', health = 2500, armor = 100, name = 'El Patron' },
+    enemyModels = { 'g_m_y_mexgoon_01', 'g_m_y_mexgoon_02', 'g_m_y_mexgoon_03', 'g_m_m_armgoon_01' },
+    reward = { xp = 1200, money = 15000, lootRolls = 2, lootBonus = 2.0 },
+}
+
+-- ---------------- gloante si cufere (iteme in inventar) ----------------
+Config.Items.ammo_pistol  = { label = 'Gloante de pistol',   desc = '+36 gloante pentru pistolul echipat.',      icon = 'ammo', rar = 'Comun', price = 300,  use = 'ammo', ammoType = 'pistol',  amount = 36 }
+Config.Items.ammo_smg     = { label = 'Gloante de SMG',      desc = '+60 gloante pentru SMG-ul echipat.',        icon = 'ammo', rar = 'Comun', price = 500,  use = 'ammo', ammoType = 'smg',     amount = 60 }
+Config.Items.ammo_shotgun = { label = 'Cartuse de shotgun',  desc = '+16 cartuse pentru shotgun-ul echipat.',    icon = 'ammo', rar = 'Comun', price = 450,  use = 'ammo', ammoType = 'shotgun', amount = 16 }
+Config.Items.ammo_rifle   = { label = 'Gloante de pusca',    desc = '+60 gloante pentru pusca echipata.',        icon = 'ammo', rar = 'Rar',   price = 700,  use = 'ammo', ammoType = 'rifle',   amount = 60 }
+Config.Items.ammo_sniper  = { label = 'Gloante de luneta',   desc = '+10 gloante pentru pusca cu luneta.',       icon = 'ammo', rar = 'Rar',   price = 800,  use = 'ammo', ammoType = 'sniper',  amount = 10 }
+
+Config.Items.cufar_arme    = { label = 'Cufar de arme',    desc = 'O arma (sanse mai mari la Epic si Legendar) + gloante pentru ea.', icon = 'chest', rar = 'Epic',     price = 0,    use = 'chest' }
+Config.Items.cufar_munitie = { label = 'Cufar de munitie', desc = 'Cate o cutie de gloante din fiecare tip, uneori mai multe.',        icon = 'chest', rar = 'Rar',      price = 2500, use = 'chest' }
+Config.Items.cufar_medical = { label = 'Cufar medical',    desc = 'Truse medicale, veste antiglont si bauturi energizante.',            icon = 'chest', rar = 'Rar',      price = 3000, use = 'chest' }
+Config.Items.cufar_aur     = { label = 'Cufar de aur',     desc = 'Bani, bilete de teleport, booster XP si o sansa la o arma Legendara.', icon = 'chest', rar = 'Legendar', price = 0, use = 'chest' }
+
+table.insert(Config.ItemShop, 'ammo_pistol')
+table.insert(Config.ItemShop, 'ammo_smg')
+table.insert(Config.ItemShop, 'ammo_shotgun')
+table.insert(Config.ItemShop, 'ammo_rifle')
+table.insert(Config.ItemShop, 'ammo_sniper')
+table.insert(Config.ItemShop, 'cufar_munitie')
+table.insert(Config.ItemShop, 'cufar_medical')
+
+-- ce e in fiecare cufar: fiecare rand are o sansa (0-1); weapon = arma cu norocul dat
+-- (aici vor intra si cuferele de haine, cand le adaugam)
+Config.Chests = {
+    cufar_arme    = { { weapon = true, luck = 2.5, chance = 1.0 }, { ammoForWeapon = 2, chance = 1.0 }, { item = 'armura', count = 1, chance = 0.5 } },
+    cufar_munitie = { { item = 'ammo_pistol', count = 2, chance = 1.0 }, { item = 'ammo_smg', count = 2, chance = 1.0 }, { item = 'ammo_shotgun', count = 1, chance = 1.0 },
+                      { item = 'ammo_rifle', count = 2, chance = 1.0 }, { item = 'ammo_sniper', count = 1, chance = 0.6 } },
+    cufar_medical = { { item = 'medkit', count = 3, chance = 1.0 }, { item = 'armura', count = 2, chance = 1.0 }, { item = 'energizant', count = 2, chance = 0.8 }, { item = 'burger', count = 3, chance = 0.6 } },
+    cufar_aur     = { { money = 20000, chance = 1.0 }, { item = 'bilet_tp', count = 3, chance = 1.0 }, { item = 'booster_xp', count = 1, chance = 0.7 },
+                      { weapon = true, rarity = 'Legendar', chance = 0.25 }, { item = 'cufar_arme', count = 1, chance = 0.5 } },
+}
+-- iteme primite la start (gloante pentru pistolul de inceput)
+Config.StartItems.ammo_pistol = 2
+-- cufere in recompense
+table.insert(Config.ActivityDrops, 1, { item = 'ammo_pistol', chance = 0.30 })
+table.insert(Config.BoxLoot, { item = 'cufar_munitie', count = 1, w = 10 })
+table.insert(Config.BoxLoot, { item = 'cufar_arme', count = 1, w = 6 })

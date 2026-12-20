@@ -25,6 +25,10 @@ local function defaultData()
         look = false,             -- aspectul personajului (false = nu l-a facut inca)
         title = '',
         tune = {},                -- [model] = tuning-ul salvat
+        weapons = {},             -- armele: { id, w, r }
+        equipped = {},            -- id-urile armelor echipate
+        nextWid = 0,
+        jobStats = {},            -- [job] = opriri facute
         boostUntil = 0,           -- booster XP x2 activ pana la (os.time)
         created = os.time(),
     }
@@ -42,6 +46,11 @@ local function saveRanks() SetResourceKvp('ranks', json.encode(Ranks)) end
 local function hasOwner()
     for _, r in pairs(Ranks) do if r == 'owner' then return true end end
     return false
+end
+
+--- ocupat cu ceva (misiune, cursa, job, arena, raid)? intoarce numele activitatii sau nil
+function IsBusy(src)
+    return (ActivityOf and ActivityOf(src)) or (JobOf and JobOf(src)) or (ArenaOf and ArenaOf(src)) or (RaidOf and RaidOf(src)) or nil
 end
 
 function Notify(src, msg, kind)
@@ -134,6 +143,7 @@ function PublicData(src)
         boost = math.max(0, (d.boostUntil or 0) - os.time()),
         bp = { xp = d.bp.xp, tier = BpTier(d.bp.xp), claimed = claimed },
         streak = d.daily.streak, dailyReady = d.daily.last ~= os.date('%Y-%m-%d'),
+        weapons = d.weapons, equipped = d.equipped, jobStats = d.jobStats,
     }
 end
 
@@ -221,6 +231,7 @@ RegisterNetEvent('consta:ready', function()
     local src = source
     if not Players[src] then LoadPlayer(src) end
     if not Players[src] then return end
+    EnsureStarterWeapon(src)
     SendData(src)
     TriggerEvent('consta:playerReady', src)
     -- recompensa zilnica disponibila?

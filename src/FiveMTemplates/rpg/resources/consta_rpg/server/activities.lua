@@ -23,6 +23,8 @@ end
 
 AddEventHandler('playerDropped', function() Active[source] = nil end)
 
+function ActivityOf(src) return Active[src] and Active[src].kind or nil end
+
 RegisterNetEvent('consta:cancelActivity', function()
     local src = source
     if Active[src] then
@@ -36,7 +38,7 @@ RegisterNetEvent('consta:startMission', function(id)
     local src = source
     local p, m = Players[src], FindMission(id)
     if not p or not m then return end
-    if Active[src] then return Notify(src, 'Ai deja o activitate pornita. /anuleaza ca s-o opresti.', 'error') end
+    if IsBusy(src) then return Notify(src, 'Ai deja o activitate pornita. /anuleaza ca s-o opresti.', 'error') end
     if p.data.level < m.minLevel then return Notify(src, ('Ai nevoie de nivelul %d.'):format(m.minLevel), 'error') end
     Active[src] = { kind = 'mission', id = id, started = os.time() }
     TriggerClientEvent('consta:missionStart', src, id)
@@ -79,7 +81,7 @@ RegisterNetEvent('consta:startRace', function(id)
     local src = source
     local p, r = Players[src], FindRace(id)
     if not p or not r then return end
-    if Active[src] then return Notify(src, 'Ai deja o activitate pornita. /anuleaza ca s-o opresti.', 'error') end
+    if IsBusy(src) then return Notify(src, 'Ai deja o activitate pornita. /anuleaza ca s-o opresti.', 'error') end
     if p.data.level < r.minLevel then return Notify(src, ('Ai nevoie de nivelul %d.'):format(r.minLevel), 'error') end
     Active[src] = { kind = 'race', id = id, started = os.time() }
     TriggerClientEvent('consta:raceStart', src, id)
@@ -182,7 +184,8 @@ RegisterNetEvent('consta:claimDrop', function()
     AddMoney(src, Config.Events.money)
     AddXP(src, Config.Events.xp, 'Lada de aprovizionare')
     GiveItem(src, 'cutie', 1)
-    GiveItem(src, 'armura', 1)
+    GiveItem(src, 'cufar_munitie', 1)
+    GiveWeaponLoot(src, nil, RollRarity(1.5))
     Announce(('%s a deschis lada de aprovizionare!'):format(p.name))
 end)
 
