@@ -60,7 +60,14 @@ local NPC_LINES = {
     'Ai grija, unii care cumpara pe strada sunt detectivi sub acoperire.',
 }
 
-local function vehTitle(veh) return GetLabelText(GetDisplayNameFromVehicleModel(GetEntityModel(veh))) end
+-- numele masinii; la masinile din mod-uri eticheta lipseste (NULL), asa ca folosim numele modelului
+local function vehTitle(veh)
+    local dn = GetDisplayNameFromVehicleModel(GetEntityModel(veh))
+    local lbl = GetLabelText(dn)
+    if lbl and lbl ~= 'NULL' and lbl ~= '' then return lbl end
+    if dn and dn ~= '' and dn ~= 'CARNOTFOUND' then return dn:sub(1, 1):upper() .. dn:sub(2):lower() end
+    return 'Masina'
+end
 
 -- o extensie (strada, droguri, carat, politie...) care da eroare nu mai blocheaza meniul: o sarim si scriem in F8
 local function hook(name, ...)
@@ -499,3 +506,40 @@ function IsPersonalVehicle(v) return isPersonal(v) end
 
 -- 0.23.0: radioul din masina (muzica cu link YouTube / mp3, o aud si cei din jur)
 IxActions.radio = function() if OpenMusic then OpenMusic('veh') end end
+
+-- 0.26.1: click oriunde pe o masina / om (nu doar pe eticheta): raza de la camera prin punctul de pe ecran
+local function rotDir(r)
+    local x, z = math.rad(r.x), math.rad(r.z)
+    local n = math.abs(math.cos(x))
+    return vector3(-math.sin(z) * n, math.cos(z) * n, math.sin(x))
+end
+local function screenRay(sx, sy)
+    local rot = GetGameplayCamRot(0)
+    local pos = GetGameplayCamCoord()
+    local fwd = rotDir(rot)
+    local z = math.rad(rot.z)
+    local right = vector3(math.cos(z), math.sin(z), 0.0)
+    local up = vector3(right.y * fwd.z - right.z * fwd.y, right.z * fwd.x - right.x * fwd.z, right.x * fwd.y - right.y * fwd.x)
+    local tanY = math.tan(math.rad(GetGameplayCamFov()) / 2)
+    local tanX = tanY * GetAspectRatio(false)
+    local dir = fwd + right * ((sx * 2 - 1) * tanX) + up * ((1 - sy * 2) * tanY)
+    local len = #dir
+    return pos, dir / len
+end
+RegisterNUICallback('ixWorld', function(d, cb)
+    if not ixOn or not tonumber(d.x) or not tonumber(d.y) then return cb({}) end
+    local from, dir = screenRay(tonumber(d.x), tonumber(d.y))
+    local to = from + dir * 40.0
+    local h = StartExpensiveSynchronousShapeTestLosProbe(from.x, from.y, from.z, to.x, to.y, to.z, 2 + 4 + 8 + 16, PlayerPedId(), 7)
+    local _, hit, _, _, ent = GetShapeTestResult(h)
+    if hit ~= 1 or not ent or ent == 0 or not DoesEntityExist(ent) then return cb({}) end
+    local t = GetEntityType(ent)
+    if t ~= 1 and t ~= 2 then return cb({}) end
+    if #(GetEntityCoords(PlayerPedId()) - GetEntityCoords(ent)) > (t == 2 and 9.0 or 7.0) then return cb({ far = true }) end
+    local kind = ixEnts[ent]
+    if not kind and t == 2 and GetVehiclePedIsIn(PlayerPedId(), false) == ent then kind = 'invehicle' end
+    local ok, res = pcall(OptionsFor, ent, kind)
+    if not ok then print('^1[consta_rpg] meniul Alt: ' .. tostring(res) .. '^0') return cb({}) end
+    if res then res.id = ent end
+    cb(res or {})
+end)

@@ -23,7 +23,7 @@ function renderIx() {
       ${ixMenu.items.map((it) => `<button class="ixit" data-ixa="${esc(it.id)}">${ric2(it.icon)}<span>${esc(it.label)}</span></button>`).join('')}</div>`;
   }
   const empty = !ixTargets.length ? '<div class="ixempty"><b>Nimic de folosit in jur</b><span>Apropie-te de o masina, un om sau un bancomat · <kbd>Y</kbd> meniul tau</span></div>' : '';
-  el.innerHTML = pins + menu + empty + '<div class="ixhint"><kbd>Alt</kbd> tine apasat · click pe ce vrei · elibereaza ca sa inchizi</div>';
+  el.innerHTML = pins + menu + empty + (ixMenu ? '<div class="ixhint">Alege o actiune · <kbd>Esc</kbd> inchide</div>' : '<div class="ixhint"><kbd>Alt</kbd> tine apasat · click oriunde pe masina sau om · meniul ramane deschis</div>');
 }
 
 function renderSelf() {
@@ -45,7 +45,13 @@ document.addEventListener('pointerdown', (e) => {
     if (a) { const id = a.dataset.ixa; ixOn = false; ixMenu = null; $('ix').classList.remove('show'); post('radialPick', { id }); return; }
     const p = e.target.closest('[data-ix]');
     if (p) { const id = p.dataset.ix; postJson('ixPick', { id }).then((m) => { if (m && m.items) { ixMenu = { ...m, id }; renderIx(); } }); return; }
-    if (!e.target.closest('.ixmenu')) { ixMenu = null; renderIx(); }
+    if (!e.target.closest('.ixmenu,.ixhint')) {
+      // click oriunde pe masina / om: cautam ce e sub cursor
+      const cx = e.clientX, cy = e.clientY;
+      postJson('ixWorld', { x: cx / window.innerWidth, y: cy / window.innerHeight }).then((m) => {
+        if (m && m.items) { ixMenu = { ...m, x: cx, y: cy }; renderIx(); }
+      });
+    }
   }
 });
 document.addEventListener('click', (e) => {
@@ -59,7 +65,7 @@ document.addEventListener('click', (e) => {
   }
 });
 function closeSelf() { selfM = null; selfEm = false; $('selfMenu').classList.remove('show'); }
-document.addEventListener('keyup', (e) => { if (ixOn && e.key === 'Alt') { e.preventDefault(); ixOn = false; ixMenu = null; $('ix').classList.remove('show'); post('ixClose'); } });
+document.addEventListener('keyup', (e) => { if (ixOn && e.key === 'Alt') { e.preventDefault(); if (ixMenu) return; /* meniul ramane pana alegi ceva sau Esc */ ixOn = false; ixMenu = null; $('ix').classList.remove('show'); post('ixClose'); } });
 document.addEventListener('keydown', (e) => {
   if (ixOn && e.key === 'Escape') { ixOn = false; ixMenu = null; $('ix').classList.remove('show'); post('ixClose'); }
   if (selfM && (e.key === 'Escape' || (e.key.toLowerCase() === 'y' && !isTyping(e)))) { closeSelf(); post('radialClose'); }
@@ -68,7 +74,7 @@ window.addEventListener('message', (ev) => {
   const { type, data: d } = ev.data || {};
   switch (type) {
     case 'ix': if (d) { ixOn = true; ixMenu = null; ixTargets = []; $('ix').classList.add('show'); renderIx(); } else { ixOn = false; ixMenu = null; $('ix').classList.remove('show'); } break;
-    case 'ixTargets': if (ixOn) { ixTargets = d || []; if (ixMenu && !ixTargets.find((x) => String(x.id) === String(ixMenu.id))) ixMenu = null; renderIx(); } break;
+    case 'ixTargets': if (ixOn) { ixTargets = d || []; renderIx(); } break;
     case 'selfMenu': selfM = d; selfEm = false; $('selfMenu').classList.add('show'); renderSelf(); break;
     case 'close': ixOn = false; ixMenu = null; $('ix').classList.remove('show'); closeSelf(); break;
   }
