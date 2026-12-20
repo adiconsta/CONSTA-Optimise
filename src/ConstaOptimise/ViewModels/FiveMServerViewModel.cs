@@ -201,8 +201,8 @@ public sealed class FiveMServerViewModel : ObservableObject, IPageActivated, IDi
     // ---------------- mod-uri ----------------
     public ObservableCollection<ModRow> Mods { get; } = new();
     private bool _modBusy; public bool ModBusy { get => _modBusy; set { if (Set(ref _modBusy, value)) Requery(); } }
-    private string _modStatus = ""; public string ModStatus { get => _modStatus; set => Set(ref _modStatus, value) }
-    private bool _modOk = true; public bool ModOk { get => _modOk; set => Set(ref _modOk, value) }
+    private string _modStatus = ""; public string ModStatus { get => _modStatus; set { Set(ref _modStatus, value); } }
+    private bool _modOk = true; public bool ModOk { get => _modOk; set { Set(ref _modOk, value); } }
     public bool HasMods => Mods.Count > 0;
     public string TModsTitle => L("Mod-uri: mașini, hărți, arme, scripturi", "Mods: cars, maps, weapons, scripts");
     public string TModsSub => L("Trage aici fișierele descărcate de pe gta5-mods.com (.zip, .rar, .7z, .oiv, dlc.rpf, .yft / .ytd / .ymap) sau o resursă FiveM. Aplicația le transformă în resursă FiveM, le pune în [mods] și le pornește cu serverul.",
