@@ -49,7 +49,7 @@ public sealed class ModRow : ObservableObject
 /// „Serverul meu FiveM” (deocamdată doar pentru administratori): asistentul care instalează serverul
 /// și panoul de după, cu pornire / oprire și consola serverului.
 /// </summary>
-public sealed class FiveMServerViewModel : ObservableObject, IPageActivated, IDisposable
+public sealed partial class FiveMServerViewModel : ObservableObject, IPageActivated, IDisposable
 {
     private const int MaxLines = 600;
     private static string L(string ro, string en) => Loc.I.IsEnglish ? en : ro;
@@ -91,6 +91,7 @@ public sealed class FiveMServerViewModel : ObservableObject, IPageActivated, IDi
             return w.ShowDialog() == true ? w.Result : null;
         });
         LoadMods();
+        InitContent();
 
         ServerManager.Output += OnOutput;
         ServerManager.StateChanged += OnState;
@@ -106,7 +107,7 @@ public sealed class FiveMServerViewModel : ObservableObject, IPageActivated, IDi
         ServerManager.ProgressChanged -= OnProgress;
     }
 
-    public void OnActivated() => Refresh();
+    public void OnActivated() { Refresh(); LoadTab(); }
 
     // ---------------- texte (RO/EN) ----------------
     public string TTitle => L("Serverul meu FiveM", "My FiveM server");
@@ -240,7 +241,7 @@ public sealed class FiveMServerViewModel : ObservableObject, IPageActivated, IDi
     private void LoadMods()
     {
         Mods.Clear();
-        try { foreach (var m in ModInstaller.List()) Mods.Add(new ModRow { Info = m, Enabled = m.Enabled }); } catch { }
+        try { foreach (var m in ModInstaller.List().Where(m => m.Kind != "clothes")) Mods.Add(new ModRow { Info = m, Enabled = m.Enabled }); } catch { }
         OnPropertyChanged(nameof(HasMods));
     }
 
@@ -278,6 +279,7 @@ public sealed class FiveMServerViewModel : ObservableObject, IPageActivated, IDi
         ModOk = allOk;
         ModStatus = string.Join("\n", msgs);
         LoadMods();
+        LoadCars();
         Toast.Show(allOk ? L("Mod-urile au fost instalate.", "Mods installed.") : L("Unele mod-uri nu s-au putut instala. Vezi detaliile.", "Some mods could not be installed. See details."), allOk ? ToastKind.Success : ToastKind.Warning);
     }
 
@@ -340,6 +342,7 @@ public sealed class FiveMServerViewModel : ObservableObject, IPageActivated, IDi
             }
             finally { Busy = false; }
         }
+        if (ServerManager.Info.Template == "rpg") { try { CustomContent.EnsureResource(); ServerManager.MigrateConfig(); } catch { } }
         var err = ServerManager.Start();
         if (err != null) Toast.Show(err, ToastKind.Warning);
         Refresh();

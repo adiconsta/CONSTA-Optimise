@@ -310,7 +310,21 @@ public static class ServerManager
         new("rpemotes-reborn", "v2.2.1", "https://github.com/alberttheprince/rpemotes-reborn/archive/refs/tags/v2.2.1.zip", "animațiile (rpemotes-reborn, GPL-3.0)"),
         new("screenshot-basic", "5e89d4a", "https://github.com/citizenfx/screenshot-basic/archive/5e89d4afb3e28b490344e84b5e2b5ac8cc5d9c75.zip", "capturile de ecran pentru staff (screenshot-basic, MIT)"),
         new("EasyAdmin", "8.0.0", "https://github.com/Blumlaut/EasyAdmin/releases/download/8.0.0/EasyAdmin-8.0.0.zip", "meniul de moderare (EasyAdmin, AGPL-3.0)"),
+        new("consta_icons", "686660f", "https://github.com/SwisserDev/fivem-icons-photoreal/archive/686660f08e2ff290e955d5393f057e0105f6ed42.zip", "iconițele foto pentru iteme (SwisserDev, CC0, ~110 MB o singură dată)"),
     };
+
+    /// <summary>Folderul cu iconițele foto (webp-256 pentru joc, png-256 pentru aplicație).</summary>
+    public static string IconsDir => Path.Combine(Resources, "[extra]", "consta_icons");
+
+    /// <summary>Pachetul de iconițe nu e o resursă FiveM: păstrăm webp-256 (jocul) și png-256 (aplicația) și facem fxmanifest-ul.</summary>
+    private static void PrepareIcons(string dir)
+    {
+        foreach (var d in new[] { "webp-100", "preview" })
+            try { var p = Path.Combine(dir, d); if (Directory.Exists(p)) Directory.Delete(p, true); } catch { }
+        File.WriteAllText(Path.Combine(dir, "fxmanifest.lua"),
+            "-- Iconite foto pentru iteme: SwisserDev/fivem-icons-photoreal (CC0 1.0, domeniu public). Descarcate de CONSTA Optimise.\n" +
+            "fx_version 'cerulean'\ngame 'gta5'\n\nfiles {\n    'webp-256/**/*.webp',\n}\n", new UTF8Encoding(false));
+    }
 
     public static bool ModsMissing => Info.Template == "rpg" && ModList.Any(m => !ModOk(m));
 
@@ -334,6 +348,7 @@ public static class ServerManager
                 var dir = ModDir(m);
                 if (Directory.Exists(dir)) Directory.Delete(dir, true);
                 ExtractStripped(zip, dir);
+                if (m.Name == "consta_icons") PrepareIcons(dir);
                 if (!File.Exists(Path.Combine(dir, "fxmanifest.lua"))) throw new IOException("arhiva nu conține fxmanifest.lua");
                 if (m.Name == "rpemotes-reborn") PatchEmotes(dir);
                 try { File.Delete(zip); } catch { }
@@ -343,6 +358,7 @@ public static class ServerManager
             }
             catch (Exception ex) { Log($"mod {m.Name}: {ex.Message}"); errors.Add(m.Name); }
         }
+        try { CustomContent.EnsureResource(); } catch (Exception ex) { Log("consta_custom: " + ex.Message); }
         MigrateConfig();
         return errors.Count == 0 ? null : "Nu am putut descărca: " + string.Join(", ", errors) + ". Serverul pornește fără ele; reîncerc la următoarea pornire.";
     }

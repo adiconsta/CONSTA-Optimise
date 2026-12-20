@@ -8,5 +8,7 @@ screenshot-basic
 EasyAdmin
 consta_loading
 consta_chat
+consta_icons
+consta_custom
 consta_rpg
 consta_staff

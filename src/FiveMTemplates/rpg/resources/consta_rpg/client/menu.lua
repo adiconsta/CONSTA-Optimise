@@ -42,7 +42,7 @@ local function menuPayload(tab)
     local shop = {}
     for _, k in ipairs(Config.ItemShop) do
         local it = Config.Items[k]
-        shop[#shop + 1] = { id = k, label = it.label, desc = it.desc, price = it.price, icon = it.icon, rar = it.rar }
+        shop[#shop + 1] = { id = k, label = it.label, desc = it.desc, price = it.price, icon = it.icon, img = it.img, rar = it.rar }
     end
     local tps = {}
     for i, t in ipairs(Config.Teleports) do tps[i] = { name = t.name, area = t.area } end

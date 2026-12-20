@@ -36,8 +36,8 @@ function renderPawn() {
   $('pawnWin').innerHTML = `<div class="mhead"><div><span class="kicker">${d.mode === 'buy' ? 'PIATA NEAGRA' : 'AMANET · OBIECTE FURATE'}</span><h1>${esc(d.name)}</h1></div><button class="ghost" data-close>Inchide · ESC</button></div>
     <p class="muted" style="margin:0">${d.mode === 'buy' ? 'Plateste cash. Nimeni nu trebuie sa afle de unde le ai.' : 'Preturile se schimba din ora in ora. Nu intreba de unde le ai.'}</p>
     <div class="pawnlist">${d.list.map((it) => d.mode === 'buy'
-      ? `<div class="pawnrow"><span class="pic">${icon(it.icon)}</span><div><b>${esc(it.label)}</b><span>Ai ${it.have}</span></div><em class="gold">${fmt(it.price)}$</em><button class="btn primary" data-deal="${it.id}" data-n="1">Cumpara 1</button><button class="btn ghost" data-deal="${it.id}" data-n="5">Cumpara 5</button></div>`
-      : `<div class="pawnrow ${it.have ? '' : 'none'}"><span class="pic">${icon(it.icon)}</span><div><b>${esc(it.label)}</b><span>Ai ${it.have}</span></div>
+      ? `<div class="pawnrow"><span class="pic">${itemPic(it)}</span><div><b>${esc(it.label)}</b><span>Ai ${it.have}</span></div><em class="gold">${fmt(it.price)}$</em><button class="btn primary" data-deal="${it.id}" data-n="1">Cumpara 1</button><button class="btn ghost" data-deal="${it.id}" data-n="5">Cumpara 5</button></div>`
+      : `<div class="pawnrow ${it.have ? '' : 'none'}"><span class="pic">${itemPic(it)}</span><div><b>${esc(it.label)}</b><span>Ai ${it.have}</span></div>
       <em class="gold">${fmt(it.price)}$</em><button class="btn primary" data-pawn="${it.id}" data-n="1" ${it.have ? '' : 'disabled'}>Vinde 1</button><button class="btn ghost" data-pawn="${it.id}" data-n="${it.have}" ${it.have > 1 ? '' : 'disabled'}>Vinde tot (${it.have})</button></div>`).join('')}</div>`;
 }
 document.addEventListener('click', (e) => {

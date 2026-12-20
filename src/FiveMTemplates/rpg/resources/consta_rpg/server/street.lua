@@ -146,7 +146,7 @@ RegisterNetEvent('consta:pawnOpen', function()
     if not p or #(GetEntityCoords(GetPlayerPed(src)) - Config.Pawn.coords) > 4.0 then return end
     local list = {}
     for item in pairs(Config.Pawn.prices) do
-        list[#list + 1] = { id = item, label = Config.Items[item].label, price = pawnPrice(item), have = p.data.inv[item] or 0, icon = Config.Items[item].icon, rar = Config.Items[item].rar }
+        list[#list + 1] = { id = item, label = Config.Items[item].label, price = pawnPrice(item), have = p.data.inv[item] or 0, icon = Config.Items[item].icon, img = Config.Items[item].img, rar = Config.Items[item].rar }
     end
     table.sort(list, function(a, b) return a.price > b.price end)
     TriggerClientEvent('consta:pawnMenu', src, { name = Config.Pawn.name, list = list, heat = heatOf(p) })

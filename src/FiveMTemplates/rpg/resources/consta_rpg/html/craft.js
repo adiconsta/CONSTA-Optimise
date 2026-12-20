@@ -6,7 +6,7 @@ function renderCraft() {
   const r = d.list.find((x) => x.id === cr8Sel);
   const can = (x, t = 1) => d.level >= x.level && x.needs.every((n) => n.have >= n.n * t);
   const list = d.list.map((x) => `<button class="cfrow ${x.id === cr8Sel ? 'on' : ''} ${can(x) ? '' : 'no'}" data-cr8="${x.id}">
-      <span class="cic ${x.out.weapon ? 'w' : ''}">${icon(x.out.icon)}</span><div><b>${esc(x.label)}</b><span>${x.level > d.level ? 'Nivel ' + x.level : x.needs.map((n) => n.n + ' ' + n.label).join(' · ')}</span></div>${x.out.count > 1 ? `<em>x${x.out.count}</em>` : ''}</button>`).join('');
+      <span class="cic ${x.out.weapon ? 'w' : ''}">${itemPic(x.out)}</span><div><b>${esc(x.label)}</b><span>${x.level > d.level ? 'Nivel ' + x.level : x.needs.map((n) => n.n + ' ' + n.label).join(' · ')}</span></div>${x.out.count > 1 ? `<em>x${x.out.count}</em>` : ''}</button>`).join('');
   let det = '';
   if (r) {
     const max = Math.max(1, Math.min(10, ...r.needs.map((n) => Math.floor(n.have / n.n))));
@@ -14,7 +14,7 @@ function renderCraft() {
     det = `<span class="kicker">${r.out.weapon ? 'ARMA · RARITATE ALEATORIE' : 'ITEM'}</span><h2>${esc(r.label)}</h2>
       <p class="muted">${r.out.weapon ? 'Raritatea se alege cand termini: Comun, Rar, Epic sau chiar Legendar.' : `Primesti ${r.out.count} buc. · ${r.time}s de lucru`}</p>
       <span class="sect">MATERIALE</span>
-      <div class="cneeds">${r.needs.map((n) => `<div class="cneed ${n.have >= n.n * cr8Times ? 'ok' : 'bad'}">${icon(n.icon)}<b>${esc(n.label)}</b><span>${n.have} / ${n.n * cr8Times}</span></div>`).join('')}</div>
+      <div class="cneeds">${r.needs.map((n) => `<div class="cneed ${n.have >= n.n * cr8Times ? 'ok' : 'bad'}">${itemPic(n)}<b>${esc(n.label)}</b><span>${n.have} / ${n.n * cr8Times}</span></div>`).join('')}</div>
       ${d.level < r.level ? `<p class="cwarn">Ai nevoie de nivelul ${r.level} (tu esti ${d.level}).</p>` : ''}
       <div class="grow"></div>
       <div class="ctimes"><span class="sect">DE CATE ORI</span><button data-ct="-1">−</button><b>${cr8Times}</b><button data-ct="1">+</button><button data-ct="max">Max (${max})</button><span class="muted">${r.time * cr8Times}s</span></div>

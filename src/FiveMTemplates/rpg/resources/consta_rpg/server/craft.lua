@@ -31,10 +31,10 @@ RegisterNetEvent('consta:craftOpen', function()
     if not p or not b then return end
     local list = {}
     for _, r in ipairs(Config.Recipes) do
-        local out = r.out.item and { label = Config.Items[r.out.item].label, count = r.out.count, icon = Config.Items[r.out.item].icon, rar = Config.Items[r.out.item].rar }
-            or { label = Config.Weapons[r.out.weapon].label, count = 1, icon = 'gun', rar = 'Arma', weapon = true }
+        local out = r.out.item and { label = Config.Items[r.out.item].label, count = r.out.count, icon = Config.Items[r.out.item].icon, img = Config.Items[r.out.item].img, rar = Config.Items[r.out.item].rar }
+            or { label = Config.Weapons[r.out.weapon].label, count = 1, icon = 'gun', img = Config.Weapons[r.out.weapon].img, rar = 'Arma', weapon = true }
         local needs = {}
-        for k, n in pairs(r.needs) do needs[#needs + 1] = { id = k, label = Config.Items[k].label, n = n, have = p.data.inv[k] or 0, icon = Config.Items[k].icon } end
+        for k, n in pairs(r.needs) do needs[#needs + 1] = { id = k, label = Config.Items[k].label, n = n, have = p.data.inv[k] or 0, icon = Config.Items[k].icon, img = Config.Items[k].img } end
         table.sort(needs, function(a, b2) return a.label < b2.label end)
         list[#list + 1] = { id = r.id, label = r.label, level = r.level, time = r.time, needs = needs, out = out }
     end

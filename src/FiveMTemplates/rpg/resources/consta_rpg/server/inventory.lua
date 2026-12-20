@@ -94,6 +94,7 @@ RegisterNetEvent('consta:useItem', function(item)
     if def.use == 'material' then return Notify(src, def.label .. ' e material de crafting: il folosesti la un atelier (marcat pe harta).', 'info') end
     if def.use == 'plate' then return TriggerClientEvent('consta:plateAsk', src) end
     if def.use == 'chest' then return OpenChest(src, item) end
+    if def.use == 'none' then return Notify(src, def.label .. (def.desc and def.desc ~= '' and (': ' .. def.desc) or ' nu se foloseste.'), 'info') end
     if def.use == 'tpticket' then
         return Notify(src, 'Biletul se foloseste singur cand te teleportezi din meniul M.', 'info')
     end

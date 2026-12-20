@@ -152,3 +152,11 @@ body.invopen #hud,body.invopen #hudHot{opacity:0!important}
 .gauge.small{transform:scale(.8);transform-origin:right center}
 .cgrid{overflow:auto;max-height:calc(100vh - 330px)}
 .cgrid .ivt{height:132px;aspect-ratio:auto}
+/* 0.20.0: iconite foto */
+.ivt .ivic{display:flex;line-height:0;flex:none}
+.ivt .ivic .pwrap{width:52px;height:52px}
+.ivt .tn{flex:none}
+.ivt.hot .ivic .pwrap{width:44px;height:44px}
+.armor .ivic .pwrap{width:46px;height:46px}
+.pwrap.w{width:100%;height:52px;flex:none}
+.pwrap.w .pimg{transform:rotate(-8deg)}

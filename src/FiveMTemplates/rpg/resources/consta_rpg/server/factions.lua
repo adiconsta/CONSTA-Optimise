@@ -244,7 +244,7 @@ RegisterNetEvent('consta:copAction', function(target, act, a1, a2)
         TriggerClientEvent('consta:putInVehicle', target, tonumber(a1))
     elseif act == 'frisk' then
         local inv, weps = {}, {}
-        for k, n in pairs(tp.data.inv) do if Config.Items[k] then inv[#inv + 1] = { id = k, label = Config.Items[k].label, n = n, icon = Config.Items[k].icon } end end
+        for k, n in pairs(tp.data.inv) do if Config.Items[k] then inv[#inv + 1] = { id = k, label = Config.Items[k].label, n = n, icon = Config.Items[k].icon, img = Config.Items[k].img } end end
         for _, w in ipairs(tp.data.weapons) do weps[#weps + 1] = { id = w.id, label = Config.Weapons[w.w].label, r = w.r } end
         TriggerClientEvent('consta:friskResult', src, { target = target, name = tp.name, cash = tp.data.money, inv = inv, weapons = weps })
         Notify(target, 'Esti perchezitionat.', 'info')

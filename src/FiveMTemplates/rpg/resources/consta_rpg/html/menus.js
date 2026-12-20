@@ -20,6 +20,11 @@ const ICONS = {
   box: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
 };
 const icon = (k) => `<svg viewBox="0 0 24 24">${ICONS[k] || ICONS.box}</svg>`;
+// iconita foto a unui item (pachetul consta_icons); daca lipseste poza, ramane desenul vechi
+const IMGROOT = 'nui://consta_icons/webp-256/';
+const itemPic = (it) => it && it.img && /^[a-z0-9_]+\/[a-z0-9_]+$/.test(it.img)
+  ? `<span class="pwrap"><img class="pimg" src="${IMGROOT}${it.img}.webp" onerror="this.remove()" draggable="false">${icon(it.icon)}</span>`
+  : icon(it && it.icon);
 const CAR = '<svg viewBox="0 0 110 46" fill="none" stroke="currentColor"><path d="M6 34V26l16-4 14-12h34l18 12 16 4v8z"/><circle cx="28" cy="34" r="7"/><circle cx="82" cy="34" r="7"/></svg>';
 const rar = (r) => 'r-' + String(r || '').toLowerCase();
 const timeLeft = (s) => s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m` : `${Math.floor(s / 60)}m ${s % 60}s`;
@@ -95,7 +100,7 @@ function inventory(d) {
   const wgrid = weps.map((w) => { const def = big.weapons[w.w] || {}; const k = 'w:' + w.id; return `<div class="islot wslot ${rar(w.r)} ${eq.has(w.id) ? 'eq' : ''} ${k === bSel.inventory ? 'sel' : ''}" data-inv="${k}">
       <div class="ic">${icon('gun')}</div><span class="cnt" style="font-size:12px">${esc(w.r)}</span><b>${esc(def.label || w.w)}</b><span class="am">${w.ammo || 0} / ${def.ammo || 0} gloante</span>${eq.has(w.id) ? '<span class="eqtag">ECHIPATA</span>' : ''}</div>`; }).join('');
   const igrid = ids.map((k) => { const it = big.items[k]; return `<div class="islot ${rar(it.rar)} ${k === bSel.inventory ? 'sel' : ''}" data-inv="${k}">
-      <div class="ic">${icon(it.icon)}</div><span class="cnt">x${inv[k]}</span><b>${esc(it.label)}</b><span>${esc(it.rar)}</span></div>`; }).join('');
+      <div class="ic">${itemPic(it)}</div><span class="cnt">x${inv[k]}</span><b>${esc(it.label)}</b><span>${esc(it.rar)}</span></div>`; }).join('');
   let side = '<div class="card2 iside"><p>Inventarul e gol. Iteme primesti din misiuni, joburi, arene, raiduri, lazi, battlepass si din Magazinul de iteme.</p></div>';
   const sel = bSel.inventory;
   if (sel && sel.startsWith('w:')) {
@@ -166,7 +171,7 @@ function teleport() {
 function shop(d) {
   if (!bSel.shop) bSel.shop = big.shop[0] && big.shop[0].id;
   const grid = big.shop.map((it) => `<div class="islot ${rar(it.rar)} ${it.id === bSel.shop ? 'sel' : ''}" data-shop="${it.id}">
-      <div class="ic">${icon(it.icon)}</div><span class="cnt gold" style="font-size:15px">${fmt(it.price)}</span><b>${esc(it.label)}</b><span>${esc(it.desc)}</span></div>`).join('');
+      <div class="ic">${itemPic(it)}</div><span class="cnt gold" style="font-size:15px">${fmt(it.price)}</span><b>${esc(it.label)}</b><span>${esc(it.desc)}</span></div>`).join('');
   const it = big.shop.find((x) => x.id === bSel.shop);
   const total = it ? it.price * qty : 0;
   const side = it ? `<div class="card2 acc iside"><span class="kicker">MAGAZIN DE ITEME</span><h2 style="margin:0;font-size:26px">${esc(it.label)}</h2><p>${esc(it.desc)}</p>
@@ -290,7 +295,7 @@ function renderCreator() {
     const base = key.endsWith('Tex') ? key.slice(0, -3) : null;
     if (base && (L[base] ?? 0) < 0) continue;
     const shown = lo < 0 && v < 0 ? '0 · Fara' : fixedMax ? v + '%' : `${v + 1} / ${max + 1}`;
-    html += `<div class="sl ${lo < 0 && v < 0 ? 'none' : ''}"><div class="lab"><span>${label}</span><b>${shown}</b></div><div class="ctl">
+    html += `<div class="sl ${lo < 0 && v < 0 ? 'none' : ''}"><div class="lab"><span>${label}${cr.names && cr.names[key] ? `<em class="crlab">NOU · ${esc(cr.names[key])}</em>` : ''}</span><b>${shown}</b></div><div class="ctl">
       <button class="arrow" data-cs="${key}" data-d="-1">‹</button>
       <input type="range" min="${lo}" max="${max}" value="${v}" data-cr="${key}">
       <button class="arrow" data-cs="${key}" data-d="1">›</button></div></div>`;
@@ -300,7 +305,7 @@ function renderCreator() {
 
 async function crSet(key, value) {
   const r = await postJson('creatorSet', { key, value });
-  if (r && r.look) { cr.look = r.look; cr.limits = r.limits; renderCreator(); }
+  if (r && r.look) { cr.look = r.look; cr.limits = r.limits; cr.names = r.names || {}; renderCreator(); }
 }
 
 // ============================================================
@@ -369,7 +374,7 @@ document.addEventListener('click', (e) => {
     }
     if (el('[data-cam]')) return post('creatorCam', { zoom: el('[data-cam]').dataset.cam });
     if (el('[data-rot]')) return post('creatorCam', { rotate: Number(el('[data-rot]').dataset.rot) });
-    if (el('#crRandom')) return postJson('creatorRandom').then((r) => { if (r && r.look) { cr.look = r.look; cr.limits = r.limits; renderCreator(); } });
+    if (el('#crRandom')) return postJson('creatorRandom').then((r) => { if (r && r.look) { cr.look = r.look; cr.limits = r.limits; cr.names = r.names || {}; renderCreator(); } });
     if (el('#crSave')) { $('creator').classList.remove('show'); $('hud').classList.remove('hidden'); cr = null; return post('creatorSave'); }
   }
 });

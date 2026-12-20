@@ -18,6 +18,45 @@ local DEFAULTS = {
 -- "fara" (valoarea -1 in meniu): ce haina pune GTA cand nu porti nimic
 local NONE = { m = { [11] = 15, [8] = 15, [3] = 15, [4] = 61, [6] = 34 }, f = { [11] = 15, [8] = 14, [3] = 15, [4] = 15, [6] = 35 } }
 
+-- haina din meniu -> componenta (c) sau prop (p) din GTA
+local SLOT = { top = 'c11', under = 'c8', arms = 'c3', legs = 'c4', shoes = 'c6', mask = 'c1', chain = 'c7', bag = 'c5',
+               hat = 'p0', glasses = 'p1', ears = 'p2', watch = 'p6' }
+local HAS_COL = GetPedCollectionNameFromDrawable ~= nil and GetPedDrawableGlobalIndexFromCollection ~= nil
+
+--- colectia si numarul in colectie pentru o haina (componenta sau prop); nil daca nu se poate afla
+function ClothCollection(ped, slot, v)
+    if not HAS_COL or (v or -1) < 0 then return nil end
+    local kind, n = slot:sub(1, 1), tonumber(slot:sub(2))
+    local ok, name, idx = pcall(function()
+        if kind == 'c' then return GetPedCollectionNameFromDrawable(ped, n, v), GetPedCollectionLocalIndexFromDrawable(ped, n, v) end
+        return GetPedCollectionNameFromProp(ped, n, v), GetPedCollectionLocalIndexFromProp(ped, n, v)
+    end)
+    if not ok or type(name) ~= 'string' or name == '' or (idx or -1) < 0 then return nil end
+    return name, idx
+end
+
+--- tine minte colectia fiecarei haine (look.col), ca sa ramana aceeasi haina cand se adauga alte pachete
+local function rememberCollections(look)
+    if not HAS_COL then return end
+    local ped = PlayerPedId()
+    look.col = {}
+    for key, slot in pairs(SLOT) do
+        local name, idx = ClothCollection(ped, slot, look[key])
+        if name then look.col[slot] = { name, idx } end
+    end
+end
+
+--- numele hainelor add-on alese (din aplicatie, Server FiveM › Haine)
+local function clothNames(look)
+    local out, ped = {}, PlayerPedId()
+    for key, slot in pairs(SLOT) do
+        local name, idx = ClothCollection(ped, slot, look[key])
+        local lab = name and ClothLabel and ClothLabel(name, slot:sub(1, 1) == 'p' and ('p' .. slot:sub(2)) or slot:sub(2), idx)
+        if lab then out[key] = lab end
+    end
+    return out
+end
+
 local function copy(t)
     local o = {}
     for k, v in pairs(t) do o[k] = v end
@@ -57,6 +96,20 @@ function ApplyLook(look)
         SetPedHeadOverlay(ped, 1, 255, 0.0)
     end
     SetPedEyeColor(ped, look.eyes or 0)
+    -- hainele salvate pe colectie: numarul global se poate schimba cand adaugi pachete noi
+    if HAS_COL and type(look.col) == 'table' then
+        for key, slot in pairs(SLOT) do
+            local e = look.col[slot]
+            if e and (look[key] or -1) >= 0 then
+                local n = tonumber(slot:sub(2))
+                local ok, g = pcall(function()
+                    if slot:sub(1, 1) == 'c' then return GetPedDrawableGlobalIndexFromCollection(ped, n, e[1], e[2]) end
+                    return GetPedPropGlobalIndexFromCollection(ped, n, e[1], e[2])
+                end)
+                if ok and g and g >= 0 then look[key] = g end
+            end
+        end
+    end
     local none = NONE[look.sex == 'f' and 'f' or 'm']
     local function comp(c, v, tex)
         v = v or 0
@@ -136,7 +189,7 @@ function StartCreator(existing)
     Wait(300)
     placeCam()
     DisplayRadar(false)
-    Nui('creator', { look = Look, limits = limits(), first = existing == nil })
+    Nui('creator', { look = Look, limits = limits(), names = clothNames(Look), first = existing == nil })
     SetNuiFocus(true, true)
     DoScreenFadeIn(500)
 end
@@ -170,9 +223,11 @@ RegisterNUICallback('creatorSet', function(d, cb)
         elseif key == 'legs' then Look.legsTex = 0 elseif key == 'shoes' then Look.shoesTex = 0
         elseif key == 'hat' then Look.hatTex = 0 elseif key == 'glasses' then Look.glassesTex = 0 elseif key == 'mask' then Look.maskTex = 0 end
     end
+    if key ~= 'sex' and Look.col and SLOT[key] then Look.col[SLOT[key]] = nil end
     ApplyLook(Look)
     if key == 'sex' then placeCam() end
-    cb({ look = Look, limits = limits() })
+    rememberCollections(Look)
+    cb({ look = Look, limits = limits(), names = clothNames(Look) })
 end)
 
 RegisterNUICallback('creatorCam', function(d, cb)
@@ -195,11 +250,12 @@ RegisterNUICallback('creatorRandom', function(_, cb)
     Look.brows = math.random(0, l.brows)
     if Look.sex == 'm' then Look.beard = math.random(-1, math.min(10, l.beard)) end
     ApplyLook(Look)
-    cb({ look = Look, limits = limits() })
+    cb({ look = Look, limits = limits(), names = clothNames(Look) })
 end)
 
 RegisterNUICallback('creatorSave', function(_, cb)
     if not Creating then return cb('ok') end
+    rememberCollections(Look)
     TriggerServerEvent('consta:saveLook', Look)
     if Data then Data.look = Look end
     finishCreator()
@@ -212,3 +268,31 @@ RegisterCommand('personaj', function()
 end, false)
 
 TriggerEvent('chat:addSuggestion', '/personaj', 'Schimba aspectul personajului')
+
+-- ---------------- /haineid: ID-urile hainelor de pe tine ----------------
+local NAMES = { top = 'Geaca / tricou', under = 'Sub geaca', arms = 'Brate', legs = 'Pantaloni', shoes = 'Pantofi', mask = 'Masca', chain = 'Lant',
+                bag = 'Rucsac', hat = 'Palarie', glasses = 'Ochelari', ears = 'Cercei', watch = 'Ceas' }
+local ORDER = { 'top', 'under', 'arms', 'legs', 'shoes', 'mask', 'chain', 'bag', 'hat', 'glasses', 'ears', 'watch' }
+RegisterCommand('haineid', function()
+    local ped = PlayerPedId()
+    local lines = {}
+    for _, key in ipairs(ORDER) do
+        local slot = SLOT[key]
+        local n = tonumber(slot:sub(2))
+        local v, t
+        if slot:sub(1, 1) == 'c' then v, t = GetPedDrawableVariation(ped, n), GetPedTextureVariation(ped, n)
+        else v, t = GetPedPropIndex(ped, n), GetPedPropTextureIndex(ped, n) end
+        local line = ('%s (%s %d): #%d, culoarea %d'):format(NAMES[key], slot:sub(1, 1) == 'c' and 'comp' or 'prop', n, v, t)
+        local col, idx = ClothCollection(ped, slot, v)
+        if col then
+            line = line .. (' · colectia %s #%d'):format(col, idx)
+            local lab = ClothLabel and ClothLabel(col, slot:sub(1, 1) == 'p' and slot or slot:sub(2), idx)
+            if lab then line = line .. ' · ' .. lab end
+        end
+        if v >= 0 then lines[#lines + 1] = line end
+        print(line)
+    end
+    TriggerEvent('chat:addMessage', { args = { 'Haine', 'ID-urile hainelor de pe tine (si in F8):' } })
+    for _, l in ipairs(lines) do TriggerEvent('chat:addMessage', { args = { '', l } }) end
+end, false)
+TriggerEvent('chat:addSuggestion', '/haineid', 'Arata ID-urile hainelor de pe tine (colectie + numar)')

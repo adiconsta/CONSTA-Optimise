@@ -21,6 +21,7 @@ public sealed class ModInfo
     public bool Enabled { get; set; } = true;
     public bool Managed { get; set; } = true;  // false = folder pus de mână, fără consta-mod.json
     public List<ModCar> Cars { get; set; } = new(); // mașinile pe foldere (doar la pachetele împărțite pe mărci)
+    public List<ModCloth> Clothes { get; set; } = new(); // hainele add-on (Kind = clothes)
 }
 
 public sealed class ModResult
@@ -43,7 +44,7 @@ public static class ModInstaller
 
     private static readonly HashSet<string> StreamExt = new(StringComparer.OrdinalIgnoreCase)
         { ".yft", ".ytd", ".ydr", ".ydd", ".ybn", ".ymap", ".ytyp", ".ycd", ".ypt", ".ynv", ".ynd", ".yld", ".ymt", ".yvr", ".ywr", ".ysc", ".ymf" };
-    private static readonly HashSet<string> ArchiveExt = new(StringComparer.OrdinalIgnoreCase) { ".zip", ".rar", ".7z", ".oiv", ".tar", ".gz" };
+    internal static readonly HashSet<string> ArchiveExt = new(StringComparer.OrdinalIgnoreCase) { ".zip", ".rar", ".7z", ".oiv", ".tar", ".gz" };
     private static readonly HashSet<string> SpOnlyExt = new(StringComparer.OrdinalIgnoreCase) { ".asi", ".dll", ".exe" };
 
     // meta-urile cunoscute și tipul lor data_file din FiveM
@@ -79,6 +80,9 @@ public static class ModInstaller
             ModInfo m = null;
             try { var p = Path.Combine(dir, InfoFile); if (File.Exists(p)) m = JsonSerializer.Deserialize<ModInfo>(File.ReadAllText(p)); } catch { }
             m ??= new ModInfo { Name = name, Title = name, Kind = "script", Managed = false, Added = Directory.GetCreationTime(dir) };
+            // un pachet de haine pus de mână în [mods]: îl arătăm la Haine, cu ID-urile lui
+            if (!m.Managed && m.Kind == "script")
+                try { if (ClothesInstaller.HasClothes(dir)) { m.Kind = "clothes"; m.Clothes = ClothesInstaller.Parse(dir); } } catch { }
             m.Name = name;
             m.Enabled = cfg.Any(l => Regex.IsMatch(l.Trim(), @"^(ensure|start)\s+" + Regex.Escape(name) + @"\s*$", RegexOptions.IgnoreCase));
             if (m.Bytes == 0) { try { m.Bytes = Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length); } catch { } }
@@ -113,6 +117,10 @@ public static class ModInstaller
                 {
                     try { ExtractArchive(a, Path.Combine(Path.GetDirectoryName(a)!, Path.GetFileNameWithoutExtension(a) + "_x")); File.Delete(a); } catch { }
                 }
+
+            // haine: au secțiunea lor (ID-uri, nume, transformare din single player)
+            if (ClothesInstaller.LooksLikeClothes(src))
+                return new ModResult { Ok = false, Message = "Arhiva conține haine. Pune-o la tab-ul Haine (acolo primesc colecția și ID-urile lor)." };
 
             // 2. e deja o resursă FiveM? (multe mod-uri au și varianta FiveM în arhivă)
             var manifests = Directory.EnumerateFiles(src, "*", SearchOption.AllDirectories)
@@ -374,7 +382,7 @@ public static class ModInstaller
     }
 
     // ---------------- ajutoare ----------------
-    private static void ExtractArchive(string archive, string dest)
+    internal static void ExtractArchive(string archive, string dest)
     {
         Directory.CreateDirectory(dest);
         var full = Path.GetFullPath(dest) + Path.DirectorySeparatorChar;
@@ -403,7 +411,7 @@ public static class ModInstaller
         catch { return false; }
     }
 
-    private static string CleanTitle(string t)
+    internal static string CleanTitle(string t)
     {
         t = Regex.Replace(t, @"[_\-.]+", " ");
         t = Regex.Replace(t, @"\b(v ?\d+(\.\d+)*|fivem|add ?on|replace|addon|lods?|tuning|ready)\b", " ", RegexOptions.IgnoreCase);
@@ -418,7 +426,7 @@ public static class ModInstaller
         return s.Length == 0 ? "mod" : s;
     }
 
-    private static string UniqueName(string title)
+    internal static string UniqueName(string title)
     {
         var baseName = Slug(title);
         if (char.IsDigit(baseName[0])) baseName = "m_" + baseName;
@@ -428,9 +436,9 @@ public static class ModInstaller
         return name;
     }
 
-    private static void Save(string dir, ModInfo m) => File.WriteAllText(Path.Combine(dir, InfoFile), JsonSerializer.Serialize(m, Json), new UTF8Encoding(false));
+    internal static void Save(string dir, ModInfo m) => File.WriteAllText(Path.Combine(dir, InfoFile), JsonSerializer.Serialize(m, Json), new UTF8Encoding(false));
 
-    private static void CopyDir(string from, string to)
+    internal static void CopyDir(string from, string to)
     {
         Directory.CreateDirectory(to);
         foreach (var f in Directory.GetFiles(from)) File.Copy(f, Path.Combine(to, Path.GetFileName(f)), true);

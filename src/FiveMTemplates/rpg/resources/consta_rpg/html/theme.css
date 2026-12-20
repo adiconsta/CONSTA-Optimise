@@ -244,3 +244,14 @@ body.hudedit #hsWeapon{display:flex}
 .sidecol{overflow:auto;scrollbar-width:none}
 .sidecol::-webkit-scrollbar{display:none}
 .contbox{display:flex;flex-direction:column;gap:10px;margin-top:14px;padding:14px;border-radius:18px;background:rgba(61,214,245,.05);border:1px solid rgba(61,214,245,.25)}
+
+/* 0.20.0: iconite foto pentru iteme (consta_icons). Daca poza nu se incarca, ramane desenul. */
+.pwrap { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.pwrap .pimg { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0,0,0,.45)); pointer-events: none; }
+.pwrap .pimg + svg { display: none; }
+.pwrap.w .pimg { width: 92%; height: 92%; }
+.ic .pwrap{width:60px;height:60px}
+.cic .pwrap{width:34px;height:34px}
+.cneed .pwrap{width:26px;height:26px}
+.pic .pwrap{width:42px;height:42px}
+.crlab{display:block;font-size:11px;color:#3DD6F5;font-weight:700;letter-spacing:.04em;margin-top:2px}

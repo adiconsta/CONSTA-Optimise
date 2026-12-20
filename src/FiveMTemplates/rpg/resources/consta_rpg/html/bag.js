@@ -44,7 +44,9 @@ const WSVG = {
 };
 const CLOTHES = [['masca', 'Masca'], ['palarie', 'Palarie'], ['ochelari', 'Ochelari'], ['tricou', 'Tricou'], ['pantaloni', 'Pantaloni'], ['pantofi', 'Pantofi'], ['ceas', 'Ceas'], ['rucsac', 'Rucsac']];
 
-const wSvg = (wdef) => `<svg class="wsil" viewBox="0 0 60 44">${WSVG[WCLASS[wdef && wdef.ammoType] || 'pistol']}</svg>`;
+const wSvg0 = (wdef) => `<svg class="wsil" viewBox="0 0 60 44">${WSVG[WCLASS[wdef && wdef.ammoType] || 'pistol']}</svg>`;
+const wSvg = (wdef) => wdef && wdef.img && /^[a-z0-9_]+\/[a-z0-9_]+$/.test(wdef.img)
+  ? `<span class="pwrap w"><img class="pimg" src="${IMGROOT}${wdef.img}.webp" onerror="this.remove()" draggable="false">${wSvg0(wdef)}</span>` : wSvg0(wdef);
 const kg = (n) => (Math.round(n * 10) / 10).toFixed(1).replace('.', ',');
 
 function ivWeight(d) {
@@ -84,7 +86,7 @@ function objOf(key) {
 }
 
 function tileInner(o, opts = {}) {
-  const pic = o.kind === 'weapon' ? wSvg(o.def) : `<div class="ivic">${icon(o.it.icon)}</div>`;
+  const pic = o.kind === 'weapon' ? wSvg(o.def) : `<div class="ivic">${itemPic(o.it)}</div>`;
   const wt = o.kind === 'weapon' ? o.weight : (o.it.weight || 0) * (opts.one ? 1 : o.count);
   return `<i class="rbar" style="--rc:${RCOL[o.rar] || RCOL.Comun}"></i>
     <span class="tq">${o.kind === 'weapon' ? (o.w.ammo || 0) + '<small>gl</small>' : o.count}</span>

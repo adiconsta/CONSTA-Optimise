@@ -21,8 +21,18 @@ RegisterNetEvent('consta:saveLook', function(look)
     -- pastram doar campurile cunoscute, ca numere
     local clean = { sex = look.sex == 'f' and 'f' or 'm' }
     for _, k in ipairs({ 'mom', 'dad', 'shape', 'skin', 'hair', 'hairColor', 'hairHl', 'brows', 'browsColor', 'beard', 'beardColor', 'eyes',
-        'top', 'topTex', 'under', 'underTex', 'arms', 'legs', 'legsTex', 'shoes', 'shoesTex' }) do
-        clean[k] = tonumber(look[k]) or 0
+        'top', 'topTex', 'under', 'underTex', 'arms', 'legs', 'legsTex', 'shoes', 'shoesTex',
+        'hat', 'hatTex', 'glasses', 'glassesTex', 'mask', 'maskTex', 'chain', 'bag', 'watch', 'ears' }) do
+        clean[k] = math.floor(tonumber(look[k]) or 0)
+    end
+    -- hainele din colectii (DLC si add-on): colectia + numarul in colectie, ca sa nu se schimbe cand adaugi alte haine
+    if type(look.col) == 'table' then
+        clean.col = {}
+        for k, v in pairs(look.col) do
+            if type(k) == 'string' and k:match('^[cp]%d+$') and type(v) == 'table' and type(v[1]) == 'string' and v[1]:match('^[%w_]+$') and #v[1] <= 64 and tonumber(v[2]) then
+                clean.col[k] = { v[1], math.floor(tonumber(v[2])) }
+            end
+        end
     end
     local first = not p.data.look
     p.data.look = clean

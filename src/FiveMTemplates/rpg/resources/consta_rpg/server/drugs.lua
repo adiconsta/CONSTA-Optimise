@@ -149,7 +149,7 @@ RegisterNetEvent('consta:dealerOpen', function()
     local c = D.dealer.coords
     if not p or #(GetEntityCoords(GetPlayerPed(src)) - vector3(c.x, c.y, c.z)) > 4.0 then return end
     local list = {}
-    for item, price in pairs(D.dealer.sells) do list[#list + 1] = { id = item, label = Config.Items[item].label, price = price, have = p.data.inv[item] or 0, icon = Config.Items[item].icon } end
+    for item, price in pairs(D.dealer.sells) do list[#list + 1] = { id = item, label = Config.Items[item].label, price = price, have = p.data.inv[item] or 0, icon = Config.Items[item].icon, img = Config.Items[item].img } end
     table.sort(list, function(a, b) return a.price < b.price end)
     TriggerClientEvent('consta:dealerMenu', src, { name = 'Dealerul', list = list, mode = 'buy' })
 end)
