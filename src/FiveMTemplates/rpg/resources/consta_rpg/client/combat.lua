@@ -84,7 +84,7 @@ RegisterNUICallback('scrapWeapon', function(d, cb) TriggerServerEvent('consta:sc
 -- PvP in lumea libera (doar daca e pornit din config); in arene si raiduri e mereu pornit
 CreateThread(function()
     while true do
-        local pvp = Config.FreeRoamPvP or InArena or InRaid
+        local pvp = Config.FreeRoamPvP or InArena or InRaid or InKoth
         local ped = PlayerPedId()
         NetworkSetFriendlyFireOption(pvp)
         SetCanAttackFriendly(ped, pvp, false)
@@ -124,7 +124,6 @@ local function leaveInstance()
         DoScreenFadeIn(500)
     end
     SetEntityHealth(PlayerPedId(), GetEntityMaxHealth(PlayerPedId()))
-    pcall(function() exports.spawnmanager:setAutoSpawn(true) end)
     lastLoadout = ''
     ApplyLoadout(true)
 end

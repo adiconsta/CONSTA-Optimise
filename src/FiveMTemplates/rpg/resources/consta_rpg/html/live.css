@@ -1,0 +1,33 @@
+/* CONSTA RPG Fun 0.5.0 – moarte + eveniment live */
+.deathscr{position:fixed;inset:0;display:none;align-items:flex-end;justify-content:center;padding-bottom:110px;pointer-events:none}
+.deathscr.show{display:flex}
+.dvig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 35%,rgba(90,0,8,.55) 100%);animation:dPulse 2.6s ease-in-out infinite}
+@keyframes dPulse{50%{opacity:.7}}
+.dcore{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;animation:dIn .8s cubic-bezier(.2,.8,.2,1)}
+@keyframes dIn{from{opacity:0;transform:translateY(30px) scale(.96)}to{opacity:1;transform:none}}
+.dkick{font-size:13px;letter-spacing:.4em;color:#FF8A8A;font-weight:700}
+.dtitle{margin:0;font-size:120px;line-height:.9;font-weight:900;letter-spacing:.02em;color:#fff;text-shadow:0 0 40px rgba(255,40,60,.55),0 6px 0 rgba(120,0,10,.6);font-style:italic}
+.dwho{margin:0;color:#E6D3D5;font-size:16px}
+.dwho b{color:#fff}
+.dbar{width:420px;height:4px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin:6px 0}
+.dbar i{display:block;height:100%;background:linear-gradient(90deg,#FF4D5E,#FFC24B);transition:width .2s linear}
+.dopts{display:flex;gap:12px}
+.dopt{display:flex;gap:12px;align-items:center;padding:12px 18px;border-radius:14px;background:rgba(14,8,10,.72);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(10px);min-width:270px}
+.dopt kbd{font-size:16px;padding:6px 12px}
+.dopt b{display:block;font-size:15px}
+.dopt span{font-size:12px;color:#C9B9BB}
+#dRespawn{opacity:.55}
+#dRespawn.ready{opacity:1;border-color:rgba(94,227,142,.6);box-shadow:0 0 24px rgba(94,227,142,.2)}
+.dauto{font-size:12px;color:#B8A6A8}
+#hud.dead .bottom,#hud.dead .speedo{opacity:0}
+
+.evbanner{position:fixed;left:0;right:0;top:120px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 0;pointer-events:none;opacity:0;
+  background:linear-gradient(90deg,transparent,rgba(10,15,24,.82) 20%,rgba(10,15,24,.82) 80%,transparent)}
+.evbanner.show{animation:evShow 7s ease forwards}
+@keyframes evShow{0%{opacity:0;transform:scaleY(.2)}6%{opacity:1;transform:none}88%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+.evline{width:40%;height:2px;background:linear-gradient(90deg,transparent,var(--evc,#FFC24B),transparent)}
+.evkick{font-size:12px;letter-spacing:.45em;font-weight:800;color:var(--evc,#FFC24B)}
+.evbanner h1{margin:0;font-size:54px;font-weight:900;letter-spacing:.01em;text-transform:uppercase;text-shadow:0 0 30px var(--evc,#FFC24B)}
+.evbanner p{margin:0;font-size:16px;color:#C9D3E2;max-width:820px;text-align:center}
+.evbanner.k-airdrop{--evc:#FFC24B}.evbanner.k-convoy{--evc:#FF6B6B}.evbanner.k-koth{--evc:#B98CFF}.evbanner.k-drop{--evc:#3DD6F5}
+.evbanner{top:36vh}

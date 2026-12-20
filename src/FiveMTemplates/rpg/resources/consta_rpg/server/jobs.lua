@@ -5,6 +5,7 @@
 local Shift = {} -- [src] = { job, phase, stop, from, last, streak, count, earned, started }
 
 function JobOf(src) return Shift[src] and 'job' or nil end
+function JobName(src) return Shift[src] and Shift[src].job or nil end
 
 local function distance(a, b)
     local dx, dy, dz = a.x - b.x, a.y - b.y, a.z - b.z

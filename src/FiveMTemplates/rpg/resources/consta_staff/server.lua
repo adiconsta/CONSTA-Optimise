@@ -362,7 +362,7 @@ RegisterNetEvent('consta_staff:admin', function(act, target, value)
     if not has(src, 'admin') then return end
     target = tonumber(target)
     if act == 'event' then
-        RPG:StartDrop()
+        if not RPG:StartLiveEvent() then return notify(src, 'Deja ruleaza un eveniment. /startevent stop il opreste.', 'error') end
         log(src, 'a pornit un eveniment')
         return notify(src, 'Eveniment pornit.', 'success')
     end

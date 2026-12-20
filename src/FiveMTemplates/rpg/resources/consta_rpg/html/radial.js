@@ -18,6 +18,7 @@ const RICON = {
   eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  heart: '<path d="M12 21s-7-4.4-9.3-9A5.3 5.3 0 0 1 12 6a5.3 5.3 0 0 1 9.3 6C19 16.6 12 21 12 21z"/>',
   plate: '<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h3M11 12h2M15 12h3"/>',
 };
 const ric = (k) => `<svg viewBox="0 0 24 24">${RICON[k] || RICON.grid}</svg>`;

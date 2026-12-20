@@ -405,3 +405,38 @@ Config.Emotes = {
 -- placuta de inmatriculare: o folosesti in masina ta, scrii textul (max 8) si ramane pe masina
 Config.Items.placuta = { label = 'Placuta de inmatriculare', desc = 'Folosita in masina ta: scrii ce vrei pe numar (maxim 8 caractere) si ramane salvata.', icon = 'plate', rar = 'Epic', price = 5000, use = 'plate', weight = 0.5 }
 table.insert(Config.ItemShop, 'placuta')
+
+-- ---------------- 0.5.0: moarte si spital ----------------
+Config.Death = {
+    respawnWait = 15,      -- secunde pana poti alege spitalul
+    bleedout = 180,        -- dupa atat te duce singur la spital
+    cost = 500,            -- cat costa tratamentul (din cash, apoi din banca; fara bani e gratuit)
+    medicCooldown = 60,    -- cat de des poti chema un medic
+    reviveXp = 60, reviveMoney = 400,   -- cine te reanimeaza cu o trusa medicala
+    hospitals = {
+        { name = 'Pillbox Hill',  coords = vector4(298.6, -584.5, 43.26, 70.0) },
+        { name = 'Sandy Shores',  coords = vector4(1839.6, 3672.9, 34.28, 210.0) },
+        { name = 'Paleto Bay',    coords = vector4(-247.7, 6331.2, 32.43, 225.0) },
+    },
+}
+
+-- ---------------- 0.5.0: evenimente live (pornesc pe rand, la Config.Events.every) ----------------
+Config.LiveEvents = {
+    pool = { drop = 3, airdrop = 2, convoy = 2, koth = 2 },   -- sansa fiecaruia
+    airdrop = {
+        label = 'Avion cu lada legendara', fall = 25, duration = 8 * 60,
+        spots = { vector3(-1100.0, -2900.0, 13.9), vector3(1680.0, 3260.0, 40.8), vector3(-460.0, 1130.0, 325.9), vector3(2580.0, 470.0, 108.5), vector3(-1600.0, 4460.0, 3.0) },
+        reward = { xp = 700, money = 15000, item = 'cufar_aur', luck = 4.0 },
+    },
+    convoy = {
+        label = 'Jaf la transportul de valori', duration = 10 * 60, guards = 5, holdTime = 6,
+        spots = { vector4(-1210.0, -330.0, 37.6, 300.0), vector4(150.0, -1040.0, 29.3, 340.0), vector4(-2960.0, 480.0, 15.3, 85.0), vector4(1170.0, 2700.0, 38.0, 0.0) },
+        guardModel = 's_m_m_armoured_01', guardWeapon = 'WEAPON_CARBINERIFLE', vehicle = 'stockade',
+        reward = { xp = 900, money = 25000, item = 'cufar_arme' },
+    },
+    koth = {
+        label = 'King of the Hill', duration = 5 * 60, radius = 35.0,
+        spots = { vector3(-1700.0, -1100.0, 13.1), vector3(205.0, -935.0, 30.7), vector3(-1340.0, -1080.0, 7.0), vector3(1690.0, 2600.0, 45.6), vector3(450.0, 5570.0, 781.2) },
+        rewards = { { xp = 800, money = 20000, item = 'cufar_aur' }, { xp = 500, money = 10000, item = 'cufar_arme' }, { xp = 300, money = 5000, item = 'cufar_munitie' } },
+    },
+}

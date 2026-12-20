@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="bag.css">
 <link rel="stylesheet" href="dev.css">
 <link rel="stylesheet" href="radial.css">
+<link rel="stylesheet" href="live.css">
 </head>
 <body>
 <!-- ================= HUD ================= -->
@@ -230,6 +231,21 @@
   <div id="dvToast" class="dvtoast"></div>
 </div>
 
+<div id="deathScr" class="deathscr">
+  <div class="dvig"></div>
+  <div class="dcore">
+    <span class="dkick">AI CAZUT</span>
+    <h1 class="dtitle">WASTED</h1>
+    <p id="dWho" class="dwho"></p>
+    <div class="dbar"><i id="dBar"></i></div>
+    <div class="dopts">
+      <div class="dopt" id="dRespawn"><kbd>E</kbd><div><b>Spital</b><span id="dCost"></span></div></div>
+      <div class="dopt"><kbd>G</kbd><div><b>Cheama un medic</b><span>Jucatorii cu trusa medicala te pot reanima</span></div></div>
+    </div>
+    <span class="dauto" id="dAuto"></span>
+  </div>
+</div>
+<div id="evBanner" class="evbanner"><div class="evline"></div><span class="evkick">EVENIMENT LIVE</span><h1 id="evTitle"></h1><p id="evSub"></p><div class="evline"></div></div>
 <div id="radial" class="radialwrap"></div>
 <div id="atmBox" class="modalwrap"></div>
 <div id="promptBox" class="modalwrap"></div>
@@ -239,5 +255,6 @@
 <script src="bag.js"></script>
 <script src="dev.js"></script>
 <script src="radial.js"></script>
+<script src="live.js"></script>
 </body>
 </html>

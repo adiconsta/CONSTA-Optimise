@@ -79,6 +79,7 @@ end)
 RegisterNetEvent('consta:levelup', function(info)
     Nui('levelup', info)
     PlaySoundFrontend(-1, 'RANK_UP', 'HUD_AWARDS', true)
+    if CinematicLevelUp then CinematicLevelUp() end
 end)
 
 RegisterNetEvent('consta:notify', function(msg, kind)
@@ -104,6 +105,7 @@ CreateThread(function()
             slots = GlobalState.cs_slots or 10,
             nextEvent = math.max(0, (GlobalState.cs_nextEventAt or now) - now),
             dropActive = GlobalState.cs_dropActive == true,
+            event = GlobalState.cs_event or false,
             hidden = IsPauseMenuActive() or IsScreenFadedOut(),
         })
         Wait(1000)

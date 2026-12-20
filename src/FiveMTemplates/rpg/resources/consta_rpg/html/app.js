@@ -53,8 +53,9 @@ function renderData(d) {
 function tick(t) {
   $('online').textContent = `${t.online} / ${t.slots} online`;
   const pill = $('eventPill');
-  if (t.dropActive) { $('eventText').textContent = 'Lada de aprovizionare pe harta'; $('eventTime').textContent = 'ACUM'; pill.classList.add('live'); }
-  else { $('eventText').textContent = 'Drop de aprovizionare'; $('eventTime').textContent = 'in ' + mmss(t.nextEvent); pill.classList.remove('live'); }
+  if (t.event) { $('eventText').textContent = t.event; $('eventTime').textContent = 'LIVE'; pill.classList.add('live'); }
+  else if (t.dropActive) { $('eventText').textContent = 'Lada de aprovizionare pe harta'; $('eventTime').textContent = 'ACUM'; pill.classList.add('live'); }
+  else { $('eventText').textContent = 'Urmatorul eveniment'; $('eventTime').textContent = 'in ' + mmss(t.nextEvent); pill.classList.remove('live'); }
   $('hud').classList.toggle('hidden', hudOff || t.hidden);
 }
 
@@ -85,7 +86,11 @@ function board(b, kind) {
   el.dataset.kind = kind;
   el.classList.add('show');
   $('bTime').textContent = mmss(b.left || 0);
-  if (kind === 'arena') {
+  if (kind === 'live') {
+    $('bKicker').textContent = b.kicker; $('bTitle').textContent = b.title;
+    $('bRows').innerHTML = (b.rows || []).map((r, i) => `<div class="brow ${data && r.name === data.name ? 'me' : ''}"><span class="pos">${i + 1}</span><span class="nm">${esc(r.name)}</span><span class="sc">${esc(r.sc)}</span></div>`).join('') || '<div class="brow"><span class="nm">Nimeni in zona inca</span></div>';
+    $('bHint').textContent = b.hint || '';
+  } else if (kind === 'arena') {
     $('bKicker').textContent = b.state === 'lobby' ? 'LOBBY ARENA' : 'ARENA';
     $('bTitle').textContent = b.name + (b.state === 'lobby' ? ` · ${b.list.length}/${b.min}+ jucatori` : '');
     $('bRows').innerHTML = b.list.slice(0, 6).map((r, i) => `<div class="brow ${data && r.name === data.name ? 'me' : ''}"><span class="pos">${i + 1}</span><span class="nm">${esc(r.name)}</span><span class="sc">${b.mode === 'gungame' ? `arma ${r.gg}/${b.target}` : `${r.kills} / ${r.deaths}`}</span></div>`).join('');
@@ -381,6 +386,7 @@ window.addEventListener('message', (ev) => {
     case 'close': closeAll(); break;
     case 'vitals': vitals(d); break;
     case 'arena': board(d, 'arena'); break;
+    case 'liveBoard': board(d, 'live'); break;
     case 'raid': board(d, 'raid'); break;
     case 'feed': feed(d); break;
     case 'job': job(d); break;

@@ -84,6 +84,12 @@ local function buildMenu()
             local pl = NetworkGetPlayerIndexFromPed(ent)
             local sid = GetPlayerServerId(pl)
             target = { kind = 'player', ent = ent, sid = sid, name = GetPlayerName(pl) }
+            if IsEntityDead(ent) then
+                return { title = GetPlayerName(pl), sub = 'Ranit · ID ' .. sid, items = {
+                    { id = 'revive', label = 'Reanimeaza (trusa medicala)', icon = 'heart' },
+                    { id = 'givemoney', label = 'Da bani', icon = 'money' },
+                } }
+            end
             return { title = GetPlayerName(pl), sub = 'Jucator · ID ' .. sid, items = {
                 { id = 'givemoney', label = 'Da bani', icon = 'money' },
                 { id = 'giveitems', label = 'Da obiecte', icon = 'bag' },
@@ -105,7 +111,7 @@ local function buildMenu()
 end
 
 local function openRadial()
-    if radialOpen or MenuOpen or Creating or IsPauseMenuActive() or IsEntityDead(PlayerPedId()) or not Data then return end
+    if radialOpen or MenuOpen or Creating or IsPauseMenuActive() or IsEntityDead(PlayerPedId()) or Dead or not Data then return end
     radialOpen = true
     Nui('radial', buildMenu())
     MenuOpen = true
@@ -241,6 +247,15 @@ local ACTIONS = {
         ClientNotify('Trage obiectul pe numele lui ' .. target.name .. ' (dreapta jos).', 'info')
     end,
     introduce = function() TriggerServerEvent('consta:introduce', target.sid) end,
+    revive = function()
+        if (Data.inv.medkit or 0) < 1 then return ClientNotify('Iti trebuie o trusa medicala (magazin, cufere medicale).', 'error') end
+        local ped = PlayerPedId()
+        TaskStartScenarioInPlace(ped, 'CODE_HUMAN_MEDIC_TEND_TO_DEAD', 0, true)
+        ClientNotify('Reanimezi...', 'info')
+        Wait(5000)
+        ClearPedTasks(ped)
+        TriggerServerEvent('consta:reviveTarget', target.sid)
+    end,
 }
 
 RegisterNUICallback('radialPick', function(d, cb)

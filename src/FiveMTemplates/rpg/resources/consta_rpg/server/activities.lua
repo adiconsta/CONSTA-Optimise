@@ -144,6 +144,7 @@ function StartDrop()
     local c = list[math.random(#list)]
     Drop = { coords = c, ends = os.time() + Config.Events.duration }
     GlobalState.cs_dropActive = true
+    GlobalState.cs_event = 'Lada de aprovizionare'
     TriggerClientEvent('consta:drop', -1, { x = c.x, y = c.y, z = c.z, seconds = Config.Events.duration })
     Announce('A aparut o lada de aprovizionare! E marcata pe harta. Primul care o deschide ia recompensa.')
     nextEventIn(Config.Events.every)
@@ -153,6 +154,7 @@ exports('StartDrop', StartDrop)
 local function endDrop(winner)
     Drop = nil
     GlobalState.cs_dropActive = false
+    GlobalState.cs_event = false
     TriggerClientEvent('consta:dropEnd', -1, winner)
 end
 
@@ -166,8 +168,8 @@ CreateThread(function()
             if Drop and now >= Drop.ends then
                 endDrop(nil)
                 Announce('Nimeni nu a ajuns la lada. Urmatorul eveniment vine curand.')
-            elseif not Drop and now >= (GlobalState.cs_nextEventAt or 0) and #GetPlayers() > 0 then
-                StartDrop()
+            elseif not Drop and not LiveEvent and now >= (GlobalState.cs_nextEventAt or 0) and #GetPlayers() > 0 then
+                if StartLiveEvent then StartLiveEvent() else StartDrop() end
             end
         end
     end
