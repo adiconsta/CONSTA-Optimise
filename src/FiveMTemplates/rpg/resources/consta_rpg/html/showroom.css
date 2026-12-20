@@ -94,3 +94,5 @@ body.sropen #hud,body.sropen #hudHot,body.sropen #phonePeek,body.sropen #dispatc
 .swhint kbd{margin:0 1px}
 .swr{top:104px;max-height:calc(100% - 104px - 270px);overflow-y:auto;scrollbar-width:none}
 .swr::-webkit-scrollbar{display:none}
+body.capturing>*{visibility:hidden!important}
+.gimg img[src^="data:"]{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}

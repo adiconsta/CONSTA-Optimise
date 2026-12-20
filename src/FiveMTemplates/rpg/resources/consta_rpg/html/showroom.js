@@ -155,3 +155,22 @@ window.addEventListener('message', (ev) => {
   else if (type === 'srUpdate' && sw) { sw.money = d.money; sw.bank = d.bank; const c = sw.list.find((x) => x.model === d.owned); if (c) c.owned = true; swRender(); }
   else if (type === 'close' && sw) { sw = null; swRender(); }
 });
+
+// 0.27.1: /pozemasini – ascundem pagina cat face poze si taiem poza pe masina (mijlocul ecranului)
+window.addEventListener('message', (ev) => {
+  const { type, data: d } = ev.data || {};
+  if (type === 'capture') document.body.classList.toggle('capturing', !!d);
+  else if (type === 'carPicCrop') {
+    const img = new Image();
+    img.onload = () => {
+      const W = img.width, H = img.height;
+      const cw = W * 0.62, ch = cw * 9 / 16;        // 16:9, ca in garaj
+      const cx = (W - cw) / 2, cy = (H - ch) / 2 + H * 0.04;
+      const c = document.createElement('canvas'); c.width = 640; c.height = 360;
+      c.getContext('2d').drawImage(img, cx, cy, cw, ch, 0, 0, 640, 360);
+      post('carPicCropped', { data: c.toDataURL('image/jpeg', 0.82) });
+    };
+    img.onerror = () => post('carPicCropped', { data: null });
+    img.src = d.data;
+  }
+});

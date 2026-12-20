@@ -92,6 +92,12 @@ local function garagePayload()
     local ped = PlayerPedId()
     local veh = GetVehiclePedIsIn(ped, false)
     local canTune = PersonalVehicle and veh == PersonalVehicle and GetPedInVehicleSeat(veh, -1) == ped
+    -- masina in care esti apare prima (si e selectata)
+    if veh ~= 0 and PersonalVehicle and veh == PersonalVehicle and PersonalModel then
+        for i, c in ipairs(list) do
+            if c.model == PersonalModel then table.remove(list, i) c.current = true table.insert(list, 1, c) break end
+        end
+    end
     return { list = list, money = Data and Data.money or 0, repair = Config.RepairPrice, canTune = canTune and PersonalModel or false }
 end
 

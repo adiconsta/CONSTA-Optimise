@@ -149,7 +149,7 @@ function PlaceBoombox(src, item)
     if GetPlayerRoutingBucket(src) ~= 0 and not (Inside and Inside[src]) then return Notify(src, 'Aici nu poti pune boxa.', 'error') end
     local n = 0
     for _, b in pairs(Boxes) do if b.owner == src then n = n + 1 end end
-    if n >= M.maxBoxes then return Notify(src, 'Ai pus deja o boxa. Ia-o (Alt pe ea) ca s-o muti.', 'error') end
+    if n >= M.maxBoxes then return Notify(src, 'Ai pus deja o boxa. Ia-o (G langa ea) ca s-o muti.', 'error') end
     if not RemoveItem(src, item, 1) then return end
     local c = GetEntityCoords(p)
     local h = GetEntityHeading(p)

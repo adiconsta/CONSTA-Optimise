@@ -514,7 +514,7 @@ Config.Items.telefon_furat= { label = 'Telefon furat',    desc = 'Se vinde la am
 Config.Items.ceas_aur     = { label = 'Ceas de aur',      desc = 'Se vinde bine la amanet.',                                  icon = 'star',   rar = 'Rar',   price = 0, use = 'pawn',     weight = 0.2 }
 Config.Items.bijuterii    = { label = 'Bijuterii',        desc = 'Lanturi si inele. Amanetul le cumpara.',                    icon = 'spark',  rar = 'Rar',   price = 0, use = 'pawn',     weight = 0.3 }
 Config.Items.laptop       = { label = 'Laptop furat',     desc = 'Gasit prin masini. Valoreaza mult la amanet.',              icon = 'bolt',   rar = 'Epic',  price = 0, use = 'pawn',     weight = 2.0 }
-Config.Items.sperclu      = { label = 'Sperclu',          desc = 'Descuie masinile parcate (Alt pe masina). Se poate rupe.',  icon = 'key',    rar = 'Comun', price = 800, use = 'tool',   weight = 0.1 }
+Config.Items.sperclu      = { label = 'Sperclu',          desc = 'Descuie masinile parcate (Z si click pe masina). Se poate rupe.',  icon = 'key',    rar = 'Comun', price = 800, use = 'tool',   weight = 0.1 }
 table.insert(Config.ItemShop, 'sperclu')
 table.insert(Config.Recipes, { id = 'sperclu', label = 'Spercluri', level = 2, time = 4, needs = { fier = 1, componente = 1 }, out = { item = 'sperclu', count = 3 } })
 

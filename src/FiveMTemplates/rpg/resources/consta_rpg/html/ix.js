@@ -22,8 +22,8 @@ function renderIx() {
       <div class="ixh"><b>${esc(ixMenu.title)}</b><span>${esc(ixMenu.sub || '')}</span></div>
       ${ixMenu.items.map((it) => `<button class="ixit" data-ixa="${esc(it.id)}">${ric2(it.icon)}<span>${esc(it.label)}</span></button>`).join('')}</div>`;
   }
-  const empty = !ixTargets.length ? '<div class="ixempty"><b>Nimic de folosit in jur</b><span>Apropie-te de o masina, un om sau un bancomat · <kbd>Y</kbd> meniul tau</span></div>' : '';
-  el.innerHTML = pins + menu + empty + (ixMenu ? '<div class="ixhint">Alege o actiune · <kbd>Esc</kbd> inchide</div>' : '<div class="ixhint"><kbd>Alt</kbd> tine apasat · click oriunde pe masina sau om · meniul ramane deschis</div>');
+  const empty = !ixTargets.length ? '<div class="ixempty"><b>Nimic de folosit in jur</b><span>Apropie-te de o masina, un om sau un bancomat · <kbd>Z</kbd> inchide · <kbd>Y</kbd> meniul tau</span></div>' : '';
+  el.innerHTML = pins + menu + empty + (ixMenu ? '<div class="ixhint">Alege o actiune · <kbd>Esc</kbd> sau <kbd>Z</kbd> inchide</div>' : '<div class="ixhint">Click pe o masina sau pe un om · <kbd>Z</kbd> sau <kbd>Esc</kbd> inchide cursorul</div>');
 }
 
 function renderSelf() {
@@ -65,7 +65,7 @@ document.addEventListener('click', (e) => {
   }
 });
 function closeSelf() { selfM = null; selfEm = false; $('selfMenu').classList.remove('show'); }
-document.addEventListener('keyup', (e) => { if (ixOn && e.key === 'Alt') { e.preventDefault(); if (ixMenu) return; /* meniul ramane pana alegi ceva sau Esc */ ixOn = false; ixMenu = null; $('ix').classList.remove('show'); post('ixClose'); } });
+
 document.addEventListener('keydown', (e) => {
   if (ixOn && e.key === 'Escape') { ixOn = false; ixMenu = null; $('ix').classList.remove('show'); post('ixClose'); }
   if (selfM && (e.key === 'Escape' || (e.key.toLowerCase() === 'y' && !isTyping(e)))) { closeSelf(); post('radialClose'); }

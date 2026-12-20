@@ -35,7 +35,7 @@ function factionTab(d) {
   if (facSub === 'apps') body = `<div class="flist">${m.apps.map((a) => `<div class="fapp"><div><b>${esc(a.name)}</b><span class="muted">@${esc(a.acc)} · nivel ${a.level} · ${Math.floor((a.playtime || 0) / 3600)}h pe server · ${ago3(a.t)}</span><p>${esc(a.text)}</p><em>Activ: ${esc(a.hours)}</em></div>
       <div class="fbtns"><button class="btn primary" data-fdec="1" data-acc="${esc(a.acc)}">Accepta</button><button class="btn ghost" data-fdec="0" data-acc="${esc(a.acc)}">Refuza</button></div></div>`).join('') || '<p class="muted">Nicio aplicare in asteptare.</p>'}</div>`;
   return `<div class="fhead" style="--fc:${m.color}"><div><span class="kicker" style="color:${m.color}">${esc(m.label).toUpperCase()}</span><h2>${esc(m.rankName)}</h2>
-      <span class="muted">Duty la sectie (marcata pe harta) · /r radio · /panica · Alt pe jucatori: catuse, perchezitie, amenda, jail</span></div>
+      <span class="muted">Duty la sectie (marcata pe harta) · /r radio · /panica · Z si click pe jucatori: catuse, perchezitie, amenda, jail</span></div>
       <div class="ftabs">${tabs.map(([k, n]) => `<button class="${k === facSub ? 'on' : ''}" data-fsub="${k}">${n}</button>`).join('')}</div></div>${body}`;
 }
 

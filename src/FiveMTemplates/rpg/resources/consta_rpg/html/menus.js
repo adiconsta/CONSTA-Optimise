@@ -32,6 +32,7 @@ const timeLeft = (s) => s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 
 let big = null;      // payload-ul meniului M
 let bSel = { inventory: null, shop: null }, qty = 1;
 let gar = null, gSel = 0, tuner = null, tuneCost = 0;
+const carPics = {};   // [model] = data:image/jpeg (pozele facute pe server) sau '' (nu are)
 let cr = null, crTab = 'base';
 
 // ============================================================
@@ -194,7 +195,10 @@ function keys() {
 // ============================================================
 function openGarage(p) {
   gar = p; tuner = null;
-  if (gSel >= p.list.length) gSel = 0;
+  if (gSel >= p.list.length || (p.list[0] && p.list[0].current)) gSel = 0;
+  // pozele facute cu /pozemasini (mod-uri): le cerem pentru masinile din garaj
+  const need = p.list.map((c) => c.model).filter((m) => !(m in carPics));
+  if (need.length) post('carPics', { models: need });
   $('garage').classList.add('show');
   renderGarage();
 }
@@ -208,7 +212,7 @@ function renderGarage() {
   $('gTitle').textContent = `Garaj · ${gar.list.length} ${gar.list.length === 1 ? 'masina' : 'masini'}`;
   $('gMoney').textContent = `${fmt(gar.money)} bani`;
   // poza masinii de pe docs.fivem.net (daca nu se incarca, ramane silueta)
-  const gpic = (m, big2) => `<div class="gimg ${big2 ? 'big' : ''}">${CAR}<img src="https://docs.fivem.net/vehicles/${esc(m)}.webp" onerror="this.remove()"></div>`;
+  const gpic = (m, big2) => `<div class="gimg ${big2 ? 'big' : ''}">${CAR}<img src="${carPics[m] ? carPics[m] : 'https://docs.fivem.net/vehicles/' + esc(m) + '.webp'}" onerror="this.remove()"></div>`;
   const list = gar.list.map((c, i) => `<div class="gcar ${i === gSel ? 'sel' : ''}" data-car="${i}" style="animation-delay:${Math.min(i, 12) * 0.04}s">${gpic(c.model)}
       <div class="top"><b>${esc(c.name)}</b><span class="tag ${rarClass(c.rar)}">${esc(c.rar)}</span></div>
       <div class="meta"><span>${c.out ? '<span class="out">Scoasa acum</span>' : c.stats.speed + ' km/h'}</span><span class="gplate">${esc(c.plate || 'CONSTA')}</span></div></div>`).join('');
@@ -402,6 +406,7 @@ window.addEventListener('message', (ev) => {
     case 'big': openBig(d); break;
     case 'bigUpdate': if (big) { big.data = d; renderBig(); } if (gar && !tuner) { gar.money = d.money; } if (tuner) { tuner.money = d.money; renderTuner(); } break;
     case 'garage': openGarage(d); break;
+    case 'carPics': Object.assign(carPics, d || {}); if (gar && $('garage').classList.contains('show') && !tuner) renderGarage(); break;
     case 'tuner': tuner = { ...d, cur: JSON.parse(JSON.stringify(d.current)) }; tuneCost = 0; renderTuner(); break;
     case 'tuneQuote': tuneCost = d || 0; if (tuner) renderTuner(); break;
     case 'tuneDone': if (d && tuner) { tuner.current = JSON.parse(JSON.stringify(tuner.cur)); tuneCost = 0; renderTuner(); } break;

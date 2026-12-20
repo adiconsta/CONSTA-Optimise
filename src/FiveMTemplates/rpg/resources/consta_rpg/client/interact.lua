@@ -232,6 +232,9 @@ local function ixOpen()
     end)
 end
 
+--- 0.27.1: Z deschide / inchide interactiunea (cursor + contur + click pe masini si oameni); Alt nu mai e folosit
+function IxToggle() if ixOn then ixClose() return false end ixOpen() return ixOn end
+function IxIsOpen() return ixOn end
 RegisterCommand('+ck_radial', ixOpen, false)
 RegisterCommand('-ck_radial', function() end, false)
 -- tasta: vezi client/keys.lua (consta_rpg) - se schimba din M > Taste
@@ -298,7 +301,7 @@ local function emoteCmd(_, args)
     if not args[1] then
         local names = {}
         for _, x in ipairs(Config.Emotes) do names[#names + 1] = x.id end
-        return ClientNotify('Animatii: /e ' .. table.concat(names, ', ') .. ' · sau tii Alt › Animatii', 'info')
+        return ClientNotify('Animatii: /e ' .. table.concat(names, ', ') .. ' · sau Y › Animatii', 'info')
     end
     if args[1] == 'stop' then return stopEmote() end
     playEmote(args[1])
@@ -469,7 +472,7 @@ CreateThread(function()
         if not MenuOpen and Data and not IsPedInAnyVehicle(PlayerPedId(), false) then
             if nearAtm() then
                 sleep = 0
-                HelpText('Tine apasat ~b~Alt~s~ pentru bancomat')
+                HelpText('Apasa ~b~Z~s~ si da click pe bancomat')
             end
         end
         Wait(sleep)

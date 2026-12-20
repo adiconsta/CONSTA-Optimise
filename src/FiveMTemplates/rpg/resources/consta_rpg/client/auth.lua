@@ -229,6 +229,11 @@ function FixCursor()
     local now = GetGameTimer()
     if now - lastZ < 300 then return end   -- tasta ajunge si la joc si la pagina: o singura data
     lastZ = now
+    -- in joc, fara alt meniu deschis: Z porneste / opreste interactiunea (cursor pe masini si oameni)
+    if LoggedIn and not authUi and not Creating and IxToggle and ((IxIsOpen and IxIsOpen()) or not MenuOpen) then
+        IxToggle()
+        return
+    end
     if not LoggedIn or authUi or Creating then
         SetNuiFocus(false, false)
         Wait(50)

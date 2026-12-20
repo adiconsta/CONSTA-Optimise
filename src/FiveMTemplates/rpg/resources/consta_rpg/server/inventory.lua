@@ -87,10 +87,10 @@ RegisterNetEvent('consta:useItem', function(item)
     if def.use == 'crate' then return OpenCrate(src, def.crate) end
     if def.use == 'dirty' then return Notify(src, 'Banii murdari ii speli la spalatorie (marcata pe harta). Pierzi ' .. math.floor(Config.Laundry.cut * 100) .. '%.', 'info') end
     if def.use == 'seed' then return TriggerClientEvent('consta:plantHere', src) end
-    if def.use == 'drug' or def.use == 'drugraw' then return Notify(src, def.use == 'drug' and 'Se vinde la NPC-i in zonele de vanzare (Alt pe ei).' or 'Se proceseaza la un laborator ascuns.', 'info') end
+    if def.use == 'drug' or def.use == 'drugraw' then return Notify(src, def.use == 'drug' and 'Se vinde la NPC-i in zonele de vanzare (Z si click pe ei).' or 'Se proceseaza la un laborator ascuns.', 'info') end
     if def.use == 'wallet' then return OpenWallet(src) end
     if def.use == 'pawn' then return Notify(src, def.label .. ': il vinzi la amanet (marcat pe harta).', 'info') end
-    if def.use == 'tool' then return Notify(src, 'Spercluul il folosesti cu Alt pe o masina incuiata.', 'info') end
+    if def.use == 'tool' then return Notify(src, 'Spercluul il folosesti cu Z si click pe o masina incuiata.', 'info') end
     if def.use == 'material' then return Notify(src, def.label .. ' e material de crafting: il folosesti la un atelier (marcat pe harta).', 'info') end
     if def.use == 'plate' then return TriggerClientEvent('consta:plateAsk', src) end
     if def.use == 'chest' then return OpenChest(src, item) end
