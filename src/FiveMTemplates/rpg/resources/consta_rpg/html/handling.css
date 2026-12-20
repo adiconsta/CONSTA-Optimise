@@ -1,0 +1,37 @@
+/* 0.27.0: editorul de handling (dreapta; masina se vede in stanga) */
+#csHandling{position:fixed;inset:0;display:none;z-index:58;pointer-events:none}
+#csHandling.show{display:block}
+.hdwin{pointer-events:auto;position:absolute;right:30px;top:50%;width:520px;height:min(980px,94vh);transform:translateY(-50%) scale(var(--s,1));transform-origin:right center;display:flex;flex-direction:column;gap:12px;padding:22px 22px 18px;border-radius:24px;overflow:hidden;
+  background:linear-gradient(180deg,rgba(22,30,46,.9),rgba(10,14,22,.93));border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 80px rgba(0,0,0,.55);backdrop-filter:blur(16px);animation:swR .3s ease-out}
+#csHandling .sglow{position:absolute;left:12%;right:12%;top:0;height:2px;background:linear-gradient(90deg,transparent,#FF7A59,var(--gold),transparent);box-shadow:0 0 28px var(--gold)}
+.hdwin{height:calc(min(980px,94vh) / var(--s,1))}
+.hdhead{display:flex;justify-content:space-between;align-items:flex-start}
+.hdhead h2{margin:4px 0 2px;font-family:var(--disp);font-stretch:120%;font-weight:900;font-size:28px;text-transform:uppercase;background:linear-gradient(180deg,#fff,#FFD58A 60%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hdhead small{color:var(--muted);font-size:12.5px}
+.hdx{width:38px;height:38px;border-radius:11px;border:1px solid var(--rim);background:rgba(255,255,255,.05);color:var(--text);cursor:pointer;font-size:15px}
+.hdtele{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;position:relative;padding-bottom:10px}
+.hdtele div{padding:8px 9px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--rim);display:flex;flex-direction:column;gap:2px}
+.hdtele span{font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.hdtele b{font:800 18px var(--disp)}.hdtele b small{font:600 11px Inter;color:var(--muted)}
+.hdrpm{position:absolute;left:0;right:0;bottom:0;height:4px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden}
+.hdrpm em{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--gold) 70%,#FF5A4A);transition:width .1s}
+.hdtabs{display:flex;gap:5px;flex-wrap:wrap}
+.hdtabs button{height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--rim);background:rgba(255,255,255,.04);color:var(--text);font:700 13px Inter;cursor:pointer;display:flex;align-items:center;gap:6px}
+.hdtabs button em{font-style:normal;min-width:18px;height:18px;border-radius:9px;background:var(--gold);color:#140c00;font-size:11px;display:flex;align-items:center;justify-content:center}
+.hdtabs button em:empty{display:none}
+.hdtabs button.on{background:rgba(255,194,75,.18);border-color:var(--gold)}
+.hdlist{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
+.hdlist::-webkit-scrollbar{width:5px}.hdlist::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:3px}
+.hdrow{padding:11px 13px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid transparent}
+.hdrow.ch{border-color:rgba(255,194,75,.45);background:rgba(255,194,75,.06)}
+.hdtop{display:flex;align-items:center;gap:8px}.hdtop b{flex:1;font-size:14.5px}
+.hdnum{width:96px;height:32px;padding:0 8px;border-radius:9px;border:1px solid var(--rim);background:rgba(255,255,255,.06);color:var(--text);font:700 13.5px Inter;text-align:right;outline:none}
+.hdnum:focus{border-color:var(--gold)}
+.hdrst{width:28px;height:28px;border-radius:8px;border:1px solid var(--rim);background:transparent;color:var(--gold);cursor:pointer}.hdrst.off{visibility:hidden;display:inline-block}
+.hdsl{width:100%;margin:8px 0 4px;accent-color:var(--gold);height:6px;cursor:pointer}
+.hdrow p{margin:0;font-size:12.3px;color:var(--muted);line-height:1.4}.hdo{color:rgba(255,255,255,.4);margin-left:4px}
+.hdmsg{margin:0;color:var(--ok);font-size:13px;font-weight:600}
+.hdfoot{display:flex;flex-direction:column;gap:8px}
+.hdfoot .btn.primary{min-height:46px;background:linear-gradient(180deg,#FFD58A,var(--gold));color:#140c00;box-shadow:0 0 24px rgba(255,194,75,.35)}
+.hdbtns{display:flex;gap:6px}.hdbtns .sghost{flex:1;font-size:12.5px;min-height:38px;padding:0 8px}
+.hdhint{margin:0;color:var(--muted);font-size:12px}.hdhint kbd{padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.1);color:var(--text)}
