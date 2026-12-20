@@ -148,6 +148,81 @@
                     </StackPanel>
                 </c:GlassCard>
 
+                <!-- mod-uri -->
+                <c:GlassCard Margin="0,0,0,16">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,6">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{Binding TModsSite}" Command="{Binding GtaModsCommand}"/>
+                            <TextBlock Text="{Binding TModsTitle}" Style="{StaticResource H2}"/>
+                        </DockPanel>
+                        <TextBlock Text="{Binding TModsSub}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                        <Border x:Name="ModDrop" AllowDrop="True" Drop="ModDrop_Drop" DragEnter="ModDrop_DragEnter" DragLeave="ModDrop_DragLeave"
+                                CornerRadius="16" BorderThickness="2" BorderBrush="#403DD6F5" Background="#0D3DD6F5" Padding="20" MinHeight="120">
+                            <Grid>
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding ModBusy, Converter={StaticResource InvBoolToVis}}">
+                                    <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="30" Foreground="#3DD6F5" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="{Binding TModsDrop}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,8,0,10"/>
+                                    <Button Style="{StaticResource GlassButton}" Content="{Binding TModsPick}" Command="{Binding AddModCommand}" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding ModBusy, Converter={StaticResource BoolToVis}}">
+                                    <ProgressBar IsIndeterminate="True" Width="260" Height="4" Margin="0,0,0,10"/>
+                                    <TextBlock Text="{Binding ModStatus}" Style="{StaticResource Body}" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border CornerRadius="12" Padding="14,10" Margin="0,12,0,0" Background="#14FFFFFF">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ModStatus}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                        <DataTrigger Binding="{Binding ModBusy}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding ModStatus}" Style="{StaticResource Body}" TextWrapping="Wrap"/>
+                        </Border>
+                        <TextBlock Text="{Binding TModsEmpty}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,14,0,0"
+                                   Visibility="{Binding HasMods, Converter={StaticResource InvBoolToVis}}"/>
+                        <ItemsControl ItemsSource="{Binding Mods}" Margin="0,14,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border CornerRadius="14" Padding="14,12" Margin="0,0,0,8" Background="#0FFFFFFF" BorderBrush="#1AFFFFFF" BorderThickness="1">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button Content="/car" ToolTip="Copiază comanda de spawn"
+                                                            Command="{Binding DataContext.CopyCarCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Margin="0,0,8,0">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button" BasedOn="{StaticResource SmallButton}">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding FirstModel}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                    </Button>
+                                                    <Button Style="{StaticResource SmallButton}" Content="{Binding ToggleText}" MinWidth="76"
+                                                            Command="{Binding DataContext.ToggleModCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Margin="0,0,8,0"/>
+                                                    <Button Style="{StaticResource SmallButton}" Content="Șterge" Foreground="#FF8A7A"
+                                                            Command="{Binding DataContext.DeleteModCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                                </StackPanel>
+                                                <Border DockPanel.Dock="Left" CornerRadius="7" Padding="8,3" Margin="0,0,12,0" VerticalAlignment="Center" Background="#22FFFFFF">
+                                                    <TextBlock Text="{Binding KindText}" FontSize="11" FontWeight="Bold" Foreground="{Binding KindColor}"/>
+                                                </Border>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14"/>
+                                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <TextBlock Text="{Binding NotesText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="#FFC24B"
+                                                       Visibility="{Binding HasNotes, Converter={StaticResource BoolToVis}}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </c:GlassCard>
+
                 <!-- consola -->
                 <c:GlassCard>
                     <StackPanel>

@@ -13,6 +13,37 @@ public sealed class ServerCheckRow
     public string Icon => Ok ? "\uE73E" : "\uE7BA";
 }
 
+/// <summary>Un mod din lista de mod-uri ale serverului.</summary>
+public sealed class ModRow : ObservableObject
+{
+    public ModInfo Info { get; init; }
+    public string Name => Info.Name;
+    public string Title => Info.Title;
+    public string KindText => Info.Kind switch
+    {
+        "vehicle" => "MAȘINĂ", "map" => "HARTĂ", "weapon" => "ARMĂ", "ped" => "PERSONAJ", "replace" => "ÎNLOCUIRE", "script" => "SCRIPT", _ => "RESURSĂ",
+    };
+    public string KindColor => Info.Kind switch
+    {
+        "vehicle" => "#4DD8FF", "map" => "#5EE38E", "weapon" => "#FF8A5C", "ped" => "#B47CFF", "replace" => "#FFC24B", "script" => "#C2B9FF", _ => "#A9B4C6",
+    };
+    public string Detail
+    {
+        get
+        {
+            var parts = new List<string> { $"{Info.Bytes / 1048576.0:0.#} MB" };
+            if (Info.Models.Count > 0) parts.Add((Info.Kind == "vehicle" ? "/car " : "") + string.Join(", ", Info.Models.Take(4)) + (Info.Models.Count > 4 ? $" +{Info.Models.Count - 4}" : ""));
+            parts.Add(Info.Managed ? "din " + Info.Source : "pus de mână în folder");
+            return string.Join("  ·  ", parts);
+        }
+    }
+    public string NotesText => string.Join("\n", Info.Notes);
+    public bool HasNotes => Info.Notes.Count > 0;
+    private bool _enabled; public bool Enabled { get => _enabled; set { if (Set(ref _enabled, value)) OnPropertyChanged(nameof(ToggleText)); } }
+    public string ToggleText => Enabled ? "Pornit" : "Oprit";
+    public string FirstModel => Info.Models.FirstOrDefault();
+}
+
 /// <summary>
 /// „Serverul meu FiveM” (deocamdată doar pentru administratori): asistentul care instalează serverul
 /// și panoul de după, cu pornire / oprire și consola serverului.
@@ -46,6 +77,12 @@ public sealed class FiveMServerViewModel : ObservableObject, IPageActivated, IDi
         RecheckCommand = new RelayCommand(RunChecks);
         PickTemplateCommand = new RelayCommand(p => Template = p as string ?? "rpg");
         QuickCommand = new RelayCommand(p => { if (p is string c) { CommandText = c; SendCmd(); } }, _ => Running);
+        AddModCommand = new AsyncRelayCommand(PickModsAsync, () => !ModBusy && Installed);
+        ToggleModCommand = new RelayCommand(p => { if (p is ModRow r) { ModInstaller.Enable(r.Name, !r.Enabled); r.Enabled = !r.Enabled; } });
+        DeleteModCommand = new RelayCommand(p => DeleteMod(p as ModRow));
+        CopyCarCommand = new RelayCommand(p => { if (p is ModRow r && r.FirstModel != null) { try { System.Windows.Clipboard.SetText("/car " + r.FirstModel); Toast.Show(L("Copiat: /car ", "Copied: /car ") + r.FirstModel, ToastKind.Info); } catch { } } });
+        GtaModsCommand = new RelayCommand(() => ServerManager.OpenUrl("https://www.gta5-mods.com/vehicles/tags/fivem"));
+        LoadMods();
 
         ServerManager.Output += OnOutput;
         ServerManager.StateChanged += OnState;
@@ -155,6 +192,80 @@ public sealed class FiveMServerViewModel : ObservableObject, IPageActivated, IDi
     public RelayCommand RecheckCommand { get; }
     public RelayCommand PickTemplateCommand { get; }
     public RelayCommand QuickCommand { get; }
+    public AsyncRelayCommand AddModCommand { get; }
+    public RelayCommand ToggleModCommand { get; }
+    public RelayCommand DeleteModCommand { get; }
+    public RelayCommand CopyCarCommand { get; }
+    public RelayCommand GtaModsCommand { get; }
+
+    // ---------------- mod-uri ----------------
+    public ObservableCollection<ModRow> Mods { get; } = new();
+    private bool _modBusy; public bool ModBusy { get => _modBusy; set { if (Set(ref _modBusy, value)) Requery(); } }
+    private string _modStatus = ""; public string ModStatus { get => _modStatus; set => Set(ref _modStatus, value) }
+    private bool _modOk = true; public bool ModOk { get => _modOk; set => Set(ref _modOk, value) }
+    public bool HasMods => Mods.Count > 0;
+    public string TModsTitle => L("Mod-uri: mașini, hărți, arme, scripturi", "Mods: cars, maps, weapons, scripts");
+    public string TModsSub => L("Trage aici fișierele descărcate de pe gta5-mods.com (.zip, .rar, .7z, .oiv, dlc.rpf, .yft / .ytd / .ymap) sau o resursă FiveM. Aplicația le transformă în resursă FiveM, le pune în [mods] și le pornește cu serverul.",
+        "Drop files downloaded from gta5-mods.com here (.zip, .rar, .7z, .oiv, dlc.rpf, .yft / .ytd / .ymap) or a FiveM resource. The app turns them into a FiveM resource, puts them in [mods] and starts them with the server.");
+    public string TModsDrop => L("Trage fișierele aici", "Drop files here");
+    public string TModsPick => L("Alege fișiere", "Choose files");
+    public string TModsSite => L("Mașini FiveM pe gta5-mods", "FiveM cars on gta5-mods");
+    public string TModsEmpty => L("Niciun mod adăugat încă. Sfat: pe gta5-mods caută mod-urile marcate „FiveM” sau „Add-On”; cele „Replace” înlocuiesc mașinile din joc pentru toți.",
+        "No mods yet. Tip: on gta5-mods look for mods tagged \"FiveM\" or \"Add-On\"; \"Replace\" ones replace the game's cars for everyone.");
+
+    private void LoadMods()
+    {
+        Mods.Clear();
+        try { foreach (var m in ModInstaller.List()) Mods.Add(new ModRow { Info = m, Enabled = m.Enabled }); } catch { }
+        OnPropertyChanged(nameof(HasMods));
+    }
+
+    private async Task PickModsAsync()
+    {
+        var d = new Microsoft.Win32.OpenFileDialog
+        {
+            Multiselect = true,
+            Title = L("Alege mod-urile", "Choose the mods"),
+            Filter = L("Mod-uri GTA V", "GTA V mods") + "|*.zip;*.rar;*.7z;*.oiv;*.rpf;*.yft;*.ytd;*.ydr;*.ymap;*.ytyp;*.ybn|" + L("Toate fișierele", "All files") + "|*.*",
+        };
+        if (d.ShowDialog() == true) await InstallModsAsync(d.FileNames);
+    }
+
+    /// <summary>Instalează pe rând fișierele / folderele trase în pagină.</summary>
+    public async Task InstallModsAsync(string[] paths)
+    {
+        if (paths == null || paths.Length == 0 || ModBusy) return;
+        if (!Installed) { Toast.Show(L("Creează întâi serverul.", "Create the server first."), ToastKind.Warning); return; }
+        ModBusy = true;
+        var msgs = new List<string>();
+        bool allOk = true;
+        try
+        {
+            foreach (var p in paths)
+            {
+                var r = await Task.Run(() => ModInstaller.Install(p, s => System.Windows.Application.Current?.Dispatcher.InvokeAsync(() => ModStatus = s)));
+                allOk &= r.Ok;
+                var line = (r.Ok ? "✓ " : "✕ ") + r.Message;
+                if (r.Ok && r.Mod?.Notes.Count > 0) line += "\n   " + string.Join("\n   ", r.Mod.Notes);
+                msgs.Add(line);
+            }
+        }
+        finally { ModBusy = false; }
+        ModOk = allOk;
+        ModStatus = string.Join("\n", msgs);
+        LoadMods();
+        Toast.Show(allOk ? L("Mod-urile au fost instalate.", "Mods installed.") : L("Unele mod-uri nu s-au putut instala. Vezi detaliile.", "Some mods could not be installed. See details."), allOk ? ToastKind.Success : ToastKind.Warning);
+    }
+
+    private void DeleteMod(ModRow r)
+    {
+        if (r == null) return;
+        var ok = System.Windows.MessageBox.Show(L($"Ștergi mod-ul „{r.Title}”? Fișierele lui se șterg din server.", $"Delete the mod \"{r.Title}\"? Its files are removed from the server."),
+            "CONSTA Optimise", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
+        if (ok != System.Windows.MessageBoxResult.Yes) return;
+        try { ModInstaller.Delete(r.Name); Mods.Remove(r); OnPropertyChanged(nameof(HasMods)); }
+        catch (Exception ex) { Toast.Show(ex.Message, ToastKind.Error); }
+    }
 
     private static void Requery() => System.Windows.Application.Current?.Dispatcher.InvokeAsync(System.Windows.Input.CommandManager.InvalidateRequerySuggested);
 
