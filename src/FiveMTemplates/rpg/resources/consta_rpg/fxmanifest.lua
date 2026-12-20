@@ -4,7 +4,7 @@ lua54 'yes'
 
 author 'CONSTA'
 description 'CONSTA RPG Fun: nivele, misiuni, curse, evenimente, magazin si HUD'
-version '0.16.0'
+version '0.17.0'
 
 shared_scripts {
     'config.lua',
@@ -100,6 +100,7 @@ files {
     'html/faction.js',
     'html/faction.css',
     'html/extra.js',
+    'html/hudedit.js',
     'html/extra.css',
     'html/theme.css',
     'html/fonts/fonts.css',

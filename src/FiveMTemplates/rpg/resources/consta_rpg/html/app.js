@@ -43,12 +43,19 @@ function renderData(d) {
   lastLevel = d.level;
   $('lvlRing').style.strokeDashoffset = 119.4 * (1 - Math.min(1, d.xp / Math.max(1, d.need)));
   animateMoney(d.money);
+  if ($('hsAcc')) { $('hsAcc').textContent = d.account || d.name || ''; $('hsBank').textContent = fmt(d.bank || 0) + '$'; }
   const bp = $('boostPill');
   if (d.boost > 0) { bp.classList.add('show'); $('boostTime').textContent = 'XP x2 · ' + Math.ceil(d.boost / 60) + ' min'; } else bp.classList.remove('show');
   $('xpLvl').innerHTML = `Nivel ${d.level} → <b>${d.level + 1}</b>`;
   $('xpNum').textContent = `${fmt(d.xp)} / ${fmt(d.need)} XP`;
   $('xpBar').style.width = Math.min(100, (d.xp / Math.max(1, d.need)) * 100) + '%';
 }
+
+// ceasul din dreapta sus (ora calculatorului tau)
+setInterval(() => {
+  const n = new Date(), p = (x) => String(x).padStart(2, '0');
+  if ($('hsTime')) { $('hsTime').textContent = p(n.getHours()) + ':' + p(n.getMinutes()); $('hsDate').textContent = p(n.getDate()) + '.' + p(n.getMonth() + 1); }
+}, 1000);
 
 function tick(t) {
   $('online').textContent = `${t.online} / ${t.slots} online`;
@@ -61,6 +68,12 @@ function tick(t) {
 
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SV', 'V', 'NV'];
 function vitals(v) {
+  if (v.id && $('hsId')) $('hsId').textContent = 'ID ' + v.id;
+  const w = $('hsWeapon');
+  if (w) {
+    if (v.weapon) { w.classList.add('show'); $('hsWName').textContent = v.weapon.name; $('hsClip').textContent = v.weapon.clip; $('hsAmmo').textContent = Math.max(0, v.weapon.total - v.weapon.clip); w.classList.toggle('low', v.weapon.clip <= 3); }
+    else w.classList.remove('show');
+  }
   const set = (id, pct) => { const c = $(id); c.style.strokeDashoffset = 113.1 * (1 - Math.max(0, Math.min(1, pct))); return c.closest('.vital'); };
   set('vHp', v.hp).classList.toggle('low', v.hp < 0.3);
   set('vAr', v.ar).classList.toggle('off', v.ar <= 0);

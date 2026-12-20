@@ -134,6 +134,12 @@ CreateThread(function()
             street = GetStreetNameFromHashKey(s1),
             zone = zoneLabel ~= 'NULL' and zoneLabel or '',
         }
+        v.id = GetPlayerServerId(pid)
+        local wh = GetSelectedPedWeapon(ped)
+        if wh ~= GetHashKey('WEAPON_UNARMED') and IsPedArmed(ped, 4) then
+            local _, clip = GetAmmoInClip(ped, wh)
+            v.weapon = { name = WeaponLabel and WeaponLabel(wh) or 'Arma', clip = clip or 0, total = GetAmmoInPedWeapon(ped, wh) or 0 }
+        end
         local veh = GetVehiclePedIsIn(ped, false)
         if veh ~= 0 then
             local lbl = GetLabelText(GetDisplayNameFromVehicleModel(GetEntityModel(veh)))
@@ -181,6 +187,34 @@ RegisterCommand('coords', function()
     TriggerEvent('chat:addMessage', { args = { 'Coordonate', text } })
     print(text)
 end, false)
+
+-- numele armelor pentru HUD (din config, apoi numele din joc)
+local wLabels = nil
+function WeaponLabel(hash)
+    if not wLabels then
+        wLabels = {}
+        for id, w in pairs(Config.Weapons or {}) do wLabels[GetHashKey(w.hash or id)] = w.label end
+    end
+    return wLabels[hash] or 'Arma'
+end
+
+-- editorul de HUD: muti bucatile cu mouse-ul, se salveaza pe cont
+RegisterCommand('hudedit', function()
+    if MenuOpen then CloseFocus() Wait(100) end
+    Nui('hudEdit', { pos = Settings.hudPos or {} })
+    OpenFocus()
+end, false)
+RegisterNUICallback('hudEditDone', function(d, cb)
+    cb('ok')
+    CloseFocus()
+    if d.save and type(d.pos) == 'table' then
+        Settings.hudPos = d.pos
+        TriggerServerEvent('consta:saveSettings', Settings)
+        ClientNotify('Pozitia HUD-ului a fost salvata.', 'success')
+    end
+end)
+RegisterNUICallback('hudEditOpen', function(_, cb) cb('ok') CreateThread(function() ExecuteCommand('hudedit') end) end)
+TriggerEvent('chat:addSuggestion', '/hudedit', 'Muta bucatile HUD-ului unde vrei')
 
 RegisterCommand('hud', function()
     Nui('toggleHud', nil)

@@ -22,26 +22,32 @@
 <body class="preauth">
 <!-- ================= HUD ================= -->
 <div id="hud">
-  <div class="glass brand">
+  <div class="glass brand" data-hud="brand" data-hudname="Server">
     <div class="logo">C</div>
     <div><b id="srvName">CONSTA RPG</b><span><i class="live"></i><span id="online">1 / 10 online</span></span></div>
   </div>
 
-  <div class="glass pill event" id="eventPill">
+  <div class="glass pill event" id="eventPill" data-hud="event" data-hudname="Eveniment">
     <svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
     <span id="eventText">Drop de aprovizionare</span><b id="eventTime">--:--</b>
   </div>
 
-  <div class="topright">
-    <div class="glass lvlbadge" id="lvlBadge">
-      <svg viewBox="0 0 44 44" class="ring"><circle cx="22" cy="22" r="19" class="trk"/><circle cx="22" cy="22" r="19" class="val" id="lvlRing"/></svg>
-      <b id="lvl">1</b>
+  <div class="hstatus" id="hudTR" data-hud="status" data-hudname="Stare">
+    <div class="hsrow1">
+      <div class="hsclock"><span id="hsDate">20.12</span><b id="hsTime">12:00</b></div>
+      <div class="hslvl" id="lvlBadge">
+        <svg viewBox="0 0 44 44" class="ring"><circle cx="22" cy="22" r="19" class="trk"/><circle cx="22" cy="22" r="19" class="val" id="lvlRing"/></svg>
+        <b id="lvl">1</b>
+      </div>
     </div>
-    <div class="glass stat money"><svg viewBox="0 0 24 24" class="gold"><circle cx="12" cy="12" r="9"/><path d="M12 7v10"/></svg><b id="money">0</b><span class="delta" id="moneyDelta"></span></div>
+    <div class="hsacc"><i class="live"></i><span id="hsAcc">jucator</span><em id="hsId"></em></div>
+    <div class="hsmoney money"><span class="cur">$</span><b id="money">0</b><span class="delta" id="moneyDelta"></span></div>
+    <div class="hsbank"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/></svg><b id="hsBank">0</b></div>
+    <div class="hsweapon" id="hsWeapon"><svg viewBox="0 0 24 24"><path d="M3 9h15l2 2v2h-6l-1 3h-3l1-3H3z"/></svg><div><span id="hsWName">Pistol</span><b><span id="hsClip">0</span><small> / <span id="hsAmmo">0</span></small></b></div></div>
     <div class="glass stat boost" id="boostPill"><svg viewBox="0 0 24 24" class="gold"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.5 6.4 20.4l1.1-6.3L3 9.7l6.2-.9z"/></svg><span id="boostTime">x2</span></div>
   </div>
 
-  <div id="notes"></div>
+  <div id="notes" data-hud="notes" data-hudname="Notificari"></div>
   <div id="feed"></div>
 
   <div class="glass tracker" id="tracker">
@@ -64,7 +70,7 @@
   </div>
 
   <!-- jos: vitale + locatie + XP -->
-  <div class="bottom">
+  <div class="bottom" data-hud="bottom" data-hudname="Viata, voce, locatie, XP">
     <div class="xppop" id="xpPop"></div>
     <div class="vitals">
       <div class="vital hp"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="trk"/><circle cx="22" cy="22" r="18" class="val" id="vHp"/></svg><svg viewBox="0 0 24 24" class="ic"><path d="M12 21s-7-4.4-9.3-9A5.3 5.3 0 0 1 12 6a5.3 5.3 0 0 1 9.3 6C19 16.6 12 21 12 21z"/></svg></div>
@@ -82,7 +88,7 @@
   </div>
 
   <!-- vitezometru (doar in masina) -->
-  <div class="speedo" id="speedo">
+  <div class="speedo" id="speedo" data-hud="speedo" data-hudname="Vitezometru">
     <svg viewBox="0 0 200 200">
       <defs><linearGradient id="spdG" x1="0" x2="1"><stop offset="0" stop-color="#3DD6F5"/><stop offset=".7" stop-color="#8B7CFF"/><stop offset="1" stop-color="#FF7A59"/></linearGradient></defs>
       <path d="M38 150 A80 80 0 1 1 162 150" class="trk"/>
@@ -95,7 +101,7 @@
     <div class="vh"><i id="engWarn"></i><span id="vehName"></span></div>
   </div>
 
-  <div class="keys" id="keys">
+  <div class="keys" id="keys" data-hud="keys" data-hudname="Taste">
     <span class="glass key"><b>M</b> meniu</span>
     <span class="glass key"><b>I</b> inventar</span>
     <span class="glass key"><b>K</b> garaj</span>
@@ -323,6 +329,7 @@
 <div id="craftBar" class="craftbar"><span class="kicker" id="cbLabel"></span><div class="wab"><i id="cbFill"></i></div><b id="cbLeft"></b></div>
 
 <div id="xraid"></div>
+<div id="hudEdit"><div class="hebar"><span class="kicker">EDITORUL DE HUD</span><b>Trage bucatile unde vrei</b><button class="ghost" data-he="reset">Inapoi la normal</button><button class="ghost" data-he="cancel">Anuleaza</button><button class="btn primary" data-he="save">Salveaza</button></div></div>
 <script src="app.js"></script>
 <script src="menus.js"></script>
 <script src="bag.js"></script>
@@ -337,5 +344,6 @@
 <script src="street.js"></script>
 <script src="faction.js"></script>
 <script src="extra.js"></script>
+<script src="hudedit.js"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 :root{--hud-scale:1;--speedo-scale:1.5}
 .speedo{transform:scale(var(--speedo-scale))!important}
 .bottom{zoom:var(--hud-scale)}
-.topright,.brand{zoom:var(--hud-scale)}
+.topright,.hstatus,.brand{zoom:var(--hud-scale)}
 body.nokeys #keys{display:none!important}
 body.nocompass .loc{display:none!important}
 

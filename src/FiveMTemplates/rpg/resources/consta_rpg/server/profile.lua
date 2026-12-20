@@ -19,7 +19,8 @@ AddEventHandler('consta:playerReady', function(src)
     if p and not p.joinedAt then p.joinedAt = os.time() end
 end)
 
-local ALLOWED = { hudScale = 'num', speedoScale = 'num', chatSize = 'num', showTags = 'bool', sounds = 'bool', showKeys = 'bool', showCompass = 'bool', showMinimap = 'bool', streamer = 'bool' }
+local HUD_BLOCKS = { brand = true, status = true, bottom = true, speedo = true, keys = true, event = true, notes = true }
+local ALLOWED = { hudPos = 'pos', hudScale = 'num', speedoScale = 'num', chatSize = 'num', showTags = 'bool', sounds = 'bool', showKeys = 'bool', showCompass = 'bool', showMinimap = 'bool', streamer = 'bool' }
 RegisterNetEvent('consta:saveSettings', function(s)
     local src = source
     local p = Players[src]
@@ -28,7 +29,16 @@ RegisterNetEvent('consta:saveSettings', function(s)
     for k, kind in pairs(ALLOWED) do
         local v = s[k]
         if kind == 'num' and tonumber(v) then out[k] = math.max(0.6, math.min(1.6, tonumber(v)))
-        elseif kind == 'bool' and type(v) == 'boolean' then out[k] = v end
+        elseif kind == 'bool' and type(v) == 'boolean' then out[k] = v
+        elseif kind == 'pos' and type(v) == 'table' then
+            local pos = {}
+            for id, xy in pairs(v) do
+                if HUD_BLOCKS[id] and type(xy) == 'table' and tonumber(xy.x) and tonumber(xy.y) then
+                    pos[id] = { x = math.max(-95, math.min(95, math.floor(tonumber(xy.x) * 10 + 0.5) / 10)), y = math.max(-95, math.min(95, math.floor(tonumber(xy.y) * 10 + 0.5) / 10)) }
+                end
+            end
+            out[k] = pos
+        end
     end
     p.data.settings = out
     SavePlayer(src)

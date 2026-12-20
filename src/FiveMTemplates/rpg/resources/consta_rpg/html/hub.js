@@ -102,6 +102,7 @@ function accountTab(d) {
 const SET_DEF = { hudScale: 1, speedoScale: 1.5, chatSize: 1, showMinimap: true, showKeys: true, showTags: true, showCompass: true };
 function curSettings(d) { return { ...SET_DEF, ...(d.settings || {}), ...(hubSet || {}) }; }
 function applySettings(s) {
+  if (typeof hudApplyPos === 'function') hudApplyPos(s.hudPos || {});
   const r = document.documentElement.style;
   r.setProperty('--hud-scale', s.hudScale);
   r.setProperty('--speedo-scale', s.speedoScale);
@@ -120,7 +121,7 @@ function settingsTab(d) {
       <div class="hcard big"><span class="kicker">CHAT SI JUCATORI</span><h3>Chat, tag-uri</h3>
         ${sl('chatSize', 'Marimea textului din chat', 0.8, 1.5, 0.05, pc)}${tg('showTags', 'Tag-uri de clan deasupra capului', 'Ale celorlalti jucatori')}
         <p class="muted">Setarile se salveaza pe cont si te urmeaza pe orice calculator. Le vezi pe ecran imediat ce le schimbi.</p>
-        <div class="hacts"><button class="btn primary" data-hsave>Salveaza setarile</button><button class="ghost" data-hreset>Inapoi la normal</button></div></div>
+        <div class="hacts"><button class="btn primary" data-hsave>Salveaza setarile</button><button class="ghost" data-hreset>Inapoi la normal</button><button class="ghost" data-hedit>Muta bucatile HUD-ului</button></div></div>
     </div>`;
 }
 
@@ -133,6 +134,7 @@ const KEYGROUPS = [
   ['JAFURI', [['E la casa de marcat', 'Jaf la magazin (cu arma in mana)'], ['E la seif Fleeca', 'Jaf la banca (dispozitiv de hack; fara politisti online vine politia NPC)'], ['E la spalatorie', 'Speli banii murdari']]],
   ['VOCE SI CHAT', [['N', 'Vorbesti (tii apasat; tasta se schimba din Setari GTA › Taste)'], ['O', 'Raza vocii: soapta / normal / strigat'], ['Caps Lock', 'Statia factiunii (politie / detectivi la duty)'], ['T', 'Chat local: il vad doar cei de langa tine, apare deasupra capului'], ['/gc', 'Chat global: il vede tot serverul']]],
   ['ANIMATII', [['F1', 'Toate animatiile (peste 2000)'], ['B', 'Arati cu degetul'], ['Ctrl', 'Te ghemuiesti'], ['X', 'Opresti animatia'], ['/e nume', 'Pornesti o animatie dupa nume']]],
+  ['HUD', [['/hudedit', 'Muti bucatile HUD-ului cu mouse-ul (si din M › Setari)'], ['/hud', 'Ascunzi sau arati HUD-ul']]],
   ['PERSONAJ (Y)', [['Y', 'Actiunile personajului: animatii, maini sus, in genunchi, stai jos, cazi'], ['F1', 'Toate animatiile, felul de mers si expresiile']]],
   ['AFACERI, ECHIPA, CUTII', [['M › Afaceri', 'Venit si offline, upgrade-uri, atacuri de aparat (/afaceri)'], ['M › Echipa mea', 'Pistolar, hacker, sofer (/echipa, /sofer il cheama)'], ['M › Cutii', 'Deschizi cutii speciale (/cutii)'], ['E la afacere', 'Deschide afacerea si iei banii din seif']]],
   ['CAND ESTI CAZUT', [['E', 'Mergi la spital'], ['G', 'Cheama un medic']]],
@@ -157,6 +159,7 @@ document.addEventListener('click', (e) => {
   if (el('[data-hgo]')) { big.tab = el('[data-hgo]').dataset.hgo; return renderBig(); }
   const t = el('[data-htog]');
   if (t) { const k = t.dataset.htog; const s = curSettings(big.data); hubSet = { ...(hubSet || {}), [k]: s[k] === false }; applySettings(curSettings(big.data)); post('previewSettings', curSettings(big.data)); return renderBig(); }
+  if (el('[data-hedit]')) { post('hudEditOpen'); return; }
   if (el('[data-hsave]')) { const s = curSettings(big.data); post('saveSettings', s); hubSet = null; big.data.settings = s; return renderBig(); }
   if (el('[data-hreset]')) { hubSet = { ...SET_DEF }; applySettings(SET_DEF); post('previewSettings', SET_DEF); return renderBig(); }
   if (el('[data-hpw]')) {
