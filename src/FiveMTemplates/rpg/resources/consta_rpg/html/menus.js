@@ -250,7 +250,8 @@ function tuneChanged() {
 const CR = {
   base: [['mom', 'Mama'], ['dad', 'Tata'], ['shape', 'Seamana cu (mama ↔ tata)', 100], ['skin', 'Pielea (mama ↔ tata)', 100]],
   hair: [['hair', 'Coafura'], ['hairColor', 'Culoarea parului'], ['hairHl', 'Suvite'], ['brows', 'Sprancene'], ['browsColor', 'Culoarea sprancenelor'], ['beard', 'Barba', null, -1], ['beardColor', 'Culoarea barbii'], ['eyes', 'Ochi']],
-  clothes: [['top', 'Bluza / geaca'], ['topTex', 'Model bluza'], ['under', 'Tricou dedesubt'], ['underTex', 'Model tricou'], ['arms', 'Brate / manusi'], ['legs', 'Pantaloni'], ['legsTex', 'Model pantaloni'], ['shoes', 'Pantofi'], ['shoesTex', 'Model pantofi']],
+  clothes: [['top', 'Bluza / geaca', null, -1], ['topTex', 'Model bluza'], ['under', 'Tricou dedesubt', null, -1], ['underTex', 'Model tricou'], ['arms', 'Brate / manusi', null, -1], ['legs', 'Pantaloni', null, -1], ['legsTex', 'Model pantaloni'], ['shoes', 'Pantofi', null, -1], ['shoesTex', 'Model pantofi']],
+  acc: [['hat', 'Palarie / sapca', null, -1], ['hatTex', 'Model palarie'], ['glasses', 'Ochelari', null, -1], ['glassesTex', 'Model ochelari'], ['mask', 'Masca', null, -1], ['maskTex', 'Model masca'], ['chain', 'Lant / cravata', null, -1], ['bag', 'Rucsac / geanta', null, -1], ['ears', 'Cercei', null, -1], ['watch', 'Ceas / bratara', null, -1]],
 };
 
 function openCreator(p) {
@@ -272,8 +273,11 @@ function renderCreator() {
     const max = fixedMax || M[key] || 0;
     const lo = min ?? 0;
     const v = L[key] ?? 0;
-    const shown = key === 'beard' && v < 0 ? 'Fara' : fixedMax ? v + '%' : `${v + 1} / ${max + 1}`;
-    html += `<div class="sl"><div class="lab"><span>${label}</span><b>${shown}</b></div><div class="ctl">
+    // texturile se ascund cand haina e "fara"
+    const base = key.endsWith('Tex') ? key.slice(0, -3) : null;
+    if (base && (L[base] ?? 0) < 0) continue;
+    const shown = lo < 0 && v < 0 ? '0 · Fara' : fixedMax ? v + '%' : `${v + 1} / ${max + 1}`;
+    html += `<div class="sl ${lo < 0 && v < 0 ? 'none' : ''}"><div class="lab"><span>${label}</span><b>${shown}</b></div><div class="ctl">
       <button class="arrow" data-cs="${key}" data-d="-1">‹</button>
       <input type="range" min="${lo}" max="${max}" value="${v}" data-cr="${key}">
       <button class="arrow" data-cs="${key}" data-d="1">›</button></div></div>`;
@@ -363,7 +367,7 @@ document.addEventListener('input', (e) => {
   if (!k || !cr) return;
   cr.look[k] = Number(e.target.value);
   const lab = e.target.closest('.sl').querySelector('.lab b');
-  if (lab) lab.textContent = e.target.max === '100' ? e.target.value + '%' : `${Number(e.target.value) + 1} / ${Number(e.target.max) + 1}`;
+  if (lab) lab.textContent = e.target.max === '100' ? e.target.value + '%' : Number(e.target.value) < 0 ? '0 · Fara' : `${Number(e.target.value) + 1} / ${Number(e.target.max) + 1}`;
   clearTimeout(crTimer);
   crTimer = setTimeout(() => crSet(k, Number(e.target.value)), 60);
 });

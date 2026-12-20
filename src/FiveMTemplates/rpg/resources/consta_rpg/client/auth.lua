@@ -70,6 +70,10 @@ RegisterNetEvent('consta:auth', function(info)
     MenuOpen = true
     pcall(function() ShutdownLoadingScreen() ShutdownLoadingScreenNui() end)
     TriggerEvent('consta:loadingDone')
+    -- ecranul de incarcare inchis dupa noi poate lua cursorul: il cerem din nou
+    for _, ms in ipairs({ 400, 1200, 2500 }) do
+        SetTimeout(ms, function() if not LoggedIn then SetNuiFocus(true, true) Nui('authFocus', nil) end end)
+    end
 end)
 
 RegisterNUICallback('authLogin', function(d, cb) TriggerServerEvent('consta:login', d.user, d.pass) cb('ok') end)
@@ -123,6 +127,7 @@ RegisterNetEvent('consta:spawnAt', function(c)
     SetNuiFocus(false, false)
     MenuOpen = false
     pending = nil
+    if ApplyLoadout then SetTimeout(500, function() ApplyLoadout(true) end) end
     DoScreenFadeIn(800)
     PlaySoundFrontend(-1, 'CHARACTER_SELECT', 'HUD_FRONTEND_DEFAULT_SOUNDSET', true)
 end)

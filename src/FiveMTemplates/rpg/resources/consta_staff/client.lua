@@ -41,7 +41,14 @@ CreateThread(function()
     end
 end)
 
--- ---------------- STAFF deasupra capului ----------------
+-- ---------------- OWNER / ADMIN / MOD / STAFF deasupra capului (la duty) ----------------
+RANK_TAG = {
+    owner = { 'OWNER', 255, 194, 75 },
+    admin = { 'ADMIN', 255, 90, 90 },
+    moderator = { 'MOD', 61, 214, 245 },
+    helper = { 'STAFF', 139, 124, 255 },
+}
+function IsFirstPersonView() return GetFollowPedCamViewMode() == 4 and not IsPedInAnyVehicle(PlayerPedId(), false) end
 local function text3d(x, y, z, text, r, g, b, scale)
     SetDrawOrigin(x, y, z, 0)
     SetTextScale(0.0, scale or 0.4)
@@ -70,11 +77,13 @@ CreateThread(function()
                 local head = GetPedBoneCoords(ped, 31086, 0.0, 0.0, 0.0)
                 local dist = #(myPos - head)
                 local maxDist = showIds and 120.0 or 40.0
-                if dist < maxDist and (ped ~= me or freecam) and IsEntityVisible(ped) then
+                -- il vezi si pe tine (camera din spate); in freecam/noclip la fel
+                if dist < maxDist and (ped ~= me or not IsFirstPersonView()) and IsEntityVisible(ped) then
                     sleep = 0
                     local z = head.z + 0.38
                     if duty then
-                        text3d(head.x, head.y, z + 0.13, 'STAFF', 139, 124, 255, 0.5)
+                        local r = RANK_TAG[st.csRank or ''] or RANK_TAG.helper
+                        text3d(head.x, head.y, z + 0.13, r[1], r[2], r[3], r[4], 0.55)
                         z = z - 0.02
                     end
                     local label = showIds and ('[' .. sid .. '] ' .. GetPlayerName(pl)) or (duty and GetPlayerName(pl) or nil)

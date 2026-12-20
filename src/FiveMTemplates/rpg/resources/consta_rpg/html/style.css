@@ -352,3 +352,24 @@ kbd{font-family:inherit;font-size:11px;padding:1px 6px;border-radius:5px;backgro
 .delta{top:calc(100% + 4px);right:12px;transform:none}
 @keyframes delta{0%{opacity:0;transform:translateY(-6px)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(8px)}}
 .tracker{top:120px}
+input,textarea{user-select:text;-webkit-user-select:text;caret-color:var(--accent)}
+
+/* ---------- 0.8.0: crearea personajului pe toata partea dreapta ---------- */
+.cpanel{right:0;top:0;bottom:0;transform:none;width:min(560px,34vw);max-height:none;height:100vh;border-radius:0;border:none;border-left:1px solid var(--rim);padding:36px 34px 28px;gap:16px;background:linear-gradient(90deg,rgba(10,14,22,.82),rgba(10,14,22,.95))}
+.cpanel h1{font-size:36px;margin:0}
+.ctabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ctab{min-height:46px;font-size:14px}
+.cpanel .cbody{flex:1;min-height:0;display:flex;flex-direction:column;gap:16px;overflow-y:auto;overflow-x:hidden;padding-right:8px}
+.cpanel .cbody::-webkit-scrollbar{width:6px}.cpanel .cbody::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:6px}
+.sl{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)}
+.sl .lab{font-size:14px}.sl .lab b{font-size:15px}
+.sl.none .lab b{color:var(--gold)}
+.sl .ctl{gap:10px}
+.sl input[type=range]{height:28px}
+.arrow{width:40px;height:40px;font-size:18px}
+.arrow:hover{border-color:var(--accent);color:var(--accent)}
+.seg button{min-height:50px;font-size:15px}
+.cfoot{display:flex;flex-direction:column;gap:10px;flex:none}
+.cfoot .crow{display:grid;grid-template-columns:1fr 1fr 52px 52px 1fr;gap:8px}
+.cfoot .crow .ghost{min-height:44px;padding:0 10px}
+#crSave{min-height:54px;font-size:16px}

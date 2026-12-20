@@ -204,6 +204,8 @@ local function useHotbar(slot)
         end
         local ped = PlayerPedId()
         local hash = GetHashKey(Config.Weapons[w.w].hash)
+        -- arma echipata dar lipsa de pe ped (dupa schimbare de model, moarte etc.): o punem inapoi
+        if not HasPedGotWeapon(ped, hash, false) and ApplyLoadout then ApplyLoadout(true) Wait(100) end
         if GetSelectedPedWeapon(ped) == hash then
             SetCurrentPedWeapon(ped, GetHashKey('WEAPON_UNARMED'), true)
         else
@@ -213,7 +215,7 @@ local function useHotbar(slot)
 end
 
 for i = 1, 5 do
-    RegisterCommand('cs_hot' .. i, function() useHotbar(i) end, false)
+    RegisterCommand('cs_hot' .. i, function() CreateThread(function() useHotbar(i) end) end, false)
     RegisterKeyMapping('cs_hot' .. i, 'CONSTA: bara rapida ' .. i, 'keyboard', tostring(i))
 end
 

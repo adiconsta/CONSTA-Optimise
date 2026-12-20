@@ -8,10 +8,15 @@ local zoomFace = false
 
 local DEFAULTS = {
     m = { sex = 'm', mom = 21, dad = 0, shape = 50, skin = 50, hair = 2, hairColor = 0, hairHl = 0, brows = 0, browsColor = 0, beard = -1, beardColor = 0, eyes = 0,
-          top = 0, topTex = 0, under = 15, underTex = 0, arms = 0, legs = 0, legsTex = 0, shoes = 1, shoesTex = 0 },
+          top = 0, topTex = 0, under = 15, underTex = 0, arms = 0, legs = 0, legsTex = 0, shoes = 1, shoesTex = 0,
+          hat = -1, hatTex = 0, glasses = -1, glassesTex = 0, mask = -1, maskTex = 0, chain = -1, bag = -1, watch = -1, ears = -1 },
     f = { sex = 'f', mom = 21, dad = 0, shape = 30, skin = 50, hair = 4, hairColor = 0, hairHl = 0, brows = 0, browsColor = 0, beard = -1, beardColor = 0, eyes = 0,
-          top = 0, topTex = 0, under = 14, underTex = 0, arms = 0, legs = 0, legsTex = 0, shoes = 0, shoesTex = 0 },
+          top = 0, topTex = 0, under = 14, underTex = 0, arms = 0, legs = 0, legsTex = 0, shoes = 0, shoesTex = 0,
+          hat = -1, hatTex = 0, glasses = -1, glassesTex = 0, mask = -1, maskTex = 0, chain = -1, bag = -1, watch = -1, ears = -1 },
 }
+
+-- "fara" (valoarea -1 in meniu): ce haina pune GTA cand nu porti nimic
+local NONE = { m = { [11] = 15, [8] = 15, [3] = 15, [4] = 61, [6] = 34 }, f = { [11] = 15, [8] = 14, [3] = 15, [4] = 15, [6] = 35 } }
 
 local function copy(t)
     local o = {}
@@ -35,6 +40,8 @@ function ApplyLook(look)
         SetPlayerModel(PlayerId(), model)
         SetModelAsNoLongerNeeded(model)
         SetPedDefaultComponentVariation(PlayerPedId())
+        -- schimbarea modelului sterge armele: le punem inapoi
+        if ApplyLoadout then SetTimeout(200, function() ApplyLoadout(true) end) end
     end
     local ped = PlayerPedId()
     SetPedHeadBlendData(ped, look.mom or 21, look.dad or 0, 0, look.mom or 21, look.dad or 0, 0, (look.shape or 50) / 100.0, (look.skin or 50) / 100.0, 0.0, false)
@@ -49,22 +56,42 @@ function ApplyLook(look)
         SetPedHeadOverlay(ped, 1, 255, 0.0)
     end
     SetPedEyeColor(ped, look.eyes or 0)
-    SetPedComponentVariation(ped, 11, look.top or 0, look.topTex or 0, 0)
-    SetPedComponentVariation(ped, 8, look.under or 15, look.underTex or 0, 0)
-    SetPedComponentVariation(ped, 3, look.arms or 0, 0, 0)
-    SetPedComponentVariation(ped, 4, look.legs or 0, look.legsTex or 0, 0)
-    SetPedComponentVariation(ped, 6, look.shoes or 0, look.shoesTex or 0, 0)
+    local none = NONE[look.sex == 'f' and 'f' or 'm']
+    local function comp(c, v, tex)
+        v = v or 0
+        if v < 0 then SetPedComponentVariation(ped, c, none[c] or 0, 0, 0) else SetPedComponentVariation(ped, c, v, tex or 0, 0) end
+    end
+    comp(11, look.top, look.topTex)
+    comp(8, look.under or 15, look.underTex)
+    comp(3, look.arms)
+    comp(4, look.legs, look.legsTex)
+    comp(6, look.shoes, look.shoesTex)
+    -- accesorii (-1 = fara)
+    SetPedComponentVariation(ped, 1, math.max(0, look.mask or -1), (look.mask or -1) >= 0 and (look.maskTex or 0) or 0, 0)
+    SetPedComponentVariation(ped, 7, math.max(0, look.chain or -1), 0, 0)
+    SetPedComponentVariation(ped, 5, math.max(0, look.bag or -1), 0, 0)
+    local function prop(p, v, tex)
+        if (v or -1) < 0 then ClearPedProp(ped, p) else SetPedPropIndex(ped, p, v, tex or 0, true) end
+    end
+    prop(0, look.hat, look.hatTex)
+    prop(1, look.glasses, look.glassesTex)
+    prop(2, look.ears, 0)
+    prop(6, look.watch, 0)
 end
 
 local function limits()
     local ped = PlayerPedId()
     local function draw(c) return math.max(0, GetNumberOfPedDrawableVariations(ped, c) - 1) end
     local function tex(c, d) return math.max(0, GetNumberOfPedTextureVariations(ped, c, d) - 1) end
+    local function pdraw(p) return math.max(0, GetNumberOfPedPropDrawableVariations(ped, p) - 1) end
+    local function ptex(p, d) if (d or -1) < 0 then return 0 end return math.max(0, GetNumberOfPedPropTextureVariations(ped, p, d) - 1) end
     return {
         mom = 45, dad = 45, hair = draw(2), hairColor = math.max(0, GetNumHairColors() - 1), hairHl = math.max(0, GetNumHairColors() - 1),
         brows = math.max(0, GetPedHeadOverlayNum(2) - 1), browsColor = 63, beard = math.max(0, GetPedHeadOverlayNum(1) - 1), beardColor = 63, eyes = 31,
         top = draw(11), topTex = tex(11, Look.top), under = draw(8), underTex = tex(8, Look.under), arms = draw(3),
         legs = draw(4), legsTex = tex(4, Look.legs), shoes = draw(6), shoesTex = tex(6, Look.shoes),
+        mask = draw(1), maskTex = tex(1, math.max(0, Look.mask or 0)), chain = draw(7), bag = draw(5),
+        hat = pdraw(0), hatTex = ptex(0, Look.hat), glasses = pdraw(1), glassesTex = ptex(1, Look.glasses), ears = pdraw(2), watch = pdraw(6),
     }
 end
 
@@ -85,14 +112,22 @@ function StartCreator(existing)
     if MenuOpen then CloseFocus() end
     local sex = (type(existing) == 'table' and existing.sex == 'f') and 'f' or 'm'
     Look = type(existing) == 'table' and copy(existing) or copy(DEFAULTS[sex])
+    for k, v in pairs(DEFAULTS[sex]) do if Look[k] == nil then Look[k] = v end end
     DoScreenFadeOut(300)
     Wait(400)
     ApplyLook(Look)
     local ped = PlayerPedId()
     local r = Config.Creator.room
     RequestCollisionAtCoord(r.x, r.y, r.z)
+    FreezeEntityPosition(ped, false)
     SetEntityCoords(ped, r.x, r.y, r.z, false, false, false, false)
     SetEntityHeading(ped, r.w)
+    local t0 = GetGameTimer()
+    while not HasCollisionLoadedAroundEntity(ped) and GetGameTimer() - t0 < 3000 do Wait(0) end
+    -- pe podea (altfel ramane in aer, cu capul in tavan)
+    local ok, gz = GetGroundZFor_3dCoord(r.x, r.y, r.z + 0.5, false)
+    if ok and math.abs(gz - r.z) < 3.0 then SetEntityCoords(ped, r.x, r.y, gz, false, false, false, false) end
+    Wait(200)
     FreezeEntityPosition(ped, true)
     SetEntityInvincible(ped, true)
     ClearPedTasksImmediately(ped)
@@ -131,7 +166,8 @@ RegisterNUICallback('creatorSet', function(d, cb)
         Look[key] = tonumber(value) or 0
         -- texturile depind de haina aleasa: le resetam
         if key == 'top' then Look.topTex = 0 elseif key == 'under' then Look.underTex = 0
-        elseif key == 'legs' then Look.legsTex = 0 elseif key == 'shoes' then Look.shoesTex = 0 end
+        elseif key == 'legs' then Look.legsTex = 0 elseif key == 'shoes' then Look.shoesTex = 0
+        elseif key == 'hat' then Look.hatTex = 0 elseif key == 'glasses' then Look.glassesTex = 0 elseif key == 'mask' then Look.maskTex = 0 end
     end
     ApplyLook(Look)
     if key == 'sex' then placeCam() end

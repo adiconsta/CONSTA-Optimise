@@ -52,6 +52,7 @@ window.addEventListener('message', (ev) => {
       else { setTab('register'); setTimeout(() => $('aUser').focus(), 100); }
       $('auth').classList.add('show');
       break;
+    case 'authFocus': { const a = document.activeElement; if (!a || a.tagName !== 'INPUT') ($('aUser').value ? $('aPass') : $('aUser')).focus(); break; }
     case 'authError': aBusy = false; $('authGo').classList.remove('busy'); $('authErr').textContent = d; $('auth').querySelector('.authpanel').classList.remove('shake'); void $('auth').offsetWidth; $('auth').querySelector('.authpanel').classList.add('shake'); break;
     case 'spawnSelect': spawnOpts = d; $('auth').classList.remove('show'); renderSpawn(); $('spawnSel').classList.add('show'); break;
     case 'authDone': $('auth').classList.remove('show'); $('spawnSel').classList.remove('show'); document.body.classList.remove('preauth'); break;

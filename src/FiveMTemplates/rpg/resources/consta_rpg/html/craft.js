@@ -5,7 +5,7 @@ function renderCraft() {
   if (!cr8Sel || !d.list.find((r) => r.id === cr8Sel)) cr8Sel = d.list[0] && d.list[0].id;
   const r = d.list.find((x) => x.id === cr8Sel);
   const can = (x, t = 1) => d.level >= x.level && x.needs.every((n) => n.have >= n.n * t);
-  const list = d.list.map((x) => `<button class="crow ${x.id === cr8Sel ? 'on' : ''} ${can(x) ? '' : 'no'}" data-cr8="${x.id}">
+  const list = d.list.map((x) => `<button class="cfrow ${x.id === cr8Sel ? 'on' : ''} ${can(x) ? '' : 'no'}" data-cr8="${x.id}">
       <span class="cic ${x.out.weapon ? 'w' : ''}">${icon(x.out.icon)}</span><div><b>${esc(x.label)}</b><span>${x.level > d.level ? 'Nivel ' + x.level : x.needs.map((n) => n.n + ' ' + n.label).join(' · ')}</span></div>${x.out.count > 1 ? `<em>x${x.out.count}</em>` : ''}</button>`).join('');
   let det = '';
   if (r) {
@@ -21,7 +21,7 @@ function renderCraft() {
       <button class="btn primary" data-cr8go ${can(r, cr8Times) && !d.busy ? '' : 'disabled'}>${d.busy ? 'Lucrezi deja ceva' : 'Fa ' + (cr8Times > 1 ? cr8Times + 'x ' : '') + esc(r.label)}</button>`;
   }
   $('craftWin').innerHTML = `<div class="mhead"><div><span class="kicker">ATELIER DE CRAFTING</span><h1>${esc(d.bench)}</h1></div><button class="ghost" data-close>Inchide · ESC</button></div>
-    <div class="cbody"><div class="clist">${list}</div><div class="cdet card2">${det}</div></div>
+    <div class="cfbody"><div class="clist">${list}</div><div class="cdet card2">${det}</div></div>
     <p class="muted" style="margin:0">Materiale: joburi (Fier, Stofa, Chimicale), raiduri si evenimente (Componente, Electronice), arme topite (Fier).</p>`;
 }
 function craftBar(d) {

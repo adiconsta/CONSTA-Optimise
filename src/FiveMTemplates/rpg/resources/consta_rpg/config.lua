@@ -191,7 +191,7 @@ Config.Battlepass = {
 
 -- crearea personajului (camera de creare din joc)
 Config.Creator = {
-    room = vector4(402.86, -996.73, -99.0, 180.0),
+    room = vector4(402.86, -996.73, -100.0, 180.0),   -- se poate muta din /dev
 }
 
 -- tuner (din garaj, tasta K): pret pe fiecare treapta de performanta, pret fix pe schimbarile de aspect
