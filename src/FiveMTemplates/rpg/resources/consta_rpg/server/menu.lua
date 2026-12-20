@@ -139,6 +139,7 @@ RegisterNetEvent('consta:buyTune', function(model, tune)
     local old = p.data.tune[model] or {}
     local new = cleanTune(tune)
     local cost = tuneCost(old, new)
+    if OwnsBusiness and OwnsBusiness(src, 'garage') then cost = math.floor(cost * 0.75) end
     if cost > 0 and not RemoveMoney(src, cost) then
         TriggerClientEvent('consta:tuneResult', src, false, old)
         return Notify(src, ('Tuning-ul costa %s. Nu ai destui bani.'):format(FormatMoney(cost)), 'error')

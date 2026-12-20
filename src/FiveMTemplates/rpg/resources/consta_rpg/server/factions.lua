@@ -203,6 +203,7 @@ RegisterNetEvent('consta:factionDuty', function()
     local on = not onDuty(src)
     Player(src).state:set('csFDuty', on, true)
     TriggerClientEvent('consta:factionDuty', src, on)
+    if GetResourceState('pma-voice') == 'started' then exports['pma-voice']:setPlayerRadio(src, on and 1 or 0) end
     factionNotify(fid, ('%s %s duty.'):format(Players[src].name, on and 'a intrat la' or 'a iesit de la'))
 end)
 

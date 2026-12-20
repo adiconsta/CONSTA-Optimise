@@ -30,7 +30,7 @@ public sealed class FiveMServerViewModel : ObservableObject, IPageActivated, IDi
         Template = string.IsNullOrEmpty(i.Template) ? "rpg" : i.Template;
 
         InstallCommand = new AsyncRelayCommand(InstallAsync, () => !Busy);
-        StartCommand = new RelayCommand(Start, () => !Busy && Installed && !Running);
+        StartCommand = new AsyncRelayCommand(StartAsync, () => !Busy && Installed && !Running);
         StopCommand = new AsyncRelayCommand(StopAsync, () => !Busy && Running);
         RestartCommand = new AsyncRelayCommand(RestartAsync, () => !Busy && Running);
         SendCommand = new RelayCommand(SendCmd, () => Running);
@@ -139,7 +139,7 @@ public sealed class FiveMServerViewModel : ObservableObject, IPageActivated, IDi
 
     // ---------------- comenzi ----------------
     public AsyncRelayCommand InstallCommand { get; }
-    public RelayCommand StartCommand { get; }
+    public AsyncRelayCommand StartCommand { get; }
     public AsyncRelayCommand StopCommand { get; }
     public AsyncRelayCommand RestartCommand { get; }
     public RelayCommand SendCommand { get; }
@@ -193,8 +193,18 @@ public sealed class FiveMServerViewModel : ObservableObject, IPageActivated, IDi
         finally { Busy = false; Refresh(); RunChecks(); }
     }
 
-    private void Start()
+    private async Task StartAsync()
     {
+        if (ServerManager.ModsMissing)
+        {
+            Busy = true;
+            try
+            {
+                var warn = await Task.Run(() => ServerManager.EnsureModsAsync());
+                if (warn != null) Toast.Show(warn, ToastKind.Warning);
+            }
+            finally { Busy = false; }
+        }
         var err = ServerManager.Start();
         if (err != null) Toast.Show(err, ToastKind.Warning);
         Refresh();
@@ -210,7 +220,7 @@ public sealed class FiveMServerViewModel : ObservableObject, IPageActivated, IDi
     {
         Busy = true;
         try { await ServerManager.StopAsync(); await Task.Delay(800); } finally { Busy = false; }
-        Start();
+        await StartAsync();
     }
 
     private void SendCmd()

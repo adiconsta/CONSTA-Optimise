@@ -29,7 +29,7 @@ RegisterNetEvent('consta:storeRob', function(i)
     if (StoreCd[i] or 0) > now then return Notify(src, ('Casa e goala. Revino in %d minute.'):format(math.ceil((StoreCd[i] - now) / 60)), 'error') end
     StoreCd[i] = now + Config.StoreRob.cooldown
     Active[src] = { kind = 'store', i = i, started = now }
-    TriggerClientEvent('consta:storeRobStart', src, Config.StoreRob.time)
+    TriggerClientEvent('consta:storeRobStart', src, Config.StoreRob.time, cops() == 0 and Config.Solo.enabled and Config.Solo.storeStars or nil)
     TriggerEvent('consta:dispatch', { kind = 'store', src = src, coords = st.coords, masked = GetPedDrawableVariation(GetPlayerPed(src), 1) > 0, heat = 4 })
     if AddHeat then AddHeat(src, 3) end
 end)
@@ -41,9 +41,10 @@ RegisterNetEvent('consta:storeRobDone', function()
     Active[src] = nil
     local st = Config.Stores[a.i]
     if os.time() - a.started < Config.StoreRob.time - 1 or not near(src, st.coords, 6.0) then return Notify(src, 'Jaful a esuat: ai plecat prea repede.', 'error') end
-    local cash = math.random(Config.StoreRob.reward[1], Config.StoreRob.reward[2])
-    GiveItem(src, 'bani_murdari', cash)
+    local cash = PayDirty(src, math.random(Config.StoreRob.reward[1], Config.StoreRob.reward[2]), 'jaful de la magazin')
     Notify(src, ('Ai luat %s%s bani murdari. Spala-i la spalatorie.'):format(FormatMoney(cash), Config.Currency), 'gold')
+    local cd = Config.CrateDrops and Config.CrateDrops.store
+    if cd and math.random() < cd.chance and GiveCrate then GiveCrate(src, cd.item, 'Sub tejghea') end
     NewsPost(('Jaf armat la %s! Politia cauta suspectul.'):format(st.name))
 end)
 RegisterNetEvent('consta:robCancel', function() Active[source] = nil end)
@@ -57,12 +58,18 @@ RegisterNetEvent('consta:bankHack', function(i)
     local H = Config.Heist
     local now = os.time()
     if p.data.level < H.minLevel then return Notify(src, ('Iti trebuie nivelul %d.'):format(H.minLevel), 'error') end
-    if cops() < H.minCops and not HasRank(src, 'admin') then return Notify(src, ('Prea putini politisti la duty (%d/%d). Jaful la banca are nevoie de cineva care sa raspunda.'):format(cops(), H.minCops), 'error') end
+    local solo = false
+    if cops() < H.minCops then
+        -- mod solo: fara politisti jucatori, raspunde politia NPC din GTA (mai multe stele)
+        if Config.Solo.enabled and cops() == 0 then solo = true
+        elseif not HasRank(src, 'admin') then return Notify(src, ('Prea putini politisti la duty (%d/%d). Jaful la banca are nevoie de cineva care sa raspunda.'):format(cops(), H.minCops), 'error') end
+    end
     if (BankCd[i] or 0) > now then return Notify(src, ('Seiful e gol. Revino in %d minute.'):format(math.ceil((BankCd[i] - now) / 60)), 'error') end
     if now - lastHeist < H.globalCooldown and not HasRank(src, 'admin') then return Notify(src, 'Politia e in alerta dupa ultimul jaf. Mai asteapta.', 'error') end
     if (p.data.inv.hack or 0) < 1 then return Notify(src, 'Iti trebuie un Dispozitiv de hack (atelier, nivel 10).', 'error') end
     Active[src] = { kind = 'hack', i = i, started = now }
-    TriggerClientEvent('consta:bankHackStart', src, i)
+    TriggerClientEvent('consta:bankHackStart', src, i, { solo = solo and Config.Solo.bankStars or nil, hacker = HasCrew and HasCrew(src, 'hacker') or false })
+    if solo then Notify(src, 'Mod solo: niciun politist la duty, asa ca vine politia orasului. Pregateste-te de urmarire!', 'info') end
 end)
 
 RegisterNetEvent('consta:bankHackResult', function(ok)
@@ -109,12 +116,12 @@ RegisterNetEvent('consta:bankBoxDone', function()
     for _ in pairs(o.boxes) do n = n + 1 end
     if n >= Config.Heist.boxes then return end
     o.boxes[n + 1] = true
-    local cash = math.random(Config.Heist.perBox[1], Config.Heist.perBox[2])
-    GiveItem(src, 'bani_murdari', cash)
+    local cash = PayDirty(src, math.random(Config.Heist.perBox[1], Config.Heist.perBox[2]), 'cutia de valori')
     Notify(src, ('Cutia %d/%d: +%s%s bani murdari.'):format(n + 1, Config.Heist.boxes, FormatMoney(cash), Config.Currency), 'gold')
     if n + 1 >= Config.Heist.boxes then
         BankOpen[a.i] = nil
         TriggerClientEvent('consta:bankOpen', -1, a.i, false)
+        if GiveCrate and Config.CrateDrops then GiveCrate(src, Config.CrateDrops.heist, 'Seiful golit') end
         NewsPost(('Hotii au golit seiful de la %s si au fugit!'):format(b.name))
     end
 end)
@@ -124,12 +131,18 @@ RegisterNetEvent('consta:launder', function()
     local src = source
     local p = Players[src]
     local L = Config.Laundry
-    if not p or not near(src, L.coords, 3.0) or Active[src] then return end
+    local cut = L.cut
+    if not p or Active[src] then return end
+    if not near(src, L.coords, 3.0) then
+        local cw = OwnedBusinessNear and OwnedBusinessNear(src, 'carwash')
+        if not cw then return end
+        cut = 0.15
+    end
     local have = p.data.inv.bani_murdari or 0
     if have < 1 then return Notify(src, 'Nu ai bani murdari.', 'error') end
     local amount = math.min(have, L.max)
     RemoveItem(src, 'bani_murdari', amount)
-    Active[src] = { kind = 'launder', amount = amount, started = os.time() }
+    Active[src] = { kind = 'launder', amount = amount, started = os.time(), cut = cut }
     TriggerClientEvent('consta:launderStart', src, L.time, amount)
 end)
 
@@ -142,7 +155,7 @@ RegisterNetEvent('consta:launderDone', function()
         GiveItem(src, 'bani_murdari', a.amount)
         return Notify(src, 'Ai plecat prea repede: banii ti-au ramas murdari.', 'error')
     end
-    local clean = math.floor(a.amount * (1 - Config.Laundry.cut))
+    local clean = math.floor(a.amount * (1 - (a.cut or Config.Laundry.cut)))
     AddMoney(src, clean)
     Notify(src, ('Ai spalat %s%s si ai primit %s%s curati.'):format(FormatMoney(a.amount), Config.Currency, FormatMoney(clean), Config.Currency), 'success')
 end)

@@ -24,6 +24,7 @@ local function reward(src, r, label)
     if r.money then AddMoney(src, r.money) end
     if r.xp then AddXP(src, r.xp, label) end
     if r.item then GiveItem(src, r.item, 1) end
+    if GiveCrate and Config.CrateDrops and math.random() < 0.5 then GiveCrate(src, Config.CrateDrops.event, 'Eveniment') end
     if r.luck then GiveWeaponLoot(src, nil, RollRarity(r.luck)) end
     if RollMaterials then RollMaterials(src, 'event') end
     if AddClanPoints then AddClanPoints(src, label == 'King of the Hill' and Config.Clans.points.koth or Config.Clans.points.event) end

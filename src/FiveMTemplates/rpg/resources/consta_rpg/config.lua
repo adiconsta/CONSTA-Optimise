@@ -637,3 +637,85 @@ Config.Heist = { minCops = 2, boxes = 3, boxTime = 12, perBox = { 6000, 12000 },
 
 Config.Laundry = { name = 'Spalatoria de pe Mirror Park', coords = vector3(1136.0, -989.0, 46.11), cut = 0.25, max = 50000, time = 30 }
 Config.Bounty = { minHeat = 10, perHeat = 500 }
+
+-- ============================================================
+--  0.14.0: mod solo, echipa NPC, afaceri, cutii speciale
+-- ============================================================
+-- Mod solo: cand nu e niciun politist la duty, jafurile merg oricum si vine politia NPC din GTA.
+Config.Solo = { enabled = true, storeStars = 2, bankStars = 4, drugStars = 2 }
+
+-- Echipa NPC: ii suni din meniul Y (Echipa mea) si vin la tine. Iau o parte din banii murdari.
+Config.Crew = {
+    max = 2,
+    minutes = 30,
+    roles = {
+        { id = 'gunman', label = 'Pistolar', desc = 'Lupta langa tine si trage in cine te ataca. Vesta grea + pusca.', price = 4000, cut = 0.12, model = 's_m_y_blackops_01', weapon = 'WEAPON_CARBINERIFLE', armor = 100, health = 300, level = 3 },
+        { id = 'hacker', label = 'Hacker',   desc = 'La seifurile Fleeca: hack mai usor si inca o incercare daca gresesti.', price = 5000, cut = 0.15, model = 'a_m_y_hipster_01', weapon = 'WEAPON_PISTOL', armor = 50, health = 200, level = 8 },
+        { id = 'driver', label = 'Sofer',    desc = 'Vine cu o Kuruma blindata. Urci in spate si te duce la punctul de pe harta, sau scapa de politie.', price = 3500, cut = 0.10, model = 'g_m_y_mexgoon_01', weapon = 'WEAPON_MICROSMG', armor = 50, health = 250, level = 5, car = 'kuruma2' },
+    },
+}
+
+-- Afaceri: fac bani si cand esti offline (pana se umple seiful), le aperi de atacuri.
+Config.Business = {
+    max = 4,
+    sellBack = 0.6,
+    tickMinutes = 5,               -- cat de des se adauga venitul (si offline, calculat la intrare)
+    raid = { minutes = 45, chance = 0.35, minFill = 0.4, timeLimit = 300, enemies = { 4, 6 }, loss = 0.3, bonus = 0.1, models = { 'g_m_y_ballaeast_01', 'g_m_y_lost_01', 'g_m_y_mexgoon_02' } },
+    upgrades = {
+        { id = 'staff',    label = 'Personal',     desc = '+35% venit pe ora',             price = 0.35 },
+        { id = 'storage',  label = 'Seif mai mare', desc = '+60% bani tinuti in afacere',   price = 0.30 },
+        { id = 'security', label = 'Securitate',   desc = 'Atacuri mai rare, pierderi la jumatate', price = 0.25 },
+    },
+    list = {
+        { id = 'carwash', name = 'Spalatoria auto Strawberry', price = 90000,  perHour = 1100, cap = 12000, coords = vector3(25.4, -1392.0, 29.33), level = 5,  blip = 100, perk = 'Speli banii murdari aici cu doar 15% pierdere.' },
+        { id = 'garage',  name = 'Garajul de tuning La Mesa',  price = 150000, perHour = 1800, cap = 20000, coords = vector3(731.0, -1088.0, 22.17), level = 10, blip = 446, perk = 'Tuning-ul tau costa cu 25% mai putin.' },
+        { id = 'club',    name = 'Clubul de pe Del Perro',     price = 250000, perHour = 3000, cap = 32000, coords = vector3(-1388.5, -586.6, 30.22), level = 15, blip = 614, perk = 'Bonus XP x1.25 cat esti in club (si prietenii tai).' },
+        { id = 'depot',   name = 'Depozitul din Elysian',      price = 180000, perHour = 2400, cap = 26000, coords = vector3(152.9, -3103.6, 5.9),   level = 12, blip = 478, dirty = true, perk = 'Face bani murdari; ii speli la spalatorie.' },
+    },
+}
+
+-- Cutii speciale (deschidere cu rola animata). Se castiga jucand; unele se pot cumpara cu bani din joc.
+-- reward: money = {min,max} | item = id, count | weapon = true (raritate din w) | car = model | title = text | dirty = {min,max}
+Config.CrateCars = {
+    { model = 'elegy',    name = 'Elegy Retro',   rar = 'Rar' },
+    { model = 'comet2',   name = 'Comet',         rar = 'Rar' },
+    { model = 'jester',   name = 'Jester',        rar = 'Epic' },
+    { model = 'infernus', name = 'Infernus',      rar = 'Epic' },
+    { model = 't20',      name = 'T20',           rar = 'Legendar' },
+    { model = 'emerus',   name = 'Emerus',        rar = 'Legendar' },
+    { model = 'krieger',  name = 'Krieger',       rar = 'Legendar' },
+}
+Config.Crates = {
+    { id = 'strada', label = 'Cutia de strada', color = '#5EE38E', price = 3000, desc = 'Bani, iteme utile si sanse mici la arme.',
+      rewards = {
+        { w = 30, rar = 'Comun', money = { 1500, 4000 } }, { w = 18, rar = 'Comun', item = 'medkit', count = 3 }, { w = 14, rar = 'Comun', item = 'sperclu', count = 2 },
+        { w = 12, rar = 'Rar', item = 'bijuterii', count = 2 }, { w = 10, rar = 'Rar', money = { 5000, 9000 } }, { w = 8, rar = 'Rar', weapon = 'Rar' },
+        { w = 5, rar = 'Epic', item = 'booster_xp', count = 1 }, { w = 2.5, rar = 'Epic', weapon = 'Epic' }, { w = 0.5, rar = 'Legendar', money = { 25000, 40000 } } } },
+    { id = 'arme', label = 'Cutia de arme', color = '#FF9A5C', price = 14000, desc = 'Mereu o arma. Raritatea e norocul tau.',
+      rewards = { { w = 50, rar = 'Comun', weapon = 'Comun' }, { w = 30, rar = 'Rar', weapon = 'Rar' }, { w = 15, rar = 'Epic', weapon = 'Epic' }, { w = 5, rar = 'Legendar', weapon = 'Legendar' } } },
+    { id = 'masini', label = 'Cutia de masini', color = '#4D9DFF', price = 45000, desc = 'O masina care nu se vinde in magazin, sau bani daca o ai deja.',
+      rewards = { { w = 40, rar = 'Rar', car = 'elegy' }, { w = 26, rar = 'Rar', car = 'comet2' }, { w = 14, rar = 'Epic', car = 'jester' }, { w = 10, rar = 'Epic', car = 'infernus' },
+        { w = 4, rar = 'Legendar', car = 't20' }, { w = 3.5, rar = 'Legendar', car = 'emerus' }, { w = 2.5, rar = 'Legendar', car = 'krieger' } } },
+    { id = 'legendara', label = 'Cutia legendara', color = '#FFC24B', price = 0, desc = 'Nu se cumpara: o castigi din raiduri, evenimente, nivele (la fiecare 10) si battlepass.',
+      rewards = { { w = 30, rar = 'Epic', money = { 30000, 60000 } }, { w = 25, rar = 'Epic', weapon = 'Epic' }, { w = 18, rar = 'Legendar', weapon = 'Legendar' },
+        { w = 12, rar = 'Epic', car = 'infernus' }, { w = 7, rar = 'Legendar', car = 't20' }, { w = 5, rar = 'Legendar', title = 'Norocosul' }, { w = 3, rar = 'Legendar', car = 'krieger' } } },
+    { id = 'murdara', label = 'Cutia contrabandistului', color = '#C2B9FF', price = 0, desc = 'Din jafuri si afaceri ilegale: bani murdari, droguri, unelte.',
+      rewards = { { w = 35, rar = 'Comun', dirty = { 4000, 9000 } }, { w = 20, rar = 'Rar', item = 'cocaina', count = 3 }, { w = 15, rar = 'Rar', item = 'hack', count = 1 },
+        { w = 15, rar = 'Rar', item = 'sperclu', count = 4 }, { w = 10, rar = 'Epic', dirty = { 15000, 30000 } }, { w = 5, rar = 'Legendar', weapon = 'Legendar' } } },
+}
+Config.Items.cutie_strada    = { label = 'Cutia de strada',        desc = 'O deschizi din Y › Cutii sau din inventar.', icon = 'box', rar = 'Comun',    price = 0, use = 'crate', crate = 'strada' }
+Config.Items.cutie_arme      = { label = 'Cutia de arme',          desc = 'O deschizi din Y › Cutii sau din inventar.', icon = 'box', rar = 'Rar',      price = 0, use = 'crate', crate = 'arme' }
+Config.Items.cutie_masini    = { label = 'Cutia de masini',        desc = 'O deschizi din Y › Cutii sau din inventar.', icon = 'box', rar = 'Epic',     price = 0, use = 'crate', crate = 'masini' }
+Config.Items.cutie_legendara = { label = 'Cutia legendara',        desc = 'O deschizi din Y › Cutii sau din inventar.', icon = 'box', rar = 'Legendar', price = 0, use = 'crate', crate = 'legendara' }
+Config.Items.cutie_murdara   = { label = 'Cutia contrabandistului', desc = 'O deschizi din Y › Cutii sau din inventar.', icon = 'box', rar = 'Epic',    price = 0, use = 'crate', crate = 'murdara' }
+for _, k in ipairs({ 'cutie_strada', 'cutie_arme', 'cutie_masini', 'cutie_legendara', 'cutie_murdara' }) do
+    Config.Items[k].weight = 1.0
+end
+-- unde mai castigi cutii (pe langa cumparat)
+Config.CrateDrops = {
+    levelEvery = 10,            -- la fiecare 10 nivele: o cutie legendara
+    raid = 'cutie_legendara',   -- castigatorii raidului
+    heist = 'cutie_murdara',    -- la fiecare seif golit
+    store = { item = 'cutie_strada', chance = 0.25 },
+    event = 'cutie_strada',
+}

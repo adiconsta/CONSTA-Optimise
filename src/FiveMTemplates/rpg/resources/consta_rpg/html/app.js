@@ -388,6 +388,17 @@ window.addEventListener('message', (ev) => {
     case 'toggleHud': hudOff = !hudOff; $('hud').classList.toggle('hidden', hudOff); break;
     case 'close': closeAll(); break;
     case 'vitals': vitals(d); break;
+    case 'voice': {
+      const v = $('voice');
+      if (!d || !d.on) { v.classList.add('off'); break; }
+      v.classList.remove('off');
+      v.classList.toggle('talk', !!d.talking);
+      v.classList.toggle('radio', !!d.radioTalking);
+      v.dataset.lvl = d.level || 2;
+      $('voiceMode').textContent = d.radioTalking ? 'Statie ' + d.radio : d.mode;
+      $('voiceSub').textContent = d.talking ? 'vorbesti...' : d.radio ? 'Caps Lock statia ' + d.radio : 'N vorbesti · O raza';
+      break;
+    }
     case 'arena': board(d, 'arena'); break;
     case 'liveBoard': board(d, 'live'); break;
     case 'raid': board(d, 'raid'); break;

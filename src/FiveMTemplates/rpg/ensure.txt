@@ -1,6 +1,9 @@
 # resursele cerute de template, in ordine (aplicatia le adauga in server.cfg daca lipsesc)
 # -nume = resursa veche dezactivata (comentata in server.cfg)
 -chat
+bob74_ipl
+pma-voice
+rpemotes-reborn
 consta_loading
 consta_chat
 consta_rpg

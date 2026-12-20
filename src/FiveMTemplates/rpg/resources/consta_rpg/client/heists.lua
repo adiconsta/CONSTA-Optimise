@@ -21,25 +21,31 @@ local function hold(label, secs, center, maxDist, scenario)
     return ok
 end
 
-RegisterNetEvent('consta:storeRobStart', function(secs)
+RegisterNetEvent('consta:storeRobStart', function(secs, soloStars)
     busy = true
     local c = GetEntityCoords(PlayerPedId())
     ClientNotify('Alarma a pornit! Tine pozitia langa casa de marcat.', 'error')
-    SetPlayerWantedLevel(PlayerId(), math.max(2, GetPlayerWantedLevel(PlayerId())), false)
+    SetPlayerWantedLevel(PlayerId(), math.max(soloStars or 2, GetPlayerWantedLevel(PlayerId())), false)
     SetPlayerWantedLevelNow(PlayerId(), false)
     if hold('Golesti casa de marcat', secs, c, 6.0, 'PROP_HUMAN_PARKING_METER') then TriggerServerEvent('consta:storeRobDone')
     else TriggerServerEvent('consta:robCancel') ClientNotify('Ai plecat: jaful a esuat.', 'error') end
     busy = false
 end)
 
-RegisterNetEvent('consta:bankHackStart', function(i)
+RegisterNetEvent('consta:bankHackStart', function(i, opt)
+    opt = opt or {}
     busy = true
     local ped = PlayerPedId()
     TaskStartScenarioInPlace(ped, 'WORLD_HUMAN_STAND_MOBILE', 0, true)
-    local ok = SkillCheck and SkillCheck(5, 1.45) or false
+    -- cu hackerul in echipa: minijoc mai usor si inca o incercare
+    local ok = SkillCheck and SkillCheck(opt.hacker and 4 or 5, opt.hacker and 1.15 or 1.45) or false
+    if not ok and opt.hacker and SkillCheck then
+        ClientNotify('Hackerul: "Stai, mai incerc o data!"', 'info')
+        ok = SkillCheck(4, 1.0)
+    end
     ClearPedTasks(ped)
     TriggerServerEvent('consta:bankHackResult', ok)
-    SetPlayerWantedLevel(PlayerId(), 3, false)
+    SetPlayerWantedLevel(PlayerId(), opt.solo or 3, false)
     SetPlayerWantedLevelNow(PlayerId(), false)
     busy = false
 end)

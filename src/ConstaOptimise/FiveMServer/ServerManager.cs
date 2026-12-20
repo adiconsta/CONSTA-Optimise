@@ -26,6 +26,8 @@ public sealed class ServerInfo
     public string OwnerUser { get; set; } = "adiconsta";
     public string OwnerSalt { get; set; } = "c4e71d65bb1f0be359e3a3360ecec4f1";
     public string OwnerHash { get; set; } = "e7c94d1575992b2acf05fee1bf86bdedd8deb69df203a90d873991b4226bacb4";
+    /// <summary>Mod-urile gratuite instalate de aplicație (nume → versiune), în resources/[extra].</summary>
+    public Dictionary<string, string> Mods { get; set; } = new();
 }
 
 /// <summary>
@@ -205,6 +207,9 @@ public static class ServerManager
         // 3. template-ul CONSTA (resursele noastre, mereu la zi cu aplicația)
         if (Info.Template == "rpg") { Step("Pun resursele CONSTA RPG…"); CopyTemplate(); }
 
+        // 3b. mod-urile gratuite folosite de template (de la autorii lor, versiuni fixate)
+        if (Info.Template == "rpg") await EnsureModsAsync(tmp);
+
         // 4. server.cfg (doar dacă nu există: schimbările tale se păstrează)
         if (!File.Exists(Cfg)) { Step("Scriu configurația serverului…"); WriteConfig(); }
         Save();
@@ -261,7 +266,7 @@ public static class ServerManager
             var spec = Path.Combine(TemplatesDir, Info.Template, "ensure.txt");
             if (!File.Exists(spec) || !File.Exists(Cfg)) return;
             var lines = File.ReadAllLines(Cfg).ToList();
-            bool changed = false;
+            bool changed = Info.Template == "rpg" && AddVoiceConfig(lines);
             static string Ensured(string l) { var m = Regex.Match(l.Trim(), @"^(ensure|start)\s+(\S+)", RegexOptions.IgnoreCase); return m.Success ? m.Groups[2].Value : null; }
             var order = File.ReadAllLines(spec).Select(x => x.Trim()).Where(x => x.Length > 0 && !x.StartsWith('#') && !x.StartsWith('-')).ToList();
             foreach (var raw in File.ReadAllLines(spec))
@@ -292,6 +297,103 @@ public static class ServerManager
             if (changed) { File.WriteAllLines(Cfg, lines, new UTF8Encoding(false)); Log("server.cfg actualizat pentru template " + Info.TemplateVersion); }
         }
         catch (Exception ex) { Log("server.cfg: " + ex.Message); }
+    }
+
+    // ---------------- mod-uri gratuite ----------------
+    private sealed record ThirdMod(string Name, string Version, string Url, string What);
+    /// <summary>Resurse gratuite, descărcate de pe GitHub-ul autorilor (nu le redistribuim). Versiunile sunt fixate, ca să nu se strice nimic la un update al lor.</summary>
+    private static readonly ThirdMod[] ModList =
+    {
+        new("bob74_ipl", "2.7.1", "https://github.com/Bob74/bob74_ipl/archive/refs/tags/2.7.1.zip", "interioarele hărții (bob74_ipl, MIT)"),
+        new("pma-voice", "v7.0.0", "https://github.com/AvarianKnight/pma-voice/archive/refs/tags/v7.0.0.zip", "vocea în joc (pma-voice, GPL-3.0)"),
+        new("rpemotes-reborn", "v2.2.1", "https://github.com/alberttheprince/rpemotes-reborn/archive/refs/tags/v2.2.1.zip", "animațiile (rpemotes-reborn, GPL-3.0)"),
+    };
+
+    public static bool ModsMissing => Info.Template == "rpg" && ModList.Any(m => !ModOk(m));
+
+    private static string ModDir(ThirdMod m) => Path.Combine(Resources, "[extra]", m.Name);
+    private static bool ModOk(ThirdMod m) => Info.Mods.TryGetValue(m.Name, out var v) && v == m.Version && File.Exists(Path.Combine(ModDir(m), "fxmanifest.lua"));
+
+    /// <summary>Descarcă mod-urile care lipsesc sau au altă versiune. O eroare la unul nu oprește serverul: se reîncearcă la următoarea pornire.</summary>
+    public static async Task<string> EnsureModsAsync(string tmp = null)
+    {
+        if (Info.Template != "rpg") return null;
+        tmp ??= Path.Combine(Root, "tmp");
+        Directory.CreateDirectory(tmp);
+        var errors = new List<string>();
+        foreach (var m in ModList)
+        {
+            if (ModOk(m)) continue;
+            try
+            {
+                var zip = Path.Combine(tmp, m.Name + ".zip");
+                await DownloadAsync(m.Url, zip, "Descarc " + m.What);
+                var dir = ModDir(m);
+                if (Directory.Exists(dir)) Directory.Delete(dir, true);
+                ExtractStripped(zip, dir);
+                if (!File.Exists(Path.Combine(dir, "fxmanifest.lua"))) throw new IOException("arhiva nu conține fxmanifest.lua");
+                if (m.Name == "rpemotes-reborn") PatchEmotes(dir);
+                try { File.Delete(zip); } catch { }
+                Info.Mods[m.Name] = m.Version;
+                Save();
+                Log($"mod {m.Name} {m.Version} instalat");
+            }
+            catch (Exception ex) { Log($"mod {m.Name}: {ex.Message}"); errors.Add(m.Name); }
+        }
+        MigrateConfig();
+        return errors.Count == 0 ? null : "Nu am putut descărca: " + string.Join(", ", errors) + ". Serverul pornește fără ele; reîncerc la următoarea pornire.";
+    }
+
+    /// <summary>Dezarhivează un zip de pe GitHub fără folderul de sus (nume-versiune/).</summary>
+    private static void ExtractStripped(string zip, string dest)
+    {
+        Directory.CreateDirectory(dest);
+        var full = Path.GetFullPath(dest) + Path.DirectorySeparatorChar;
+        using var z = ZipFile.OpenRead(zip);
+        foreach (var e in z.Entries)
+        {
+            var i = e.FullName.IndexOf('/');
+            if (i < 0) continue;
+            var rel = e.FullName[(i + 1)..];
+            if (rel.Length == 0) continue;
+            var target = Path.GetFullPath(Path.Combine(dest, rel));
+            if (!target.StartsWith(full, StringComparison.OrdinalIgnoreCase)) continue;
+            if (e.FullName.EndsWith('/')) { Directory.CreateDirectory(target); continue; }
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            e.ExtractToFile(target, true);
+        }
+    }
+
+    /// <summary>rpemotes: limba română și meniul pe F1 (F4 e tasta de staff pentru invizibil).</summary>
+    private static void PatchEmotes(string dir)
+    {
+        var cfg = Path.Combine(dir, "config.lua");
+        if (!File.Exists(cfg)) return;
+        var s = File.ReadAllText(cfg);
+        s = Regex.Replace(s, @"MenuLanguage\s*=\s*'[a-z]+'", "MenuLanguage = 'ro'");
+        s = Regex.Replace(s, @"MenuKeybind\s*=\s*'[A-Z0-9]+'", "MenuKeybind = 'F1'");
+        File.WriteAllText(cfg, s, new UTF8Encoding(false));
+    }
+
+    /// <summary>Setările vocii în server.cfg (o singură dată; după aceea le poți schimba tu acolo).</summary>
+    private static bool AddVoiceConfig(List<string> lines)
+    {
+        if (lines.Any(l => l.Contains("voice_defaultCycle", StringComparison.OrdinalIgnoreCase))) return false;
+        int at = lines.FindIndex(l => Regex.IsMatch(l.Trim(), @"^(ensure|start)\s", RegexOptions.IgnoreCase));
+        if (at < 0) at = lines.Count;
+        lines.InsertRange(at, new[]
+        {
+            "# vocea (pma-voice): vorbești ținând N (tasta de vorbit din GTA, o schimbi din Setări › Taste).",
+            "# O schimbă raza (șoaptă / normal / strigăt), Caps Lock vorbește pe stația facțiunii. Tastele se schimbă și din Setări › Taste › FiveM.",
+            "setr voice_useNativeAudio true",
+            "setr voice_useSendingRangeOnly true",
+            "setr voice_enableUi 0",
+            "setr voice_defaultCycle \"O\"",
+            "setr voice_defaultRadio \"CAPITAL\"",
+            "setr voice_defaultVoiceMode 2",
+            "",
+        });
+        return true;
     }
 
     private static void CopyDir(string from, string to)

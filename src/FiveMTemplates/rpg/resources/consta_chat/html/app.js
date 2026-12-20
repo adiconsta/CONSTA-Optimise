@@ -43,8 +43,9 @@ function addMessage(m) {
   const now = new Date();
   const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   let style = '';
-  if (Array.isArray(m.color) && m.color.length === 3 && kind !== 'player') style = ` style="color:rgb(${m.color.join(',')})"`;
-  el.innerHTML = `<span class="t">${time}</span>${author ? `<span class="a"${style}>${colorize(author)}${kind === 'player' && m.id ? ` <span style="opacity:.5;font-weight:500">[${m.id}]</span>` : ''}</span>` : ''}${colorize(text).replace(/\n/g, '<br>')}`;
+  if (Array.isArray(m.color) && m.color.length === 3 && !['player', 'local', 'global'].includes(kind)) style = ` style="color:rgb(${m.color.join(',')})"`;
+  const chip = kind === 'global' ? '<span class="chip g">GLOBAL</span>' : kind === 'local' ? '<span class="chip l">LOCAL</span>' : '';
+  el.innerHTML = `<span class="t">${time}</span>${chip}${author ? `<span class="a"${style}>${colorize(author)}${(kind === 'player' || kind === 'local' || kind === 'global') && m.id ? ` <span style="opacity:.5;font-weight:500">[${m.id}]</span>` : ''}</span>` : ''}${colorize(text).replace(/\n/g, '<br>')}`;
   msgs.appendChild(el);
   while (msgs.children.length > 80) msgs.firstChild.remove();
   msgs.scrollTop = msgs.scrollHeight;
@@ -59,6 +60,7 @@ function openChat() {
   input.value = '';
   hIndex = -1;
   renderSugg();
+  renderMode();
   setTimeout(() => input.focus(), 10);
   msgs.scrollTop = msgs.scrollHeight;
 }
@@ -99,7 +101,19 @@ function renderSugg() {
   sugg.innerHTML = list.map((s, i) => `<div class="s ${i === sIndex ? 'on' : ''}"><b>${esc(s.name)}</b>${(s.params || []).map((p) => `<i>&lt;${esc(p.name)}&gt;</i>`).join(' ')}<em>${esc(s.help || '')}</em></div>`).join('');
 }
 
-input.addEventListener('input', () => { sIndex = 0; renderSugg(); });
+// ce fel de mesaj scrii: local (cei de langa tine), global (/gc) sau comanda
+let range = 25;
+const mode = $('mode'), hint = $('hint');
+function renderMode() {
+  const v = input.value;
+  let m = 'l', label = 'LOCAL', h = `Il vad doar cei de langa tine (${range} m) · /gc pentru tot serverul`;
+  if (/^\/gc(\s|$)/i.test(v)) { m = 'g'; label = 'GLOBAL'; h = 'Il vede tot serverul · Enter trimite'; }
+  else if (v.startsWith('/')) { m = 'c'; label = 'COMANDA'; h = 'Tab completeaza · ↑ ultimele · Esc inchide'; }
+  mode.className = 'mode ' + m;
+  mode.textContent = label;
+  hint.textContent = h;
+}
+input.addEventListener('input', () => { sIndex = 0; renderSugg(); renderMode(); });
 input.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); closeChat(true); }
   else if (e.key === 'Escape') { e.preventDefault(); closeChat(false); }
@@ -131,6 +145,7 @@ window.addEventListener('message', (ev) => {
   const { type, data: d } = ev.data || {};
   switch (type) {
     case 'open': openChat(); break;
+    case 'cfg': if (d && d.range) { range = d.range; renderMode(); } break;
     case 'settings': if (d && d.size) document.documentElement.style.setProperty('--chat-scale', d.size); break;
     case 'message': addMessage(d || {}); break;
     case 'suggest':

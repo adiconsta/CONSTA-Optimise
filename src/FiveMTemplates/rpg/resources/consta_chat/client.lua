@@ -35,9 +35,14 @@ RegisterNetEvent('chat:clear', function() nui('clear', nil) end)
 AddEventHandler('consta_chat:settings', function(s) nui('settings', s) end)
 AddEventHandler('chat:addTemplate', function() end)
 
+local function setTyping(on)
+    if LocalPlayer.state.csTyping ~= on then LocalPlayer.state:set('csTyping', on, true) end
+end
+
 local function openChat()
     if open or IsPauseMenuActive() or IsNuiFocused() then return end
     open = true
+    setTyping(true)
     SetNuiFocus(true, false)
     SetNuiFocusKeepInput(false)
     nui('open', nil)
@@ -48,6 +53,7 @@ RegisterKeyMapping('cs_chat', 'CONSTA: deschide chat-ul', 'keyboard', 'T')
 
 RegisterNUICallback('send', function(d, cb)
     open = false
+    setTyping(false)
     SetNuiFocus(false, false)
     local text = tostring(d.text or ''):gsub('^%s+', ''):gsub('%s+$', '')
     if #text > 0 then
@@ -62,6 +68,7 @@ end)
 
 RegisterNUICallback('close', function(_, cb)
     open = false
+    setTyping(false)
     SetNuiFocus(false, false)
     cb('ok')
 end)
@@ -96,5 +103,79 @@ CreateThread(function()
         local h = IsPauseMenuActive()
         if h ~= hidden then hidden = h nui('hidden', h) end
         Wait(300)
+    end
+end)
+
+RegisterNetEvent('consta_chat:cfg', function(cfg) nui('cfg', cfg) end)
+
+-- ============================================================
+--  bule deasupra capului (mesajele locale) si "..." cand cineva scrie
+-- ============================================================
+local bubbles = {}   -- [serverId] = { lines = {...}, untilAt = ms }
+
+local function wrap(text)
+    local lines, line = {}, ''
+    for word in text:gmatch('%S+') do
+        if #word > 34 then word = word:sub(1, 34) end
+        if #line + #word + 1 > 34 then lines[#lines + 1] = line line = word else line = (#line > 0 and (line .. ' ') or '') .. word end
+        if #lines == 3 then break end
+    end
+    if #lines < 3 and #line > 0 then lines[#lines + 1] = line end
+    if #lines == 3 and #text > 100 then lines[3] = lines[3]:sub(1, 31) .. '...' end
+    return lines
+end
+
+RegisterNetEvent('consta_chat:bubble', function(serverId, text)
+    if type(text) ~= 'string' then return end
+    bubbles[serverId] = { lines = wrap(text), untilAt = GetGameTimer() + math.min(12000, 4000 + #text * 60) }
+end)
+
+local function drawLines(x, y, lines, scale, typing)
+    local h = 0.026 * scale * 1.6
+    local w = 0
+    for _, l in ipairs(lines) do w = math.max(w, #l) end
+    w = (w * 0.0058 + 0.02) * scale * 1.6
+    local total = h * #lines + 0.008
+    DrawRect(x, y - total / 2 + 0.004, w, total, 10, 14, 22, typing and 150 or 175)
+    DrawRect(x, y + 0.0055, w, 0.0016 * scale * 1.6, 61, 214, 245, 200)
+    for i, l in ipairs(lines) do
+        SetTextFont(4)
+        SetTextScale(0.0, 0.36 * scale)
+        SetTextColour(238, 242, 248, 255)
+        SetTextCentre(true)
+        SetTextOutline()
+        BeginTextCommandDisplayText('STRING')
+        AddTextComponentSubstringPlayerName(l)
+        EndTextCommandDisplayText(x, y - total + 0.004 + (i - 1) * h)
+    end
+end
+
+CreateThread(function()
+    while true do
+        local sleep = 400
+        local now = GetGameTimer()
+        local me = PlayerPedId()
+        local myPos = GetEntityCoords(me)
+        for _, p in ipairs(GetActivePlayers()) do
+            local sid = GetPlayerServerId(p)
+            local ped = GetPlayerPed(p)
+            local b = bubbles[sid]
+            if b and b.untilAt < now then bubbles[sid] = nil b = nil end
+            local typing = p ~= PlayerId() and Player(sid).state.csTyping
+            if (b or typing) and ped ~= 0 and IsEntityVisible(ped) then
+                local pos = GetPedBoneCoords(ped, 31086, 0.0, 0.0, 0.0)
+                local d = #(pos - myPos)
+                if d < 40.0 then
+                    sleep = 0
+                    local ok, x, y = World3dToScreen2d(pos.x, pos.y, pos.z + 0.42)
+                    if ok then
+                        local scale = math.max(0.55, 1.0 - d / 60.0)
+                        if b then drawLines(x, y, b.lines, scale, false)
+                        else drawLines(x, y, { ({ '.', '..', '...' })[math.floor(now / 350) % 3 + 1] }, scale, true) end
+                    end
+                end
+            end
+        end
+        Wait(sleep)
     end
 end)

@@ -84,6 +84,7 @@ RegisterNetEvent('consta:useItem', function(item)
         return
     end
     if def.use == 'ammo' then return UseAmmoItem(src, item) end
+    if def.use == 'crate' then return OpenCrate(src, def.crate) end
     if def.use == 'dirty' then return Notify(src, 'Banii murdari ii speli la spalatorie (marcata pe harta). Pierzi ' .. math.floor(Config.Laundry.cut * 100) .. '%.', 'info') end
     if def.use == 'seed' then return TriggerClientEvent('consta:plantHere', src) end
     if def.use == 'drug' or def.use == 'drugraw' then return Notify(src, def.use == 'drug' and 'Se vinde la NPC-i in zonele de vanzare (Alt pe ei).' or 'Se proceseaza la un laborator ascuns.', 'info') end
@@ -154,6 +155,7 @@ exports('ItemList', function()
     for _, r in ipairs(Config.Rarities) do rar[#rar + 1] = r.id end
     local vehicles = {}
     for _, v in ipairs(Config.Vehicles) do vehicles[#vehicles + 1] = { id = v.model, label = v.name, rar = v.rar } end
+    for _, v in ipairs(Config.CrateCars or {}) do vehicles[#vehicles + 1] = { id = v.model, label = v.name .. ' (cutie)', rar = v.rar } end
     return { items = items, weapons = weapons, rarities = rar, vehicles = vehicles }
 end)
 

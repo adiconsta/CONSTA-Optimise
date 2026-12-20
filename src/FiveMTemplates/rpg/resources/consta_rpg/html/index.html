@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="ix.css">
 <link rel="stylesheet" href="street.css">
 <link rel="stylesheet" href="faction.css">
+<link rel="stylesheet" href="extra.css">
 </head>
 <body class="preauth">
 <!-- ================= HUD ================= -->
@@ -67,6 +68,11 @@
       <div class="vital hp"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="trk"/><circle cx="22" cy="22" r="18" class="val" id="vHp"/></svg><svg viewBox="0 0 24 24" class="ic"><path d="M12 21s-7-4.4-9.3-9A5.3 5.3 0 0 1 12 6a5.3 5.3 0 0 1 9.3 6C19 16.6 12 21 12 21z"/></svg></div>
       <div class="vital ar"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="trk"/><circle cx="22" cy="22" r="18" class="val" id="vAr"/></svg><svg viewBox="0 0 24 24" class="ic"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></div>
       <div class="vital st"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="trk"/><circle cx="22" cy="22" r="18" class="val" id="vSt"/></svg><svg viewBox="0 0 24 24" class="ic"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div>
+      <div class="voice off" id="voice" title="Vocea: tii N ca sa vorbesti, O schimba raza">
+        <svg viewBox="0 0 24 24" class="mic"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        <div class="vtxt"><b id="voiceMode">Normal</b><span id="voiceSub">N vorbesti</span></div>
+        <i class="vbars"><em></em><em></em><em></em></i>
+      </div>
       <div class="loc"><b class="compass" id="compass">N</b><div><b id="street">Legion Square</b><span id="zone">Centru</span></div></div>
     </div>
     <div class="xpinfo"><span id="xpLvl">Nivel 1 → <b>2</b></span><span id="xpNum">0 / 300 XP</span></div>
@@ -303,6 +309,7 @@
 <div id="craft" class="overlay focus"><div class="craftwin" id="craftWin"></div></div>
 <div id="craftBar" class="craftbar"><span class="kicker" id="cbLabel"></span><div class="wab"><i id="cbFill"></i></div><b id="cbLeft"></b></div>
 
+<div id="xcrates"></div><div id="xbiz"></div><div id="xcrew"></div><div id="xraid"></div>
 <script src="app.js"></script>
 <script src="menus.js"></script>
 <script src="bag.js"></script>
@@ -316,5 +323,6 @@
 <script src="ix.js"></script>
 <script src="street.js"></script>
 <script src="faction.js"></script>
+<script src="extra.js"></script>
 </body>
 </html>

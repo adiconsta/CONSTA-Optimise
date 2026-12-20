@@ -231,7 +231,7 @@ RegisterCommand('cs_self', function()
     target = { kind = 'self' }
     radialOpen = true
     MenuOpen = true
-    Nui('selfMenu', { name = Data.name, level = Data.level, emotes = emoteMenu(), inVehicle = IsPedInAnyVehicle(PlayerPedId(), false) })
+    Nui('selfMenu', { name = Data.name, level = Data.level, emotes = emoteMenu(), inVehicle = IsPedInAnyVehicle(PlayerPedId(), false), rpemotes = GetResourceState('rpemotes-reborn') == 'started' })
     SetNuiFocus(true, true)
     SetNuiFocusKeepInput(false)
 end, false)
@@ -265,7 +265,7 @@ local function playEmote(id)
     ClientNotify(e.label .. ' · X ca sa te opresti', 'info')
 end
 
-RegisterCommand('e', function(_, args)
+local function emoteCmd(_, args)
     if not args[1] then
         local names = {}
         for _, x in ipairs(Config.Emotes) do names[#names + 1] = x.id end
@@ -273,7 +273,13 @@ RegisterCommand('e', function(_, args)
     end
     if args[1] == 'stop' then return stopEmote() end
     playEmote(args[1])
-end, false)
+end
+CreateThread(function()
+    Wait(1500)
+    -- rpemotes-reborn are /e cu peste 2000 de animatii; fara el, /e e al nostru
+    if GetResourceState('rpemotes-reborn') ~= 'started' then RegisterCommand('e', emoteCmd, false) end
+    RegisterCommand('ce', emoteCmd, false)
+end)
 RegisterCommand('cs_emotestop', stopEmote, false)
 RegisterKeyMapping('cs_emotestop', 'CONSTA: opreste animatia', 'keyboard', 'X')
 
@@ -382,10 +388,16 @@ local ACTIONS = {
     end,
 }
 
+-- dale din meniul Y care deschid alte meniuri
+SELF_ACTIONS = {
+    emotemenu = function() ExecuteCommand('emotemenu') end,
+}
+
 RegisterNUICallback('radialPick', function(d, cb)
     closeRadial()
     cb('ok')
     local id = tostring(d.id or '')
+    if SELF_ACTIONS[id] then return CreateThread(SELF_ACTIONS[id]) end
     if id == '' or not target then return end
     local em = id:match('^emote:(.+)$')
     if em then

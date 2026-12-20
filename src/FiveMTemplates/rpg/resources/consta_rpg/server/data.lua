@@ -209,6 +209,7 @@ function AddXP(src, amount, reason)
     if not p or amount <= 0 then return end
     local d = p.data
     if (d.boostUntil or 0) > os.time() then amount = amount * 2 end
+    if XpBonusOf then amount = amount * XpBonusOf(src) end
     amount = math.floor(amount)
     d.xp = d.xp + amount
     -- acelasi XP intra si in battlepass
@@ -226,6 +227,10 @@ function AddXP(src, amount, reason)
         d.money = d.money + bonus
         TriggerClientEvent('consta:levelup', src, { level = d.level, unlocks = UnlocksAt(d.level), bonus = bonus, name = p.name })
         Announce(('%s a ajuns la nivelul %d'):format(p.name, d.level))
+        if Config.CrateDrops and d.level % Config.CrateDrops.levelEvery == 0 then
+            d.inv.cutie_legendara = (d.inv.cutie_legendara or 0) + 1
+            Notify(src, ('Nivelul %d: ai primit o Cutie legendara! O deschizi din Y › Cutii.'):format(d.level), 'gold')
+        end
     end
     SavePlayer(src)
     SendData(src)

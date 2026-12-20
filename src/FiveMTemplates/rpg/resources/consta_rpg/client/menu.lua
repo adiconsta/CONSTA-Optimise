@@ -18,6 +18,7 @@ local KEYS = {
 
 local function vehLabel(model)
     for _, v in ipairs(Config.Vehicles) do if v.model == model then return v.name, v.rar end end
+    for _, v in ipairs(Config.CrateCars or {}) do if v.model == model then return v.name, v.rar end end
     for _, t in ipairs(Config.Battlepass.tiers) do if t.vehicle == model then return t.name or model, 'Legendar' end end
     local lbl = GetLabelText(GetDisplayNameFromVehicleModel(GetHashKey(model)))
     return (lbl and lbl ~= 'NULL') and lbl or model, 'Comun'
