@@ -1,0 +1,43 @@
+/* CONSTA RPG Fun 0.7.0 – crafting + clan */
+.craftwin{width:min(1180px,92vw);height:min(760px,86vh);display:flex;flex-direction:column;gap:14px;padding:26px;border-radius:24px;background:rgba(12,18,28,.94);border:1px solid var(--rim);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.cbody{flex:1;min-height:0;display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
+.clist{display:flex;flex-direction:column;gap:6px;overflow:auto;padding-right:4px}
+.crow{all:unset;display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);cursor:pointer}
+.crow b{display:block;font-size:14px}.crow span{font-size:12px;color:var(--muted)}.crow em{font-style:normal;font-weight:800;color:var(--gold)}
+.crow:hover{border-color:rgba(255,160,60,.5)}
+.crow.on{border-color:#FFA03C;background:rgba(255,160,60,.1)}
+.crow.no{opacity:.55}
+.cic{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;background:rgba(61,214,245,.12);color:var(--accent)}
+.cic.w{background:rgba(255,194,75,.14);color:var(--gold)}
+.cic svg{width:24px;height:24px}
+.cdet{display:flex;flex-direction:column;gap:10px}
+.cdet h2{margin:0;font-size:26px}
+.cneeds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cneed{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);font-size:13px}
+.cneed span{margin-left:auto;font-weight:800}
+.cneed.ok span{color:var(--ok)}.cneed.bad span{color:var(--bad)}
+.cwarn{margin:0;color:var(--bad);font-size:13px}
+.ctimes{display:flex;align-items:center;gap:8px}
+.ctimes button{min-width:34px;height:34px;padding:0 10px;border-radius:9px;border:1px solid var(--rim);background:rgba(255,255,255,.05);color:var(--text);font:700 13px Inter,sans-serif;cursor:pointer}
+.ctimes b{min-width:24px;text-align:center;font-size:18px}
+.craftbar{position:fixed;left:50%;bottom:150px;transform:translate(-50%,20px);width:380px;display:flex;flex-direction:column;gap:6px;padding:12px 16px;border-radius:14px;background:rgba(12,18,28,.85);border:1px solid rgba(255,160,60,.4);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.craftbar.show{opacity:1;transform:translate(-50%,0)}
+.craftbar .wab i{background:linear-gradient(90deg,#FFA03C,#FFC24B)}
+.craftbar b{font-size:12px;color:var(--muted);text-align:right}
+.ctop{display:grid;grid-template-columns:24px auto 1fr auto auto;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.05);font-size:14px}
+.ctop .pos{color:var(--muted);font-weight:800}.ctop em{font-style:normal;color:var(--muted);font-size:12px}
+.cform{display:flex;gap:8px}
+.cform input{flex:1;min-width:0;padding:11px 14px;border-radius:11px;border:1px solid var(--rim);background:rgba(0,0,0,.25);color:var(--text);font:600 14px Inter,sans-serif;outline:none;user-select:text}
+.cform input:focus{border-color:var(--accent)}
+.ccolors{display:flex;gap:8px}
+.ccolors button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+.ccolors button.on{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.3)}
+.cmems{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
+.cmem{display:grid;grid-template-columns:10px 1fr auto auto auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)}
+.cmem .dot{width:8px;height:8px;border-radius:50%;background:#555}.cmem .dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.cmem em{font-style:normal;color:var(--muted);font-size:12px}
+.crank{font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.06)}
+.crank.r-lider{color:var(--gold)}.crank.r-ofiter{color:var(--accent)}
+.cmb{display:flex;gap:4px}
+.cmb button{padding:4px 8px;border-radius:7px;border:1px solid var(--rim);background:transparent;color:var(--text);font:600 11px Inter,sans-serif;cursor:pointer}
+.cmb button.del:hover{border-color:var(--bad);color:var(--bad)}

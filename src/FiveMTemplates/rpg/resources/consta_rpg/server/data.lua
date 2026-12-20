@@ -26,7 +26,8 @@ local function defaultData()
         storage = {},
         plates = {},
         houses = {},              -- [id] = true
-        spawnHouse = false,       -- apari la usa casei tale              -- [model] = textul de pe numar             -- portbagaj / torpedou: ['trunk:model'] = { inv = {}, weapons = {} }
+        spawnHouse = false,       -- apari la usa casei tale
+        clan = false,             -- id-ul clanului              -- [model] = textul de pe numar             -- portbagaj / torpedou: ['trunk:model'] = { inv = {}, weapons = {} }
         vehicles = { 'blista' },
         daily = { last = '', streak = 0 },
         stats = { missions = 0, races = 0, drops = 0 },
@@ -280,6 +281,7 @@ end)
 
 AddEventHandler('playerDropped', function()
     local src = source
+    if CraftRefund then CraftRefund(src) end
     local p = Players[src]
     if p and GetPlayerRoutingBucket(src) == 0 then
         local ped = GetPlayerPed(src)

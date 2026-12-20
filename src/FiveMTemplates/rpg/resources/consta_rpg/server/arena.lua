@@ -60,7 +60,7 @@ local function finish(reason)
             AddXP(src, r.xp, 'Arena: ' .. sb.name)
             if r.loot then GiveWeaponLoot(src, nil, RollRarity(1.8)) GiveItem(src, 'cufar_munitie', 1) end
             Players[src].data.stats.arenas = (Players[src].data.stats.arenas or 0) + 1
-            if rank == 1 then Players[src].data.stats.arenaWins = (Players[src].data.stats.arenaWins or 0) + 1 end
+            if rank == 1 then Players[src].data.stats.arenaWins = (Players[src].data.stats.arenaWins or 0) + 1 if AddClanPoints then AddClanPoints(src, Config.Clans.points.arenaWin) end end
             SavePlayer(src)
         end
         returnPlayer(src)
@@ -146,6 +146,7 @@ RegisterNetEvent('consta:arenaDied', function(killer)
     if killer and killer ~= victim and A.players[killer] then
         local s = A.players[killer]
         s.kills = s.kills + 1
+        if AddClanPoints then AddClanPoints(killer, Config.Clans.points.arenaKill) end
         feed.killer = Players[killer] and Players[killer].name or '?'
         local m = modeDef()
         if A.mode == 'gungame' then

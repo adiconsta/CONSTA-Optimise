@@ -43,7 +43,8 @@ function renderBig() {
   if (!big) return;
   document.querySelectorAll('.bt').forEach((b) => b.classList.toggle('on', b.dataset.bt === big.tab));
   const d = big.data || {};
-  const tabs = { profile, inventory, activities, battlepass, teleport, shop, keys };
+  const tabs = { profile, inventory, activities, battlepass, teleport, shop, keys, clan: typeof clanTab === 'function' ? clanTab : profile };
+  if (big.tab === 'clan' && typeof clanEnsure === 'function') clanEnsure();
   $('bMain').innerHTML = (tabs[big.tab] || profile)(d);
 }
 

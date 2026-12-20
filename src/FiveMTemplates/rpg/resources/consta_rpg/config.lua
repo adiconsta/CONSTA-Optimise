@@ -460,3 +460,50 @@ Config.Houses = {
 }
 Config.HouseSellBack = 0.6     -- cat primesti inapoi daca vinzi (60%)
 Config.MaxHouses = 3
+
+-- ---------------- 0.7.0: materiale + crafting ----------------
+Config.Items.fier        = { label = 'Fier',              desc = 'Material de crafting. Din joburi, raiduri si arme topite.',  icon = 'wrench', rar = 'Comun', price = 0, use = 'material', weight = 0.4 }
+Config.Items.componente  = { label = 'Componente',        desc = 'Arcuri, suruburi, piese mici. Material de crafting.',        icon = 'spark',  rar = 'Rar',   price = 0, use = 'material', weight = 0.2 }
+Config.Items.stofa       = { label = 'Stofa rezistenta',  desc = 'Material pentru veste si truse. Din joburi si cufere.',     icon = 'shield', rar = 'Comun', price = 0, use = 'material', weight = 0.2 }
+Config.Items.chimicale   = { label = 'Chimicale',         desc = 'Pentru truse medicale, nitro si gloante.',                  icon = 'flame',  rar = 'Rar',   price = 0, use = 'material', weight = 0.3 }
+Config.Items.electronice = { label = 'Electronice',       desc = 'Placi si cipuri. Rare: din raiduri, blindate si avioane.',  icon = 'bolt',   rar = 'Epic',  price = 0, use = 'material', weight = 0.2 }
+
+-- de unde vin materialele (pe langa ActivityDrops)
+Config.MaterialDrops = {
+    job   = { { item = 'fier', min = 1, max = 2, chance = 0.35 }, { item = 'stofa', min = 1, max = 2, chance = 0.3 }, { item = 'chimicale', min = 1, max = 1, chance = 0.15 }, { item = 'componente', min = 1, max = 1, chance = 0.12 } },
+    raid  = { { item = 'fier', min = 4, max = 8, chance = 1.0 }, { item = 'componente', min = 2, max = 4, chance = 1.0 }, { item = 'electronice', min = 1, max = 2, chance = 0.7 }, { item = 'chimicale', min = 2, max = 3, chance = 0.8 } },
+    event = { { item = 'componente', min = 2, max = 4, chance = 1.0 }, { item = 'electronice', min = 1, max = 3, chance = 1.0 } },
+    scrap = { { item = 'fier', min = 2, max = 5, chance = 1.0 }, { item = 'componente', min = 1, max = 2, chance = 0.6 } },
+}
+
+-- mesele de crafting (E langa ele); se pot muta din /dev
+Config.CraftBenches = {
+    { name = 'Atelierul din hub',     coords = vector3(232.0, -915.0, 30.69) },
+    { name = 'Atelierul din Sandy',   coords = vector3(1692.0, 3290.0, 41.15) },
+    { name = 'Atelierul din Paleto',  coords = vector3(-105.0, 6385.0, 31.49) },
+}
+
+-- retete: needs = materiale, out = item (count) sau weapon (cu raritate aleasa: luck)
+Config.Recipes = {
+    { id = 'medkit',   label = 'Trusa medicala',    level = 1,  time = 5,  needs = { chimicale = 1, stofa = 2 },               out = { item = 'medkit', count = 2 } },
+    { id = 'burger',   label = 'Burgeri',           level = 1,  time = 3,  needs = { stofa = 1 },                              out = { item = 'burger', count = 3 } },
+    { id = 'armura',   label = 'Vesta antiglont',   level = 3,  time = 8,  needs = { stofa = 3, fier = 2 },                    out = { item = 'armura', count = 1 } },
+    { id = 'ammo_p',   label = 'Gloante de pistol', level = 1,  time = 4,  needs = { fier = 1, chimicale = 1 },                out = { item = 'ammo_pistol', count = 2 } },
+    { id = 'ammo_s',   label = 'Gloante de SMG',    level = 4,  time = 5,  needs = { fier = 2, chimicale = 1 },                out = { item = 'ammo_smg', count = 2 } },
+    { id = 'ammo_sh',  label = 'Cartuse de shotgun', level = 5, time = 5,  needs = { fier = 2, chimicale = 1 },                out = { item = 'ammo_shotgun', count = 2 } },
+    { id = 'ammo_r',   label = 'Gloante de pusca',  level = 8,  time = 6,  needs = { fier = 3, chimicale = 2 },                out = { item = 'ammo_rifle', count = 2 } },
+    { id = 'repair',   label = 'Kit de reparatii',  level = 2,  time = 6,  needs = { fier = 2, componente = 1 },               out = { item = 'kit_reparatii', count = 1 } },
+    { id = 'nitro',    label = 'Butelie de nitro',  level = 6,  time = 8,  needs = { chimicale = 2, componente = 1, electronice = 1 }, out = { item = 'nitro', count = 1 } },
+    { id = 'plate',    label = 'Placuta de inmatriculare', level = 3, time = 5, needs = { fier = 3, componente = 1 },          out = { item = 'placuta', count = 1 } },
+    { id = 'chestam',  label = 'Cufar de munitie',  level = 7,  time = 10, needs = { fier = 6, chimicale = 4 },                out = { item = 'cufar_munitie', count = 1 } },
+    { id = 'pistol',   label = 'Pistol (raritate aleatorie)',   level = 4,  time = 12, needs = { fier = 6, componente = 3 },                      out = { weapon = 'pistol', luck = 1.2 } },
+    { id = 'smg',      label = 'SMG (raritate aleatorie)',      level = 9,  time = 15, needs = { fier = 10, componente = 5, electronice = 1 },    out = { weapon = 'smg', luck = 1.4 } },
+    { id = 'rifle',    label = 'Pusca de asalt (raritate aleatorie)', level = 15, time = 20, needs = { fier = 15, componente = 8, electronice = 3 }, out = { weapon = 'rifle', luck = 1.6 } },
+}
+
+-- ---------------- 0.7.0: clanuri ----------------
+Config.Clans = {
+    createCost = 50000, maxMembers = 20,
+    points = { arenaWin = 30, arenaKill = 2, raid = 40, koth = 50, event = 25, job = 1 },
+    colors = { '#3DD6F5', '#FFC24B', '#FF6B6B', '#5EE38E', '#B98CFF', '#FF8AD8', '#FFFFFF' },
+}

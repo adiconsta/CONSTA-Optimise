@@ -74,6 +74,8 @@ RegisterNetEvent('consta:jobArrive', function()
     p.data.jobStats[s.job] = (p.data.jobStats[s.job] or 0) + 1
     AddMoney(src, pay)
     AddXP(src, j.xp, j.name)
+    if RollMaterials then RollMaterials(src, 'job') end
+    if AddClanPoints then AddClanPoints(src, Config.Clans.points.job) end
     Notify(src, ('+%s bani%s'):format(FormatMoney(pay), bonus > 0 and (' (serie +' .. math.floor(bonus * 100) .. '%)') or ''), 'gold')
     if s.count % 5 == 0 then RollActivityDrop(src) end
 

@@ -114,6 +114,7 @@ RegisterNetEvent('consta:scrapWeapon', function(id)
     if at then table.remove(p.data.equipped, at) end
     table.remove(p.data.weapons, idx)
     local money = SCRAP[it.r] or 500
+    if RollMaterials then RollMaterials(src, 'scrap') end
     p.data.money = p.data.money + money
     SavePlayer(src)
     SendData(src)

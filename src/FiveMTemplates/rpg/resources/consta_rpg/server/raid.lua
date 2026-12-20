@@ -50,6 +50,8 @@ local function finish(success, reason)
                 end
                 GiveItem(src, 'cufar_arme', 1)
                 GiveItem(src, 'cufar_munitie', 1)
+                if RollMaterials then RollMaterials(src, 'raid') end
+                if AddClanPoints then AddClanPoints(src, Config.Clans.points.raid) end
                 Players[src].data.stats.raids = (Players[src].data.stats.raids or 0) + 1
                 SavePlayer(src)
             end

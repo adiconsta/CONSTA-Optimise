@@ -25,6 +25,8 @@ local function reward(src, r, label)
     if r.xp then AddXP(src, r.xp, label) end
     if r.item then GiveItem(src, r.item, 1) end
     if r.luck then GiveWeaponLoot(src, nil, RollRarity(r.luck)) end
+    if RollMaterials then RollMaterials(src, 'event') end
+    if AddClanPoints then AddClanPoints(src, label == 'King of the Hill' and Config.Clans.points.koth or Config.Clans.points.event) end
 end
 
 local function pick(list) return list[math.random(#list)] end

@@ -84,6 +84,7 @@ RegisterNetEvent('consta:useItem', function(item)
         return
     end
     if def.use == 'ammo' then return UseAmmoItem(src, item) end
+    if def.use == 'material' then return Notify(src, def.label .. ' e material de crafting: il folosesti la un atelier (marcat pe harta).', 'info') end
     if def.use == 'plate' then return TriggerClientEvent('consta:plateAsk', src) end
     if def.use == 'chest' then return OpenChest(src, item) end
     if def.use == 'tpticket' then

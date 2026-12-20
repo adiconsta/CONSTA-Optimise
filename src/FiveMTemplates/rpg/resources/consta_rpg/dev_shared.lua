@@ -84,6 +84,10 @@ local function build()
     one('raid_center', 'Arena si raid', 'Raid: centrul depozitului', false, Config.Raid, 'center', 'Config.Raid.center')
     one('raid_start', 'Arena si raid', 'Raid: unde intra echipa', true, Config.Raid, 'start', 'Config.Raid.start')
 
+    -- ateliere de crafting
+    for i, b in ipairs(Config.CraftBenches) do
+        one('craft_' .. i, 'Misiuni si evenimente', 'Atelier: ' .. b.name, false, b, 'coords', ('Config.CraftBenches[%d].coords'):format(i))
+    end
     -- case
     for i, h in ipairs(Config.Houses) do
         one('house_' .. h.id, 'Case', h.name .. ': usa', true, h, 'door', ('Config.Houses[%d].door'):format(i))

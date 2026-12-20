@@ -10,7 +10,7 @@ local tuneVeh = nil
 local KEYS = {
     { key = 'M', what = 'Meniul principal' }, { key = 'I', what = 'Inventar (trage cu mouse-ul)' }, { key = '1 - 5', what = 'Bara rapida' }, { key = 'K', what = 'Garaj si tuner' },
     { key = 'Alt (tii)', what = 'Meniu de interactiune: masina, jucator, bancomat, animatii' }, { key = 'E', what = 'Interactiune (hub, lada)' }, { key = '/e', what = 'Animatii (X opreste)' }, { key = 'T', what = 'Chat' }, { key = '↑ / ↓', what = 'In chat: ultimele mesaje scrise' },
-    { key = 'E la usa', what = 'Case: cumperi, intri, suni la usa (Y / N deschizi)' }, { key = '/parola', what = 'Schimbi parola contului' }, { key = '/zilnic', what = 'Recompensa zilnica' }, { key = '/personaj', what = 'Schimbi aspectul' }, { key = '/ticket', what = 'Ceri ajutor de la staff' },
+    { key = 'E la usa', what = 'Case: cumperi, intri, suni la usa (Y / N deschizi)' }, { key = '/parola', what = 'Schimbi parola contului' }, { key = '/c mesaj', what = 'Chat de clan (meniul M › Clan)' }, { key = 'Atelier (E)', what = 'Crafting din materiale' }, { key = '/zilnic', what = 'Recompensa zilnica' }, { key = '/personaj', what = 'Schimbi aspectul' }, { key = '/ticket', what = 'Ceri ajutor de la staff' },
     { key = '/masina <nume>', what = 'Scoti o masina din garaj' }, { key = '/parcheaza', what = 'Parchezi masina scoasa' }, { key = '/anuleaza', what = 'Opresti misiunea / cursa' },
     { key = '/joburi', what = 'Centrul de joburi' }, { key = '/arena', what = 'Arene PvP' }, { key = '/raid', what = 'Raid co-op' }, { key = '/iesi', what = 'Iesi din arena / raid' },
     { key = '/hud', what = 'Ascunzi HUD-ul' }, { key = '/level', what = 'Nivel, XP, bani' }, { key = '/coords', what = 'Coordonatele tale' },

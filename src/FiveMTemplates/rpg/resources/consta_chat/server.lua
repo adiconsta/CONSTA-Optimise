@@ -5,6 +5,8 @@ RegisterNetEvent('_chat:messageEntered', function(author, color, message)
     message = message:sub(1, 256)
     if #message == 0 or message:sub(1, 1) == '/' then return end
     author = GetPlayerName(src) or author or '?'
+    local tag = Player(src).state.csClanTag
+    if tag then author = '[' .. tag .. '] ' .. author end
     TriggerEvent('chatMessage', src, author, message)
     if not WasEventCanceled() then
         TriggerClientEvent('chat:addMessage', -1, { args = { author, message }, kind = 'player', id = src })
