@@ -352,3 +352,16 @@ Config.StartItems.ammo_pistol = 2
 table.insert(Config.ActivityDrops, 1, { item = 'ammo_pistol', chance = 0.30 })
 table.insert(Config.BoxLoot, { item = 'cufar_munitie', count = 1, w = 10 })
 table.insert(Config.BoxLoot, { item = 'cufar_arme', count = 1, w = 6 })
+
+-- ---------------- inventar interactiv (0.3.1): greutate in kg ----------------
+Config.MaxWeight = 40.0          -- kg in rucsac (armele echipate nu se pun la greutate)
+Config.OverweightNoSprint = true -- peste limita nu mai poti alerga
+local W = {
+    medkit = 0.5, burger = 0.3, armura = 3.0, energizant = 0.3, kit_reparatii = 2.0, nitro = 2.5, parasuta = 2.0,
+    artificii = 1.0, booster_xp = 0.0, bilet_tp = 0.0, cutie = 1.5,
+    ammo_pistol = 0.4, ammo_smg = 0.6, ammo_shotgun = 0.6, ammo_rifle = 0.8, ammo_sniper = 0.5,
+    cufar_arme = 5.0, cufar_munitie = 4.0, cufar_medical = 3.0, cufar_aur = 4.0,
+}
+for k, it in pairs(Config.Items) do it.weight = it.weight or W[k] or 0.5 end
+local WW = { pistol = 1.0, combatpistol = 1.0, heavypistol = 1.2, microsmg = 2.0, smg = 2.5, shotgun = 3.5, rifle = 4.0, carbine = 3.8, sniper = 6.0 }
+for k, w in pairs(Config.Weapons) do w.weight = w.weight or WW[k] or 2.0 end

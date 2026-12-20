@@ -108,6 +108,10 @@ RegisterNetEvent('consta:buyItem', function(item, count)
     local def = Config.Items[item]
     count = math.max(1, math.min(10, math.floor(tonumber(count) or 1)))
     if not def or (def.price or 0) <= 0 then return end
+    local p = Players[src]
+    if p and InvWeight(p.data) + (def.weight or 0) * count > Config.MaxWeight + 0.001 then
+        return Notify(src, ('Nu incape in rucsac (maxim %s kg). Arunca sau foloseste ceva intai.'):format(Config.MaxWeight), 'error')
+    end
     if not RemoveMoney(src, def.price * count) then return Notify(src, 'Nu ai destui bani.', 'error') end
     GiveItem(src, item, count)
     Notify(src, ('Ai cumparat %dx %s.'):format(count, def.label), 'success')

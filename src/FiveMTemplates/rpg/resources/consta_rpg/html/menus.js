@@ -298,6 +298,7 @@ document.addEventListener('click', (e) => {
   const el = (s) => e.target.closest(s);
   if (el('[data-close]')) { closeMenus(); return; }
   // meniul M
+  if (el('[data-bt="inventory"]')) { closeMenus(); return post('openInv'); }
   if (el('[data-bt]')) { big.tab = el('[data-bt]').dataset.bt; qty = 1; return renderBig(); }
   if (el('[data-inv]')) { bSel.inventory = el('[data-inv]').dataset.inv; return renderBig(); }
   if (el('[data-shop]')) { bSel.shop = el('[data-shop]').dataset.shop; qty = 1; return renderBig(); }

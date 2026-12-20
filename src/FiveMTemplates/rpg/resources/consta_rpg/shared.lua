@@ -52,3 +52,25 @@ function RewardText(r)
     if r.title then return 'Titlu: ' .. r.title end
     return '?'
 end
+
+--- greutatea rucsacului (kg): iteme + armele neechipate
+function InvWeight(d)
+    if not d then return 0 end
+    local kg = 0
+    for k, n in pairs(d.inv or {}) do
+        local it = Config.Items[k]
+        if it then kg = kg + (it.weight or 0) * n end
+    end
+    local eq = {}
+    for _, id in ipairs(d.equipped or {}) do eq[id] = true end
+    for _, w in ipairs(d.weapons or {}) do
+        if not eq[w.id] then kg = kg + ((Config.Weapons[w.w] or {}).weight or 2.0) end
+    end
+    return math.floor(kg * 10 + 0.5) / 10
+end
+
+--- cat cantareste un obiect (pentru verificari inainte de a-l primi)
+function ObjWeight(kind, key, count)
+    if kind == 'item' then return ((Config.Items[key] or {}).weight or 0) * (count or 1) end
+    return (Config.Weapons[key] or {}).weight or 2.0
+end

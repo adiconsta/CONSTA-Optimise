@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>CONSTA RPG</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="bag.css">
 </head>
 <body>
 <!-- ================= HUD ================= -->
@@ -197,7 +198,26 @@
   </div>
 </div>
 
+<div id="hudHot" class="hudhot"></div>
+
+<div id="inv" class="overlay focus">
+  <div class="ivtop">
+    <div class="ivtitle"><h1>INVENTAR</h1><span id="ivName"></span></div>
+    <div class="ivtools">
+      <div class="ivqty"><span>CANTITATE</span><button data-ivq="-1">−</button><input id="ivQty" type="number" min="1" max="999" value="1"><button data-ivq="1">+</button><button class="mini" data-ivq="10">+10</button></div>
+      <div class="ivkeys"><span><kbd>Trage</kbd> muta</span><span><kbd>Dublu-click</kbd> foloseste</span><span><kbd>Click dreapta</kbd> optiuni</span></div>
+      <button class="ghost" data-ivclose>Inchide · I / ESC</button>
+    </div>
+  </div>
+  <div id="ivLocked" class="ivlocked">Esti intr-o arena sau intr-un raid: armele sunt ale activitatii, nu poti arunca sau da obiecte.</div>
+  <div class="ivbody" id="ivBody"></div>
+  <div id="ivTip" class="ivtip"></div>
+  <div id="ivCtx" class="ivctx"></div>
+  <div id="ivFlash" class="ivflash"></div>
+</div>
+
 <script src="app.js"></script>
 <script src="menus.js"></script>
+<script src="bag.js"></script>
 </body>
 </html>

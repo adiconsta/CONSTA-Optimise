@@ -8,7 +8,7 @@ local tuneSaved = nil   -- tuning-ul salvat al masinii din tuner (pentru renunta
 local tuneVeh = nil
 
 local KEYS = {
-    { key = 'M', what = 'Meniul principal' }, { key = 'I', what = 'Inventar' }, { key = 'K', what = 'Garaj si tuner' },
+    { key = 'M', what = 'Meniul principal' }, { key = 'I', what = 'Inventar (trage cu mouse-ul)' }, { key = '1 - 5', what = 'Bara rapida' }, { key = 'K', what = 'Garaj si tuner' },
     { key = 'E', what = 'Interactiune (hub, lada)' }, { key = 'T', what = 'Chat' }, { key = '↑ / ↓', what = 'In chat: ultimele mesaje scrise' },
     { key = '/zilnic', what = 'Recompensa zilnica' }, { key = '/personaj', what = 'Schimbi aspectul' }, { key = '/ticket', what = 'Ceri ajutor de la staff' },
     { key = '/masina <nume>', what = 'Scoti o masina din garaj' }, { key = '/parcheaza', what = 'Parchezi masina scoasa' }, { key = '/anuleaza', what = 'Opresti misiunea / cursa' },
@@ -77,8 +77,6 @@ end
 
 RegisterCommand('cs_menu', function() openBig('profile') end, false)
 RegisterKeyMapping('cs_menu', 'CONSTA: meniul principal', 'keyboard', 'M')
-RegisterCommand('cs_inventory', function() openBig('inventory') end, false)
-RegisterKeyMapping('cs_inventory', 'CONSTA: inventar', 'keyboard', 'I')
 RegisterCommand('cs_garage', function()
     if blocked() then return end
     if MenuOpen then CloseFocus() return end

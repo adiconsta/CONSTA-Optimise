@@ -28,6 +28,7 @@ local function defaultData()
         weapons = {},             -- armele: { id, w, r }
         equipped = {},            -- id-urile armelor echipate
         nextWid = 0,
+        hotbar = {},              -- bara rapida: ['1'..'5'] = 'i:item' sau 'w:id'
         jobStats = {},            -- [job] = opriri facute
         boostUntil = 0,           -- booster XP x2 activ pana la (os.time)
         created = os.time(),
@@ -143,7 +144,7 @@ function PublicData(src)
         boost = math.max(0, (d.boostUntil or 0) - os.time()),
         bp = { xp = d.bp.xp, tier = BpTier(d.bp.xp), claimed = claimed },
         streak = d.daily.streak, dailyReady = d.daily.last ~= os.date('%Y-%m-%d'),
-        weapons = d.weapons, equipped = d.equipped, jobStats = d.jobStats,
+        weapons = d.weapons, equipped = d.equipped, jobStats = d.jobStats, hotbar = d.hotbar or {},
     }
 end
 
