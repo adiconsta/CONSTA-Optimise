@@ -197,3 +197,10 @@ Config.Showroom = {
                { 64, 'Albastru', '#1f4aa8' }, { 70, 'Albastru deschis', '#2f86e0' }, { 145, 'Mov', '#6a2bb0' }, { 135, 'Roz', '#e0559f' } },
 }
 Config.Points.shop.label = 'Showroom & garaj'
+
+-- remat: vii cu masina ta si o dai pe bani (procent din valoarea ei)
+Config.Scrapyard = {
+    coords = vector3(-469.4, -1718.1, 18.69),   -- Rogers Salvage & Scrap
+    pct = 0.30,
+    blip = 380,
+}

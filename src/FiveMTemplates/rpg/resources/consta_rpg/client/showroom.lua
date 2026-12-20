@@ -258,3 +258,61 @@ AddEventHandler('onResourceStop', function(res)
     FreezeEntityPosition(PlayerPedId(), false)
     SetEntityInvincible(PlayerPedId(), false)
 end)
+
+-- ============================================================
+--  remat: vii cu masina ta in marcaj, apesi E, confirmi si primesti banii
+-- ============================================================
+local SY = Config.Scrapyard
+CreateThread(function()
+    local b = AddBlipForCoord(SY.coords.x, SY.coords.y, SY.coords.z)
+    SetBlipSprite(b, SY.blip or 380)
+    SetBlipColour(b, 47)
+    SetBlipScale(b, 0.8)
+    SetBlipAsShortRange(b, true)
+    BeginTextCommandSetBlipName('STRING') AddTextComponentSubstringPlayerName('Remat (vinzi masina)') EndTextCommandSetBlipName(b)
+    while true do
+        local sleep = 1000
+        local ped = PlayerPedId()
+        local d = #(GetEntityCoords(ped) - SY.coords)
+        if d < 60.0 and LoggedIn then
+            sleep = 0
+            DrawMarker(1, SY.coords.x, SY.coords.y, SY.coords.z - 1.0, 0, 0, 0, 0, 0, 0, 6.0, 6.0, 0.6, 255, 140, 60, 110, false, false, 2, false, nil, nil, false)
+            if d < 6.0 and not MenuOpen then
+                local v = GetVehiclePedIsIn(ped, false)
+                if v ~= 0 and v == PersonalVehicle and PersonalModel and GetPedInVehicleSeat(v, -1) == ped then
+                    HelpText(('~INPUT_CONTEXT~ Da masina la remat (primesti %d%% din valoare)'):format(math.floor(SY.pct * 100)))
+                    if IsControlJustReleased(0, 38) then TriggerServerEvent('consta:scrapQuote', PersonalModel) end
+                elseif v ~= 0 then
+                    HelpText('La remat primesc doar masinile tale (scoase din garaj)')
+                else
+                    HelpText('Vino aici cu masina ta ca s-o dai la remat')
+                end
+            end
+        end
+        Wait(sleep)
+    end
+end)
+
+RegisterNetEvent('consta:scrapQuote', function(q)
+    OpenForm({
+        id = 'scrap', kicker = 'REMAT', title = 'Dai masina la remat?',
+        desc = ('Primesti %s$ cash (%d%% din %s$). Masina dispare din garaj pentru totdeauna, cu tot tuning-ul.'):format(FormatMoney(q.pay), q.pct, FormatMoney(q.value)),
+        fields = {}, ok = 'Da, o dau la remat', cancel = 'Nu, o pastrez',
+    }, function() TriggerServerEvent('consta:scrapCar', q.model) end)
+end)
+
+RegisterNetEvent('consta:scrapDone', function(model)
+    local v = PersonalVehicle
+    if v and DoesEntityExist(v) and PersonalModel == model then
+        local ped = PlayerPedId()
+        TaskLeaveVehicle(ped, v, 0)
+        Wait(1800)
+        local c = GetEntityCoords(v)
+        UseParticleFxAssetNextCall('core')
+        StartParticleFxNonLoopedAtCoord('ent_dst_concrete_large', c.x, c.y, c.z, 0.0, 0.0, 0.0, 2.0, false, false, false)
+        PlaySoundFromCoord(-1, 'Crash', c.x, c.y, c.z, 'DLC_HEIST_HACKING_SNAKE_SOUNDS', false, 0, false)
+        Wait(400)
+        DeleteVeh(v)
+        PersonalVehicle, PersonalModel = nil, nil
+    end
+end)
