@@ -545,3 +545,34 @@ Config.Pawn = {
     coords = vector3(182.4, -1319.6, 29.3),
     prices = { telefon_furat = 180, ceas_aur = 650, bijuterii = 420, laptop = 1400 },
 }
+
+-- ---------------- 0.11.0: factiuni (Politia LS + Brigada de Detectivi), jail, dispecerat ----------------
+Config.Factions = {
+    police = {
+        label = 'Politia LS', short = 'LSPD', color = '#3D8BFF', maxMembers = 30, acceptPerDay = 5, minLevel = 3,
+        ranks = { 'Agent', 'Agent principal', 'Sergent', 'Inspector', 'Comisar', 'Sef de politie' },
+        station = vector3(441.8, -982.0, 30.69),           -- Mission Row
+        garage = vector4(446.0, -1025.0, 28.6, 0.0),
+        lab = false,
+        vehicles = { { model = 'police', rank = 1, label = 'Crown Vic' }, { model = 'police2', rank = 2, label = 'Buffalo' }, { model = 'police3', rank = 3, label = 'Interceptor' }, { model = 'policeb', rank = 2, label = 'Motocicleta' }, { model = 'police4', rank = 4, label = 'Nemarcata' } },
+        weapons = { 'WEAPON_STUNGUN', 'WEAPON_NIGHTSTICK', 'WEAPON_COMBATPISTOL', 'WEAPON_PUMPSHOTGUN', 'WEAPON_CARBINERIFLE', 'WEAPON_FLASHLIGHT' },
+    },
+    detectives = {
+        label = 'Brigada de Detectivi', short = 'BD', color = '#B98CFF', maxMembers = 15, acceptPerDay = 3, minLevel = 6,
+        ranks = { 'Detectiv stagiar', 'Detectiv', 'Detectiv principal', 'Inspector sef' },
+        station = vector3(-561.0, -132.0, 38.43),           -- Rockford Hills
+        garage = vector4(-575.0, -146.0, 37.8, 200.0),
+        lab = vector3(-556.0, -129.0, 38.43),
+        vehicles = { { model = 'police4', rank = 1, label = 'Nemarcata' }, { model = 'fbi', rank = 1, label = 'Buffalo civil' }, { model = 'fbi2', rank = 2, label = 'Granger civil' } },
+        weapons = { 'WEAPON_STUNGUN', 'WEAPON_COMBATPISTOL', 'WEAPON_CARBINERIFLE', 'WEAPON_FLASHLIGHT' },
+    },
+}
+Config.Jail = {
+    maxMinutes = 30,
+    cell = vector4(1691.6, 2565.8, 45.56, 180.0),           -- Bolingbroke
+    center = vector3(1693.0, 2570.0, 45.56), radius = 140.0,
+    release = vector4(1846.6, 2585.8, 45.67, 270.0),
+    -- muncile din curte: fiecare scade 30 de secunde
+    jobs = { vector3(1705.5, 2560.0, 45.56), vector3(1680.5, 2553.0, 45.56), vector3(1667.0, 2570.0, 45.56), vector3(1720.0, 2575.0, 45.56) },
+    jobCut = 30,
+}

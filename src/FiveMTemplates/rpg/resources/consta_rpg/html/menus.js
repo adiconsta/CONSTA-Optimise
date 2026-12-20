@@ -43,7 +43,8 @@ function renderBig() {
   if (!big) return;
   document.querySelectorAll('.bt').forEach((b) => b.classList.toggle('on', b.dataset.bt === big.tab));
   const d = big.data || {};
-  const tabs = { profile: typeof homeTab === 'function' ? homeTab : profile, inventory, activities, battlepass, teleport, shop, keys: typeof keysTab === 'function' ? keysTab : keys, clan: typeof clanTab === 'function' ? clanTab : profile, account: typeof accountTab === 'function' ? accountTab : profile, settings: typeof settingsTab === 'function' ? settingsTab : profile };
+  const tabs = { profile: typeof homeTab === 'function' ? homeTab : profile, inventory, activities, battlepass, teleport, shop, keys: typeof keysTab === 'function' ? keysTab : keys, clan: typeof clanTab === 'function' ? clanTab : profile, account: typeof accountTab === 'function' ? accountTab : profile, settings: typeof settingsTab === 'function' ? settingsTab : profile, faction: typeof factionTab === 'function' ? factionTab : profile };
+  if (big.tab === 'faction' && typeof factionEnsure === 'function') factionEnsure();
   if (typeof hubTop === 'function') hubTop(d);
   if (big.tab === 'clan' && typeof clanEnsure === 'function') clanEnsure();
   // cat timp scrii intr-o caseta din pagina, nu o redesenam (ai pierde textul)

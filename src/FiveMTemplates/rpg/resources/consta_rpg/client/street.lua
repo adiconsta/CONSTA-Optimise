@@ -104,7 +104,11 @@ CreateThread(function()
     while true do
         local ped = PlayerPedId()
         if LoggedIn and not InArena and not InRaid then
-            if IsPedShooting(ped) and GetGameTimer() - lastShot > 30000 then lastShot = GetGameTimer() ReportCrime('shoot') end
+            if IsPedShooting(ped) and GetGameTimer() - lastShot > 30000 then
+                lastShot = GetGameTimer()
+                ReportCrime('shoot')
+                TriggerServerEvent('consta:evidence', GetSelectedPedWeapon(ped))
+            end
             if IsPedJacking(ped) and GetGameTimer() - lastJack > 30000 then lastJack = GetGameTimer() ReportCrime('carjack') end
             Wait(0)
         else

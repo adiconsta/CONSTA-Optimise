@@ -15,6 +15,7 @@ const APPS = [
   ['raid', 'Raid', '#BF5AF2', '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'],
   ['clan', 'Clan', '#64D2FF', '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a6 6 0 0 1 12 0M14 20a4.5 4.5 0 0 1 8 0"/>'],
   ['garage', 'Garaj', '#8E8E93', '<path d="M3 16v-4l2-5h14l2 5v4z"/><circle cx="7.5" cy="16.5" r="1.5"/><circle cx="16.5" cy="16.5" r="1.5"/>'],
+  ['faction', 'Cariere', '#0A84FF', '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'],
   ['camera', 'Camera', '#636366', '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>'],
   ['daily', 'Zilnic', '#FF375F', '<path d="M4 8h16v12H4zM4 8l2-4h12l2 4M12 8v12M8 4c0 2 4 4 4 4s4-2 4-4"/>'],
   ['settings', 'Setari', '#48484A', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'],
@@ -99,7 +100,7 @@ document.addEventListener('click', (e) => {
   const a = el('[data-papp]');
   if (a) {
     const k = a.dataset.papp;
-    if (['jobs', 'arena', 'raid', 'clan', 'garage', 'camera', 'daily'].includes(k)) return post('phoneApp', { app: k });
+    if (['jobs', 'arena', 'raid', 'clan', 'garage', 'camera', 'daily', 'faction'].includes(k)) return post('phoneApp', { app: k });
     ph.app = k; ph.thread = null; ph.compose = false;
     if (k === 'gps') { ph.gps = null; postJson('phoneGps').then((r) => { ph.gps = r || []; if (ph.app === 'gps') renderPhone(); }); }
     return renderPhone();

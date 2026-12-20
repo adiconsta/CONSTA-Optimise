@@ -124,6 +124,8 @@ RegisterNetEvent('consta:crime', function(kind, masked, plate)
     local v = addHeat(src, S.heat[kind])
     local stars = math.min(5, 1 + math.floor(v / 4))
     if masked then stars = math.max(1, stars - 1) end
+    -- cu politisti-jucatori la duty, politia AI e mai blanda (ii lasa pe ei)
+    if OfficersOnDuty and #OfficersOnDuty() > 0 then stars = math.max(1, stars - 1) end
     TriggerClientEvent('consta:wanted', src, stars, v)
     -- apelul ajunge la facțiuni (0.11.0) prin evenimentul de mai jos
     TriggerEvent('consta:dispatch', { kind = kind, src = src, coords = GetEntityCoords(GetPlayerPed(src)), masked = masked, plate = plate, heat = v })

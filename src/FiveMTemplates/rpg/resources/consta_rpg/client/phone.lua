@@ -156,7 +156,8 @@ RegisterNUICallback('phoneApp', function(d, cb)
     elseif a == 'raid' then TriggerServerEvent('consta:raidInfo')
     elseif a == 'garage' then ExecuteCommand('cs_garage')
     elseif a == 'clan' then SetTimeout(100, function() ExecuteCommand('cs_menuclan') end)
-    elseif a == 'daily' then ExecuteCommand('zilnic') end
+    elseif a == 'daily' then ExecuteCommand('zilnic')
+    elseif a == 'faction' then SetTimeout(100, function() ExecuteCommand('cs_menufaction') end) end
 end)
 
 -- mesaje / postari noi: ajung si cu telefonul inchis (notificare mica)

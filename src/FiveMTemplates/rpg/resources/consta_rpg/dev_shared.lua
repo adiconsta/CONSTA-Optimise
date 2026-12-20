@@ -86,6 +86,14 @@ local function build()
 
     one('creator_room', 'Spawn si hub', 'Camera de creare a personajului', true, Config.Creator, 'room', 'Config.Creator.room')
     one('pawn', 'Misiuni si evenimente', 'Amanetul', false, Config.Pawn, 'coords', 'Config.Pawn.coords')
+    for fk, f in pairs(Config.Factions) do
+        one('fac_' .. fk .. '_station', 'Factiuni', f.label .. ': sectia (duty, armurerie)', false, f, 'station', ('Config.Factions.%s.station'):format(fk))
+        one('fac_' .. fk .. '_garage', 'Factiuni', f.label .. ': garajul de serviciu', true, f, 'garage', ('Config.Factions.%s.garage'):format(fk))
+        if f.lab then one('fac_' .. fk .. '_lab', 'Factiuni', f.label .. ': laborator', false, f, 'lab', ('Config.Factions.%s.lab'):format(fk)) end
+    end
+    one('jail_cell', 'Factiuni', 'Inchisoare: celula', true, Config.Jail, 'cell', 'Config.Jail.cell')
+    one('jail_release', 'Factiuni', 'Inchisoare: iesirea', true, Config.Jail, 'release', 'Config.Jail.release')
+    list('jail_jobs', 'Factiuni', 'Inchisoare: muncile din curte', false, Config.Jail, 'jobs', 'Config.Jail.jobs')
     -- ateliere de crafting
     for i, b in ipairs(Config.CraftBenches) do
         one('craft_' .. i, 'Misiuni si evenimente', 'Atelier: ' .. b.name, false, b, 'coords', ('Config.CraftBenches[%d].coords'):format(i))

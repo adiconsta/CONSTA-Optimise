@@ -10,6 +10,7 @@ const HIC = {
   bag: '<path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  shield2: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   key: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   cash: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
@@ -122,6 +123,7 @@ function settingsTab(d) {
 const KEYGROUPS = [
   ['MENIURI', [['M', 'Meniul principal'], ['I', 'Inventar (trage cu mouse-ul)'], ['K', 'Garaj si tuner'], ['L', 'Telefon'], ['Y', 'Meniul tau: animatii, inventar, garaj, telefon'], ['T', 'Chat'], ['Z', 'Arata cursorul daca nu apare']]],
   ['INTERACTIUNE', [['Alt (tii)', 'Contur pe masini, oameni, bancomate: click pe ele pentru meniu'], ['E', 'Interactiune la puncte (hub, usa, atelier, lada)'], ['1 - 5', 'Bara rapida (iteme si arme)'], ['X', 'Opreste animatia'], ['Y / N', 'Deschizi / nu deschizi usa cand suna cineva']]],
+  ['FACTIUNI (POLITIA LS / DETECTIVI)', [['E la sectie', 'Duty, garaj de serviciu, laborator'], ['Alt pe jucator', 'Catuse, escorta, in masina, perchezitie, amenda, jail'], ['/r mesaj', 'Radio de factiune'], ['/panica', 'Buton de panica'], ['M › Factiune', 'Apeluri 112, cautare MDT, membri, aplicari']]],
   ['CAND ESTI CAZUT', [['E', 'Mergi la spital'], ['G', 'Cheama un medic']]],
   ['COMENZI', [['/e nume', 'Animatii'], ['/c mesaj', 'Chat de clan'], ['/ticket text', 'Ceri ajutor de la staff'], ['/zilnic', 'Recompensa zilnica'], ['/parola veche noua', 'Schimbi parola'], ['/masina nume', 'Scoti o masina'], ['/parcheaza', 'Parchezi masina'], ['/anuleaza', 'Opresti misiunea / cursa'], ['/iesi', 'Iesi din arena / raid'], ['/hud', 'Ascunzi HUD-ul']]],
   ['STAFF (LA /adminduty)', [['F2', 'Noclip'], ['F3', 'Freecam'], ['F4', 'Invizibil'], ['F5', 'God mode'], ['F6', 'TP la ticketul activ'], ['F7', 'Inapoi'], ['F9', 'Nume si ID deasupra capului'], ['/cadmin', 'Panoul de admin'], ['/dev', 'Unelte de dezvoltator (F10 cursor, F11 punct)']]],

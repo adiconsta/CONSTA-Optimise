@@ -97,6 +97,7 @@ end
 RegisterCommand('cs_menu', function() openBig('profile') end, false)
 RegisterKeyMapping('cs_menu', 'CONSTA: meniul principal', 'keyboard', 'M')
 RegisterCommand('cs_menuclan', function() openBig('clan') end, false)
+RegisterCommand('cs_menufaction', function() openBig('faction') end, false)
 RegisterCommand('cs_garage', function()
     if blocked() then return end
     if MenuOpen then CloseFocus() return end
