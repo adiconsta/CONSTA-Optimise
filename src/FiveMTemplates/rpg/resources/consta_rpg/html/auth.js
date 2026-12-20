@@ -108,8 +108,8 @@ window.addEventListener('message', (ev) => {
       break;
     case 'authFocus': { const a = document.activeElement; if (!a || a.tagName !== 'INPUT') ($('aUser').value ? $('aPass') : $('aUser')).focus(); break; }
     case 'authError': aBusy = false; $('authGo').classList.remove('busy'); $('authErr').textContent = d; $('auth').querySelector('.authpanel').classList.remove('shake'); void $('auth').offsetWidth; $('auth').querySelector('.authpanel').classList.add('shake'); break;
-    case 'spawnSelect': spawnOpts = d; $('auth').classList.remove('show'); $('spawnSel').classList.add('show'); renderSpawn(); break;
+    case 'spawnSelect': document.body.classList.add('preauth'); spawnOpts = d; $('auth').classList.remove('show'); $('spawnSel').classList.add('show'); renderSpawn(); break;
     case 'authDone': $('auth').classList.remove('show'); $('spawnSel').classList.remove('show'); document.body.classList.remove('preauth'); break;
-    case 'data': document.body.classList.remove('preauth'); break;
+    case 'data': if (!$('auth').classList.contains('show') && !$('spawnSel').classList.contains('show')) document.body.classList.remove('preauth'); break;
   }
 });

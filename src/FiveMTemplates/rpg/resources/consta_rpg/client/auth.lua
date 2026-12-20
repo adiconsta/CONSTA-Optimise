@@ -124,12 +124,19 @@ local function spawnMap(at)
         mapOn = true
         mapComponents(true)
         CreateThread(function()
+            local mm = RequestScaleformMovie('minimap')
             while mapOn do
                 DisplayRadar(true)
                 LockMinimapAngle(0)
                 SetRadarZoom(1050)
                 local mb = GetMainPlayerBlipId()
                 if mb and mb ~= 0 then SetBlipAlpha(mb, 0) end
+                -- fara barele GTA de viata / armura sub harta cat alegi locul
+                if mm and HasScaleformMovieLoaded(mm) then
+                    BeginScaleformMovieMethod(mm, 'SETUP_HEALTH_ARMOUR')
+                    ScaleformMovieMethodAddParamInt(3)
+                    EndScaleformMovieMethod()
+                end
                 Wait(0)
             end
         end)
@@ -153,6 +160,12 @@ local function spawnMapOff()
     local mb = GetMainPlayerBlipId()
     if mb and mb ~= 0 then SetBlipAlpha(mb, 255) end
     mapComponents(false)
+    local mm = RequestScaleformMovie('minimap')
+    if HasScaleformMovieLoaded(mm) then
+        BeginScaleformMovieMethod(mm, 'SETUP_HEALTH_ARMOUR')
+        ScaleformMovieMethodAddParamInt(0)
+        EndScaleformMovieMethod()
+    end
     DisplayRadar(Settings == nil or Settings.showMinimap ~= false)
 end
 

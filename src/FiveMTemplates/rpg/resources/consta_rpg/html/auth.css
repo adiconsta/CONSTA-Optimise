@@ -1,5 +1,5 @@
 /* CONSTA RPG Fun 0.6.0 – login + spawn */
-body.preauth #hud{display:none}
+body.preauth #hud,body.preauth #hudHot,body.preauth #phonePeek,body.preauth #dispatchFeed,body.preauth #evBanner{display:none!important}
 .authwrap{position:fixed;inset:0;display:none;align-items:center;gap:80px;padding:0 9vw;background:linear-gradient(90deg,rgba(5,8,14,.92) 0%,rgba(5,8,14,.6) 45%,rgba(5,8,14,.1) 100%)}
 .authwrap.show{display:flex;animation:ivIn .5s ease-out}
 .authpanel{width:440px;display:flex;flex-direction:column;gap:18px;padding:34px;border-radius:24px;background:rgba(12,18,28,.78);border:1px solid var(--rim);backdrop-filter:blur(18px);box-shadow:0 30px 80px rgba(0,0,0,.5)}
