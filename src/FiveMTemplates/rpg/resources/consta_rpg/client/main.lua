@@ -238,6 +238,7 @@ RegisterNUICallback('escAll', function(_, cb)
     Nui('close', nil)
     Nui('ix', false)
     MenuOpen = false
+    CursorFree = false
     SetNuiFocusKeepInput(false)
     SetNuiFocus(false, false)
 end)
@@ -247,7 +248,9 @@ CreateThread(function()
     local bad = 0
     while true do
         Wait(500)
-        if LoggedIn and not Creating and IsNuiFocused() and not MenuOpen then bad = bad + 1 else bad = 0 end
+        local focused = IsNuiFocused()
+        if not focused then CursorFree = false end
+        if LoggedIn and not Creating and focused and not MenuOpen and not CursorFree then bad = bad + 1 else bad = 0 end
         if bad >= 3 then
             bad = 0
             SetNuiFocusKeepInput(false)

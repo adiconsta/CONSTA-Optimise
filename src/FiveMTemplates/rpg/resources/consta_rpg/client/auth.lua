@@ -221,24 +221,39 @@ end)
 
 -- Z = cere cursorul (cand un meniu e deschis si nu vezi mouse-ul)
 -- cursorul "pierdut": oprim si pornim din nou focusul paginii, cu cursorul pe mijloc
+-- Z: arata / ascunde cursorul oricand (in joc sau in orice meniu).
+-- La login, alegerea spawn-ului si crearea personajului Z doar il readuce (acolo e nevoie de el).
+CursorFree = false
+local lastZ = 0
 function FixCursor()
-    if not (authUi or MenuOpen or Creating) then
-        -- niciun meniu deschis: Z elibereaza mouse-ul (daca ramasese agatat)
-        SetNuiFocusKeepInput(false)
+    local now = GetGameTimer()
+    if now - lastZ < 300 then return end   -- tasta ajunge si la joc si la pagina: o singura data
+    lastZ = now
+    if not LoggedIn or authUi or Creating then
         SetNuiFocus(false, false)
+        Wait(50)
+        SetNuiFocus(true, true)
+        SetCursorLocation(0.5, 0.5)
+        Nui('authFocus', nil)
         return
     end
-    SetNuiFocus(false, false)
-    Wait(50)
-    SetNuiFocus(true, true)
-    SetCursorLocation(0.5, 0.5)
-    Nui('authFocus', nil)
-    PlaySoundFrontend(-1, 'NAV_UP_DOWN', 'HUD_FRONTEND_DEFAULT_SOUNDSET', true)
+    if IsNuiFocused() then
+        -- ascunde: meniul (daca e unul) ramane pe ecran; Z din nou readuce cursorul
+        CursorFree = false
+        SetNuiFocusKeepInput(false)
+        SetNuiFocus(false, false)
+        PlaySoundFrontend(-1, 'BACK', 'HUD_FRONTEND_DEFAULT_SOUNDSET', true)
+    else
+        CursorFree = not MenuOpen
+        SetNuiFocus(true, true)
+        SetCursorLocation(0.5, 0.5)
+        PlaySoundFrontend(-1, 'NAV_UP_DOWN', 'HUD_FRONTEND_DEFAULT_SOUNDSET', true)
+    end
 end
 RegisterCommand('cs_cursor', function() CreateThread(FixCursor) end, false)
 -- cand pagina are focus, Z ajunge la ea (nu la tasta din joc): ne anunta ea
 RegisterNUICallback('cursorFix', function(_, cb) cb('ok') CreateThread(FixCursor) end)
-RegisterKeyMapping('cs_cursor', 'CONSTA: arata cursorul (daca nu apare)', 'keyboard', 'Z')
+RegisterKeyMapping('cs_cursor', 'CONSTA: arata / ascunde cursorul', 'keyboard', 'Z')
 
 -- HUD-ul apare doar dupa login
 CreateThread(function()
