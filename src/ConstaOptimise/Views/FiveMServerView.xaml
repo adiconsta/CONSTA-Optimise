@@ -60,7 +60,7 @@
                 <c:GlassCard Margin="0,0,0,16" Tint="{DynamicResource AccentSoftBrush}">
                     <StackPanel>
                         <TextBlock Text="{Binding TPick}" Style="{StaticResource H2}" Margin="0,0,0,14"/>
-                        <UniformGrid Columns="3">
+                        <UniformGrid Columns="2">
                             <Border Style="{StaticResource TplCard}" Margin="0,0,10,0">
                                 <StackPanel>
                                     <DockPanel>
@@ -68,12 +68,6 @@
                                         <TextBlock Text="{Binding TRpg}" FontSize="16" FontWeight="Bold"/>
                                     </DockPanel>
                                     <TextBlock Text="{Binding TRpgSub}" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,6,0,0" MinHeight="80"/>
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource TplCard}" Margin="0,0,10,0" Opacity="0.5">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding TRp}" FontSize="16" FontWeight="Bold"/>
-                                    <TextBlock Text="{Binding TRpSub}" Style="{StaticResource Body}" Margin="0,6,0,0"/>
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource TplCard}">
