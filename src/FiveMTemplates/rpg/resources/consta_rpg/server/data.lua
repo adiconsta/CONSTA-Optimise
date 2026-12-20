@@ -15,7 +15,9 @@ end
 
 local function defaultData()
     return {
-        level = 1, xp = 0, money = Config.StartMoney,
+        level = 1, xp = 0, money = Config.StartMoney, bank = 0,
+        storage = {},
+        plates = {},              -- [model] = textul de pe numar             -- portbagaj / torpedou: ['trunk:model'] = { inv = {}, weapons = {} }
         vehicles = { 'blista' },
         daily = { last = '', streak = 0 },
         stats = { missions = 0, races = 0, drops = 0 },
@@ -138,13 +140,13 @@ function PublicData(src)
     local claimed = {}
     for _, t in ipairs(d.bp.claimed or {}) do claimed[tostring(t)] = true end
     return {
-        name = p.name, level = d.level, xp = d.xp, need = XpFor(d.level), money = d.money,
+        name = p.name, level = d.level, xp = d.xp, need = XpFor(d.level), money = d.money, bank = d.bank or 0,
         vehicles = d.vehicles, rank = GetRank(src), records = d.records, serverName = Config.ServerName,
         inv = d.inv, title = d.title, stats = d.stats, look = d.look,
         boost = math.max(0, (d.boostUntil or 0) - os.time()),
         bp = { xp = d.bp.xp, tier = BpTier(d.bp.xp), claimed = claimed },
         streak = d.daily.streak, dailyReady = d.daily.last ~= os.date('%Y-%m-%d'),
-        weapons = d.weapons, equipped = d.equipped, jobStats = d.jobStats, hotbar = d.hotbar or {},
+        weapons = d.weapons, equipped = d.equipped, jobStats = d.jobStats, hotbar = d.hotbar or {}, plates = d.plates or {},
     }
 end
 

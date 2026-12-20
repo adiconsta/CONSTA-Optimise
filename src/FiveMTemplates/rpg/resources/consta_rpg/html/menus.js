@@ -3,6 +3,7 @@
 const postJson = (name, data = {}) => fetch(`https://${RES}/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then((r) => r.json()).catch(() => null);
 
 const ICONS = {
+  plate: '<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h3M11 12h2M15 12h3"/>',
   ammo: '<path d="M7 3h4v4H7zM7 7h4v14H7zM13 3h4v4h-4zM13 7h4v14h-4z"/>',
   chest: '<path d="M3 10h18v10H3z"/><path d="M3 10c0-4 3-6 9-6s9 2 9 6"/><path d="M3 13h18M10 12h4v4h-4z"/>',
   gun: '<path d="M3 10h14l2-2h2v5h-4l-2 2h-4l-1 4H6l1-4H3z"/>',

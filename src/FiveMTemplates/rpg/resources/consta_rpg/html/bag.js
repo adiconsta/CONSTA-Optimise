@@ -46,6 +46,12 @@ function objOf(key) {
     if (g.kind === 'weapon') { const def = iv.weapons[g.w] || {}; return { t, key, id: g.id, kind: 'weapon', label: def.label || g.w, rar: g.r, count: 1, weight: def.weight || 2, def, w: { w: g.w, r: g.r, ammo: g.ammo } }; }
     const it = iv.items[g.item] || {}; return { t, key, id: g.id, kind: 'item', label: it.label || g.item, rar: it.rar, count: g.count, weight: (it.weight || 0) * g.count, it };
   }
+  if (t === 'c' && iv.container) {
+    const c = iv.container; const [ck, cv] = [v.slice(0, 1), v.slice(2)];
+    if (ck === 'i') { const it = iv.items[cv]; if (!it) return null; return { t, key, id: cv, kind: 'item', label: it.label, rar: it.rar, count: (c.inv || {})[cv] || 0, weight: it.weight || 0, it }; }
+    const w = (c.weapons || [])[Number(cv) - 1]; if (!w) return null; const def = iv.weapons[w.w] || {};
+    return { t, key, id: Number(cv), kind: 'weapon', label: def.label || w.w, rar: w.r, count: 1, weight: def.weight || 2, def, w };
+  }
   if (t === 'h') return objOf((d.hotbar || {})[v]);
   return null;
 }
@@ -114,6 +120,20 @@ function renderInv() {
     hot += `<div class="ivt hot ${o ? '' : 'empty'} ${o && o.count === 0 ? 'out' : ''}" data-drop="hot" data-slot="${s}" ${o ? `data-key="h:${s}"` : ''}><span class="hn">${s}</span>${o ? tileInner(o, { one: true }) : ''}</div>`;
   }
 
+  let third;
+  if (iv.container) {
+    const c = iv.container;
+    const ck = [...(c.weapons || []).map((w, i) => 'c:w:' + (i + 1)), ...Object.keys(c.inv || {}).filter((k) => c.inv[k] > 0 && iv.items[k]).map((k) => 'c:i:' + k)];
+    let cg = '';
+    for (let i = 0; i < Math.max(12, Math.ceil((ck.length + 1) / 3) * 3); i++) { const o = objOf(ck[i]); cg += o ? `<div class="ivt" data-key="${o.key}">${tileInner(o)}</div>` : '<div class="ivt empty"></div>'; }
+    const cpct = Math.min(1, (c.weight || 0) / (c.maxWeight || 1));
+    third = `<section class="ivcol gcol contcol" data-drop="cont">
+      <div class="ivhead">${icon('box')}<div><h3>${c.kind === 'glove' ? 'TORPEDOU' : 'PORTBAGAJ'}</h3><span>${esc(c.model)} · ramane salvat in masina</span></div>
+        <div class="gauge small"><svg viewBox="0 0 120 70"><path class="gtrack" d="M10 62a50 50 0 0 1 100 0"/><path class="gfill" d="M10 62a50 50 0 0 1 100 0" style="stroke-dasharray:${157 * cpct} 200"/></svg>
+          <b>${kg(c.weight || 0)}<small>/${kg(c.maxWeight)}</small></b><span>KG</span></div></div>
+      <div class="ggrid cgrid">${cg}</div>
+      <p class="ivmuted">Trage din rucsac aici ca sa pui in masina, si invers ca sa iei.</p></section>`;
+  }
   $('ivBody').innerHTML = `
     <section class="ivcol eqcol">
       <div class="ivhead">${icon('shield')}<div><h3>ECHIPAMENT</h3><span>Arme la tine si ce porti</span></div></div>
@@ -132,12 +152,12 @@ function renderInv() {
       <div class="baggrid">${bag}</div>
       <div class="ivhotwrap"><span class="ivsect">BARA RAPIDA · tastele 1-5</span><div class="hotbar">${hot}</div></div>
     </section>
-    <section class="ivcol gcol">
+    ${third || `<section class="ivcol gcol">
       <div class="ivhead">${icon('pin')}<div><h3>PE JOS</h3><span>Obiecte langa tine (3 m)</span></div></div>
       <div class="ggrid" data-drop="ground">${gr}<div class="gdrop">Trage aici ca sa arunci</div></div>
       <span class="ivsect">JUCATORI LANGA TINE</span>
       <div class="ivplayers">${players}</div>
-    </section>`;
+    </section>`}`;
   $('ivQty').value = ivQty;
   $('ivLocked').classList.toggle('show', !!iv.locked);
 }
@@ -162,7 +182,7 @@ function showTip(el, x, y) {
     } else {
       body = `<p>${esc(o.it.desc || '')}</p><div class="tr"><span>Bucati</span><b>${o.count}</b></div><div class="tr"><span>Greutate</span><b>${kg(o.it.weight || 0)} kg / buc.</b></div>`;
     }
-    const hint = o.t === 'g' ? 'Trage in rucsac sau dublu-click ca s-o iei' : 'Dublu-click: foloseste · Click dreapta: optiuni';
+    const hint = o.t === 'c' ? 'Trage in rucsac sau dublu-click ca s-o iei' : o.t === 'g' ? 'Trage in rucsac sau dublu-click ca s-o iei' : 'Dublu-click: foloseste · Click dreapta: optiuni';
     tip.innerHTML = `<span class="tkick" style="color:${RCOL[o.rar] || RCOL.Comun}">${esc(o.rar || '').toUpperCase()} · ${o.kind === 'weapon' ? 'ARMA' : 'ITEM'}</span><b>${esc(o.label)}</b>${body}<em>${hint}</em>`;
   }
   tip.classList.add('show');
@@ -175,15 +195,18 @@ function ctxMenu(key, x, y) {
   const o = objOf(key);
   if (!o) return;
   const opts = [];
-  if (o.t === 'g') opts.push(['pick', 'Ia in rucsac']);
+  if (o.t === 'c') opts.push(['ctake', 'Ia in rucsac']);
+  else if (o.t === 'g') opts.push(['pick', 'Ia in rucsac']);
   else if (key[0] === 'h') opts.push(['use', 'Foloseste'], ['unhot', 'Scoate de pe bara']);
   else if (o.kind === 'weapon') {
     opts.push(['equip', o.equipped ? 'Pune in rucsac' : 'Echipeaza']);
     const ammoItem = Object.keys(iv.items).find((k) => iv.items[k].use === 'ammo' && iv.items[k].ammoType === o.def.ammoType);
     if (o.equipped && ammoItem && (iv.data.inv || {})[ammoItem]) opts.push(['ammo', 'Incarca gloante']);
+    if (iv.container) opts.unshift(['cput', 'Pune in ' + (iv.container.kind === 'glove' ? 'torpedou' : 'portbagaj')]);
     opts.push(['hot', 'Pune pe bara rapida'], ['drop', 'Arunca pe jos'], ['give', 'Da jucatorului de langa tine'], ['scrap', 'Topeste pentru bani']);
   } else {
     if (o.it.use !== 'tpticket') opts.push(['use', o.it.use === 'chest' ? 'Deschide cufarul' : o.it.use === 'box' ? 'Deschide cutia' : o.it.use === 'ammo' ? 'Incarca in arma' : 'Foloseste']);
+    if (iv.container) opts.unshift(['cput', `Pune ${Math.min(ivQty, o.count)} buc. in ` + (iv.container.kind === 'glove' ? 'torpedou' : 'portbagaj')]);
     opts.push(['hot', 'Pune pe bara rapida'], ['drop', `Arunca ${Math.min(ivQty, o.count)} buc.`], ['give', `Da ${Math.min(ivQty, o.count)} buc. jucatorului`]);
   }
   const m = $('ivCtx');
@@ -212,6 +235,8 @@ function doAction(a, key) {
     case 'equip': return post('equipWeapon', { id: o.id });
     case 'ammo': { const ai = Object.keys(iv.items).find((x) => iv.items[x].use === 'ammo' && iv.items[x].ammoType === o.def.ammoType); return ai && post('useItem', { id: ai }); }
     case 'pick': return post('invPickup', { id: o.id });
+    case 'ctake': return post('storageMove', { dir: 'take', kind: o.kind, key: o.kind === 'item' ? o.id : String(o.id), count: n });
+    case 'cput': return post('storageMove', { dir: 'put', kind: o.kind, key: o.kind === 'item' ? o.id : String(o.id), count: n });
     case 'hot': return post('setHotbar', { slot: firstFreeHot(), key: o.t === 'w' ? 'w:' + o.id : 'i:' + o.id });
     case 'unhot': return post('setHotbar', { slot: Number(key.slice(2)), key: '' });
     case 'drop': return post('invDrop', { kind, key: k, count: n });
@@ -243,7 +268,13 @@ function dropOn(target, key) {
     if (zone === 'hot') { const from = key.slice(2), to = target.dataset.slot; if (from === to) return; const v = iv.data.hotbar[from]; post('setHotbar', { slot: Number(to), key: v }); return; }
     return post('setHotbar', { slot: Number(key.slice(2)), key: '' });
   }
+  if (src === 'c') {
+    if (zone === 'bag' || zone === 'wslot' || zone === 'hot') return post('storageMove', { dir: 'take', kind: o.kind, key: o.kind === 'item' ? o.id : String(o.id), count: n });
+    return;
+  }
   switch (zone) {
+    case 'cont':
+      return post('storageMove', { dir: 'put', kind: o.kind, key: o.kind === 'item' ? o.id : String(o.id), count: n });
     case 'wslot':
       if (o.kind !== 'weapon') return flash('Aici merg doar arme.');
       if (src === 'g') return flash('Ia arma intai in rucsac.');
@@ -324,6 +355,7 @@ document.addEventListener('dblclick', (e) => {
   const t = e.target.closest('#ivBody [data-key]');
   if (!t) return;
   const k = t.dataset.key;
+  if (k[0] === 'c') { const o = objOf(k); return o && post('storageMove', { dir: 'take', kind: o.kind, key: o.kind === 'item' ? o.id : String(o.id), count: Math.max(1, Math.min(ivQty, o.count)) }); }
   doAction(k[0] === 'g' ? 'pick' : 'use', k);
 });
 
@@ -379,6 +411,7 @@ window.addEventListener('message', (ev) => {
     case 'invUpdate': if (iv) { iv.data = d; renderInv(); } break;
     case 'invLive': if (iv) { const same = JSON.stringify(iv.ground) === JSON.stringify(d.ground) && JSON.stringify(iv.players) === JSON.stringify(d.players) && iv.armor === d.armor; Object.assign(iv, d); if (!same && !drag) renderInv(); } break;
     case 'hotPress': hotPress(d); break;
+    case 'invCont': if (iv) { iv.container = d; renderInv(); } break;
     case 'close': closeInv(); break;
   }
 });

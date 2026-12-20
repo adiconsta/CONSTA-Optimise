@@ -212,3 +212,6 @@ CreateThread(function()
         if changed then syncDrops() end
     end
 end)
+
+-- folosite si de portbagaj / torpedou (server/interact.lua)
+TakeOut, PutIn, ObjLabel = takeOut, putIn, objLabel

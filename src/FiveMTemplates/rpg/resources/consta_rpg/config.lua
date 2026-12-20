@@ -365,3 +365,43 @@ local W = {
 for k, it in pairs(Config.Items) do it.weight = it.weight or W[k] or 0.5 end
 local WW = { pistol = 1.0, combatpistol = 1.0, heavypistol = 1.2, microsmg = 2.0, smg = 2.5, shotgun = 3.5, rifle = 4.0, carbine = 3.8, sniper = 6.0 }
 for k, w in pairs(Config.Weapons) do w.weight = w.weight or WW[k] or 2.0 end
+
+-- ---------------- 0.4.0: interactiuni (Alt), portbagaj, animatii, banca ----------------
+-- portbagaj (kg) dupa tipul vehiculului; modelele din TrunkByModel au valoarea lor
+Config.TrunkKg = { automobile = 50, bike = 8, quadbike = 15, heli = 30, plane = 40, boat = 40, submarine = 20, trailer = 100, train = 0 }
+Config.TrunkByModel = { speedo = 120, burrito3 = 120, mule = 200, pounder = 250, rumpo = 110, youga = 110, sandking = 90, baller = 70, granger = 80, dubsta = 75 }
+Config.GloveKg = 5
+Config.MaxGive = 1000000          -- maxim bani dati unui jucator deodata
+Config.AtmModels = { 'prop_atm_01', 'prop_atm_02', 'prop_atm_03', 'prop_fleeca_atm' }
+
+-- animatii: scenario = animatie din joc (cu obiecte), altfel dict + anim
+-- flag: 1 = se repeta, 49 = se repeta si poti merge, 0 = o data
+Config.Emotes = {
+    { id = 'salut',    label = 'Salut',            dict = 'gestures@m@standing@casual', anim = 'gesture_hello', flag = 48 },
+    { id = 'pace',     label = 'Semnul pacii',     dict = 'mp_player_int_upperpeace_sign', anim = 'mp_player_int_peace_sign', flag = 49 },
+    { id = 'salutmil', label = 'Salut militar',    dict = 'anim@mp_player_intcelebrationmale@salute', anim = 'salute', flag = 48 },
+    { id = 'facepalm', label = 'Facepalm',         dict = 'anim@mp_player_intcelebrationmale@face_palm', anim = 'face_palm', flag = 48 },
+    { id = 'maini',    label = 'Mainile sus',      dict = 'missminuteman_1ig_2', anim = 'handsup_base', flag = 49 },
+    { id = 'brate',    label = 'Brate incrucisate', dict = 'amb@world_human_hang_out_street@female_arms_crossed@base', anim = 'base', flag = 49 },
+    { id = 'dans',     label = 'Dans',             dict = 'anim@amb@nightclub@dancers@solomun_entourage@', anim = 'mi_dance_facedj_17_v1_female^1', flag = 1 },
+    { id = 'party',    label = 'Petrecere',        scenario = 'WORLD_HUMAN_PARTYING' },
+    { id = 'aplauze',  label = 'Aplauze',          scenario = 'WORLD_HUMAN_CHEERING' },
+    { id = 'fumat',    label = 'Fumat',            scenario = 'WORLD_HUMAN_SMOKING' },
+    { id = 'cafea',    label = 'Cafea',            scenario = 'WORLD_HUMAN_DRINKING' },
+    { id = 'telefon',  label = 'Telefon',          scenario = 'WORLD_HUMAN_STAND_MOBILE' },
+    { id = 'filmeaza', label = 'Filmeaza',         scenario = 'WORLD_HUMAN_MOBILE_FILM_SHOCKING' },
+    { id = 'harta',    label = 'Turist cu harta',  scenario = 'WORLD_HUMAN_TOURIST_MAP' },
+    { id = 'sprijin',  label = 'Sprijinit',        scenario = 'WORLD_HUMAN_LEANING' },
+    { id = 'paza',     label = 'Paznic',           scenario = 'WORLD_HUMAN_GUARD_STAND' },
+    { id = 'muschi',   label = 'Arata muschii',    scenario = 'WORLD_HUMAN_MUSCLE_FLEX' },
+    { id = 'flotari',  label = 'Flotari',          scenario = 'WORLD_HUMAN_PUSH_UPS' },
+    { id = 'abdomene', label = 'Abdomene',         scenario = 'WORLD_HUMAN_SIT_UPS' },
+    { id = 'yoga',     label = 'Yoga',             scenario = 'WORLD_HUMAN_YOGA' },
+    { id = 'picnic',   label = 'Stai jos',         scenario = 'WORLD_HUMAN_PICNIC' },
+    { id = 'plaja',    label = 'Plaja',            scenario = 'WORLD_HUMAN_SUNBATHE_BACK' },
+    { id = 'chitara',  label = 'Chitara',          scenario = 'WORLD_HUMAN_MUSICIAN' },
+}
+
+-- placuta de inmatriculare: o folosesti in masina ta, scrii textul (max 8) si ramane pe masina
+Config.Items.placuta = { label = 'Placuta de inmatriculare', desc = 'Folosita in masina ta: scrii ce vrei pe numar (maxim 8 caractere) si ramane salvata.', icon = 'plate', rar = 'Epic', price = 5000, use = 'plate', weight = 0.5 }
+table.insert(Config.ItemShop, 'placuta')

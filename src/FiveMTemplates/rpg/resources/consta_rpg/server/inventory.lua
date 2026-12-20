@@ -84,6 +84,7 @@ RegisterNetEvent('consta:useItem', function(item)
         return
     end
     if def.use == 'ammo' then return UseAmmoItem(src, item) end
+    if def.use == 'plate' then return TriggerClientEvent('consta:plateAsk', src) end
     if def.use == 'chest' then return OpenChest(src, item) end
     if def.use == 'tpticket' then
         return Notify(src, 'Biletul se foloseste singur cand te teleportezi din meniul M.', 'info')
@@ -138,11 +139,25 @@ end, false)
 --- lista de iteme si arme pentru panoul /cadmin
 exports('ItemList', function()
     local items, weapons = {}, {}
-    for k, v in pairs(Config.Items) do items[#items + 1] = { id = k, label = v.label } end
-    for k, v in pairs(Config.Weapons) do weapons[#weapons + 1] = { id = k, label = v.label } end
+    for k, v in pairs(Config.Items) do items[#items + 1] = { id = k, label = v.label, icon = v.icon, rar = v.rar, use = v.use, weight = v.weight } end
+    for k, v in pairs(Config.Weapons) do weapons[#weapons + 1] = { id = k, label = v.label, ammoType = v.ammoType } end
     table.sort(items, function(a, b) return a.label < b.label end)
     table.sort(weapons, function(a, b) return a.label < b.label end)
     local rar = {}
     for _, r in ipairs(Config.Rarities) do rar[#rar + 1] = r.id end
-    return { items = items, weapons = weapons, rarities = rar }
+    local vehicles = {}
+    for _, v in ipairs(Config.Vehicles) do vehicles[#vehicles + 1] = { id = v.model, label = v.name, rar = v.rar } end
+    return { items = items, weapons = weapons, rarities = rar, vehicles = vehicles }
+end)
+
+--- da o masina (in garaj); intoarce false daca o avea deja
+exports('GiveVehicle', function(src, model)
+    local p = Players[src]
+    if not p or type(model) ~= 'string' or model == '' then return false end
+    for _, m in ipairs(p.data.vehicles) do if m == model then return false end end
+    table.insert(p.data.vehicles, model)
+    SavePlayer(src)
+    SendData(src)
+    Notify(src, 'Ai primit o masina noua in garaj (K): ' .. model, 'gold')
+    return true
 end)

@@ -74,3 +74,12 @@ function ObjWeight(kind, key, count)
     if kind == 'item' then return ((Config.Items[key] or {}).weight or 0) * (count or 1) end
     return (Config.Weapons[key] or {}).weight or 2.0
 end
+
+--- greutatea unui portbagaj / torpedou
+function StorageWeight(st)
+    if not st then return 0 end
+    local kg = 0
+    for k, n in pairs(st.inv or {}) do kg = kg + ((Config.Items[k] or {}).weight or 0) * n end
+    for _, w in ipairs(st.weapons or {}) do kg = kg + ((Config.Weapons[w.w] or {}).weight or 2.0) end
+    return math.floor(kg * 10 + 0.5) / 10
+end

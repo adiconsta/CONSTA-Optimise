@@ -9,7 +9,7 @@ local tuneVeh = nil
 
 local KEYS = {
     { key = 'M', what = 'Meniul principal' }, { key = 'I', what = 'Inventar (trage cu mouse-ul)' }, { key = '1 - 5', what = 'Bara rapida' }, { key = 'K', what = 'Garaj si tuner' },
-    { key = 'E', what = 'Interactiune (hub, lada)' }, { key = 'T', what = 'Chat' }, { key = '↑ / ↓', what = 'In chat: ultimele mesaje scrise' },
+    { key = 'Alt (tii)', what = 'Meniu de interactiune: masina, jucator, bancomat, animatii' }, { key = 'E', what = 'Interactiune (hub, lada)' }, { key = '/e', what = 'Animatii (X opreste)' }, { key = 'T', what = 'Chat' }, { key = '↑ / ↓', what = 'In chat: ultimele mesaje scrise' },
     { key = '/zilnic', what = 'Recompensa zilnica' }, { key = '/personaj', what = 'Schimbi aspectul' }, { key = '/ticket', what = 'Ceri ajutor de la staff' },
     { key = '/masina <nume>', what = 'Scoti o masina din garaj' }, { key = '/parcheaza', what = 'Parchezi masina scoasa' }, { key = '/anuleaza', what = 'Opresti misiunea / cursa' },
     { key = '/joburi', what = 'Centrul de joburi' }, { key = '/arena', what = 'Arene PvP' }, { key = '/raid', what = 'Raid co-op' }, { key = '/iesi', what = 'Iesi din arena / raid' },
@@ -161,6 +161,8 @@ RegisterNetEvent('consta:garageSpawn', function(model, tune)
     if PersonalVehicle then
         PersonalModel = model
         ApplyTune(PersonalVehicle, tune)
+        local plate = Data and Data.plates and Data.plates[model]
+        if plate then SetVehicleNumberPlateText(PersonalVehicle, plate) end
         ClientNotify((vehLabel(model)) .. ' e gata. Drum bun!', 'success')
     end
 end)

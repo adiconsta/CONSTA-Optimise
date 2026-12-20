@@ -345,7 +345,16 @@ RegisterNetEvent('consta_staff:give', function(target, kind, id, amount)
     elseif kind == 'weapon' then
         local w = RPG:GiveWeaponLoot(target, id, amount)
         if w then notify(src, ('Ai dat %s (%s) lui %s.'):format(id, w.r, name(target)), 'success') log(src, ('giveweapon %s %s %s'):format(name(target), id, w.r)) end
+    elseif kind == 'money' then
+        local n = math.max(1, math.min(100000000, math.floor(tonumber(amount) or 0)))
+        RPG:AddMoney(target, n)
+        notify(src, ('Ai dat %s bani lui %s.'):format(fmtMoney and fmtMoney(n) or n, name(target)), 'success')
+        log(src, ('givemoney %s %d'):format(name(target), n))
+    elseif kind == 'vehicle' then
+        if RPG:GiveVehicle(target, id) then notify(src, ('Ai dat masina %s lui %s.'):format(id, name(target)), 'success') log(src, ('givevehicle %s %s'):format(name(target), id))
+        else notify(src, name(target) .. ' are deja masina asta.', 'error') end
     end
+    TriggerClientEvent('consta_staff:given', src, kind, id, amount, name(target), target)
 end)
 
 RegisterNetEvent('consta_staff:admin', function(act, target, value)

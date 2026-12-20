@@ -6,6 +6,7 @@
 local Drops = {}          -- lista de pe server
 local props = {}          -- [dropId] = obiectul din lume (doar la noi)
 local invOpen = false
+local Container = nil     -- portbagaj / torpedou deschis acum
 local NEAR = 3.0
 
 local function ground()
@@ -35,13 +36,20 @@ local function invPayload()
         data = Data, items = Config.Items, weapons = Config.Weapons, rarities = Config.Rarities,
         maxEquipped = Config.MaxEquipped, maxWeight = Config.MaxWeight, maxWeapons = Config.MaxWeapons,
         ground = ground(), players = nearPlayers(), armor = GetPedArmour(PlayerPedId()),
-        locked = InArena or InRaid or false,
+        locked = InArena or InRaid or false, container = Container,
     }
 end
 
-function OpenInventory()
+local function closeTrunk()
+    if TrunkVehicle and DoesEntityExist(TrunkVehicle) then SetVehicleDoorShut(TrunkVehicle, 5, false) end
+    TrunkVehicle = nil
+    Container = nil
+end
+
+function OpenInventory(container)
     if Creating or IsPauseMenuActive() or not Data then return end
-    if invOpen then CloseFocus() return end
+    if invOpen and not container then CloseFocus() return end
+    Container = container
     if MenuOpen then CloseFocus() end
     invOpen = true
     Nui('inv', invPayload())
@@ -51,16 +59,41 @@ function OpenInventory()
         while invOpen and MenuOpen do
             Wait(800)
             if invOpen and MenuOpen then
+                -- te-ai departat de masina: se inchide portbagajul
+                if Container then
+                    local veh = NetToVeh(Container.netId)
+                    local ped = PlayerPedId()
+                    local far = not DoesEntityExist(veh) or (Container.kind == 'glove' and GetVehiclePedIsIn(ped, false) ~= veh)
+                        or (Container.kind == 'trunk' and #(GetEntityCoords(ped) - GetEntityCoords(veh)) > 6.0)
+                    if far then CloseFocus() break end
+                end
                 Nui('invLive', { ground = ground(), players = nearPlayers(), armor = GetPedArmour(PlayerPedId()) })
             end
         end
         invOpen = false
+        closeTrunk()
     end)
 end
 
-RegisterCommand('cs_inventory', OpenInventory, false)
+RegisterNetEvent('consta:storageOpened', function(c)
+    if invOpen then
+        Container = c
+        Nui('invCont', c)
+    else
+        OpenInventory(c)
+    end
+end)
+RegisterNetEvent('consta:storageData', function(c)
+    if invOpen and Container and Container.kind == c.kind then Container = c Nui('invCont', c) end
+end)
+RegisterNUICallback('storageMove', function(d, cb)
+    if Container then TriggerServerEvent('consta:storageMove', d.dir, Container.kind, Container.netId, Container.model, d.kind, d.key, d.count) end
+    cb('ok')
+end)
+
+RegisterCommand('cs_inventory', function() OpenInventory(nil) end, false)
 RegisterKeyMapping('cs_inventory', 'CONSTA: inventar', 'keyboard', 'I')
-RegisterNUICallback('openInv', function(_, cb) CloseFocus() SetTimeout(50, OpenInventory) cb('ok') end)
+RegisterNUICallback('openInv', function(_, cb) CloseFocus() SetTimeout(50, function() OpenInventory(nil) end) cb('ok') end)
 
 RegisterNetEvent('consta:data', function(d)
     if invOpen and MenuOpen then Nui('invUpdate', d) end

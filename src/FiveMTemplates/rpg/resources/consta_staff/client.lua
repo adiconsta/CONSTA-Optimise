@@ -363,6 +363,7 @@ RegisterNetEvent('consta_staff:tickets', function(list, rank, me)
 end)
 
 RegisterNetEvent('consta_staff:players', function(list, catalog) nui('players', { list = list, catalog = catalog }) end)
+RegisterNetEvent('consta_staff:given', function(kind, id, amount, name, target) nui('given', { kind = kind, id = id, amount = amount, name = name, target = target }) end)
 
 RegisterNetEvent('consta_staff:newTicket', function(t)
     nui('newTicket', t)

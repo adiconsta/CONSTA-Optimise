@@ -148,3 +148,7 @@ kbd{font:600 11px Inter,sans-serif;padding:3px 7px;border-radius:6px;background:
 .baggrid{grid-auto-rows:132px}
 .ivt.hot .tn{-webkit-line-clamp:1;font-size:11px}
 body.invopen #hud,body.invopen #hudHot{opacity:0!important}
+.contcol .ivhead{position:relative}
+.gauge.small{transform:scale(.8);transform-origin:right center}
+.cgrid{overflow:auto;max-height:calc(100vh - 330px)}
+.cgrid .ivt{height:132px;aspect-ratio:auto}

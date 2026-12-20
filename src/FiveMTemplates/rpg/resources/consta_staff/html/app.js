@@ -11,6 +11,7 @@ const RANKS = { helper: 1, moderator: 2, admin: 3, owner: 4 };
 let tickets = [], filter = 'open', selId = null, me = '', rank = null;
 let players = [], selPlayer = null, catalog = null;
 let duty = {};
+let gTarget = '', gCat = 'item', gSel = null, gQty = 1, gRar = 'Legendar', gSearch = '', gLog = [];
 
 // ---------------- duty ----------------
 function renderDuty(d) {
@@ -29,6 +30,7 @@ function openPanel(o) {
   rank = o.rank;
   $('pRank').textContent = rank || '';
   $('tabAdmin').style.display = (RANKS[rank] || 0) >= 3 ? '' : 'none';
+  $('tabGive').style.display = (RANKS[rank] || 0) >= 3 ? '' : 'none';
   $('panel').classList.add('show');
   showTab(o.tab || 'tickets');
 }
@@ -37,6 +39,8 @@ function showTab(tab) {
   document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
   $('tTickets').classList.toggle('show', tab === 'tickets');
   $('tAdmin').classList.toggle('show', tab === 'admin');
+  $('tGive').classList.toggle('show', tab === 'give');
+  if (tab === 'give') { if (!catalog) post('refresh'); renderGive(); }
 }
 
 function visibleTickets() {
@@ -106,6 +110,56 @@ function renderPlayers() {
     <div class="row" style="justify-content:flex-start"><button class="soft danger" data-adm="reset">Reseteaza progresul…</button></div>`;
 }
 
+// ---------------- da obiecte ----------------
+const GRC = { Comun: '#C8D2E1', Rar: '#3DA0F5', Epic: '#AA6EFF', Legendar: '#FFC24B' };
+const GCATS = [['item', 'Iteme'], ['weapon', 'Arme'], ['money', 'Bani'], ['vehicle', 'Masini']];
+function gList() {
+  if (!catalog) return [];
+  const q = gSearch.toLowerCase();
+  const src = gCat === 'item' ? catalog.items : gCat === 'weapon' ? catalog.weapons : gCat === 'vehicle' ? (catalog.vehicles || []) : [];
+  return src.filter((x) => !q || x.label.toLowerCase().includes(q) || x.id.toLowerCase().includes(q));
+}
+function gTargetPlayer() { const id = Number(gTarget); return players.find((p) => p.id === id); }
+function gSummary() {
+  const p = gTargetPlayer();
+  const who = p ? `${p.name} (ID ${p.id})` : (gTarget ? `ID ${gTarget} (nu e online)` : 'nimeni');
+  if (gCat === 'money') return `Da ${fmt(gQty)} bani lui ${who}`;
+  const it = gList().concat(catalog ? [...catalog.items, ...catalog.weapons, ...(catalog.vehicles || [])] : []).find((x) => x.id === gSel);
+  if (!it) return 'Alege ce vrei sa dai';
+  if (gCat === 'weapon') return `Da ${it.label} (${gRar}) lui ${who}`;
+  if (gCat === 'vehicle') return `Da masina ${it.label} lui ${who}`;
+  return `Da ${gQty}x ${it.label} lui ${who}`;
+}
+function renderGive() {
+  if (!$('tGive').classList.contains('show')) return;
+  if (!catalog) { $('gWrap').innerHTML = '<p class="muted">Se incarca lista…</p>'; return; }
+  const p = gTargetPlayer();
+  const items = gList();
+  const qtyRow = gCat === 'money'
+    ? `<div class="gq"><span class="label">SUMA</span><input id="gQtyIn" type="number" min="1" value="${gQty}">${[1000, 10000, 100000, 1000000].map((v) => `<button class="chip" data-gq="${v}">${fmt(v)}</button>`).join('')}</div>`
+    : gCat === 'weapon' ? `<div class="gq"><span class="label">RARITATE</span>${catalog.rarities.map((r) => `<button class="chip ${r === gRar ? 'on' : ''}" data-grar="${r}" style="--rc:${GRC[r]}">${r}</button>`).join('')}</div>`
+    : gCat === 'vehicle' ? '<div class="gq"><span class="muted">Masina intra in garajul jucatorului (tasta K).</span></div>'
+    : `<div class="gq"><span class="label">CANTITATE</span><button class="chip" data-gstep="-1">−</button><input id="gQtyIn" type="number" min="1" max="999" value="${gQty}"><button class="chip" data-gstep="1">+</button>${[5, 10, 50, 100].map((v) => `<button class="chip" data-gq="${v}">${v}</button>`).join('')}</div>`;
+  const ready = p && (gCat === 'money' ? gQty > 0 : !!gSel);
+  $('gWrap').innerHTML = `
+    <div class="gtarget">
+      <span class="label">CUI II DAI</span>
+      <div class="gid"><input id="gId" type="number" min="1" placeholder="ID jucator" value="${esc(gTarget)}"><div class="gwho ${p ? 'ok' : ''}">${p ? `<b>${esc(p.name)}</b><span>Nivel ${p.level} · ${fmt(p.money)} bani</span>` : '<span class="muted">Scrie un ID sau alege din lista</span>'}</div></div>
+      <div class="gplayers">${players.map((x) => `<button class="gpl ${String(x.id) === String(gTarget) ? 'on' : ''}" data-gpl="${x.id}"><code>${x.id}</code>${esc(x.name)}</button>`).join('')}</div>
+      <span class="label" style="margin-top:8px">ULTIMELE DATE</span>
+      <div class="glog">${gLog.map((l) => `<div><b>${esc(l.text)}</b><span>${esc(l.who)}</span></div>`).join('') || '<p class="muted">Nimic inca.</p>'}</div>
+    </div>
+    <div class="gpick">
+      <div class="gcats">${GCATS.map(([k, n]) => `<button class="chip ${k === gCat ? 'on' : ''}" data-gcat="${k}">${n}</button>`).join('')}
+        ${gCat !== 'money' ? `<input id="gSearch" placeholder="Cauta…" value="${esc(gSearch)}">` : ''}</div>
+      ${gCat === 'money' ? '<div class="gmoney"><b>$</b><span>Banii intra direct la jucator (cash).</span></div>'
+        : `<div class="ggrid">${items.map((x) => `<button class="gcard ${x.id === gSel ? 'on' : ''}" data-gsel="${esc(x.id)}" style="--rc:${GRC[x.rar] || '#8B7CFF'}"><i></i><b>${esc(x.label)}</b><code>${esc(x.id)}</code>${x.rar ? `<span>${esc(x.rar)}</span>` : ''}</button>`).join('') || '<p class="muted">Nimic gasit.</p>'}</div>`}
+      ${qtyRow}
+      <button class="gsend" data-gsend ${ready ? '' : 'disabled'}>${esc(gSummary())}</button>
+    </div>`;
+}
+function gKeepFocus(id, fn) { const el = $(id); const pos = el ? el.selectionStart : null; fn(); const n = $(id); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) { /* number */ } } }
+
 // ---------------- click-uri ----------------
 document.addEventListener('click', (e) => {
   const el = (s) => e.target.closest(s);
@@ -133,6 +187,19 @@ document.addEventListener('click', (e) => {
     return post('admin', { act: a, target: selPlayer, value: v });
   }
   if (el('#aRefresh')) return post('refresh');
+  if (el('[data-gpl]')) { gTarget = el('[data-gpl]').dataset.gpl; return renderGive(); }
+  if (el('[data-gcat]')) { gCat = el('[data-gcat]').dataset.gcat; gSel = null; gSearch = ''; gQty = gCat === 'money' ? 10000 : 1; return renderGive(); }
+  if (el('[data-gsel]')) { gSel = el('[data-gsel]').dataset.gsel; return renderGive(); }
+  if (el('[data-grar]')) { gRar = el('[data-grar]').dataset.grar; return renderGive(); }
+  if (el('[data-gq]')) { gQty = Number(el('[data-gq]').dataset.gq); return renderGive(); }
+  if (el('[data-gstep]')) { gQty = Math.max(1, Math.min(999, gQty + Number(el('[data-gstep]').dataset.gstep))); return renderGive(); }
+  if (el('[data-gsend]') && !el('[data-gsend]').disabled) {
+    const target = Number(gTarget);
+    if (gCat === 'money') return post('give', { target, kind: 'money', id: 'money', amount: gQty });
+    if (gCat === 'weapon') return post('give', { target, kind: 'weapon', id: gSel, amount: gRar });
+    if (gCat === 'vehicle') return post('give', { target, kind: 'vehicle', id: gSel, amount: 1 });
+    return post('give', { target, kind: 'item', id: gSel, amount: gQty });
+  }
   if (el('[data-give]')) {
     const kind = el('[data-give]').dataset.give;
     if (kind === 'item') return post('give', { target: selPlayer, kind, id: $('gItem').value, amount: Number($('gCount').value) || 1 });
@@ -167,7 +234,11 @@ window.addEventListener('message', (ev) => {
     case 'count': $('dCount').textContent = `· ${d} tickete deschise`; break;
     case 'open': me = ''; openPanel(d); break;
     case 'tickets': tickets = (d && d.list) || []; me = (d && d.me) || ''; renderTickets(); break;
-    case 'players': players = (d && d.list) || []; if (d && d.catalog) catalog = d.catalog; renderPlayers(); break;
+    case 'players': players = (d && d.list) || []; if (d && d.catalog) catalog = d.catalog; renderPlayers(); renderGive(); break;
+    case 'given': {
+      const lab = d.kind === 'money' ? fmt(d.amount) + ' bani' : d.kind === 'weapon' ? d.id + ' (' + d.amount + ')' : d.kind === 'vehicle' ? 'masina ' + d.id : d.amount + 'x ' + d.id;
+      gLog.unshift({ text: lab, who: d.name + ' · ID ' + d.target }); gLog = gLog.slice(0, 8); renderGive(); break;
+    }
     case 'newTicket': break;
     case 'hide': close(true); break;
     case 'ticketForm': $('form').classList.add('show'); setTimeout(() => $('fText').focus(), 50); break;
@@ -178,4 +249,10 @@ window.addEventListener('message', (ev) => {
       annTimer = setTimeout(() => $('announce').classList.remove('show'), 9000);
       break;
   }
+});
+
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'gId') { gTarget = e.target.value.replace(/\D/g, ''); gKeepFocus('gId', renderGive); }
+  if (e.target.id === 'gSearch') { gSearch = e.target.value; gKeepFocus('gSearch', renderGive); }
+  if (e.target.id === 'gQtyIn') { gQty = Math.max(1, Math.floor(Number(e.target.value) || 1)); const b = document.querySelector('[data-gsend]'); if (b) b.textContent = gSummary(); }
 });
