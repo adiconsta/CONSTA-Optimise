@@ -158,7 +158,8 @@ function loot(w) {
 function chest(c) {
   $('chestName').textContent = String(c.name).toUpperCase();
   $('chestItems').innerHTML = (c.items || []).map((g, i) => `<div class="citem r-${esc(g.r)}" style="animation-delay:${0.6 + i * 0.25}s">${esc(g.text)}<span>${esc(g.r)}</span></div>`).join('') || '<div class="citem">Ghinion: cufarul era gol</div>';
-  const b = $('chestBox'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+  const b = $('chestBox'); const old = b.innerHTML; b.innerHTML = ''; void b.offsetWidth; b.innerHTML = old;
+  b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
   $('chestPop').classList.add('show');
 }
 
@@ -360,7 +361,7 @@ function closeAll() {
 }
 
 document.addEventListener('click', (e) => {
-  if (e.target.closest('[data-chest-close]')) { $('chestPop').classList.remove('show'); return; }
+  if (e.target.closest('[data-chest-close]')) { $('chestPop').classList.remove('show'); post('chestClose', { keep: $('inv').classList.contains('show') }); return; }
   const item = e.target.closest('.item');
   if (item && menu) { menu.sel = Number(item.dataset.i); renderMenu(); return; }
   if (e.target.closest('[data-close]')) { closeAll(); post('close'); return; }
@@ -432,4 +433,13 @@ window.addEventListener('message', (ev) => {
     case 'loot': loot(d); break;
     case 'chest': chest(d); break;
   }
+});
+
+// 0.22.3: siguranta pentru cursor. Esc inchide tot ce e deschis si elibereaza mouse-ul;
+// Z (cand nu scrii) reafiseaza cursorul daca a disparut.
+document.addEventListener('keydown', (e) => {
+  const t = e.target;
+  const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+  if (e.key === 'Escape') setTimeout(() => post('escAll'), 80);
+  else if (!typing && (e.key === 'z' || e.key === 'Z') && !e.repeat) post('cursorFix');
 });

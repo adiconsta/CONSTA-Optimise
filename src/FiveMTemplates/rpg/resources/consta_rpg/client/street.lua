@@ -28,9 +28,12 @@ end
 function SkillCheck(rounds, speed)
     skillP = promise.new()
     Nui('skill', { rounds = rounds or 3, speed = speed or 1.0 })
+    local wasOpen = MenuOpen
+    MenuOpen = true
     SetNuiFocus(true, false)
     local ok = Citizen.Await(skillP)
     SetNuiFocus(false, false)
+    MenuOpen = wasOpen
     skillP = nil
     return ok
 end

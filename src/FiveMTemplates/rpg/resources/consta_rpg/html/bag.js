@@ -254,9 +254,20 @@ function ctxMenu(key, x, y) {
   m.innerHTML = `<span class="tkick">${esc(o.label)}</span>` + opts.map(([a, t]) => `<button data-ctx="${a}" data-ckey="${key}" class="${a === 'scrap' ? 'danger' : ''}">${t}</button>`).join('');
   m.classList.add('show');
   const r = m.getBoundingClientRect();
-  m.style.left = Math.min(window.innerWidth - r.width - 10, x) + 'px';
-  m.style.top = Math.min(window.innerHeight - r.height - 10, y) + 'px';
+  const sc = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s')) || 1;
+  m.style.left = Math.max(10, Math.min(window.innerWidth - r.width - 10, x)) / sc + 'px';
+  m.style.top = Math.max(10, Math.min(window.innerHeight - r.height - 10, y)) / sc + 'px';
 }
+
+let lastDrag = 0;
+// click simplu pe un obiect = meniul cu optiuni (Foloseste, Arunca, Da...); dublu-click il foloseste direct
+document.addEventListener('click', (e) => {
+  if (!iv || !$('inv').classList.contains('show') || e.button !== 0 || e.target.closest('[data-ctx]') || e.target.closest('#ivCtx')) return;
+  const t = e.target.closest('#ivBody [data-key]');
+  if (!t || t.classList.contains('dragging') || Date.now() - lastDrag < 250) return;
+  $('ivTip').classList.remove('show');
+  ctxMenu(t.dataset.key, e.clientX, e.clientY);
+});
 const hideCtx = () => $('ivCtx').classList.remove('show');
 
 function firstFreeHot() {
@@ -387,6 +398,7 @@ document.addEventListener('mouseup', (e) => {
   if (!drag) return;
   const d = drag; drag = null;
   if (d.ghost) {
+    lastDrag = Date.now();
     d.ghost.remove();
     d.el.classList.remove('dragging');
     $('inv').classList.remove('isdrag');
@@ -398,6 +410,7 @@ document.addEventListener('mouseup', (e) => {
 document.addEventListener('dblclick', (e) => {
   const t = e.target.closest('#ivBody [data-key]');
   if (!t) return;
+  hideCtx();
   const k = t.dataset.key;
   if (k[0] === 'c') { const o = objOf(k); return o && post('storageMove', { dir: 'take', kind: o.kind, key: o.kind === 'item' ? o.id : String(o.id), count: Math.max(1, Math.min(ivQty, o.count)) }); }
   doAction(k[0] === 'g' ? 'pick' : 'use', k);

@@ -70,6 +70,9 @@ end)
 
 RegisterNetEvent('consta:chestOpened', function(c)
     Nui('chest', c)
+    -- cu cursor, ca sa poti apasa butonul; il inchizi si cursorul dispare
+    MenuOpen = true
+    SetNuiFocus(true, true)
     PlaySoundFrontend(-1, 'PICK_UP_COLLECTIBLE', 'HUD_FRONTEND_DEFAULT_SOUNDSET', true)
 end)
 
@@ -425,4 +428,11 @@ TriggerEvent('chat:addSuggestion', '/iesi', 'Iesi din arena sau din raid')
 AddEventHandler('onResourceStop', function(res)
     if res ~= GetCurrentResourceName() then return end
     if raidLeader then clearRaidPeds() end
+end)
+
+RegisterNUICallback('chestClose', function(d, cb)
+    cb('ok')
+    if d and d.keep then return end   -- inventarul e inca deschis
+    MenuOpen = false
+    SetNuiFocus(false, false)
 end)

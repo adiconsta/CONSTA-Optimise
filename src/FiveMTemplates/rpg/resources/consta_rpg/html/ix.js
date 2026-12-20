@@ -36,15 +36,19 @@ function renderSelf() {
   </div>`;
 }
 
-document.addEventListener('click', (e) => {
-  if (ixOn) {
+// tintele se redeseneaza de 12 ori pe secunda: un "click" se pierde daca elementul e inlocuit intre apasare si eliberare,
+// asa ca reactionam la apasare (pointerdown)
+document.addEventListener('pointerdown', (e) => {
+  if (!ixOn || e.button !== 0) return;
+  {
     const a = e.target.closest('[data-ixa]');
     if (a) { const id = a.dataset.ixa; ixOn = false; ixMenu = null; $('ix').classList.remove('show'); post('radialPick', { id }); return; }
     const p = e.target.closest('[data-ix]');
     if (p) { const id = p.dataset.ix; postJson('ixPick', { id }).then((m) => { if (m && m.items) { ixMenu = { ...m, id }; renderIx(); } }); return; }
     if (!e.target.closest('.ixmenu')) { ixMenu = null; renderIx(); }
-    return;
   }
+});
+document.addEventListener('click', (e) => {
   if (selfM) {
     if (e.target.closest('[data-selfx]')) { closeSelf(); post('radialClose'); return; }
     if (e.target.closest('[data-selfback]')) { selfEm = false; return renderSelf(); }

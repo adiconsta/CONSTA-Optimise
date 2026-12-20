@@ -163,7 +163,7 @@ local function scan()
         end
     end
     for _, p in ipairs(GetGamePool('CPed')) do
-        if p ~= ped and #(GetEntityCoords(p) - me) < 7.0 and HasEntityClearLosToEntity(ped, p, 17) and not IsPedInAnyVehicle(p, false) then
+        if p ~= ped and #(GetEntityCoords(p) - me) < 10.0 and HasEntityClearLosToEntity(ped, p, 17) and not IsPedInAnyVehicle(p, false) then
             if IsPedAPlayer(p) then
                 local pl = NetworkGetPlayerIndexFromPed(p)
                 addCand(list, p, 'player', GetPlayerName(pl), (IsEntityDead(p) and 'Ranit · ' or 'Jucator · ') .. 'ID ' .. GetPlayerServerId(pl), 1.1)
@@ -237,6 +237,7 @@ RegisterNUICallback('ixPick', function(d, cb)
     cb(res or {})
 end)
 RegisterNUICallback('ixClose', function(_, cb) ixClose() cb('ok') end)
+AddEventHandler('consta:escAll', function() ixOn = false radialOpen = false outlined = outlined or {} for e in pairs(outlined) do if DoesEntityExist(e) then SetEntityDrawOutline(e, false) end end outlined = {} end)
 
 local function closeRadial()
     radialOpen = false

@@ -1,3 +1,5 @@
+// 0.22.3: scala pe rezolutie (1080p = 1, 1440p = 1.33, 4K = 2), ca in consta_rpg
+(function () { const f = () => document.documentElement.style.setProperty('--s', Math.max(0.75, Math.min(2.2, window.innerHeight / 1080)).toFixed(3)); f(); window.addEventListener('resize', f); })();
 // CONSTA Staff – bannerul de duty, panoul de tickete si /cadmin
 const $ = (id) => document.getElementById(id);
 const RES = typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'consta_staff';

@@ -15,10 +15,10 @@ button{font:inherit;cursor:pointer}
 /* ---------- duty ---------- */
 #duty{display:none;pointer-events:none}
 #duty.show{display:block}
-.banner{position:fixed;left:50%;top:70px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:9px 18px;border-radius:999px;background:rgba(12,16,26,.82);border:1px solid var(--p);font-size:14px}
+.banner{position:fixed;left:50%;top:70px;transform:translateX(-50%) scale(var(--s,1));transform-origin:top center;display:flex;gap:10px;align-items:center;padding:9px 18px;border-radius:999px;background:rgba(12,16,26,.82);border:1px solid var(--p);font-size:14px}
 .banner i{width:10px;height:10px;border-radius:50%;background:var(--p)}
 .banner b{letter-spacing:.08em}.banner span{color:var(--muted);font-size:13px}
-.tools{position:fixed;right:28px;top:380px;width:300px;padding:16px;border-radius:20px;background:rgba(12,16,26,.85);border:1px solid rgba(139,124,255,.45);display:flex;flex-direction:column;gap:8px}
+.tools{position:fixed;right:28px;top:380px;transform:scale(var(--s,1));transform-origin:top right;width:300px;padding:16px;border-radius:20px;background:rgba(12,16,26,.85);border:1px solid rgba(139,124,255,.45);display:flex;flex-direction:column;gap:8px}
 .th{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.1em;color:var(--p2);font-weight:600}.th code{color:var(--muted);letter-spacing:0}
 .tool{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.04)}
 .tool kbd{min-width:30px;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.08);font-size:12px;text-align:center}
@@ -34,14 +34,14 @@ button{font:inherit;cursor:pointer}
 #dBars{display:flex;gap:4px}#dBars i{width:18px;height:8px;border-radius:3px;background:rgba(255,255,255,.15)}#dBars i.on{background:var(--p)}
 .speed small{color:var(--muted)}.speed small b{color:var(--text)}
 
-#announce{position:fixed;left:50%;top:22%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:8px;padding:20px 30px;border-radius:20px;background:rgba(12,16,26,.9);border:1px solid var(--p);max-width:720px;text-align:center}
+#announce{position:fixed;left:50%;top:22%;transform:translateX(-50%) scale(var(--s,1));transform-origin:top center;display:none;flex-direction:column;align-items:center;gap:8px;padding:20px 30px;border-radius:20px;background:rgba(12,16,26,.9);border:1px solid var(--p);max-width:720px;text-align:center}
 #announce.show{display:flex;animation:rise .35s ease-out}
 #announce span{font-size:12px;letter-spacing:.2em;color:var(--p2);font-weight:700}#announce b{font-size:22px}
 
 /* ---------- panou ---------- */
 .overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,14,.55)}
 .overlay.show{display:flex}
-.win{width:1120px;height:660px;border-radius:24px;background:rgba(12,16,26,.94);border:1px solid rgba(139,124,255,.45);display:flex;overflow:hidden}
+.win{width:1280px;height:760px;transform:scale(var(--s,1));border-radius:24px;background:rgba(12,16,26,.94);border:1px solid rgba(139,124,255,.45);display:flex;overflow:hidden}
 .win.small{width:560px;height:auto;padding:28px;flex-direction:column;gap:14px}
 .win .side{width:180px;padding:20px 14px;border-right:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px}
 .badge{display:flex;gap:8px;align-items:center;padding:0 6px 14px}

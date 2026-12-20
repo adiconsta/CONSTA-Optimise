@@ -227,3 +227,33 @@ TriggerEvent('chat:addSuggestion', '/anuleaza', 'Opreste misiunea sau cursa porn
 TriggerEvent('chat:addSuggestion', '/coords', 'Iti arata coordonatele (pentru config)')
 TriggerEvent('chat:addSuggestion', '/hud', 'Ascunde / arata HUD-ul')
 TriggerEvent('chat:addSuggestion', '/level', 'Nivelul, XP-ul si banii tai')
+
+-- ---------------- 0.22.3: cursorul nu mai ramane blocat ----------------
+-- Esc in orice meniu: inchide tot si elibereaza mouse-ul (Dev Studio ramane pe ecran, in mod liber)
+RegisterNUICallback('escAll', function(_, cb)
+    cb('ok')
+    if not LoggedIn or Creating then return end
+    TriggerEvent('consta:escAll')
+    if ClosePhone then ClosePhone() end
+    Nui('close', nil)
+    Nui('ix', false)
+    MenuOpen = false
+    SetNuiFocusKeepInput(false)
+    SetNuiFocus(false, false)
+end)
+
+-- paza: daca pagina tine mouse-ul dar niciun meniu nu e deschis (ex. dupa F8 sau Alt+Tab), il eliberam
+CreateThread(function()
+    local bad = 0
+    while true do
+        Wait(500)
+        if LoggedIn and not Creating and IsNuiFocused() and not MenuOpen then bad = bad + 1 else bad = 0 end
+        if bad >= 3 then
+            bad = 0
+            SetNuiFocusKeepInput(false)
+            SetNuiFocus(false, false)
+            Nui('close', nil)
+            print('^3[consta_rpg] cursorul ramasese blocat fara meniu: l-am eliberat^0')
+        end
+    end
+end)

@@ -98,6 +98,7 @@ RegisterNetEvent('consta:authResult', function(r)
         return
     end
     pending = r.spawn
+    MenuOpen = true   -- alegerea locului tine cursorul (paza din main.lua il lasa in pace)
     Nui('spawnSelect', r.spawn)
 end)
 
@@ -221,7 +222,12 @@ end)
 -- Z = cere cursorul (cand un meniu e deschis si nu vezi mouse-ul)
 -- cursorul "pierdut": oprim si pornim din nou focusul paginii, cu cursorul pe mijloc
 function FixCursor()
-    if not (authUi or MenuOpen or Creating) then return end
+    if not (authUi or MenuOpen or Creating) then
+        -- niciun meniu deschis: Z elibereaza mouse-ul (daca ramasese agatat)
+        SetNuiFocusKeepInput(false)
+        SetNuiFocus(false, false)
+        return
+    end
     SetNuiFocus(false, false)
     Wait(50)
     SetNuiFocus(true, true)

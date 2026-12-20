@@ -557,6 +557,7 @@ cbs('devAimEdit', function()
     startEdit('entity', { ent = e, p = { x = c.x, y = c.y, z = c.z, h = GetEntityHeading(e) }, orig = { x = c.x, y = c.y, z = c.z, h = GetEntityHeading(e) }, label = ('0x%08X'):format(GetEntityModel(e) % 0x100000000) })
 end)
 cbs('devFree', function() focus(false) end)
+AddEventHandler('consta:escAll', function() if devOpen then if edit then stopEdit(false) end devFocus = false Nui('devFocus', false) end end)
 cbs('devClose', function() closeDev() end)
 
 AddEventHandler('onResourceStop', function(res)
