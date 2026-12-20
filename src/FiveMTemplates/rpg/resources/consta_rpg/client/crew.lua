@@ -169,7 +169,6 @@ end)
 RegisterNetEvent('consta:crewMenu', function(d)
     d.driverOut = members.driver ~= nil
     Nui('crewMenu', d)
-    OpenFocus()
 end)
 RegisterNUICallback('crewHire', function(d, cb) TriggerServerEvent('consta:crewHire', d.id) cb('ok') end)
 RegisterNUICallback('crewDismiss', function(d, cb) TriggerServerEvent('consta:crewDismiss', d.id) cb('ok') end)

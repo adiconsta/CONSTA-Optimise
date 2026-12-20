@@ -389,8 +389,21 @@ local ACTIONS = {
 }
 
 -- dale din meniul Y care deschid alte meniuri
+local function emoteOrOwn(rp, own)
+    if GetResourceState('rpemotes-reborn') == 'started' then ExecuteCommand('e ' .. rp) else playEmote(own) end
+end
 SELF_ACTIONS = {
     emotemenu = function() ExecuteCommand('emotemenu') end,
+    handsup = function() emoteOrOwn('surrender', 'maini') end,
+    kneel = function() emoteOrOwn('kneel3', 'maini') end,
+    sit = function() emoteOrOwn('sitchair', 'picnic') end,
+    point = function() ExecuteCommand('pointing') end,
+    crouch = function() ExecuteCommand('crouch') end,
+    ragdoll = function()
+        local ped = PlayerPedId()
+        if IsPedInAnyVehicle(ped, false) then return end
+        SetPedToRagdoll(ped, 2500, 2500, 0, false, false, false)
+    end,
 }
 
 RegisterNUICallback('radialPick', function(d, cb)

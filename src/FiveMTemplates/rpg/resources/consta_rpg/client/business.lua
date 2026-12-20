@@ -33,7 +33,6 @@ RegisterNetEvent('consta:bizMenu', function(d)
     local pos = GetEntityCoords(PlayerPedId())
     for _, row in ipairs(d.list) do row.here = #(pos - vector3(row.coords.x, row.coords.y, row.coords.z)) < 8.0 end
     Nui('bizMenu', d)
-    OpenFocus()
 end)
 
 RegisterNUICallback('bizAct', function(d, cb)
@@ -44,6 +43,7 @@ RegisterNUICallback('bizAct', function(d, cb)
     elseif act == 'sell' then TriggerServerEvent('consta:bizSell', id)
     elseif act == 'upgrade' then TriggerServerEvent('consta:bizUpgrade', id, tostring(d.up or ''))
     elseif act == 'launder' then CloseFocus() TriggerServerEvent('consta:launder')
+    elseif act == 'raidgps' then CloseFocus()
     elseif act == 'gps' then
         local b = bdef(id)
         if b then SetNewWaypoint(b.coords.x, b.coords.y) ClientNotify('GPS setat: ' .. b.name, 'info') end
@@ -64,7 +64,7 @@ CreateThread(function()
                     DrawMarker(29, b.coords.x, b.coords.y, b.coords.z + 0.2, 0, 0, 0, 0, 0, 0, 0.7, 0.7, 0.7, c[1], c[2], c[3], 170, true, true, 2, false, nil, nil, false)
                     if d < 1.8 and not IsPedInAnyVehicle(PlayerPedId(), false) then
                         HelpText(owned[b.id] and ('~INPUT_CONTEXT~ ' .. b.name .. ' (iei banii, upgrade-uri)') or ('~INPUT_CONTEXT~ ' .. b.name .. ': de vanzare'))
-                        if IsControlJustReleased(0, 38) then TriggerServerEvent('consta:bizOpen') end
+                        if IsControlJustReleased(0, 38) then OpenHub('business') end
                     end
                 end
             end

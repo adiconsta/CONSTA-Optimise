@@ -133,3 +133,10 @@ kbd{font-family:var(--disp);font-stretch:105%;font-weight:700}
 #garage .gcar .top b{font-size:18px!important}
 #garage .gside{border-radius:28px!important;background:linear-gradient(180deg,rgba(22,27,36,.92),rgba(10,13,19,.94))!important}
 #garage .gside h2{font-size:40px!important}
+
+/* bara laterala: incap toate butoanele */
+#big .bnav{overflow-y:auto;scrollbar-width:none}
+#big .bnav::-webkit-scrollbar{display:none}
+#big .bt{min-height:46px!important;padding-top:4px!important;padding-bottom:4px!important}
+#big .bt i{width:34px!important;height:34px!important}
+#big .bsect{margin-top:10px!important}

@@ -1,4 +1,4 @@
-// CONSTA RPG Fun 0.14.0 – cutii speciale (rola), afaceri, echipa NPC, bara de atac la afacere
+// CONSTA RPG Fun 0.16.0 – paginile din meniul M: Cutii (rola), Afaceri, Echipa; bara de atac la afacere
 const xfmt = (n) => Math.floor(Number(n) || 0).toLocaleString('ro-RO').replace(/\u00a0/g, '.');
 const xesc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const RARC = { Comun: '#A9B4C6', Rar: '#4D9DFF', Epic: '#B47CFF', Legendar: '#FFC24B' };
@@ -8,69 +8,75 @@ const XIC = {
   car: '<path d="M3 16v-4l2-5h14l2 5v4z"/><circle cx="7.5" cy="16.5" r="1.5"/><circle cx="16.5" cy="16.5" r="1.5"/>',
   star: '<path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.5 6.4 20.4l1.1-6.3L3 9.7l6.2-.9z"/>',
   box: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  drop: '<path d="M12 3s7 7.5 7 12a7 7 0 0 1-14 0c0-4.5 7-12 7-12z"/>',
+  wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/>',
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  crate: '<path d="M3 7h18v13H3z"/><path d="M3 7l3-4h12l3 4M8 7v13M16 7v13"/>',
+  gunman: '<circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0M15 14l5-2"/>',
+  hacker: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 9l2 2-2 2M12 13h4"/>',
+  driver: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7M5 16l5-3M19 16l-5-3"/>',
+  pin: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
 };
 const xic = (k) => `<svg viewBox="0 0 24 24">${XIC[k] || XIC.box}</svg>`;
-let xLast = null, xCrates = null, xSel = null, xRolling = false, xBiz = null, xBizSel = null, xCrew = null;
-const xWin = (id) => document.getElementById(id);
+const BIZIC = { carwash: 'drop', garage: 'wrench', club: 'music', depot: 'crate' };
+const BIZC = { carwash: '#4DD8FF', garage: '#FF8A4D', club: '#FF5CC8', depot: '#B47CFF' };
+const CREWC = { gunman: '#FF6B5A', hacker: '#5EE38E', driver: '#FFC24B' };
+let xLast = null, xCrates = null, xSel = null, xRolling = false, xBiz = null, xCrew = null;
 
-function xCloseAll(notify) {
-  ['xcrates', 'xbiz', 'xcrew'].forEach((id) => xWin(id).classList.remove('show'));
-  xRolling = false;
-  if (notify) post('extraClose');
+// cere datele paginii de fiecare data cand o deschizi
+function extraEnsure(tab) {
+  if (['crates', 'business', 'crew'].includes(tab) && big && big._last !== tab) post('extraLoad', { what: tab });
 }
+const xLoading = (t) => `<div class="xload"><i></i><span>${t}</span></div>`;
 
-// ---------------- cutii ----------------
-function cratesRender() {
-  const d = xCrates; if (!d) return;
+// ---------------- Cutii ----------------
+function xcard(r) { return `<div class="xcard" style="--rc:${RARC[r.rar] || '#A9B4C6'}">${xic(r.icon)}<b>${xesc(r.label)}</b><span>${xesc(r.sub)}</span><i></i></div>`; }
+function cratesTab() {
+  const d = xCrates;
+  if (!d) return xLoading('Se incarca cutiile...');
   if (!xSel || !d.crates.find((c) => c.id === xSel)) xSel = (d.crates.find((c) => c.have > 0) || d.crates[0]).id;
   const c = d.crates.find((x) => x.id === xSel);
-  xWin('xcrates').innerHTML = `<div class="xwin">
-    <div class="xhead"><div><span class="kicker">CUTII SPECIALE</span><h1>Deschide o cutie</h1></div>
-      <div class="xright"><span class="moneytag">${xfmt(d.money)}$</span><button class="ghost" data-xclose>Inchide · ESC</button></div></div>
-    <div class="xcrbody">
-      <div class="xcrlist">${d.crates.map((k) => `<button class="xcr ${k.id === xSel ? 'sel' : ''}" data-xcr="${k.id}" style="--cc:${k.color}">
-        <div class="xcrbox">${xic('box')}</div><div><b>${xesc(k.label)}</b><span>${k.price > 0 ? xfmt(k.price) + '$' : 'Doar castigata'}</span></div><em>${k.have}</em></button>`).join('')}</div>
-      <div class="xcrmain" style="--cc:${c.color}">
-        <div class="xreelwrap"><div class="xreel" id="xreel">${c.rewards.concat(c.rewards).slice(0, 9).map((r) => xcard(r)).join('')}</div><i class="xmark"></i></div>
-        <div class="xcrinfo"><h2>${xesc(c.label)}</h2><p>${xesc(c.desc)}</p>
-          <div class="xcract">
-            <button class="primary big" data-xopen ${c.have < 1 ? 'disabled' : ''}>Deschide${c.have > 0 ? ` · ai ${c.have}` : ''}</button>
-            ${c.price > 0 ? `<button class="ghost" data-xbuy="1">Cumpara 1 · ${xfmt(c.price)}$</button><button class="ghost" data-xbuy="5">Cumpara 5 · ${xfmt(c.price * 5)}$</button>` : ''}
-          </div>
-          <div id="xresult"></div>
-        </div>
-        <div class="xodds"><span class="kicker">CE POATE IESI</span><div>${c.rewards.map((r) => `<div class="xodd" style="--rc:${RARC[r.rar]}"><i></i><b>${xesc(r.label)}</b><span>${xesc(r.sub)}</span><em>${r.chance}%</em></div>`).join('')}</div></div>
-      </div>
-    </div></div>`;
-  // dupa o deschidere ramane rola oprita pe castig si rezultatul (si cand se actualizeaza numarul de cutii)
-  if (xLast && xLast.crate === xSel && !xRolling) {
-    const reel = $('xreel');
-    reel.innerHTML = xLast.reel; reel.style.transition = 'none'; reel.style.transform = xLast.transform;
+  const total = d.crates.reduce((a, k) => a + k.have, 0);
+  return `<div class="xpage">
+    <div class="xshelf">${d.crates.map((k, i) => `<button class="xcrate ${k.id === xSel ? 'sel' : ''}" data-xcr="${k.id}" style="--cc:${k.color};--d:${i * 60}ms">
+      <div class="xbox"><div class="xlid"></div><div class="xbody">${xic('star')}</div><div class="xglow"></div></div>
+      <b>${xesc(k.label)}</b><span>${k.price > 0 ? xfmt(k.price) + '$' : 'Doar castigata'}</span>
+      <em class="${k.have ? 'has' : ''}">${k.have ? 'ai ' + k.have : '0'}</em></button>`).join('')}</div>
+    <div class="xstage" style="--cc:${c.color}">
+      <div class="xstagehead"><div><span class="kicker" style="color:${c.color}">${total} CUTII IN INVENTAR</span><h2>${xesc(c.label)}</h2><p>${xesc(c.desc)}</p></div>
+        <div class="xcract">
+          ${c.price > 0 ? `<button class="ghost" data-xbuy="1">Cumpara 1 · ${xfmt(c.price)}$</button><button class="ghost" data-xbuy="5">Cumpara 5 · ${xfmt(c.price * 5)}$</button>` : ''}
+          <button class="btn primary xopen" data-xopen ${c.have < 1 ? 'disabled' : ''}>${c.have > 0 ? 'Deschide' : 'Nu ai cutia'}</button>
+        </div></div>
+      <div class="xreelwrap"><div class="xreel" id="xreel">${[...c.rewards, ...c.rewards, ...c.rewards].slice(0, 12).map(xcard).join('')}</div><i class="xmark"></i></div>
+      <div id="xresult" class="xresult"><span>Rezultatul il decide serverul. Rola doar ti-l arata.</span></div>
+    </div>
+    <div class="xodds"><span class="kicker">CE POATE IESI DIN ${xesc(c.label).toUpperCase()}</span><div class="xoddgrid">${c.rewards.map((r) => `<div class="xodd" style="--rc:${RARC[r.rar]}">${xic(r.icon)}<div><b>${xesc(r.label)}</b><span>${xesc(r.rar)} · ${xesc(r.sub)}</span></div><em>${r.chance}%</em></div>`).join('')}</div></div>
+  </div>`;
+}
+function cratesAfter() {
+  if (xLast && xLast.crate === xSel && !xRolling && $('xreel')) {
+    const reel = $('xreel'); reel.innerHTML = xLast.reel; reel.style.transition = 'none'; reel.style.transform = xLast.transform;
     $('xresult').innerHTML = xLast.result;
   }
 }
-function xcard(r) { return `<div class="xcard" style="--rc:${RARC[r.rar] || '#A9B4C6'}">${xic(r.icon)}<b>${xesc(r.label)}</b><span>${xesc(r.sub)}</span><i>${xesc(r.rar)}</i></div>`; }
-
 function crateRoll(d) {
-  xWin('xcrates').classList.add('show');
-  if (!xCrates) { xCrates = { crates: [{ id: d.crate, label: d.label, color: d.color, price: 0, desc: '', have: 0, rewards: [] }], money: 0 }; }
-  xSel = d.crate; xLast = null; cratesRender();
+  if (!big) return;
+  big.tab = 'crates'; xSel = d.crate; xLast = null; renderBig();
+  const reel = $('xreel'); if (!reel) return;
   xRolling = true;
-  const reel = $('xreel');
-  reel.innerHTML = d.reel.map((r) => xcard(r)).join('');
-  reel.style.transition = 'none';
-  reel.style.transform = 'translateX(0px)';
-  const res = $('xresult'); if (res) res.innerHTML = '<div class="xrolling">Se invarte...</div>';
-  document.querySelectorAll('[data-xopen],[data-xbuy],[data-xcr]').forEach((b) => (b.disabled = true));
+  reel.innerHTML = d.reel.map(xcard).join('');
+  reel.style.transition = 'none'; reel.style.transform = 'translateX(0px)';
+  $('xresult').innerHTML = '<span class="xrolling">Se invarte...</span>';
+  document.querySelectorAll('[data-xopen],[data-xbuy],[data-xcr],.bt').forEach((b) => (b.disabled = true));
   requestAnimationFrame(() => {
-    const card = reel.children[0];
-    const w = card.getBoundingClientRect().width + 12;
+    const w = reel.children[0].getBoundingClientRect().width + 14;
     const view = reel.parentElement.getBoundingClientRect().width;
     const target = (d.win - 1) * w - view / 2 + w / 2 + (Math.random() * 0.6 - 0.3) * w;
     reel.getBoundingClientRect();
     reel.style.transition = 'transform 6s cubic-bezier(.08,.6,.12,1)';
     reel.style.transform = `translateX(${-target}px)`;
-    // clic la fiecare cartonas trecut
     let last = -1; const t0 = performance.now();
     const tick = () => {
       if (!xRolling) return;
@@ -85,104 +91,111 @@ function crateRoll(d) {
       const win = reel.children[d.win - 1]; if (win) win.classList.add('win');
       post('crateTick', { win: true });
       const r = $('xresult');
-      if (r) r.innerHTML = `<div class="xwon" style="--rc:${RARC[d.rar]}"><span class="kicker">AI CASTIGAT · ${xesc(d.rar).toUpperCase()}</span><b>${xesc(d.text)}</b></div>`;
+      if (r) r.innerHTML = `<div class="xwon" style="--rc:${RARC[d.rar]}"><span class="kicker" style="color:${RARC[d.rar]}">AI CASTIGAT · ${xesc(d.rar).toUpperCase()}</span><b>${xesc(d.text)}</b></div>`;
       xLast = { crate: d.crate, reel: reel.innerHTML, transform: reel.style.transform, result: r ? r.innerHTML : '' };
-      document.querySelectorAll('[data-xbuy],[data-xcr]').forEach((b) => (b.disabled = false));
+      document.querySelectorAll('[data-xbuy],[data-xcr],.bt').forEach((b) => (b.disabled = false));
     }, 6200);
   });
 }
 
-// ---------------- afaceri ----------------
-function bizRender() {
-  const d = xBiz; if (!d) return;
-  if (!xBizSel || !d.list.find((b) => b.id === xBizSel)) xBizSel = (d.list.find((b) => b.here) || d.list.find((b) => b.owned) || d.list[0]).id;
-  const b = d.list.find((x) => x.id === xBizSel);
+// ---------------- Afaceri ----------------
+function bizTab() {
+  const d = xBiz;
+  if (!d) return xLoading('Se incarca afacerile...');
+  const earn = d.list.filter((b) => b.owned).reduce((a, b) => a + b.perHour, 0);
+  const stock = d.list.filter((b) => b.owned).reduce((a, b) => a + b.stock, 0);
+  return `<div class="xpage">
+    <div class="xsum">
+      <div><span class="kicker">AFACERI</span><b>${d.owned}<small> / ${d.max}</small></b></div>
+      <div><span class="kicker">VENIT PE ORA</span><b class="gold">${xfmt(earn)}$</b></div>
+      <div><span class="kicker">IN SEIFURI ACUM</span><b>${xfmt(stock)}$</b></div>
+      <p>Afacerile fac bani si cand esti offline, pana se umple seiful. Banii ii iei de la afacere (E la usa). Cand seiful e plin pe jumatate, uneori vin atacatori: ajungi acolo si o aperi.</p>
+    </div>
+    <div class="xbizgrid">${d.list.map((b, i) => bizCard(b, i)).join('')}</div>
+  </div>`;
+}
+function bizCard(b, i) {
+  const c = BIZC[b.id] || '#3DD6F5';
   const pct = b.owned ? Math.min(100, (b.stock / b.cap) * 100) : 0;
   const hours = b.owned && b.perHour > 0 ? Math.max(0, (b.cap - b.stock) / b.perHour) : 0;
-  xWin('xbiz').innerHTML = `<div class="xwin">
-    <div class="xhead"><div><span class="kicker">AFACERILE MELE · ${d.owned} / ${d.max}</span><h1>Afaceri</h1></div>
-      <div class="xright"><span class="moneytag">${xfmt(d.money)}$</span><button class="ghost" data-xclose>Inchide · ESC</button></div></div>
-    <div class="xbizbody">
-      <div class="xbizlist">${d.list.map((x) => `<button class="xbz ${x.id === xBizSel ? 'sel' : ''} ${x.owned ? 'own' : ''}" data-xbz="${x.id}">
-        <b>${xesc(x.name)}</b><span>${x.owned ? `${xfmt(x.stock)}$ / ${xfmt(x.cap)}$${x.raid ? ' · <em class="bad">ATACATA</em>' : x.full ? ' · <em>PLIN</em>' : ''}` : x.locked ? `Nivel ${x.level}` : xfmt(x.price) + '$'}</span>
-        ${x.owned ? `<i class="xmini"><i style="width:${Math.min(100, (x.stock / x.cap) * 100)}%"></i></i>` : ''}</button>`).join('')}</div>
-      <div class="xbizmain">
-        <div class="xbizhero ${b.dirty ? 'dirty' : ''}"><span class="kicker">${b.owned ? 'AFACEREA TA' : b.locked ? 'BLOCATA · NIVEL ' + b.level : 'DE VANZARE'}</span><h2>${xesc(b.name)}</h2><p>${xesc(b.perk)}</p></div>
-        ${b.owned ? `
-        <div class="xsafe"><div class="xsafetop"><span>Seiful afacerii</span><b>${xfmt(b.stock)}$ <small>/ ${xfmt(b.cap)}$</small></b></div>
-          <div class="xbar"><i style="width:${pct}%"></i></div>
-          <div class="xsafebot"><span>${xfmt(b.perHour)}$ pe ora${b.dirty ? ' (bani murdari)' : ''}</span><span>${b.full ? 'Plin: ia banii ca sa continue' : 'Se umple in ' + (hours >= 1 ? Math.floor(hours) + ' h ' : '') + Math.round((hours % 1) * 60) + ' min'}</span></div></div>
-        ${b.raid ? `<div class="xalert">Afacerea e atacata! Ai ${Math.floor(b.raid / 60)}:${String(b.raid % 60).padStart(2, '0')} sa ajungi acolo.</div>` : ''}
-        <div class="xrow">
-          <button class="primary big" data-xb="collect" ${!b.here || b.stock < 1 ? 'disabled' : ''}>${b.here ? 'Ia banii · ' + xfmt(b.stock) + '$' : 'Banii se iau de la afacere'}</button>
-          ${b.id === 'carwash' && b.here ? '<button class="ghost" data-xb="launder">Spala bani murdari (15%)</button>' : ''}
-          <button class="ghost" data-xb="gps">GPS</button>
-        </div>
-        <span class="kicker" style="margin-top:6px">UPGRADE-URI</span>
-        <div class="xups">${b.ups.map((u) => `<div class="xup ${u.has ? 'has' : ''}"><b>${xesc(u.label)}</b><span>${xesc(u.desc)}</span>${u.has ? '<em>Cumparat</em>' : `<button class="ghost" data-xb="upgrade" data-up="${u.id}">${xfmt(u.price)}$</button>`}</div>`).join('')}</div>
-        <button class="ghost danger small" data-xb="sell">Vinde afacerea · ${xfmt(b.sell)}$</button>`
-      : `<div class="xstats"><div><span>Pret</span><b>${xfmt(b.price)}$</b></div><div><span>Venit</span><b>${xfmt(b.perHour)}$ / ora</b></div><div><span>Seif</span><b>${xfmt(b.cap)}$</b></div></div>
-        <p class="xnote">Face bani si cand esti offline, pana se umple seiful. Cand e plin pe jumatate, uneori e atacata: ajungi acolo si o aperi, altfel pierzi o parte.</p>
-        <div class="xrow"><button class="primary big" data-xb="buy" ${b.locked || d.money < b.price ? 'disabled' : ''}>${b.locked ? 'Nivel ' + b.level : 'Cumpara · ' + xfmt(b.price) + '$'}</button><button class="ghost" data-xb="gps">GPS</button></div>`}
-      </div>
+  const fill = b.full ? 'Seiful e plin' : `Plin in ${hours >= 1 ? Math.floor(hours) + ' h ' : ''}${Math.round((hours % 1) * 60)} min`;
+  const head = `<div class="xbhead"><div class="xbicon">${xic(BIZIC[b.id])}</div><div><span class="kicker" style="color:${c}">${b.owned ? (b.raid ? 'ATACATA ACUM' : 'AFACEREA TA') : b.locked ? 'NIVEL ' + b.level : 'DE VANZARE'}</span><h3>${xesc(b.name)}</h3></div>
+    ${b.dirty ? '<em class="xtag">BANI MURDARI</em>' : ''}</div><p class="xperk">${xesc(b.perk)}</p>`;
+  if (!b.owned) return `<div class="xbiz ${b.locked ? 'locked' : ''}" style="--bc:${c};--d:${i * 70}ms">${head}
+    <div class="xbstats"><div><span>Pret</span><b>${xfmt(b.price)}$</b></div><div><span>Venit</span><b>${xfmt(b.perHour)}$/h</b></div><div><span>Seif</span><b>${xfmt(b.cap)}$</b></div></div>
+    <div class="xbbtns"><button class="btn primary" data-xb="buy" data-id="${b.id}" ${b.locked || xBiz.money < b.price ? 'disabled' : ''}>${b.locked ? 'Se deblocheaza la nivelul ' + b.level : 'Cumpara'}</button><button class="ghost" data-xb="gps" data-id="${b.id}">${xic('pin')} GPS</button></div></div>`;
+  return `<div class="xbiz own ${b.raid ? 'raid' : ''}" style="--bc:${c};--d:${i * 70}ms">${head}
+    <div class="xsafe"><div class="xsafetop"><span>Seiful afacerii</span><b>${xfmt(b.stock)}$<small> / ${xfmt(b.cap)}$</small></b></div>
+      <div class="xbar"><i style="width:${pct}%"></i></div>
+      <div class="xsafebot"><span>${xfmt(b.perHour)}$ pe ora</span><span>${fill}</span></div></div>
+    ${b.raid ? `<div class="xalert">Atacatori la afacere! Mai ai ${Math.floor(b.raid / 60)}:${String(b.raid % 60).padStart(2, '0')} sa ajungi.</div>` : ''}
+    <div class="xups">${b.ups.map((u) => `<button class="xup ${u.has ? 'has' : ''}" ${u.has ? 'disabled' : `data-xb="upgrade" data-id="${b.id}" data-up="${u.id}"`} title="${xesc(u.desc)}"><b>${xesc(u.label)}</b><span>${u.has ? 'Cumparat' : xfmt(u.price) + '$'}</span></button>`).join('')}</div>
+    <div class="xbbtns">
+      <button class="btn primary" data-xb="collect" data-id="${b.id}" ${!b.here || b.stock < 1 ? 'disabled' : ''}>${b.here ? 'Ia ' + xfmt(b.stock) + '$' : 'Banii se iau de la afacere'}</button>
+      ${b.id === 'carwash' && b.here ? `<button class="ghost" data-xb="launder" data-id="${b.id}">Spala bani (15%)</button>` : ''}
+      <button class="ghost" data-xb="gps" data-id="${b.id}">${xic('pin')} GPS</button>
+      <button class="ghost danger" data-xb="sell" data-id="${b.id}" title="Vinzi cu ${xfmt(b.sell)}$">Vinde</button>
     </div></div>`;
 }
 
-// ---------------- echipa ----------------
-function crewRender() {
-  const d = xCrew; if (!d) return;
-  xWin('xcrew').innerHTML = `<div class="xwin narrow">
-    <div class="xhead"><div><span class="kicker">ECHIPA MEA · ${d.count} / ${d.max}</span><h1>Oamenii tai</h1></div>
-      <div class="xright"><span class="moneytag">${xfmt(d.money)}$</span><button class="ghost" data-xclose>Inchide · ESC</button></div></div>
-    <p class="xnote">Ii suni si vin la tine. Stau ${d.minutes} de minute, lupta langa tine si iau o parte din banii murdari de la jafuri. Daca mor, pleaca.</p>
-    <div class="xcrewgrid">${d.roles.map((r) => `<div class="xmember ${r.hired ? 'on' : ''} ${r.locked ? 'locked' : ''}">
-      <div class="xmtop"><b>${xesc(r.label)}</b>${r.hired ? `<em>Cu tine · ${Math.ceil(r.hired / 60)} min</em>` : r.locked ? `<em>Nivel ${r.level}</em>` : ''}</div>
+// ---------------- Echipa ----------------
+function crewTab() {
+  const d = xCrew;
+  if (!d) return xLoading('Se incarca echipa...');
+  return `<div class="xpage">
+    <div class="xsum">
+      <div><span class="kicker">IN ECHIPA</span><b>${d.count}<small> / ${d.max}</small></b></div>
+      <div><span class="kicker">STAU CU TINE</span><b>${d.minutes} min</b></div>
+      <p>Ii suni si vin langa tine. Lupta cu tine, te ajuta la jafuri si iau o parte din banii murdari. Daca mor, pleaca. Soferul il chemi oricand cu /sofer.</p>
+    </div>
+    <div class="xcrewgrid">${d.roles.map((r, i) => `<div class="xmember ${r.hired ? 'on' : ''} ${r.locked ? 'locked' : ''}" style="--mc:${CREWC[r.id] || '#3DD6F5'};--d:${i * 80}ms">
+      <div class="xmart">${xic(r.id)}<i></i></div>
+      <span class="kicker" style="color:var(--mc)">${r.hired ? 'CU TINE · ' + Math.ceil(r.hired / 60) + ' MIN' : r.locked ? 'NIVEL ' + r.level : 'DISPONIBIL'}</span>
+      <h3>${xesc(r.label)}</h3>
       <p>${xesc(r.desc)}</p>
-      <div class="xmfoot"><span>${xfmt(r.price)}$ · ia ${r.cut}%</span>
-      ${r.hired ? `${r.id === 'driver' ? '<button class="ghost" data-xcall>Cheama-l</button>' : ''}<button class="ghost danger" data-xfire="${r.id}">Trimite acasa</button>`
-        : `<button class="primary" data-xhire="${r.id}" ${r.locked || d.count >= d.max || d.money < r.price ? 'disabled' : ''}>Angajeaza</button>`}</div></div>`).join('')}</div></div>`;
+      <div class="xmstats"><div><span>Pret</span><b>${xfmt(r.price)}$</b></div><div><span>Ia din jaf</span><b>${r.cut}%</b></div><div><span>Nivel</span><b>${r.level}</b></div></div>
+      <div class="xbbtns">${r.hired ? `${r.id === 'driver' ? '<button class="btn primary" data-xcall>Cheama-l</button>' : ''}<button class="ghost danger" data-xfire="${r.id}">Trimite-l acasa</button>`
+        : `<button class="btn primary" data-xhire="${r.id}" ${r.locked || d.count >= d.max || d.money < r.price ? 'disabled' : ''}>${r.locked ? 'Nivel ' + r.level : d.count >= d.max ? 'Echipa e plina' : 'Angajeaza'}</button>`}</div>
+    </div>`).join('')}</div>
+  </div>`;
 }
 
-let raidBar = null;
+// ---------------- clickuri ----------------
 document.addEventListener('click', (e) => {
+  if (!big) return;
   const t = (s) => e.target.closest(s);
-  if (t('[data-xclose]')) return xCloseAll(true);
-  if (t('[data-xcr]') && !xRolling) { xSel = t('[data-xcr]').dataset.xcr; xLast = null; return cratesRender(); }
+  if (t('[data-xcr]') && !xRolling) { xSel = t('[data-xcr]').dataset.xcr; xLast = null; return renderBig(); }
   if (t('[data-xopen]') && !xRolling) { t('[data-xopen]').disabled = true; return post('crateAct', { act: 'open', id: xSel }); }
   if (t('[data-xbuy]') && !xRolling) return post('crateAct', { act: 'buy', id: xSel, n: Number(t('[data-xbuy]').dataset.xbuy) });
-  if (t('[data-xbz]')) { xBizSel = t('[data-xbz]').dataset.xbz; return bizRender(); }
   const b = t('[data-xb]');
   if (b && !b.disabled) {
     const act = b.dataset.xb;
-    if (act === 'sell' && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Sigur? Apasa iar ca sa vinzi'; return; }
-    post('bizAct', { act, id: xBizSel, up: b.dataset.up || '' });
-    if (act === 'gps' || act === 'launder') xCloseAll(act === 'gps');
+    if (act === 'sell' && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Sigur?'; b.classList.add('sure'); return; }
+    post('bizAct', { act, id: b.dataset.id, up: b.dataset.up || '' });
     return;
   }
   if (t('[data-xhire]')) return post('crewHire', { id: t('[data-xhire]').dataset.xhire });
   if (t('[data-xfire]')) return post('crewDismiss', { id: t('[data-xfire]').dataset.xfire });
-  if (t('[data-xcall]')) { xCloseAll(false); return post('crewCall'); }
+  if (t('[data-xcall]')) return post('crewCall');
 });
-document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || xRolling) return;
-  if (['xcrates', 'xbiz', 'xcrew'].some((id) => xWin(id).classList.contains('show'))) { e.preventDefault(); xCloseAll(true); }
-});
+// nu inchide meniul in timp ce se invarte rola
+document.addEventListener('keydown', (e) => { if (xRolling && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 
 window.addEventListener('message', (ev) => {
   const { type, data: d } = ev.data || {};
+  const on = (tab) => big && big.tab === tab && $('big').classList.contains('show');
   switch (type) {
-    case 'cratesOpen': xCloseAll(false); xWin('xcrates').classList.add('show'); if (xCrates) cratesRender(); break;
-    case 'crates': xCrates = d; if (!xRolling && xWin('xcrates').classList.contains('show')) cratesRender(); break;
+    case 'hubTab': if (big) { big.tab = d; renderBig(); } break;
+    case 'crates': xCrates = d; if (on('crates') && !xRolling) renderBig(); break;
     case 'crateRoll': crateRoll(d); break;
-    case 'bizMenu': xBiz = d; xCloseAll(false); xWin('xbiz').classList.add('show'); bizRender(); break;
-    case 'crewMenu': xCrew = d; xCloseAll(false); xWin('xcrew').classList.add('show'); crewRender(); break;
+    case 'bizMenu': xBiz = d; if (on('business')) renderBig(); break;
+    case 'crewMenu': xCrew = d; if (on('crew')) renderBig(); break;
     case 'bizRaid': {
-      const el = xWin('xraid');
+      const el = $('xraid');
       if (!d || !d.on) { el.classList.remove('show'); break; }
       el.classList.add('show');
       el.innerHTML = `<span class="kicker">AFACEREA TA E ATACATA</span><b>${xesc(d.name)}</b><div><span>${d.alive} / ${d.total} atacatori</span><em>${Math.floor(d.left / 60)}:${String(d.left % 60).padStart(2, '0')}</em></div>`;
       break;
     }
-    case 'close': xCloseAll(false); break;
   }
 });

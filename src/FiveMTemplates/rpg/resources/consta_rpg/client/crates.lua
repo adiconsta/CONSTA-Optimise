@@ -5,7 +5,8 @@ RegisterNetEvent('consta:crates', function(d)
     Nui('crates', d)
 end)
 RegisterNetEvent('consta:crateRoll', function(d)
-    if not MenuOpen then OpenFocus() end
+    OpenHub('crates')
+    Wait(150)
     Nui('crateRoll', d)
 end)
 RegisterNUICallback('crateAct', function(d, cb)
@@ -19,14 +20,13 @@ RegisterNUICallback('crateTick', function(d, cb)
 end)
 RegisterNUICallback('extraClose', function(_, cb) CloseFocus() cb('ok') end)
 
--- dalele din meniul Y
-SELF_ACTIONS = SELF_ACTIONS or {}
-CreateThread(function()
-    Wait(500)
-    SELF_ACTIONS.crates = function() OpenFocus() Nui('cratesOpen', {}) TriggerServerEvent('consta:cratesOpen') end
-    SELF_ACTIONS.business = function() TriggerServerEvent('consta:bizOpen') end
-    SELF_ACTIONS.crew = function() TriggerServerEvent('consta:crewOpen') end
+-- paginile din M cer datele cand le deschizi
+RegisterNUICallback('extraLoad', function(d, cb)
+    cb('ok')
+    if d.what == 'crates' then TriggerServerEvent('consta:cratesOpen')
+    elseif d.what == 'business' then TriggerServerEvent('consta:bizOpen')
+    elseif d.what == 'crew' then TriggerServerEvent('consta:crewOpen') end
 end)
-RegisterCommand('cutii', function() SELF_ACTIONS.crates() end, false)
-RegisterCommand('afaceri', function() SELF_ACTIONS.business() end, false)
-RegisterCommand('echipa', function() SELF_ACTIONS.crew() end, false)
+RegisterCommand('cutii', function() OpenHub('crates') end, false)
+RegisterCommand('afaceri', function() OpenHub('business') end, false)
+RegisterCommand('echipa', function() OpenHub('crew') end, false)

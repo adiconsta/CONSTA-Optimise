@@ -28,7 +28,7 @@ function renderIx() {
 
 function renderSelf() {
   const d = selfM;
-  const tiles = [['inventory', 'Inventar', 'bag', 'I'], ['phone', 'Telefon', 'phone', 'L'], ['garage', 'Garaj', 'car', 'K'], ['menu', 'Meniu', 'grid', 'M'], ['emotes', 'Animatii rapide', 'smile', ''], ...(d.rpemotes ? [['emotemenu', 'Toate animatiile', 'smile', 'F1']] : []), ['crates', 'Cutii', 'gift', ''], ['business', 'Afacerile mele', 'briefcase', ''], ['crew', 'Echipa mea', 'users', ''], ['hud', 'Ascunde HUD', 'eye', '']];
+  const tiles = [['emotes', 'Animatii rapide', 'smile', ''], ...(d.rpemotes ? [['emotemenu', 'Animatii, mers, expresii', 'grid', 'F1']] : []), ['handsup', 'Mainile sus', 'smile', ''], ['kneel', 'In genunchi', 'smile', ''], ['sit', 'Stai jos', 'smile', ''], ...(d.rpemotes ? [['point', 'Arata cu degetul', 'smile', 'B'], ['crouch', 'Ghemuit', 'smile', 'Ctrl']] : []), ['ragdoll', 'Cazi jos', 'smile', ''], ['hud', 'Ascunde HUD', 'eye', '']];
   $('selfMenu').innerHTML = `<div class="selfwin">
     <div class="selfh"><div><span class="kicker">MENIUL TAU · Y</span><h2>${esc(d.name)}</h2></div><button class="ghost" data-selfx>Inchide · ESC</button></div>
     ${selfEm ? `<div class="selfem"><button class="ghost" data-selfback>‹ Inapoi</button><div class="emgrid">${d.emotes.map((e) => `<button data-selfa="${esc(e.id)}">${ric2(e.icon)}<span>${esc(e.label)}</span></button>`).join('')}</div></div>`

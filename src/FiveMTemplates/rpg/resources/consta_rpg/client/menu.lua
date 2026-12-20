@@ -98,6 +98,11 @@ end
 RegisterCommand('cs_menu', function() openBig('profile') end, false)
 RegisterKeyMapping('cs_menu', 'CONSTA: meniul principal', 'keyboard', 'M')
 RegisterCommand('cs_menuclan', function() openBig('clan') end, false)
+-- deschide M pe un tab (sau schimba tabul daca M e deja deschis)
+function OpenHub(tab)
+    if MenuOpen then Nui('hubTab', tab) return end
+    openBig(tab)
+end
 RegisterCommand('cs_menufaction', function() openBig('faction') end, false)
 RegisterCommand('cs_garage', function()
     if blocked() then return end

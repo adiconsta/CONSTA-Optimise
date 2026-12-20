@@ -15,6 +15,9 @@ const HIC = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   cash: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
   bank: '<path d="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>',
+  gift: '<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M12 8v13M3 12h18M12 8S10 3 7.5 4.5 9 8 12 8zm0 0s2-5 4.5-3.5S15 8 12 8z"/>',
+  brief: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
+  team: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
 };
 const hic = (k) => `<svg viewBox="0 0 24 24">${HIC[k] || HIC.home}</svg>`;
 document.querySelectorAll('[data-ic]').forEach((i) => { i.innerHTML = hic(i.dataset.ic); });
@@ -26,7 +29,9 @@ const RANKN = { owner: 'OWNER', admin: 'ADMIN', moderator: 'MOD', helper: 'STAFF
 // ---------------- bara de sus (mereu) ----------------
 function hubTop(d) {
   const pct = Math.min(100, (d.xp / Math.max(1, d.need)) * 100);
-  $('bTop').innerHTML = `<div class="btl"><span class="kicker">${esc((big && big.tab === 'profile') ? 'BINE AI VENIT' : (document.querySelector('.bt.on span') || {}).textContent || '').toUpperCase()}</span><h1>${esc(d.name || '')}</h1></div>
+  const home = !big || big.tab === 'profile';
+  const tabName = ((document.querySelector('.bt.on span') || {}).textContent || '').replace(' · MDT', '');
+  $('bTop').innerHTML = `<div class="btl"><span class="kicker">${esc(home ? 'BINE AI VENIT' : 'MENIU · ' + (d.name || '')).toUpperCase()}</span><h1>${esc(home ? d.name || '' : tabName)}</h1></div>
     <div class="btr">
       <div class="bchip lvl"><div class="lring" style="--p:${pct}"><b>${d.level}</b></div><div><span>NIVEL</span><b>${fmt(d.xp)} / ${fmt(d.need)} XP</b></div></div>
       <div class="bchip">${hic('cash')}<div><span>CASH</span><b class="gold">${fmt(d.money)}$</b></div></div>
@@ -128,7 +133,8 @@ const KEYGROUPS = [
   ['JAFURI', [['E la casa de marcat', 'Jaf la magazin (cu arma in mana)'], ['E la seif Fleeca', 'Jaf la banca (dispozitiv de hack; fara politisti online vine politia NPC)'], ['E la spalatorie', 'Speli banii murdari']]],
   ['VOCE SI CHAT', [['N', 'Vorbesti (tii apasat; tasta se schimba din Setari GTA › Taste)'], ['O', 'Raza vocii: soapta / normal / strigat'], ['Caps Lock', 'Statia factiunii (politie / detectivi la duty)'], ['T', 'Chat local: il vad doar cei de langa tine, apare deasupra capului'], ['/gc', 'Chat global: il vede tot serverul']]],
   ['ANIMATII', [['F1', 'Toate animatiile (peste 2000)'], ['B', 'Arati cu degetul'], ['Ctrl', 'Te ghemuiesti'], ['X', 'Opresti animatia'], ['/e nume', 'Pornesti o animatie dupa nume']]],
-  ['AFACERI, ECHIPA, CUTII', [['Y › Afacerile mele', 'Venit si offline, upgrade-uri, atacuri de aparat'], ['Y › Echipa mea', 'Pistolar, hacker, sofer (/sofer il cheama)'], ['Y › Cutii', 'Deschizi cutii speciale (/cutii)'], ['E la afacere', 'Iei banii din seif']]],
+  ['PERSONAJ (Y)', [['Y', 'Actiunile personajului: animatii, maini sus, in genunchi, stai jos, cazi'], ['F1', 'Toate animatiile, felul de mers si expresiile']]],
+  ['AFACERI, ECHIPA, CUTII', [['M › Afaceri', 'Venit si offline, upgrade-uri, atacuri de aparat (/afaceri)'], ['M › Echipa mea', 'Pistolar, hacker, sofer (/echipa, /sofer il cheama)'], ['M › Cutii', 'Deschizi cutii speciale (/cutii)'], ['E la afacere', 'Deschide afacerea si iei banii din seif']]],
   ['CAND ESTI CAZUT', [['E', 'Mergi la spital'], ['G', 'Cheama un medic']]],
   ['COMENZI', [['/e nume', 'Animatii'], ['/c mesaj', 'Chat de clan'], ['/ticket text', 'Ceri ajutor de la staff'], ['/zilnic', 'Recompensa zilnica'], ['/parola veche noua', 'Schimbi parola'], ['/masina nume', 'Scoti o masina'], ['/parcheaza', 'Parchezi masina'], ['/anuleaza', 'Opresti misiunea / cursa'], ['/iesi', 'Iesi din arena / raid'], ['/hud', 'Ascunzi HUD-ul']]],
   ['STAFF (LA /adminduty)', [['F2', 'Noclip'], ['F3', 'Freecam'], ['F4', 'Invizibil'], ['F5', 'God mode'], ['F6', 'TP la ticketul activ'], ['F7', 'Inapoi'], ['F9', 'Nume si ID deasupra capului'], ['/cadmin', 'Panoul de admin'], ['/dev', 'Unelte de dezvoltator (F10 cursor, F11 punct)']]],

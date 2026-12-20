@@ -43,7 +43,8 @@ function renderBig() {
   if (!big) return;
   document.querySelectorAll('.bt').forEach((b) => b.classList.toggle('on', b.dataset.bt === big.tab));
   const d = big.data || {};
-  const tabs = { profile: typeof homeTab === 'function' ? homeTab : profile, inventory, activities, battlepass, teleport, shop, keys: typeof keysTab === 'function' ? keysTab : keys, clan: typeof clanTab === 'function' ? clanTab : profile, account: typeof accountTab === 'function' ? accountTab : profile, settings: typeof settingsTab === 'function' ? settingsTab : profile, faction: typeof factionTab === 'function' ? factionTab : profile };
+  const tabs = { profile: typeof homeTab === 'function' ? homeTab : profile, inventory, activities, battlepass, teleport, shop, keys: typeof keysTab === 'function' ? keysTab : keys, clan: typeof clanTab === 'function' ? clanTab : profile, account: typeof accountTab === 'function' ? accountTab : profile, settings: typeof settingsTab === 'function' ? settingsTab : profile, faction: typeof factionTab === 'function' ? factionTab : profile, crates: cratesTab, business: bizTab, crew: crewTab };
+  if (typeof extraEnsure === 'function') extraEnsure(big.tab);
   if (big.tab === 'faction' && typeof factionEnsure === 'function') factionEnsure();
   if (typeof hubTop === 'function') hubTop(d);
   if (big.tab === 'clan' && typeof clanEnsure === 'function') clanEnsure();
@@ -54,6 +55,7 @@ function renderBig() {
   if (big._last !== big.tab) { $('bMain').classList.remove('enter'); void $('bMain').offsetWidth; $('bMain').classList.add('enter'); $('bMain').scrollTop = 0; }
   big._last = big.tab;
   if (typeof hubAfter === 'function') hubAfter(big.tab);
+  if (big.tab === 'crates') cratesAfter();
 }
 
 function profile(d) {
