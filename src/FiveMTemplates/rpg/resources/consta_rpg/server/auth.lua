@@ -53,7 +53,17 @@ end)
 function AuthInfo(src)
     local lic = RockstarLicense(src)
     local list = lic and json.decode(GetResourceKvpString('acclic:' .. lic) or '[]') or {}
-    return { server = Config.ServerName, last = list[#list], name = GetPlayerName(src) }
+    -- ultimul cont cu care a intrat de pe jocul asta (il tinem minte la fiecare login)
+    local last = lic and GetResourceKvpString('lastacc:' .. lic) or list[#list]
+    local info = { server = Config.ServerName, name = GetPlayerName(src) }
+    local a = last and getAcc(last)
+    if a then
+        info.last = last
+        info.seen = a.last
+        local ok, d = pcall(json.decode, GetResourceKvpString('p:acc:' .. last) or '{}')
+        if ok and type(d) == 'table' then info.level = d.level end
+    end
+    return info
 end
 
 local function blocked(src)
@@ -83,7 +93,8 @@ local function spawnOptions(src)
     end
     local lp = d.lastPos
     local street = lp and true or false
-    return { houses = houses, last = street and { x = lp.x, y = lp.y, z = lp.z } or false, hub = Config.Teleports[1] and Config.Teleports[1].area or 'Legion Square', name = p.name, level = d.level }
+    return { houses = houses, last = street and { x = lp.x, y = lp.y, z = lp.z } or false, hub = Config.Teleports[1] and Config.Teleports[1].area or 'Legion Square', name = p.name, level = d.level,
+        prev = d.lastSpawn or false, money = d.money, bank = d.bank or 0 }
 end
 
 local function loggedIn(src, user)
@@ -94,6 +105,7 @@ local function loggedIn(src, user)
     a.last = os.time()
     a.lic = a.lic or lic
     saveAcc(user, a)
+    if lic then SetResourceKvp('lastacc:' .. lic, user) end
     if not PlayerLoggedIn(src) then return TriggerClientEvent('consta:authResult', src, { ok = false, msg = 'Nu am putut incarca datele contului.' }) end
     local d = Players[src].data
     TriggerClientEvent('consta:authResult', src, { ok = true, user = user, needCreator = not d.look, spawn = d.look and spawnOptions(src) or false })
@@ -157,6 +169,7 @@ RegisterNetEvent('consta:spawnChoose', function(kind, id)
         at = vector4(d.lastPos.x, d.lastPos.y, d.lastPos.z, d.lastPos.h or 0.0)
     end
     at = at or Config.Hub.spawn
+    d.lastSpawn = { kind = kind, id = id }
     p.spawned = true
     TriggerClientEvent('consta:spawnAt', src, { x = at.x, y = at.y, z = at.z, w = at.w or 0.0 })
 end)

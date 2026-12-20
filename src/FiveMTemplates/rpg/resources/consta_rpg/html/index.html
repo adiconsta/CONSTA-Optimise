@@ -239,6 +239,7 @@
 <div id="auth" class="authwrap">
   <div class="authpanel">
     <div class="authbrand"><div class="alogo">C</div><div><b id="authServer">CONSTA RPG</b><span>Server RPG · FiveM</span></div></div>
+    <div class="authback" id="authBack"></div>
     <div class="authtabs"><button data-atab="login" class="on">Intra in cont</button><button data-atab="register">Cont nou</button></div>
     <form id="authForm" autocomplete="off" onsubmit="return false">
       <label>Nume de cont<input id="aUser" maxlength="16" spellcheck="false" placeholder="ex: adi_77"></label>
@@ -247,13 +248,16 @@
       <p id="authErr" class="autherr"></p>
       <button id="authGo" class="authgo">Intra</button>
       <p class="authhint" id="authHint">Contul tine progresul, masinile, casele si inventarul. Il poti folosi de pe orice calculator.</p>
+      <button type="button" class="authswitch" id="authSwitch">Nu esti tu? Intra cu alt cont</button>
     </form>
+    <div class="zhint"><kbd>Z</kbd> Nu vezi cursorul? Apasa Z</div>
   </div>
   <div class="authside"><span class="kicker">BINE AI VENIT</span><h1>Orasul te asteapta.</h1><p>Misiuni, joburi, arene PvP, raiduri, case si evenimente live. Totul cu progres salvat pe contul tau.</p></div>
 </div>
 <div id="spawnSel" class="spawnwrap">
   <div class="spawnhead"><span class="kicker">ALEGE UNDE APARI</span><h1 id="spawnHello">Salut!</h1></div>
   <div class="spawncards" id="spawnCards"></div>
+  <div class="zhint"><kbd>Z</kbd> Nu vezi cursorul? Apasa Z</div>
 </div>
 <div id="deathScr" class="deathscr">
   <div class="dvig"></div>

@@ -63,6 +63,7 @@ end
 
 RegisterNetEvent('consta:auth', function(info)
     if LoggedIn then return end
+    authUi = true
     hidePlayer(true)
     startCam()
     Nui('auth', info or {})
@@ -85,6 +86,7 @@ RegisterNetEvent('consta:authResult', function(r)
     if r.needCreator then
         -- jucator nou: direct la crearea personajului (camera ei), apoi in hub
         Nui('authDone', nil)
+        authUi = false
         stopCam()
         SetNuiFocus(false, false)
         MenuOpen = false
@@ -113,6 +115,7 @@ RegisterNUICallback('spawnChoose', function(d, cb)
 end)
 
 RegisterNetEvent('consta:spawnAt', function(c)
+    authUi = false
     Nui('authDone', nil)
     DoScreenFadeOut(400)
     Wait(450)
@@ -131,6 +134,29 @@ RegisterNetEvent('consta:spawnAt', function(c)
     DoScreenFadeIn(800)
     PlaySoundFrontend(-1, 'CHARACTER_SELECT', 'HUD_FRONTEND_DEFAULT_SOUNDSET', true)
 end)
+
+-- cursorul: cat timp e deschis login-ul / alegerea spawn-ului, il cerem din nou daca s-a pierdut
+local authUi = false
+CreateThread(function()
+    while true do
+        if authUi and not LoggedIn or authUi and pending then
+            if not IsNuiFocused() then SetNuiFocus(true, true) end
+            Wait(500)
+        else
+            Wait(1000)
+        end
+    end
+end)
+
+-- Z = cere cursorul (cand un meniu e deschis si nu vezi mouse-ul)
+RegisterCommand('cs_cursor', function()
+    if authUi or MenuOpen or Creating then
+        SetNuiFocus(true, true)
+        Nui('authFocus', nil)
+        PlaySoundFrontend(-1, 'NAV_UP_DOWN', 'HUD_FRONTEND_DEFAULT_SOUNDSET', true)
+    end
+end, false)
+RegisterKeyMapping('cs_cursor', 'CONSTA: arata cursorul (daca nu apare)', 'keyboard', 'Z')
 
 -- HUD-ul apare doar dupa login
 CreateThread(function()

@@ -73,3 +73,4 @@
 .phonepeek.show{transform:none}
 .phonepeek b{font-size:13px}.phonepeek span{font-size:13px;color:#C9D3E2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pstatus{padding:20px 36px 6px}
+.phonepeek{opacity:0;visibility:hidden}.phonepeek.show{opacity:1;visibility:visible}
