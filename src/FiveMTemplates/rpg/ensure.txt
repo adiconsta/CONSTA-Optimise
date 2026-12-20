@@ -4,6 +4,8 @@
 bob74_ipl
 pma-voice
 rpemotes-reborn
+screenshot-basic
+EasyAdmin
 consta_loading
 consta_chat
 consta_rpg

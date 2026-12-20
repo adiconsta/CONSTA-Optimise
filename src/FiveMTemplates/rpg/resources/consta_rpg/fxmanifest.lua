@@ -4,7 +4,7 @@ lua54 'yes'
 
 author 'CONSTA'
 description 'CONSTA RPG Fun: nivele, misiuni, curse, evenimente, magazin si HUD'
-version '0.18.0'
+version '0.19.0'
 
 shared_scripts {
     'config.lua',
@@ -41,6 +41,8 @@ server_scripts {
     'server/crates.lua',
     'server/crew.lua',
     'server/business.lua',
+    'server/carry.lua',
+    'server/carcheck.lua',
 }
 
 client_scripts {
@@ -68,6 +70,8 @@ client_scripts {
     'client/crew.lua',
     'client/business.lua',
     'client/crates.lua',
+    'client/carry.lua',
+    'client/carcheck.lua',
 }
 
 ui_page 'html/index.html'

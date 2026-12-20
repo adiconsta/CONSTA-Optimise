@@ -4,11 +4,11 @@ lua54 'yes'
 
 author 'CONSTA'
 description 'CONSTA Staff: /adminduty, STAFF deasupra capului, noclip, freecam, tickete, panou admin'
-version '0.2.0'
+version '0.3.0'
 
 dependency 'consta_rpg'
 
-server_script 'server.lua'
+server_scripts { 'server.lua', 'easyadmin.lua' }
 client_script 'client.lua'
 
 ui_page 'html/index.html'

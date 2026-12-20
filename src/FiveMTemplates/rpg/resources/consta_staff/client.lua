@@ -417,6 +417,30 @@ RegisterNUICallback('admin', function(d, cb)
     cb('ok')
 end)
 
+-- EasyAdmin: trimitem direct la EasyAdmin (el verifica dreptul tau din grupul dat de rangul CONSTA)
+RegisterNUICallback('ea', function(d, cb)
+    cb('ok')
+    if GetResourceState('EasyAdmin') ~= 'started' then
+        return TriggerEvent('consta:notify', 'EasyAdmin nu ruleaza pe server (il instaleaza aplicatia la pornire).', 'error')
+    end
+    local id = tonumber(d.target)
+    if d.act == 'open' then
+        panelOpen = false
+        SetNuiFocus(false, false)
+        nui('hide', nil)
+        ExecuteCommand('easyadmin')
+        return
+    end
+    if not id then return TriggerEvent('consta:notify', 'Alege un jucator.', 'error') end
+    if d.act == 'warn' then TriggerServerEvent('EasyAdmin:warnPlayer', id, d.reason)
+    elseif d.act == 'ban' then
+        local secs = tonumber(d.value) or 0
+        -- EasyAdmin: o valoare mica = durata in secunde; 10444633200 = permanent
+        TriggerServerEvent('EasyAdmin:banPlayer', id, d.reason, secs > 0 and secs or 10444633200)
+    elseif d.act == 'screenshot' then TriggerServerEvent('EasyAdmin:TakeScreenshot', id) end
+    TriggerEvent('consta:notify', 'Trimis la EasyAdmin.', 'info')
+end)
+
 RegisterNUICallback('toggle', function(d, cb)
     local map = { noclip = 'cs_noclip', freecam = 'cs_freecam', invisible = 'cs_invisible', god = 'cs_god', ids = 'cs_ids' }
     if map[d.what] then ExecuteCommand(map[d.what]) end

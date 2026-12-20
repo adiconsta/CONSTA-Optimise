@@ -135,6 +135,7 @@ const KEYGROUPS = [
   ['VOCE SI CHAT', [['N', 'Vorbesti (tii apasat; tasta se schimba din Setari GTA › Taste)'], ['O', 'Raza vocii: soapta / normal / strigat'], ['Caps Lock', 'Statia factiunii (politie / detectivi la duty)'], ['T', 'Chat local: il vad doar cei de langa tine, apare deasupra capului'], ['/gc', 'Chat global: il vede tot serverul']]],
   ['ANIMATII', [['F1', 'Toate animatiile (peste 2000)'], ['B', 'Arati cu degetul'], ['Ctrl', 'Te ghemuiesti'], ['X', 'Opresti animatia'], ['/e nume', 'Pornesti o animatie dupa nume']]],
   ['HUD', [['/hudedit', 'Muti bucatile HUD-ului cu mouse-ul (si din M › Setari)'], ['/hud', 'Ascunzi sau arati HUD-ul']]],
+  ['CARAT SI OSTATIC', [['/carry', 'Cari pe umar jucatorul de langa tine (trebuie sa accepte; pe cei cazuti fara)'], ['/carry spate', 'Il iei in spate'], ['Alt › click › Ia ostatic', 'Cu pistolul in mana, pe jucator sau NPC'], ['G / H', 'Ii dai drumul ostaticului / il impingi'], ['X', 'Lasi jos pe cine cari']]],
   ['PERSONAJ (Y)', [['Y', 'Actiunile personajului: animatii, maini sus, in genunchi, stai jos, cazi'], ['F1', 'Toate animatiile, felul de mers si expresiile']]],
   ['AFACERI, ECHIPA, CUTII', [['M › Afaceri', 'Venit si offline, upgrade-uri, atacuri de aparat (/afaceri)'], ['M › Echipa mea', 'Pistolar, hacker, sofer (/echipa, /sofer il cheama)'], ['M › Cutii', 'Deschizi cutii speciale (/cutii)'], ['E la afacere', 'Deschide afacerea si iei banii din seif']]],
   ['CAND ESTI CAZUT', [['E', 'Mergi la spital'], ['G', 'Cheama un medic']]],

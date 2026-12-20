@@ -20,6 +20,7 @@ public sealed class ModInfo
     public List<string> Notes { get; set; } = new();
     public bool Enabled { get; set; } = true;
     public bool Managed { get; set; } = true;  // false = folder pus de mână, fără consta-mod.json
+    public List<ModCar> Cars { get; set; } = new(); // mașinile pe foldere (doar la pachetele împărțite pe mărci)
 }
 
 public sealed class ModResult
@@ -87,6 +88,9 @@ public static class ModInstaller
     }
 
     // ---------------- instalare ----------------
+    /// <summary>Alegerea mașinilor dintr-un pachet mare (o pune pagina; întoarce null = anulat).</summary>
+    public static Func<List<PackCar>, List<PackCar>> ChoosePackCars { get; set; }
+
     public static ModResult Install(string path, Action<string> progress = null)
     {
         progress ??= _ => { };
@@ -118,6 +122,27 @@ public static class ModInstaller
                 .OrderBy(d => d!.Length).ToList();
             var tops = new List<string>();
             foreach (var d in manifests) if (!tops.Any(t => d!.StartsWith(t + Path.DirectorySeparatorChar))) tops.Add(d);
+            // pachet mare de mașini (ex. FiveM-Civ-Car-Pack): alegi ce mașini vrei, se împarte pe mărci
+            if (ModPacks.IsPack(src))
+            {
+                progress("Verific mașinile din pachet...");
+                var cars = ModPacks.Analyze(src);
+                if (cars.Count > 0)
+                {
+                    var chosen = ChoosePackCars != null ? ChoosePackCars(cars) : cars.Where(c => c.Selected).ToList();
+                    if (chosen == null) return new ModResult { Ok = false, Message = "Ai anulat instalarea pachetului." };
+                    if (chosen.Count == 0) return new ModResult { Ok = false, Message = "N-ai ales nicio mașină." };
+                    var made = ModPacks.Install(chosen, title, Path.GetFileName(path), progress);
+                    var bad = cars.Count(c => !c.Selected);
+                    return new ModResult
+                    {
+                        Ok = true, Mod = made.LastOrDefault(),
+                        Message = $"Am instalat {chosen.Count} mașini din {cars.Count}, împărțite în {made.Count} resurse (câte una pe marcă)." +
+                                  (bad > 0 ? $" {bad} aveau probleme (fișiere lipsă sau prea mari)." : "") +
+                                  " În joc, /carcheck ți le arată pe rând ca să marchezi ce e stricat.",
+                    };
+                }
+            }
             if (tops.Count > 0) return InstallReady(tops!, title, path, progress);
 
             // 3. dlc.rpf și alte .rpf: le desfacem

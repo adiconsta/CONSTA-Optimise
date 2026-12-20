@@ -107,6 +107,13 @@ local function createTicket(src, cat, text)
     end
 end
 
+-- folosit de legatura cu EasyAdmin: un /report devine ticket
+function CreateTicketFrom(src, cat, text, eaId)
+    if not src or not GetPlayerName(src) then return end
+    createTicket(src, cat, text)
+    if eaId and Tickets[#Tickets] then Tickets[#Tickets].ea = eaId saveTickets() end
+end
+
 RegisterCommand('ticket', function(src, args)
     if src == 0 then return end
     if #args == 0 then TriggerClientEvent('consta_staff:ticketForm', src) return end

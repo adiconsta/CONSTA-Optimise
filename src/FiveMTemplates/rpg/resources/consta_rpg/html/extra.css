@@ -130,3 +130,16 @@
 #xraid.show{display:flex}
 #xraid .kicker{color:#FF9A8A}#xraid b{font-size:17px}
 #xraid div{display:flex;gap:16px;font-size:13px;color:var(--muted)}#xraid em{font-style:normal;font-weight:800;color:#FFB3A3}
+
+/* /carcheck */
+#carcheck{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);width:min(860px,90vw);display:none;flex-direction:column;gap:8px;padding:22px 26px;border-radius:24px;background:rgba(10,13,19,.88);border:1px solid var(--rim);backdrop-filter:blur(12px);box-shadow:0 30px 80px rgba(0,0,0,.5);z-index:70}
+#carcheck.show{display:flex}
+#carcheck .cchead{display:flex;justify-content:space-between;align-items:center}
+#carcheck h2{margin:0;font-family:var(--disp);font-stretch:115%;font-weight:900;font-size:34px;text-transform:uppercase;display:flex;align-items:center;gap:14px}
+#carcheck h2 em{font-style:normal;font-size:12px;letter-spacing:.12em;padding:5px 10px;border-radius:9px;background:rgba(255,255,255,.08);color:var(--muted)}
+#carcheck h2 em.ok{background:rgba(94,227,142,.16);color:var(--ok)}#carcheck h2 em.bad{background:rgba(255,107,90,.16);color:var(--bad)}
+#carcheck p{margin:0;color:var(--muted)}
+.ccbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+#carcheck .ghost{padding:11px 16px;border-radius:12px;border:1px solid var(--rim);background:rgba(255,255,255,.05);color:var(--text);font:600 14px Inter;cursor:pointer}
+#carcheck .ghost.danger{color:#FF9A8A;border-color:rgba(255,107,90,.35)}
+#carcheck .btn.primary{padding:11px 22px;border-radius:12px;cursor:pointer}

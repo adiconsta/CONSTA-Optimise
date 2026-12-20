@@ -267,6 +267,7 @@ public static class ServerManager
             if (!File.Exists(spec) || !File.Exists(Cfg)) return;
             var lines = File.ReadAllLines(Cfg).ToList();
             bool changed = Info.Template == "rpg" && AddVoiceConfig(lines);
+            if (Info.Template == "rpg") changed |= AddEasyAdminConfig(lines);
             static string Ensured(string l) { var m = Regex.Match(l.Trim(), @"^(ensure|start)\s+(\S+)", RegexOptions.IgnoreCase); return m.Success ? m.Groups[2].Value : null; }
             var order = File.ReadAllLines(spec).Select(x => x.Trim()).Where(x => x.Length > 0 && !x.StartsWith('#') && !x.StartsWith('-')).ToList();
             foreach (var raw in File.ReadAllLines(spec))
@@ -307,6 +308,8 @@ public static class ServerManager
         new("bob74_ipl", "2.7.1", "https://github.com/Bob74/bob74_ipl/archive/refs/tags/2.7.1.zip", "interioarele hărții (bob74_ipl, MIT)"),
         new("pma-voice", "v7.0.0", "https://github.com/AvarianKnight/pma-voice/archive/refs/tags/v7.0.0.zip", "vocea în joc (pma-voice, GPL-3.0)"),
         new("rpemotes-reborn", "v2.2.1", "https://github.com/alberttheprince/rpemotes-reborn/archive/refs/tags/v2.2.1.zip", "animațiile (rpemotes-reborn, GPL-3.0)"),
+        new("screenshot-basic", "5e89d4a", "https://github.com/citizenfx/screenshot-basic/archive/5e89d4afb3e28b490344e84b5e2b5ac8cc5d9c75.zip", "capturile de ecran pentru staff (screenshot-basic, MIT)"),
+        new("EasyAdmin", "8.0.0", "https://github.com/Blumlaut/EasyAdmin/releases/download/8.0.0/EasyAdmin-8.0.0.zip", "meniul de moderare (EasyAdmin, AGPL-3.0)"),
     };
 
     public static bool ModsMissing => Info.Template == "rpg" && ModList.Any(m => !ModOk(m));
@@ -344,17 +347,21 @@ public static class ServerManager
         return errors.Count == 0 ? null : "Nu am putut descărca: " + string.Join(", ", errors) + ". Serverul pornește fără ele; reîncerc la următoarea pornire.";
     }
 
-    /// <summary>Dezarhivează un zip de pe GitHub fără folderul de sus (nume-versiune/).</summary>
+    /// <summary>Dezarhivează un zip de pe GitHub fără folderul de sus (nume-versiune/), dacă toate fișierele sunt într-unul.</summary>
     private static void ExtractStripped(string zip, string dest)
     {
         Directory.CreateDirectory(dest);
         var full = Path.GetFullPath(dest) + Path.DirectorySeparatorChar;
         using var z = ZipFile.OpenRead(zip);
+        var tops = z.Entries.Select(e => e.FullName.Replace('\\', '/')).Where(n => n.Length > 0)
+            .Select(n => n.Contains('/') ? n[..n.IndexOf('/')] : "\0file").Distinct().ToList();
+        bool strip = tops.Count == 1 && tops[0] != "\0file";
         foreach (var e in z.Entries)
         {
-            var i = e.FullName.IndexOf('/');
-            if (i < 0) continue;
-            var rel = e.FullName[(i + 1)..];
+            var name = e.FullName.Replace('\\', '/');
+            var i = name.IndexOf('/');
+            if (strip && i < 0) continue;
+            var rel = strip ? name[(i + 1)..] : name;
             if (rel.Length == 0) continue;
             var target = Path.GetFullPath(Path.Combine(dest, rel));
             if (!target.StartsWith(full, StringComparison.OrdinalIgnoreCase)) continue;
@@ -373,6 +380,37 @@ public static class ServerManager
         s = Regex.Replace(s, @"MenuLanguage\s*=\s*'[a-z]+'", "MenuLanguage = 'ro'");
         s = Regex.Replace(s, @"MenuKeybind\s*=\s*'[A-Z0-9]+'", "MenuKeybind = 'F1'");
         File.WriteAllText(cfg, s, new UTF8Encoding(false));
+    }
+
+    /// <summary>Drepturile pentru EasyAdmin: grupurile le dă CONSTA după rang (consta_staff/easyadmin.lua).</summary>
+    private static bool AddEasyAdminConfig(List<string> lines)
+    {
+        if (lines.Any(l => l.Contains("group.moderator easyadmin", StringComparison.OrdinalIgnoreCase))) return false;
+        int at = lines.FindIndex(l => Regex.IsMatch(l.Trim(), @"^(ensure|start)\s", RegexOptions.IgnoreCase));
+        if (at < 0) at = lines.Count;
+        var mod = new[] { "player.ban.temporary", "player.ban.view", "player.kick", "player.spectate", "player.teleport.single", "player.freeze", "player.screenshot", "player.mute", "player.warn",
+            "player.actionhistory.view", "player.actionhistory.add", "player.adminnotes.view", "player.adminnotes.add", "player.namehistory.view", "player.reports.view", "player.reports.claim", "player.reports.process", "server.cleanup.cars", "server.cleanup.peds", "server.cleanup.props" };
+        var helper = new[] { "player.warn", "player.teleport.single", "player.spectate", "player.reports.view", "player.reports.claim", "player.reports.process", "player.namehistory.view" };
+        var block = new List<string>
+        {
+            "# EasyAdmin: grupurile le dă CONSTA automat după rangul contului (owner/admin, moderator, helper), doar la /adminduty.",
+            "add_ace resource.EasyAdmin command allow",
+            "add_ace resource.consta_staff command.add_principal allow",
+            "add_ace resource.consta_staff command.remove_principal allow",
+            "add_ace group.admin easyadmin allow",
+        };
+        block.AddRange(mod.Select(p => $"add_ace group.moderator easyadmin.{p} allow"));
+        block.AddRange(helper.Select(p => $"add_ace group.helper easyadmin.{p} allow"));
+        block.AddRange(new[]
+        {
+            "set ea_LanguageName \"en\"",
+            "set ea_enableSplash \"false\"",
+            "set ea_banMessageServerName \"" + (Info.Name ?? "CONSTA RPG").Replace("\"", "") + "\"",
+            "set ea_enableReportCommand \"true\"",
+            "",
+        });
+        lines.InsertRange(at, block);
+        return true;
     }
 
     /// <summary>Setările vocii în server.cfg (o singură dată; după aceea le poți schimba tu acolo).</summary>

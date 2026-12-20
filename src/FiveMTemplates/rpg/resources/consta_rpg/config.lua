@@ -719,3 +719,6 @@ Config.CrateDrops = {
     store = { item = 'cutie_strada', chance = 0.25 },
     event = 'cutie_strada',
 }
+
+-- /carcheck: unde verifici masinile din mod-uri (pista aeroportului, fara trafic)
+Config.CarCheck = vector4(-1336.0, -3044.0, 13.94, 330.0)

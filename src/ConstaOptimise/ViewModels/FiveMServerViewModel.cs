@@ -32,6 +32,7 @@ public sealed class ModRow : ObservableObject
         get
         {
             var parts = new List<string> { $"{Info.Bytes / 1048576.0:0.#} MB" };
+            if (Info.Cars.Count > 0) parts.Add($"{Info.Cars.Count} mașini");
             if (Info.Models.Count > 0) parts.Add((Info.Kind == "vehicle" ? "/car " : "") + string.Join(", ", Info.Models.Take(4)) + (Info.Models.Count > 4 ? $" +{Info.Models.Count - 4}" : ""));
             parts.Add(Info.Managed ? "din " + Info.Source : "pus de mână în folder");
             return string.Join("  ·  ", parts);
@@ -82,6 +83,13 @@ public sealed class FiveMServerViewModel : ObservableObject, IPageActivated, IDi
         DeleteModCommand = new RelayCommand(p => DeleteMod(p as ModRow));
         CopyCarCommand = new RelayCommand(p => { if (p is ModRow r && r.FirstModel != null) { try { System.Windows.Clipboard.SetText("/car " + r.FirstModel); Toast.Show(L("Copiat: /car ", "Copied: /car ") + r.FirstModel, ToastKind.Info); } catch { } } });
         GtaModsCommand = new RelayCommand(() => ServerManager.OpenUrl("https://www.gta5-mods.com/vehicles/tags/fivem"));
+        RemoveBrokenCommand = new RelayCommand(RemoveBroken);
+        // pachete mari de masini: alegi din lista (fereastra se deschide pe firul interfetei)
+        ModInstaller.ChoosePackCars = cars => System.Windows.Application.Current.Dispatcher.Invoke(() =>
+        {
+            var w = new Views.PackPickerWindow(cars) { Owner = System.Windows.Application.Current.MainWindow };
+            return w.ShowDialog() == true ? w.Result : null;
+        });
         LoadMods();
 
         ServerManager.Output += OnOutput;
@@ -197,6 +205,22 @@ public sealed class FiveMServerViewModel : ObservableObject, IPageActivated, IDi
     public RelayCommand DeleteModCommand { get; }
     public RelayCommand CopyCarCommand { get; }
     public RelayCommand GtaModsCommand { get; }
+    public RelayCommand RemoveBrokenCommand { get; }
+    public string TModsBroken => L("Scoate mașinile marcate „Stricată” în /carcheck", "Remove cars marked \"Broken\" in /carcheck");
+
+    private void RemoveBroken()
+    {
+        try
+        {
+            var (n, models) = ModInstaller_RemoveBroken();
+            ModOk = true;
+            ModStatus = n == 0 ? L("Nicio mașină marcată „Stricată”. În joc: /carcheck (admin) îți arată mașinile pe rând.", "No car marked \"Broken\". In game: /carcheck (admin) shows the cars one by one.")
+                : L($"Am scos {n} mașini: {string.Join(", ", models.Take(20))}. Intră din nou pe server.", $"Removed {n} cars: {string.Join(", ", models.Take(20))}. Rejoin the server.");
+            LoadMods();
+        }
+        catch (Exception ex) { Toast.Show(ex.Message, ToastKind.Error); }
+    }
+    private static (int, List<string>) ModInstaller_RemoveBroken() => ModPacks.RemoveBroken();
 
     // ---------------- mod-uri ----------------
     public ObservableCollection<ModRow> Mods { get; } = new();

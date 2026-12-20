@@ -181,6 +181,8 @@
                             </Border.Style>
                             <TextBlock Text="{Binding ModStatus}" Style="{StaticResource Body}" TextWrapping="Wrap"/>
                         </Border>
+                        <Button Style="{StaticResource LinkButton}" Content="{Binding TModsBroken}" Command="{Binding RemoveBrokenCommand}" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                Visibility="{Binding HasMods, Converter={StaticResource BoolToVis}}"/>
                         <TextBlock Text="{Binding TModsEmpty}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,14,0,0"
                                    Visibility="{Binding HasMods, Converter={StaticResource InvBoolToVis}}"/>
                         <ItemsControl ItemsSource="{Binding Mods}" Margin="0,14,0,0">

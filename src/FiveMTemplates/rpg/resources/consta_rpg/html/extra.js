@@ -199,3 +199,25 @@ window.addEventListener('message', (ev) => {
     }
   }
 });
+
+// ---------------- /carcheck: verificarea masinilor din mod-uri ----------------
+window.addEventListener('message', (ev) => {
+  const { type, data: d } = ev.data || {};
+  if (type !== 'carcheck') return;
+  const el = $('carcheck');
+  if (!d || !d.on) { el.classList.remove('show'); return; }
+  el.classList.add('show');
+  const tag = d.mark === 'ok' ? '<em class="ok">BUNA</em>' : d.mark === 'bad' ? '<em class="bad">STRICATA</em>' : '<em>NEVERIFICATA</em>';
+  el.innerHTML = `<div class="cchead"><span class="kicker">VERIFICAREA MASINILOR · ${d.i} / ${d.total} · ${d.done} marcate</span><button class="ghost" data-cc="exit">Iesi · ESC</button></div>
+    <h2>${xesc(d.model)} ${tag}</h2><p>${xesc(d.title)} · resursa ${xesc(d.res)}</p>
+    ${d.problem ? `<div class="xalert">${xesc(d.problem)}</div>` : '<p class="cchint">Uita-te la texturi (alb sau carouri = lipsa), roti, geamuri, lumini. Usile: butonul de jos.</p>'}
+    <div class="ccbtns"><button class="ghost" data-cc="prev">◀ Inapoi</button><button class="ghost" data-cc="door">Usi</button>
+      <button class="btn primary" data-cc="ok">Buna · 1</button><button class="ghost danger" data-cc="bad">Stricata · 2</button>
+      ${d.mark ? '<button class="ghost" data-cc="clear">Sterge marcajul</button>' : ''}<button class="ghost" data-cc="next">Urmatoarea ▶</button></div>`;
+});
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-cc]'); if (b) post('carcheckAct', { act: b.dataset.cc }); });
+document.addEventListener('keydown', (e) => {
+  if (!$('carcheck').classList.contains('show')) return;
+  const k = { '1': 'ok', '2': 'bad', ArrowRight: 'next', ArrowLeft: 'prev', Escape: 'exit' }[e.key];
+  if (k) { e.preventDefault(); post('carcheckAct', { act: k }); }
+});

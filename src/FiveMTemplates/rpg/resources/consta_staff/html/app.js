@@ -99,6 +99,16 @@ function renderPlayers() {
       <button class="soft" data-adm="money" data-v="10000">+10.000 bani</button>
       <div class="reply"><input id="lvlInput" type="number" min="1" max="100" placeholder="Nivel"><button class="soft" data-adm="setlevel">Seteaza</button></div>
     </div>
+    <span class="label">MODERARE · EASYADMIN</span>
+    <div class="reply"><input id="eaReason" maxlength="120" placeholder="Motivul (il vede jucatorul)"></div>
+    <div class="acts">
+      <button class="soft" data-ea="warn">Avertisment</button>
+      <button class="soft danger" data-ea="ban" data-v="86400">Ban 1 zi</button>
+      <button class="soft danger" data-ea="ban" data-v="604800">Ban 7 zile</button>
+      <button class="soft danger" data-ea="ban" data-v="0">Ban permanent</button>
+      <button class="soft" data-ea="screenshot">Captura de ecran</button>
+      <button class="soft" data-ea="open">Deschide EasyAdmin</button>
+    </div>
     <span class="label">TELEPORT</span>
     <div class="acts"><button class="soft" data-adm="tp">Teleport la el</button><button class="soft" data-adm="bring">Adu-l la mine</button><button class="soft" data-adm="event">Eveniment acum</button><span></span></div>
     <span class="label">DA ITEM / ARMA</span>
@@ -176,6 +186,14 @@ document.addEventListener('click', (e) => {
     if (act.dataset.act === 'reply' && !text) return;
     if (act.dataset.act === 'tp' || act.dataset.act === 'bring') close(true);
     return post('action', { act: act.dataset.act, id: selId, text });
+  }
+  const ea = el('[data-ea]');
+  if (ea) {
+    const a = ea.dataset.ea, reason = ($('eaReason')?.value || '').trim();
+    if ((a === 'ban' || a === 'warn') && reason.length < 3) { $('eaReason').focus(); $('eaReason').placeholder = 'Scrie intai motivul'; return; }
+    if (a === 'ban' && ea.dataset.armed !== '1') { ea.dataset.armed = '1'; ea.textContent = 'Apasa din nou: ban'; return; }
+    if (a === 'open') close(true);
+    return post('ea', { act: a, target: selPlayer, value: Number(ea.dataset.v || 0), reason });
   }
   const adm = el('[data-adm]');
   if (adm) {
