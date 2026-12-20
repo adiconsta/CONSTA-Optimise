@@ -31,6 +31,8 @@ RegisterNetEvent('chat:addSuggestion', function(name, help, params) nui('suggest
 RegisterNetEvent('chat:addSuggestions', function(list) nui('suggest', list) end)
 RegisterNetEvent('chat:removeSuggestion', function(name) nui('unsuggest', name) end)
 RegisterNetEvent('chat:clear', function() nui('clear', nil) end)
+-- marimea textului din setarile jucatorului (meniul M › Setari)
+AddEventHandler('consta_chat:settings', function(s) nui('settings', s) end)
 AddEventHandler('chat:addTemplate', function() end)
 
 local function openChat()

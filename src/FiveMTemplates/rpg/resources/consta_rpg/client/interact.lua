@@ -42,12 +42,24 @@ local function emoteMenu()
     return list
 end
 
--- construieste roata dupa ce e in fata ta
-local function buildMenu()
+-- optiunile pentru o entitate anume (masina, jucator, NPC, bancomat) sau pentru masina in care esti
+local NPC_LINES = {
+    'Hub-ul CONSTA e in Legion Square. Acolo gasesti misiuni, joburi si arene.',
+    'Am auzit ca noaptea pica lazi din avion pe la Sandy. Tine-ti ochii pe cer.',
+    'Daca vrei bani repede, incearca joburile. Taxiul plateste bine pe drumuri lungi.',
+    'Pe la port e un depozit pazit. Nu m-as baga singur acolo.',
+    'Bancomatele Fleeca sunt peste tot prin oras. Mai sigur decat sa tii banii la tine.',
+    'Un prieten si-a luat apartament la Mirror Park. Zice ca are dulap mare.',
+    'Ateliere de crafting gasesti in hub, la Sandy si la Paleto.',
+    'Nu stiu nimic, lasa-ma in pace.',
+}
+
+local function vehTitle(veh) return GetLabelText(GetDisplayNameFromVehicleModel(GetEntityModel(veh))) end
+
+function OptionsFor(ent, kind)
     local ped = PlayerPedId()
-    local me = GetEntityCoords(ped)
-    local veh = GetVehiclePedIsIn(ped, false)
-    if veh ~= 0 then
+    if kind == 'invehicle' then
+        local veh = ent
         target = { kind = 'invehicle', ent = veh }
         local opts = {
             { id = 'engine', label = GetIsVehicleEngineRunning(veh) and 'Opreste motorul' or 'Porneste motorul', icon = 'key' },
@@ -56,78 +68,167 @@ local function buildMenu()
         }
         if isPersonal(veh) then table.insert(opts, 1, { id = 'glove', label = 'Torpedou', icon = 'box' }) end
         if GetPedInVehicleSeat(veh, -1) == ped then opts[#opts + 1] = { id = 'lights', label = 'Lumini', icon = 'bulb' } end
-        return { title = GetLabelText(GetDisplayNameFromVehicleModel(GetEntityModel(veh))), sub = isPersonal(veh) and 'Masina ta' or 'Vehicul', items = opts }
+        return { title = vehTitle(veh), sub = isPersonal(veh) and 'Masina ta (esti in ea)' or 'Vehiculul in care esti', items = opts }
     end
-
-    local atm = nearAtm()
-    if atm then
-        target = { kind = 'atm', ent = atm }
-        return { title = 'Bancomat', sub = 'Fleeca Bank', items = { { id = 'atm', label = 'Banca', icon = 'card' }, { id = 'inventory', label = 'Inventar', icon = 'bag' } } }
+    if kind == 'atm' then
+        target = { kind = 'atm', ent = ent }
+        return { title = 'Bancomat', sub = 'Fleeca Bank', items = { { id = 'atm', label = 'Banca: depune / retrage', icon = 'card' } } }
     end
-
-    local ent = lookAt()
-    if ent and #(GetEntityCoords(ent) - me) < 6.0 then
-        local t = GetEntityType(ent)
-        if t == 2 then
-            target = { kind = 'vehicle', ent = ent }
-            local opts = {}
-            if isPersonal(ent) then
-                local locked = GetVehicleDoorLockStatus(ent) == 2
-                opts[#opts + 1] = { id = 'trunk', label = 'Portbagaj', icon = 'box' }
-                opts[#opts + 1] = { id = 'lock', label = locked and 'Descuie' or 'Incuie', icon = 'lock' }
-                opts[#opts + 1] = { id = 'hood', label = 'Capota', icon = 'car' }
-                opts[#opts + 1] = { id = 'park', label = 'Parcheaza', icon = 'park' }
-            end
-            opts[#opts + 1] = { id = 'doors', label = 'Usi', icon = 'door' }
-            return { title = GetLabelText(GetDisplayNameFromVehicleModel(GetEntityModel(ent))), sub = isPersonal(ent) and 'Masina ta' or 'Vehicul strain', items = opts }
-        elseif t == 1 and IsPedAPlayer(ent) then
-            local pl = NetworkGetPlayerIndexFromPed(ent)
-            local sid = GetPlayerServerId(pl)
-            target = { kind = 'player', ent = ent, sid = sid, name = GetPlayerName(pl) }
-            if IsEntityDead(ent) then
-                return { title = GetPlayerName(pl), sub = 'Ranit · ID ' .. sid, items = {
-                    { id = 'revive', label = 'Reanimeaza (trusa medicala)', icon = 'heart' },
-                    { id = 'givemoney', label = 'Da bani', icon = 'money' },
-                } }
-            end
-            return { title = GetPlayerName(pl), sub = 'Jucator · ID ' .. sid, items = {
+    local t = GetEntityType(ent)
+    if t == 2 then
+        target = { kind = 'vehicle', ent = ent }
+        local opts = {}
+        if isPersonal(ent) then
+            local locked = GetVehicleDoorLockStatus(ent) == 2
+            opts[#opts + 1] = { id = 'trunk', label = 'Portbagaj', icon = 'box' }
+            opts[#opts + 1] = { id = 'lock', label = locked and 'Descuie' or 'Incuie', icon = 'lock' }
+            opts[#opts + 1] = { id = 'hood', label = 'Capota', icon = 'car' }
+            opts[#opts + 1] = { id = 'park', label = 'Parcheaza', icon = 'park' }
+        end
+        opts[#opts + 1] = { id = 'doors', label = 'Usi', icon = 'door' }
+        if StreetVehicleOptions then StreetVehicleOptions(ent, opts) end
+        return { title = vehTitle(ent), sub = isPersonal(ent) and 'Masina ta' or 'Vehicul strain', items = opts }
+    end
+    if t == 1 and IsPedAPlayer(ent) then
+        local pl = NetworkGetPlayerIndexFromPed(ent)
+        local sid = GetPlayerServerId(pl)
+        target = { kind = 'player', ent = ent, sid = sid, name = GetPlayerName(pl) }
+        if IsEntityDead(ent) then
+            return { title = GetPlayerName(pl), sub = 'Ranit · ID ' .. sid, items = {
+                { id = 'revive', label = 'Reanimeaza (trusa medicala)', icon = 'heart' },
                 { id = 'givemoney', label = 'Da bani', icon = 'money' },
-                { id = 'giveitems', label = 'Da obiecte', icon = 'bag' },
-                { id = 'introduce', label = 'Prezinta-te', icon = 'user' },
-                { id = 'emote:salut', label = 'Saluta', icon = 'smile' },
             } }
         end
+        local items = {
+            { id = 'givemoney', label = 'Da bani', icon = 'money' },
+            { id = 'giveitems', label = 'Da obiecte', icon = 'bag' },
+            { id = 'introduce', label = 'Prezinta-te', icon = 'user' },
+            { id = 'emote:salut', label = 'Saluta', icon = 'smile' },
+        }
+        if PlayerExtraOptions then PlayerExtraOptions(ent, sid, items) end
+        return { title = GetPlayerName(pl), sub = 'Jucator · ID ' .. sid, items = items }
     end
-
-    target = { kind = 'self' }
-    return { title = Data and Data.name or 'Tu', sub = 'Ce faci?', items = {
-        { id = 'emotes', label = 'Animatii', icon = 'smile', sub = emoteMenu() },
-        { id = 'inventory', label = 'Inventar', icon = 'bag' },
-        { id = 'garage', label = 'Garaj', icon = 'car' },
-        { id = 'menu', label = 'Meniu', icon = 'grid' },
-        { id = 'hud', label = 'Ascunde HUD', icon = 'eye' },
-        { id = 'phone', label = 'Telefon', icon = 'phone', soon = true },
-    } }
+    if t == 1 then
+        target = { kind = 'npc', ent = ent }
+        local items = {}
+        if not IsEntityDead(ent) then
+            items[#items + 1] = { id = 'npcask', label = 'Intreaba', icon = 'user' }
+            items[#items + 1] = { id = 'npcwave', label = 'Saluta', icon = 'smile' }
+        end
+        if NpcOptions then NpcOptions(ent, items) end
+        if #items == 0 then items[1] = { id = 'none', label = 'Nimic de facut', icon = 'stop' } end
+        return { title = 'Trecator', sub = IsEntityDead(ent) and 'Cazut' or 'NPC', items = items }
+    end
+    return nil
 end
 
-local function openRadial()
-    if radialOpen or MenuOpen or Creating or IsPauseMenuActive() or IsEntityDead(PlayerPedId()) or Dead or not Data then return end
-    radialOpen = true
-    Nui('radial', buildMenu())
+-- ---------------- Alt: contur + cursor + click (0.9.0) ----------------
+local ixOn = false
+local ixEnts = {}         -- [handle] = kind
+local outlined = {}
+
+local function addCand(list, ent, kind, label, sub, z)
+    local c = GetEntityCoords(ent)
+    local on, sx, sy = World3dToScreen2d(c.x, c.y, c.z + (z or 0.0))
+    if not on then return end
+    list[#list + 1] = { id = ent, kind = kind, label = label, sub = sub, x = sx, y = sy }
+    ixEnts[ent] = kind
+end
+
+local function scan()
+    local ped = PlayerPedId()
+    local me = GetEntityCoords(ped)
+    local list = {}
+    ixEnts = {}
+    local inVeh = GetVehiclePedIsIn(ped, false)
+    if inVeh ~= 0 then addCand(list, inVeh, 'invehicle', vehTitle(inVeh), isPersonal(inVeh) and 'Masina ta' or 'Esti in ea', 0.9) end
+    for _, v in ipairs(GetGamePool('CVehicle')) do
+        if v ~= inVeh and #(GetEntityCoords(v) - me) < 9.0 and HasEntityClearLosToEntity(ped, v, 17) then
+            addCand(list, v, 'vehicle', vehTitle(v), isPersonal(v) and 'Masina ta' or 'Vehicul', 0.9)
+        end
+    end
+    for _, p in ipairs(GetGamePool('CPed')) do
+        if p ~= ped and #(GetEntityCoords(p) - me) < 7.0 and HasEntityClearLosToEntity(ped, p, 17) and not IsPedInAnyVehicle(p, false) then
+            if IsPedAPlayer(p) then
+                local pl = NetworkGetPlayerIndexFromPed(p)
+                addCand(list, p, 'player', GetPlayerName(pl), (IsEntityDead(p) and 'Ranit · ' or 'Jucator · ') .. 'ID ' .. GetPlayerServerId(pl), 1.1)
+            elseif not IsPedAPlayer(p) and GetPedType(p) ~= 28 then
+                addCand(list, p, 'npc', 'Trecator', IsEntityDead(p) and 'Cazut' or 'NPC', 1.1)
+            end
+        end
+    end
+    for _, h in ipairs(ATM) do
+        local obj = GetClosestObjectOfType(me.x, me.y, me.z, 3.0, h, false, false, false)
+        if obj ~= 0 then addCand(list, obj, 'atm', 'Bancomat', 'Fleeca Bank', 1.0) end
+    end
+    -- cele mai apropiate 14
+    table.sort(list, function(a, b) return #(GetEntityCoords(a.id) - me) < #(GetEntityCoords(b.id) - me) end)
+    while #list > 14 do ixEnts[list[#list].id] = nil table.remove(list) end
+    -- contur
+    for e in pairs(outlined) do if not ixEnts[e] then if DoesEntityExist(e) then SetEntityDrawOutline(e, false) end outlined[e] = nil end end
+    for e, k in pairs(ixEnts) do
+        if not outlined[e] and k ~= 'invehicle' then SetEntityDrawOutline(e, true) outlined[e] = true end
+    end
+    return list
+end
+
+local function ixClose()
+    if not ixOn then return end
+    ixOn = false
+    for e in pairs(outlined) do if DoesEntityExist(e) then SetEntityDrawOutline(e, false) end end
+    outlined = {}
+    MenuOpen = false
+    SetNuiFocus(false, false)
+    Nui('ix', false)
+end
+
+local function ixOpen()
+    if ixOn or MenuOpen or Creating or IsPauseMenuActive() or IsEntityDead(PlayerPedId()) or Dead or not Data or not LoggedIn then return end
+    ixOn = true
     MenuOpen = true
+    SetEntityDrawOutlineColor(61, 214, 245, 255)
+    SetEntityDrawOutlineShader(1)
     SetNuiFocus(true, true)
     SetNuiFocusKeepInput(false)
+    Nui('ix', { on = true })
+    CreateThread(function()
+        while ixOn do
+            Nui('ixTargets', scan())
+            Wait(80)
+        end
+    end)
 end
 
-RegisterCommand('+cs_radial', openRadial, false)
+RegisterCommand('+cs_radial', ixOpen, false)
 RegisterCommand('-cs_radial', function() end, false)
-RegisterKeyMapping('+cs_radial', 'CONSTA: meniu de interactiune (tii apasat)', 'keyboard', 'LMENU')
+RegisterKeyMapping('+cs_radial', 'CONSTA: interactiune (tii apasat, click pe ce vrei)', 'keyboard', 'LMENU')
+
+RegisterNUICallback('ixPick', function(d, cb)
+    local ent = tonumber(d.id)
+    local kind = ent and ixEnts[ent]
+    if not kind or not DoesEntityExist(ent) then return cb({}) end
+    cb(OptionsFor(ent, kind) or {})
+end)
+RegisterNUICallback('ixClose', function(_, cb) ixClose() cb('ok') end)
 
 local function closeRadial()
     radialOpen = false
+    ixClose()
     MenuOpen = false
     SetNuiFocus(false, false)
 end
+
+-- ---------------- Y: meniul tau (cand nu esti langa nimic) ----------------
+RegisterCommand('cs_self', function()
+    if DoorbellActive or MenuOpen or Creating or Dead or not Data or not LoggedIn or IsPauseMenuActive() then return end
+    target = { kind = 'self' }
+    radialOpen = true
+    MenuOpen = true
+    Nui('selfMenu', { name = Data.name, level = Data.level, emotes = emoteMenu(), inVehicle = IsPedInAnyVehicle(PlayerPedId(), false) })
+    SetNuiFocus(true, true)
+    SetNuiFocusKeepInput(false)
+end, false)
+RegisterKeyMapping('cs_self', 'CONSTA: meniul tau (animatii, inventar, garaj, telefon)', 'keyboard', 'Y')
 
 -- ---------------- animatii ----------------
 local function stopEmote()
@@ -191,7 +292,23 @@ local ACTIONS = {
     garage = function() ExecuteCommand('cs_garage') end,
     menu = function() ExecuteCommand('cs_menu') end,
     hud = function() ExecuteCommand('hud') end,
-    phone = function() ClientNotify('Telefonul vine in curand (F1).', 'info') end,
+    phone = function() ExecuteCommand('cs_phone') end,
+    npcask = function()
+        local npc = target.ent
+        TaskTurnPedToFaceEntity(npc, PlayerPedId(), 1500)
+        ClientNotify('Trecator: ' .. NPC_LINES[math.random(#NPC_LINES)], 'info')
+    end,
+    npcwave = function()
+        local npc = target.ent
+        TaskTurnPedToFaceEntity(npc, PlayerPedId(), 1500)
+        Wait(600)
+        RequestAnimDict('gestures@m@standing@casual')
+        local t = GetGameTimer()
+        while not HasAnimDictLoaded('gestures@m@standing@casual') and GetGameTimer() - t < 1000 do Wait(0) end
+        TaskPlayAnim(PlayerPedId(), 'gestures@m@standing@casual', 'gesture_hello', 4.0, 4.0, -1, 48, 0, false, false, false)
+        TaskPlayAnim(npc, 'gestures@m@standing@casual', 'gesture_hello', 4.0, 4.0, -1, 48, 0, false, false, false)
+    end,
+    none = function() end,
     engine = function()
         local v = target.ent
         SetVehicleEngineOn(v, not GetIsVehicleEngineRunning(v), false, true)

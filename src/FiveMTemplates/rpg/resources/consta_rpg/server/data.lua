@@ -175,6 +175,9 @@ function PublicData(src)
         bp = { xp = d.bp.xp, tier = BpTier(d.bp.xp), claimed = claimed },
         streak = d.daily.streak, dailyReady = d.daily.last ~= os.date('%Y-%m-%d'),
         weapons = d.weapons, equipped = d.equipped, jobStats = d.jobStats, hotbar = d.hotbar or {}, plates = d.plates or {}, houses = d.houses or {}, spawnHouse = d.spawnHouse or false, phone = d.phone or {},
+        playtime = d.playtime or 0, playToday = (d.playDay and d.playDay.date == os.date('%Y-%m-%d')) and d.playDay.secs or 0,
+        session = p.joinedAt and (os.time() - p.joinedAt) or 0, created = d.created, account = Player(src).state.csAccount,
+        settings = d.settings or {}, clanTag = Player(src).state.csClanTag or false,
     }
 end
 

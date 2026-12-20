@@ -131,6 +131,7 @@ window.addEventListener('message', (ev) => {
   const { type, data: d } = ev.data || {};
   switch (type) {
     case 'open': openChat(); break;
+    case 'settings': if (d && d.size) document.documentElement.style.setProperty('--chat-scale', d.size); break;
     case 'message': addMessage(d || {}); break;
     case 'suggest':
       for (const s of d || []) {

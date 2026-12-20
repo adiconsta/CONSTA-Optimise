@@ -80,6 +80,8 @@ end)
 -- ---------------- sonerie ----------------
 RegisterNetEvent('consta:houseDoorbell', function(d)
     doorbell = { visitor = d.visitor, name = d.name, untilAt = GetGameTimer() + 25000 }
+    DoorbellActive = true
+    SetTimeout(25000, function() DoorbellActive = false end)
     PlaySoundFrontend(-1, 'DOOR_BUZZ', 'MP_PLAYER_APARTMENT', true)
     Nui('doorbell', { name = d.name, seconds = 25 })
 end)
@@ -87,6 +89,7 @@ local function answer(yes)
     if not doorbell or GetGameTimer() > doorbell.untilAt then doorbell = nil return end
     TriggerServerEvent('consta:houseAnswer', doorbell.visitor, yes)
     doorbell = nil
+    DoorbellActive = false
     Nui('doorbell', false)
 end
 RegisterCommand('cs_door_yes', function() answer(true) end, false)

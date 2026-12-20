@@ -11,6 +11,8 @@
 <link rel="stylesheet" href="auth.css">
 <link rel="stylesheet" href="craft.css">
 <link rel="stylesheet" href="phone.css">
+<link rel="stylesheet" href="hub.css">
+<link rel="stylesheet" href="ix.css">
 </head>
 <body class="preauth">
 <!-- ================= HUD ================= -->
@@ -166,19 +168,26 @@
 <div id="big" class="overlay focus">
   <div class="panel bigwin">
     <nav class="bnav">
-      <div class="bbrand"><div class="logo">C</div><b id="bServer">CONSTA RPG</b></div>
-      <button class="bt" data-bt="profile">Profil</button>
-      <button class="bt" data-bt="inventory">Inventar <kbd>I</kbd></button>
-      <button class="bt" data-bt="activities">Activitati</button>
-      <button class="bt" data-bt="clan">Clan</button>
-      <button class="bt" data-bt="battlepass">Battlepass</button>
-      <button class="bt" data-bt="teleport">Teleport</button>
-      <button class="bt" data-bt="shop">Magazin iteme</button>
-      <button class="bt" data-bt="keys">Taste si comenzi</button>
+      <div class="bbrand"><div class="logo">C</div><div><b id="bServer">CONSTA RPG</b><span>Meniul principal · M</span></div></div>
+      <span class="bsect">JOC</span>
+      <button class="bt" data-bt="profile"><i data-ic="home"></i><span>Acasa</span></button>
+      <button class="bt" data-bt="activities"><i data-ic="play"></i><span>Activitati</span></button>
+      <button class="bt" data-bt="battlepass"><i data-ic="star"></i><span>Battlepass</span></button>
+      <button class="bt" data-bt="clan"><i data-ic="users"></i><span>Clan</span></button>
+      <button class="bt" data-bt="teleport"><i data-ic="pin"></i><span>Teleport</span></button>
+      <button class="bt" data-bt="shop"><i data-ic="cart"></i><span>Magazin</span></button>
+      <button class="bt" data-bt="inventory"><i data-ic="bag"></i><span>Inventar</span><kbd>I</kbd></button>
+      <span class="bsect">TU</span>
+      <button class="bt" data-bt="account"><i data-ic="user"></i><span>Contul meu</span></button>
+      <button class="bt" data-bt="settings"><i data-ic="gear"></i><span>Setari</span></button>
+      <button class="bt" data-bt="keys"><i data-ic="key"></i><span>Taste</span></button>
       <div class="grow"></div>
-      <button class="ghost" data-close>Inchide · ESC</button>
+      <button class="bclose" data-close>Inchide <kbd>ESC</kbd></button>
     </nav>
-    <div class="bmain" id="bMain"></div>
+    <section class="bright">
+      <header class="btop" id="bTop"></header>
+      <div class="bmain" id="bMain"></div>
+    </section>
   </div>
 </div>
 
@@ -275,6 +284,8 @@
 </div>
 <div id="evBanner" class="evbanner"><div class="evline"></div><span class="evkick">EVENIMENT LIVE</span><h1 id="evTitle"></h1><p id="evSub"></p><div class="evline"></div></div>
 <div id="radial" class="radialwrap"></div>
+<div id="ix"></div>
+<div id="selfMenu"></div>
 <div id="atmBox" class="modalwrap"></div>
 <div id="promptBox" class="modalwrap"></div>
 <div id="houseBox" class="modalwrap"></div>
@@ -293,5 +304,7 @@
 <script src="auth.js"></script>
 <script src="craft.js"></script>
 <script src="phone.js"></script>
+<script src="hub.js"></script>
+<script src="ix.js"></script>
 </body>
 </html>

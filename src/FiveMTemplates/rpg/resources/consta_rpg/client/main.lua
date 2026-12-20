@@ -58,8 +58,12 @@ end)
 
 -- ---------------- date de la server ----------------
 local firstData = true
+Settings = {}
 RegisterNetEvent('consta:data', function(d)
     Data = d
+    Settings = d.settings or {}
+    TriggerEvent('consta_chat:settings', { size = Settings.chatSize or 1.0 })
+    DisplayRadar(Settings.showMinimap ~= false)
     Nui('data', d)
     if firstData then
         firstData = false

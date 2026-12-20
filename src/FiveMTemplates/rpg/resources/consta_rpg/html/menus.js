@@ -43,9 +43,16 @@ function renderBig() {
   if (!big) return;
   document.querySelectorAll('.bt').forEach((b) => b.classList.toggle('on', b.dataset.bt === big.tab));
   const d = big.data || {};
-  const tabs = { profile, inventory, activities, battlepass, teleport, shop, keys, clan: typeof clanTab === 'function' ? clanTab : profile };
+  const tabs = { profile: typeof homeTab === 'function' ? homeTab : profile, inventory, activities, battlepass, teleport, shop, keys: typeof keysTab === 'function' ? keysTab : keys, clan: typeof clanTab === 'function' ? clanTab : profile, account: typeof accountTab === 'function' ? accountTab : profile, settings: typeof settingsTab === 'function' ? settingsTab : profile };
+  if (typeof hubTop === 'function') hubTop(d);
   if (big.tab === 'clan' && typeof clanEnsure === 'function') clanEnsure();
+  // cat timp scrii intr-o caseta din pagina, nu o redesenam (ai pierde textul)
+  const ae = document.activeElement;
+  if (big._last === big.tab && ae && ae.closest && ae.closest('#bMain') && ae.matches('input,select,textarea')) return;
   $('bMain').innerHTML = (tabs[big.tab] || profile)(d);
+  if (big._last !== big.tab) { $('bMain').classList.remove('enter'); void $('bMain').offsetWidth; $('bMain').classList.add('enter'); $('bMain').scrollTop = 0; }
+  big._last = big.tab;
+  if (typeof hubAfter === 'function') hubAfter(big.tab);
 }
 
 function profile(d) {
@@ -190,13 +197,16 @@ function bar2(label, value, pct) {
 
 function renderGarage() {
   if (tuner) return renderTuner();
-  $('gTitle').textContent = 'Garaj';
+  $('gTitle').textContent = `Garaj · ${gar.list.length} ${gar.list.length === 1 ? 'masina' : 'masini'}`;
   $('gMoney').textContent = `${fmt(gar.money)} bani`;
-  const list = gar.list.map((c, i) => `<div class="gcar ${i === gSel ? 'sel' : ''}" data-car="${i}"><div class="pic">${CAR}</div>
+  // poza masinii de pe docs.fivem.net (daca nu se incarca, ramane silueta)
+  const gpic = (m, big2) => `<div class="gimg ${big2 ? 'big' : ''}">${CAR}<img src="https://docs.fivem.net/vehicles/${esc(m)}.webp" onerror="this.remove()"></div>`;
+  const list = gar.list.map((c, i) => `<div class="gcar ${i === gSel ? 'sel' : ''}" data-car="${i}" style="animation-delay:${Math.min(i, 12) * 0.04}s">${gpic(c.model)}
       <div class="top"><b>${esc(c.name)}</b><span class="tag ${rarClass(c.rar)}">${esc(c.rar)}</span></div>
-      ${c.out ? '<span class="out">Scoasa acum</span>' : `<span class="muted" style="font-size:13px">${c.stats.speed} km/h</span>`}</div>`).join('');
+      <div class="meta"><span>${c.out ? '<span class="out">Scoasa acum</span>' : c.stats.speed + ' km/h'}</span><span class="gplate">${esc(c.plate || 'CONSTA')}</span></div></div>`).join('');
   const c = gar.list[gSel];
-  const side = c ? `<span class="kicker">${c.out ? 'SCOASA ACUM' : 'IN GARAJ'}</span><h2>${esc(c.name)}</h2>
+  const side = c ? `${gpic(c.model, true)}<span class="kicker">${c.out ? 'SCOASA ACUM' : 'IN GARAJ'}${c.class && c.class !== 'NULL' ? ' · ' + esc(c.class).toUpperCase() : ''}</span><h2>${esc(c.name)}</h2>
+      <div style="display:flex;gap:10px;align-items:center"><span class="gplate" style="font-size:16px;padding:4px 12px">${esc(c.plate || 'CONSTA')}</span><span class="muted" style="font-size:13px">Placuta o schimbi cu itemul Placuta (la volan)</span></div>
       ${bar2('Viteza maxima', c.stats.speed + ' km/h', c.stats.speedPct)}${bar2('Acceleratie', c.stats.accel, c.stats.accel)}${bar2('Franare', c.stats.brake, c.stats.brake)}${bar2('Aderenta', c.stats.grip, c.stats.grip)}
       <div class="grow"></div>
       <button class="btn primary" data-g="spawn">${c.out ? 'Scoate din nou langa mine' : 'Scoate langa mine'}</button>

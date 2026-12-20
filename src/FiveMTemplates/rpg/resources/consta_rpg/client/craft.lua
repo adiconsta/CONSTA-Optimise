@@ -69,7 +69,7 @@ end
 CreateThread(function()
     while true do
         local sleep = 500
-        if LoggedIn then
+        if LoggedIn and (not Settings or Settings.showTags ~= false) then
             local me = PlayerPedId()
             local pos = GetEntityCoords(me)
             for _, pl in ipairs(GetActivePlayers()) do

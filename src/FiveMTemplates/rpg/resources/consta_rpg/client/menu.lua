@@ -9,7 +9,7 @@ local tuneVeh = nil
 
 local KEYS = {
     { key = 'M', what = 'Meniul principal' }, { key = 'I', what = 'Inventar (trage cu mouse-ul)' }, { key = '1 - 5', what = 'Bara rapida' }, { key = 'K', what = 'Garaj si tuner' }, { key = 'L', what = 'Telefon: mesaje, banca, Chirp, GPS, camera' }, { key = 'Z', what = 'Arata cursorul daca nu apare intr-un meniu' },
-    { key = 'Alt (tii)', what = 'Meniu de interactiune: masina, jucator, bancomat, animatii' }, { key = 'E', what = 'Interactiune (hub, lada)' }, { key = '/e', what = 'Animatii (X opreste)' }, { key = 'E / G (cazut)', what = 'Spital / cheama un medic' }, { key = 'T', what = 'Chat' }, { key = '↑ / ↓', what = 'In chat: ultimele mesaje scrise' },
+    { key = 'Alt (tii)', what = 'Contur pe masini, oameni, bancomate: click pe ele' }, { key = 'Y', what = 'Meniul tau: animatii, inventar, garaj, telefon' }, { key = 'E', what = 'Interactiune (hub, lada)' }, { key = '/e', what = 'Animatii (X opreste)' }, { key = 'E / G (cazut)', what = 'Spital / cheama un medic' }, { key = 'T', what = 'Chat' }, { key = '↑ / ↓', what = 'In chat: ultimele mesaje scrise' },
     { key = 'E la usa', what = 'Case: cumperi, intri, suni la usa (Y / N deschizi)' }, { key = '/parola', what = 'Schimbi parola contului' }, { key = '/c mesaj', what = 'Chat de clan (meniul M › Clan)' }, { key = 'Atelier (E)', what = 'Crafting din materiale' }, { key = '/zilnic', what = 'Recompensa zilnica' }, { key = '/personaj', what = 'Schimbi aspectul' }, { key = '/ticket', what = 'Ceri ajutor de la staff' },
     { key = '/masina <nume>', what = 'Scoti o masina din garaj' }, { key = '/parcheaza', what = 'Parchezi masina scoasa' }, { key = '/anuleaza', what = 'Opresti misiunea / cursa' },
     { key = '/joburi', what = 'Centrul de joburi' }, { key = '/arena', what = 'Arene PvP' }, { key = '/raid', what = 'Raid co-op' }, { key = '/iesi', what = 'Iesi din arena / raid' },
@@ -56,18 +56,37 @@ local function blocked()
     return Creating or IsPauseMenuActive() or IsNuiFocused() and not MenuOpen
 end
 
+-- portretul personajului pentru meniul M (imagine facuta de joc)
+local headshot, headshotTxd = nil, nil
+local function portrait()
+    if headshot then UnregisterPedheadshot(headshot) headshot = nil end
+    local h = RegisterPedheadshotTransparent(PlayerPedId())
+    local t = GetGameTimer()
+    while not IsPedheadshotReady(h) and GetGameTimer() - t < 1500 do Wait(0) end
+    if not IsPedheadshotReady(h) then UnregisterPedheadshot(h) return nil end
+    headshot = h
+    local txd = GetPedheadshotTxdString(h)
+    return ('https://nui-img/%s/%s'):format(txd, txd)
+end
+
 local function openBig(tab)
     if blocked() then return end
     if MenuOpen then CloseFocus() return end
-    Nui('big', menuPayload(tab))
+    local p = menuPayload(tab)
+    Nui('big', p)
     OpenFocus()
+    CreateThread(function()
+        local img = portrait()
+        if img then Nui('bigPortrait', img) end
+    end)
 end
 
 local function garagePayload()
     local list = {}
     for _, m in ipairs(Data and Data.vehicles or {}) do
         local name, rar = vehLabel(m)
-        list[#list + 1] = { model = m, name = name, rar = rar, stats = vehStats(m), out = PersonalModel == m and PersonalVehicle and DoesEntityExist(PersonalVehicle) }
+        list[#list + 1] = { model = m, name = name, rar = rar, stats = vehStats(m), out = PersonalModel == m and PersonalVehicle and DoesEntityExist(PersonalVehicle),
+            plate = Data and Data.plates and Data.plates[m] or 'CONSTA', class = GetLabelText('VEH_CLASS_' .. GetVehicleClassFromName(GetHashKey(m))) }
     end
     local ped = PlayerPedId()
     local veh = GetVehiclePedIsIn(ped, false)
@@ -343,3 +362,15 @@ end)
 
 TriggerEvent('chat:addSuggestion', '/masina', 'Scoti o masina din garaj', { { name = 'nume', help = 'numele masinii (gol = garajul)' } })
 TriggerEvent('chat:addSuggestion', '/parcheaza', 'Parchezi masina scoasa')
+
+-- ---------------- 0.9.0: Contul meu + Setari din meniul M ----------------
+RegisterNUICallback('accountInfo', function(_, cb) TriggerServerEvent('consta:accountInfo') cb('ok') end)
+RegisterNetEvent('consta:accountInfo', function(d) Nui('accountInfo', d) end)
+RegisterNUICallback('changePassword', function(d, cb) TriggerServerEvent('consta:changePassword', d.old, d.new) cb('ok') end)
+RegisterNetEvent('consta:passwordResult', function(ok) Nui('passwordResult', ok) end)
+RegisterNUICallback('saveSettings', function(d, cb) TriggerServerEvent('consta:saveSettings', d) cb('ok') end)
+RegisterNUICallback('previewSettings', function(d, cb)
+    TriggerEvent('consta_chat:settings', { size = tonumber(d.chatSize) or 1.0 })
+    DisplayRadar(d.showMinimap ~= false)
+    cb('ok')
+end)

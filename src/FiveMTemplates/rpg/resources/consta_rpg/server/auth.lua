@@ -141,18 +141,38 @@ RegisterNetEvent('consta:login', function(user, pass)
 end)
 
 -- schimbi parola din joc: /parola <veche> <noua>
-RegisterCommand('parola', function(src, args)
+local function changePassword(src, old, new)
     local user = Player(src).state.csAccount
-    if not user then return end
+    if not user then return false end
     local a = getAcc(user)
-    if not a or not args[1] or not args[2] then return Notify(src, 'Foloseste: /parola <parola veche> <parola noua>', 'error') end
-    if HashPassword(args[1], a.salt) ~= a.hash then return Notify(src, 'Parola veche e gresita.', 'error') end
-    if not validPass(args[2]) then return Notify(src, 'Parola noua: minim 6 caractere.', 'error') end
+    if not a or not old or not new then Notify(src, 'Foloseste: /parola <parola veche> <parola noua>', 'error') return false end
+    if HashPassword(old, a.salt) ~= a.hash then Notify(src, 'Parola veche e gresita.', 'error') return false end
+    if not validPass(new) then Notify(src, 'Parola noua: minim 6 caractere.', 'error') return false end
     a.salt = newSalt()
-    a.hash = HashPassword(args[2], a.salt)
+    a.hash = HashPassword(new, a.salt)
     saveAcc(user, a)
     Notify(src, 'Parola a fost schimbata.', 'success')
-end, false)
+    return true
+end
+RegisterCommand('parola', function(src, args) changePassword(src, args[1], args[2]) end, false)
+RegisterNetEvent('consta:changePassword', function(old, new)
+    local src = source
+    local ok = changePassword(src, tostring(old or ''), tostring(new or ''))
+    TriggerClientEvent('consta:passwordResult', src, ok)
+end)
+
+-- pagina "Contul meu" din meniul M
+RegisterNetEvent('consta:accountInfo', function()
+    local src = source
+    local user = Player(src).state.csAccount
+    if not user then return end
+    local a = getAcc(user) or {}
+    local lic = RockstarLicense(src)
+    local list = lic and json.decode(GetResourceKvpString('acclic:' .. lic) or '[]') or {}
+    local others = {}
+    for _, u in ipairs(list) do if u ~= user then others[#others + 1] = u end end
+    TriggerClientEvent('consta:accountInfo', src, { user = user, created = a.created, last = a.last, others = others, owner = a.owner or false })
+end)
 
 -- ---------------- spawn ----------------
 RegisterNetEvent('consta:spawnChoose', function(kind, id)
