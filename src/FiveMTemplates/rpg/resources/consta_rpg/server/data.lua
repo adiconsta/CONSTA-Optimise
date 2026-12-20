@@ -174,7 +174,7 @@ function PublicData(src)
         boost = math.max(0, (d.boostUntil or 0) - os.time()),
         bp = { xp = d.bp.xp, tier = BpTier(d.bp.xp), claimed = claimed },
         streak = d.daily.streak, dailyReady = d.daily.last ~= os.date('%Y-%m-%d'),
-        weapons = d.weapons, equipped = d.equipped, jobStats = d.jobStats, hotbar = d.hotbar or {}, plates = d.plates or {}, houses = d.houses or {}, spawnHouse = d.spawnHouse or false,
+        weapons = d.weapons, equipped = d.equipped, jobStats = d.jobStats, hotbar = d.hotbar or {}, plates = d.plates or {}, houses = d.houses or {}, spawnHouse = d.spawnHouse or false, phone = d.phone or {},
     }
 end
 

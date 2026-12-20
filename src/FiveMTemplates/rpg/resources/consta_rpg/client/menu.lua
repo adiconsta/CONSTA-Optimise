@@ -8,8 +8,8 @@ local tuneSaved = nil   -- tuning-ul salvat al masinii din tuner (pentru renunta
 local tuneVeh = nil
 
 local KEYS = {
-    { key = 'M', what = 'Meniul principal' }, { key = 'I', what = 'Inventar (trage cu mouse-ul)' }, { key = '1 - 5', what = 'Bara rapida' }, { key = 'K', what = 'Garaj si tuner' },
-    { key = 'Alt (tii)', what = 'Meniu de interactiune: masina, jucator, bancomat, animatii' }, { key = 'E', what = 'Interactiune (hub, lada)' }, { key = '/e', what = 'Animatii (X opreste)' }, { key = 'T', what = 'Chat' }, { key = '↑ / ↓', what = 'In chat: ultimele mesaje scrise' },
+    { key = 'M', what = 'Meniul principal' }, { key = 'I', what = 'Inventar (trage cu mouse-ul)' }, { key = '1 - 5', what = 'Bara rapida' }, { key = 'K', what = 'Garaj si tuner' }, { key = 'L', what = 'Telefon: mesaje, banca, Chirp, GPS, camera' },
+    { key = 'Alt (tii)', what = 'Meniu de interactiune: masina, jucator, bancomat, animatii' }, { key = 'E', what = 'Interactiune (hub, lada)' }, { key = '/e', what = 'Animatii (X opreste)' }, { key = 'E / G (cazut)', what = 'Spital / cheama un medic' }, { key = 'T', what = 'Chat' }, { key = '↑ / ↓', what = 'In chat: ultimele mesaje scrise' },
     { key = 'E la usa', what = 'Case: cumperi, intri, suni la usa (Y / N deschizi)' }, { key = '/parola', what = 'Schimbi parola contului' }, { key = '/c mesaj', what = 'Chat de clan (meniul M › Clan)' }, { key = 'Atelier (E)', what = 'Crafting din materiale' }, { key = '/zilnic', what = 'Recompensa zilnica' }, { key = '/personaj', what = 'Schimbi aspectul' }, { key = '/ticket', what = 'Ceri ajutor de la staff' },
     { key = '/masina <nume>', what = 'Scoti o masina din garaj' }, { key = '/parcheaza', what = 'Parchezi masina scoasa' }, { key = '/anuleaza', what = 'Opresti misiunea / cursa' },
     { key = '/joburi', what = 'Centrul de joburi' }, { key = '/arena', what = 'Arene PvP' }, { key = '/raid', what = 'Raid co-op' }, { key = '/iesi', what = 'Iesi din arena / raid' },
@@ -77,6 +77,7 @@ end
 
 RegisterCommand('cs_menu', function() openBig('profile') end, false)
 RegisterKeyMapping('cs_menu', 'CONSTA: meniul principal', 'keyboard', 'M')
+RegisterCommand('cs_menuclan', function() openBig('clan') end, false)
 RegisterCommand('cs_garage', function()
     if blocked() then return end
     if MenuOpen then CloseFocus() return end

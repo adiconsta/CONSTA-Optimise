@@ -139,6 +139,7 @@ RegisterNetEvent('consta:bank', function(action, amount)
     else
         return
     end
+    if BankLog then BankLog(p, action == 'deposit' and 'Depunere la bancomat' or 'Retragere de la bancomat', action == 'deposit' and amount or -amount) end
     SavePlayer(src)
     SendData(src)
     TriggerClientEvent('consta:bankDone', src, action, amount)
