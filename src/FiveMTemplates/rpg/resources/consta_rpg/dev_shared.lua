@@ -138,13 +138,28 @@ function DevApply(over)
     end
 end
 
+-- culoarea fiecarui grup (meniu, marcaje, blip-uri pe harta: culoarea GTA a blip-ului)
+DevGroupStyle = {
+    ['Spawn si hub']          = { color = '#3DD6F5', rgb = { 61, 214, 245 },  blip = 3 },
+    ['Joburi']                = { color = '#FFC24B', rgb = { 255, 194, 75 },  blip = 5 },
+    ['Curse']                 = { color = '#FF6B5A', rgb = { 255, 107, 90 },  blip = 1 },
+    ['Misiuni si evenimente'] = { color = '#5EE38E', rgb = { 94, 227, 142 },  blip = 2 },
+    ['Arena si raid']         = { color = '#FF8A4D', rgb = { 255, 138, 77 },  blip = 17 },
+    ['Case']                  = { color = '#B98CFF', rgb = { 185, 140, 255 }, blip = 27 },
+    ['Factiuni']              = { color = '#3D8BFF', rgb = { 61, 139, 255 },  blip = 38 },
+    ['Droguri']               = { color = '#7CF0A6', rgb = { 124, 240, 166 }, blip = 25 },
+    ['Jafuri']                = { color = '#FF5CC8', rgb = { 255, 92, 200 },  blip = 48 },
+    ['Afaceri']               = { color = '#E7D27C', rgb = { 231, 210, 124 }, blip = 46 },
+}
+function DevStyle(group) return DevGroupStyle[group] or { color = '#C9D3E3', rgb = { 201, 211, 227 }, blip = 4 } end
+
 --- lista pentru meniul /dev (fara functii)
 function DevPayload(over)
     local sets = {}
     for _, id in ipairs(DevOrder) do
         local s = DevSets[id]
         sets[#sets + 1] = { id = id, group = s.group, label = s.label, kind = s.kind, heading = s.heading, path = s.path, named = s.named, line = s.line,
-            value = s.get(), changed = over and over[id] ~= nil or false }
+            value = s.get(), changed = over and over[id] ~= nil or false, color = DevStyle(s.group).color }
     end
     return sets
 end

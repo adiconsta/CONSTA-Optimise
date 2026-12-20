@@ -3,6 +3,19 @@
 --  Se salveaza in KVP 'devpoints' si se aplica peste config.lua la pornire.
 -- ============================================================
 local Over = {}
+local Log = {}        -- istoricul schimbarilor (ultimele 150): { t, who, id, label, before, after, kind }
+
+do
+    local ok, t = pcall(json.decode, GetResourceKvpString('devlog') or '[]')
+    Log = ok and type(t) == 'table' and t or {}
+end
+local function copy(v) return v == nil and nil or json.decode(json.encode(v)) end
+local function logChange(src, id, before, after, kind)
+    local s = DevSets[id]
+    table.insert(Log, 1, { t = os.time(), who = src == 0 and 'consola' or GetPlayerName(src), id = id, label = s and s.label or id, before = copy(before), after = copy(after), kind = kind or 'set' })
+    while #Log > 150 do table.remove(Log) end
+    SetResourceKvp('devlog', json.encode(Log))
+end
 
 local function load()
     local ok, t = pcall(json.decode, GetResourceKvpString('devpoints') or '{}')
@@ -67,6 +80,7 @@ RegisterNetEvent('consta:devSet', function(id, value)
             if not clean[i] then return Notify(src, 'Punctul ' .. i .. ' e invalid.', 'error') end
         end
     end
+    logChange(src, id, Over[id], clean, 'set')
     Over[id] = clean
     DevApply(Over)
     save()
@@ -77,11 +91,45 @@ end)
 RegisterNetEvent('consta:devReset', function(id)
     local src = source
     if not allowed(src) then return end
-    if id == '*' then Over = {} elseif DevSets[id] then Over[id] = nil else return end
+    if id == '*' then
+        for k, v in pairs(Over) do logChange(src, k, v, nil, 'reset') end
+        Over = {}
+    elseif DevSets[id] then
+        logChange(src, id, Over[id], nil, 'reset')
+        Over[id] = nil
+    else return end
     DevApply(Over)
     save()
     sync()
     Notify(src, id == '*' and 'Toate locatiile sunt din nou cele din config.lua.' or 'Locatia e din nou cea din config.lua.', 'info')
+end)
+
+-- istoricul + anulare (pune inapoi valoarea de dinainte; nil = cea din config.lua)
+RegisterNetEvent('consta:devHistory', function()
+    local src = source
+    if not allowed(src) then return end
+    local out = {}
+    for i, e in ipairs(Log) do
+        if i > 80 then break end
+        local n = function(v) if v == nil then return 'config.lua' end return v.x and '1 punct' or (#v .. ' puncte') end
+        out[#out + 1] = { i = i, t = e.t, ago = os.time() - e.t, who = e.who, id = e.id, label = e.label, kind = e.kind, before = n(e.before), after = n(e.after), undone = e.undone }
+    end
+    TriggerClientEvent('consta:devHistory', src, out)
+end)
+
+RegisterNetEvent('consta:devUndo', function(i)
+    local src = source
+    local e = Log[tonumber(i) or 0]
+    if not allowed(src) or not e or e.undone or not DevSets[e.id] then return end
+    local before = Over[e.id]
+    Over[e.id] = copy(e.before)
+    e.undone = true
+    logChange(src, e.id, before, Over[e.id], 'undo')
+    DevApply(Over)
+    save()
+    sync()
+    Notify(src, 'Anulat: ' .. e.label, 'info')
+    SetResourceKvp('devlog', json.encode(Log))
 end)
 
 -- jucatorii care intra primesc locatiile curente
