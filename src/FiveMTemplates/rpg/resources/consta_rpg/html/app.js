@@ -363,6 +363,9 @@ document.addEventListener('click', (e) => {
   else if (a === 'spawn') { closeAll(); post('spawnVehicle', { model: it.model }); }
 });
 
+// cand scrii intr-o caseta de text (placuta, suma, chat de clan...), tastele nu mai declanseaza scurtaturi
+const isTyping = (e) => !!(e && e.target && e.target.matches && e.target.matches('input:not([type=range]):not([type=checkbox]),textarea'));
+window.isTyping = isTyping;
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && ($('menu').classList.contains('show') || $('result').classList.contains('show'))) { closeAll(); post('close'); }
 });

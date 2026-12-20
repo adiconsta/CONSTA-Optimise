@@ -305,6 +305,8 @@ RegisterNetEvent('consta:plateAsk', function()
     if veh == 0 or not isPersonal(veh) or GetPedInVehicleSeat(veh, -1) ~= ped then
         return ClientNotify('Placuta o pui stand la volan in masina ta personala (scoasa din garaj, K).', 'error')
     end
+    -- folosita din inventar: inchidem inventarul ca sa scrii linistit
+    if MenuOpen then CloseFocus() Wait(150) end
     Nui('prompt', { kind = 'plate', title = 'Ce scrie pe numar?', model = PersonalModel, value = GetVehicleNumberPlateText(veh):gsub('%s+$', '') })
     MenuOpen = true
     SetNuiFocus(true, true)

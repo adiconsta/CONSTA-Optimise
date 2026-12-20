@@ -381,7 +381,9 @@ document.addEventListener('input', (e) => {
 
 document.addEventListener('keydown', (e) => {
   if (!$('inv').classList.contains('show')) return;
-  if (e.target.id === 'ivQty' && e.key !== 'Escape') return;
+  if (isTyping(e) && e.key !== 'Escape') return;
+  // o fereastra deschisa peste inventar (placuta, suma): Esc o inchide doar pe ea
+  if (document.querySelector('.modalwrap.show')) return;
   if (e.key === 'Escape' || e.key === 'i' || e.key === 'I' || e.key === 'Tab') { e.preventDefault(); closeInv(); post('close'); }
 });
 
