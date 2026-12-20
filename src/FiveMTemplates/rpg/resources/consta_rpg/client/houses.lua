@@ -3,6 +3,7 @@
 -- ============================================================
 local houseBlips = {}
 local inHouse = nil       -- { id, mine, interior, owner }
+function InHouseInfo() return inHouse end
 local doorbell = nil      -- { visitor, name, until }
 
 local function buildBlips()

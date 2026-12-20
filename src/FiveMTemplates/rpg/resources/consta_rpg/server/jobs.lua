@@ -37,6 +37,7 @@ end
 
 local function target(s, j)
     if s.phase == 'depot' or s.phase == 'return' then return j.depot end
+    if s.phase == 'drop' and j.tow then return j.dropoff end
     if j.route then return j.stops[s.route[s.idx]] end
     if s.phase == 'drop' and s.job == 'paramedic' then return j.hospital end
     return j.stops[s.stop]
@@ -49,6 +50,7 @@ local function sendNext(src, extra)
     local d = {
         job = s.job, phase = s.phase, x = t.x, y = t.y, z = t.z, count = s.count, earned = s.earned, streak = s.streak,
         idx = s.idx, total = s.route and #s.route or nil, onboard = s.onboard, board = s.board, alight = s.alight, bags = s.bags,
+        model = s.model,
     }
     if extra then for k, v in pairs(extra) do d[k] = v end end
     TriggerClientEvent('consta:jobNext', src, d)
@@ -63,6 +65,8 @@ local function prepStop(s, j)
         s.board = last and 0 or math.min(free, math.random(1, 4))
     elseif j.garbage then
         s.bags = math.random(j.bags[1], j.bags[2])
+    elseif j.tow then
+        s.model = j.models[math.random(#j.models)]
     end
 end
 
@@ -110,7 +114,7 @@ local function finish(src, reason, bonus)
     if s.count > 0 then
         TriggerClientEvent('consta:result', src, {
             kind = 'TURA TERMINATA', title = j.name, big = FormatMoney(s.earned), sub = reason or 'Bani castigati in tura asta',
-            stats = { { label = j.bus and 'Statii' or j.garbage and 'Opriri' or 'Opriri', value = tostring(s.count) }, { label = 'Durata', value = mins .. ' min' },
+            stats = { { label = j.bus and 'Statii' or j.tow and 'Masini' or j.truck and 'Livrari' or 'Opriri', value = tostring(s.count) }, { label = 'Durata', value = mins .. ' min' },
                       { label = bonus and 'Bonus de tura' or 'Pe ora', value = bonus and FormatMoney(bonus) or FormatMoney(math.floor(s.earned / mins * 60)) } },
             xp = j.xp * s.count, money = s.earned,
         })
@@ -132,12 +136,41 @@ RegisterNetEvent('consta:jobArrive', function()
     if j.route then
         if s.phase == 'depot' then
             s.phase, s.last = 'stop', os.time()
+            s.from = j.depot
             prepStop(s, j)
             return sendNext(src, { spawn = true })
         end
         if s.phase == 'return' then
             local bonus = math.floor(s.earned * (j.shiftBonus or 0))
-            return finish(src, 'Ai adus vehiculul inapoi la depou', bonus)
+            return finish(src, j.truck and 'Ai adus camionul si remorca inapoi in port' or 'Ai adus vehiculul inapoi la depou', bonus)
+        end
+        -- tractare si camion: nu poti ajunge mai repede decat merge un vehicul (anti-teleport)
+        if (j.tow or j.truck) and s.from and os.time() - s.last < distance(s.from, t) / 55.0 then return end
+        if j.tow then
+            if s.phase == 'stop' then
+                -- masina e pe platforma: acum la depozit
+                s.phase, s.from, s.last = 'drop', t, os.time()
+                return sendNext(src)
+            end
+            local km = distance(s.from, t) / 1000.0
+            pay(src, s, j, j.payBase + j.payPerKm * km, 'masina tractata')
+            s.idx, s.last, s.from = s.idx + 1, os.time(), t
+            if s.idx > #s.route then
+                return finish(src, 'Ai tractat toate masinile din tura', math.floor(s.earned * (j.shiftBonus or 0)))
+            end
+            s.phase = 'stop'
+            prepStop(s, j)
+            return sendNext(src)
+        end
+        if j.truck then
+            local km = distance(s.from, t) / 1000.0
+            pay(src, s, j, j.payBase + j.payPerKm * km, ('%.1f km'):format(km))
+            s.idx, s.last, s.from = s.idx + 1, os.time(), t
+            if s.idx > #s.route then
+                s.phase = 'return'
+                Notify(src, 'Marfa e livrata. Du camionul cu remorca inapoi in port pentru bonusul de tura.', 'info')
+            end
+            return sendNext(src)
         end
         -- statie / oprire: timpul minim depinde de cati pasageri / saci
         local need = j.bus and (6 + 2 * ((s.board or 0) + (s.alight or 0))) or (j.garbage and math.max(6, (s.bags or 1) * 3)) or 8

@@ -40,10 +40,23 @@ local function dropBag()
     ClearPedTasks(PlayerPedId())
 end
 
+local function deleteTowCar()
+    if J.tcar and DoesEntityExist(J.tcar) then
+        if IsEntityAttached(J.tcar) then DetachEntity(J.tcar, true, true) end
+        SetEntityAsMissionEntity(J.tcar, true, true)
+        DeleteVehicle(J.tcar)
+    end
+    J.tcar = nil
+end
+
 local function stopJob(silent)
     removeBlip()
     deletePassenger()
     dropBag()
+    deleteTowCar()
+    if J.tblip then RemoveBlip(J.tblip) end
+    local tr = J.trailer
+    if tr then SetTimeout(3000, function() DeleteVeh(tr) end) end
     local v = J.veh
     if v then SetTimeout(3000, function() DeleteVeh(v) end) end
     InJob = false
@@ -74,6 +87,16 @@ local function hud(step)
 end
 
 local function stepText(n, j)
+    if j.tow then
+        if n.phase == 'depot' then return 'Mergi la sediul de tractari sa iei platforma' end
+        if n.phase == 'drop' then return 'Du masina la depozitul de tractari si las-o acolo (E)' end
+        return ('Masina %d / %d · coboara langa ea si urc-o pe platforma (E)'):format(n.idx, n.total)
+    end
+    if j.truck then
+        if n.phase == 'depot' then return 'Mergi in port sa iei camionul cu remorca' end
+        if n.phase == 'return' then return 'Du camionul cu remorca inapoi in port (bonus de tura)' end
+        return ('Livrarea %d / %d · opreste cu remorca la magazin si descarca (E)'):format(n.idx, n.total)
+    end
     if j.route then
         if n.phase == 'depot' then return 'Mergi la depou sa iei ' .. (j.bus and 'autobuzul' or 'camionul') end
         if n.phase == 'return' then return 'Du ' .. (j.bus and 'autobuzul' or 'camionul') .. ' inapoi la depou (bonus de tura)' end
@@ -114,12 +137,24 @@ RegisterNetEvent('consta:jobNext', function(n)
         PersonalVehicle = nil
         J.veh = SpawnVehicle(j.vehicle, j.spawn, true)
         if not J.veh then TriggerServerEvent('consta:jobEnd') stopJob(true) return end
-        SetVehicleNumberPlateText(J.veh, j.bus and 'LSBUS' or 'LSCLEAN')
+        SetVehicleNumberPlateText(J.veh, j.bus and 'LSBUS' or j.tow and 'LSTOW' or j.truck and 'LSCARGO' or 'LSCLEAN')
         SetVehicleDirtLevel(J.veh, 0.0)
+        if j.truck and j.trailer then
+            local h = GetHashKey(j.trailer)
+            if loadModel(h) then
+                local at = GetOffsetFromEntityInWorldCoords(J.veh, 0.0, -9.5, 0.0)
+                J.trailer = CreateVehicle(h, at.x, at.y, at.z, GetEntityHeading(J.veh), true, false)
+                SetModelAsNoLongerNeeded(h)
+                SetEntityAsMissionEntity(J.trailer, true, true)
+                SetVehicleOnGroundProperly(J.trailer)
+                AttachVehicleToTrailer(J.veh, J.trailer, 1.1)
+            end
+        end
     end
+    if j.tow and n.phase == 'stop' then deleteTowCar() J.model = n.model end
     removeBlip()
     J.blip = AddBlipForCoord(n.x, n.y, n.z)
-    local sprite = (n.phase == 'depot' or n.phase == 'return') and (j.bus and 513 or 318) or n.phase == 'pickup' and 280 or (j.air and 90 or j.bus and 513 or 1)
+    local sprite = (j.tow and 68) or (j.truck and 477) or (n.phase == 'depot' or n.phase == 'return') and (j.bus and 513 or 318) or n.phase == 'pickup' and 280 or (j.air and 90 or j.bus and 513 or 1)
     SetBlipSprite(J.blip, sprite)
     SetBlipColour(J.blip, n.phase == 'pickup' and 5 or 3)
     SetBlipRoute(J.blip, not j.air)
@@ -188,6 +223,76 @@ local function busStop(j)
     TriggerServerEvent('consta:jobArrive')
 end
 
+-- ---------------- tractari + camion (0.23.0, din qbx_towjob / qbx_truckerjob) ----------------
+local function jobProgress(label, sec, dict, anim)
+    local ped = PlayerPedId()
+    if dict then loadDict(dict) TaskPlayAnim(ped, dict, anim, 4.0, 4.0, -1, 1, 0, false, false, false) end
+    Nui('craftProgress', { label = label, seconds = sec, times = 1 })
+    local t = GetGameTimer() + sec * 1000
+    local ok = true
+    while GetGameTimer() < t do
+        if IsEntityDead(ped) then ok = false break end
+        Wait(100)
+    end
+    if dict then StopAnimTask(ped, dict, anim, 1.0) end
+    Nui('craftDone', {})
+    return ok
+end
+
+-- masina stricata de la oprire: apare cand te apropii (motor fumegand, capota deschisa, cauciuc spart)
+local function spawnTowCar()
+    local h = GetHashKey(J.model or 'asea')
+    if not loadModel(h) then return end
+    local c = J.target
+    local _, gz = GetGroundZFor_3dCoord(c.x, c.y, c.z + 2.0, false)
+    local v = CreateVehicle(h, c.x, c.y, (gz and gz > 0) and gz or c.z, math.random(0, 359) + 0.0, true, false)
+    SetModelAsNoLongerNeeded(h)
+    SetEntityAsMissionEntity(v, true, true)
+    SetVehicleOnGroundProperly(v)
+    SetVehicleEngineHealth(v, 80.0)
+    SetVehicleBodyHealth(v, 350.0)
+    SetVehicleDoorOpen(v, 4, false, false)
+    SmashVehicleWindow(v, 0)
+    SetVehicleTyreBurst(v, math.random(0, 1) * 4, true, 1000.0)
+    SetVehicleDirtLevel(v, 12.0)
+    SetVehicleUndriveable(v, true)
+    SetVehicleDoorsLocked(v, 2)
+    SetVehicleNumberPlateText(v, 'AVARIE')
+    J.tcar = v
+end
+
+local function towLoad()
+    local ped = PlayerPedId()
+    TaskTurnPedToFaceEntity(ped, J.tcar, 800)
+    Wait(800)
+    if not jobProgress('Prinzi masina cu troliul pe platforma', 5, 'mini@repair', 'fixing_a_ped') then J.busy = false return end
+    if not (J.tcar and DoesEntityExist(J.tcar) and J.veh and DoesEntityExist(J.veh)) then J.busy = false return end
+    AttachEntityToEntity(J.tcar, J.veh, GetEntityBoneIndexByName(J.veh, 'bodyshell'), 0.0, -2.35, 1.15, 0.0, 0.0, 0.0, true, true, false, true, 0, true)
+    PlaySoundFrontend(-1, 'PICK_UP', 'HUD_FRONTEND_DEFAULT_SOUNDSET', true)
+    ClientNotify('Masina e pe platforma. Du-o la depozit.', 'success')
+    J.target = nil
+    TriggerServerEvent('consta:jobArrive')
+end
+
+local function towUnload()
+    if not jobProgress('Cobori masina de pe platforma', 4) then J.busy = false return end
+    deleteTowCar()
+    J.target = nil
+    TriggerServerEvent('consta:jobArrive')
+end
+
+local function truckUnload()
+    if not jobProgress('Se descarca marfa din remorca', 6) then J.busy = false return end
+    J.target = nil
+    TriggerServerEvent('consta:jobArrive')
+end
+
+local function trailerOk()
+    if not (J.trailer and DoesEntityExist(J.trailer)) then return false end
+    local has, tr = GetVehicleTrailerVehicle(J.veh)
+    return has and tr == J.trailer
+end
+
 -- ---------------- gunoier: iei sacul si il arunci in camion ----------------
 local function takeBag()
     local ped = PlayerPedId()
@@ -245,14 +350,66 @@ CreateThread(function()
                 local d = #(GetEntityCoords(ped) - J.target)
                 if d < (j.air and 400.0 or 120.0) then
                     sleep = 0
-                    local size = j.air and 30.0 or (j.bus and 7.0 or 4.0)
+                    local size = j.air and 30.0 or (j.truck and 12.0) or (j.bus and 7.0 or 4.0)
                     DrawMarker(j.air and 6 or 1, J.target.x, J.target.y, J.target.z - (j.air and 0.0 or 1.0), 0, 0, 0, 0, 0, 0, size, size, j.air and size or 1.0, 255, 194, 75, 120, false, j.air, 2, false, nil, nil, false)
                 end
                 if j.route then
                     if J.phase == 'depot' then
                         if d < 8.0 then J.target = nil TriggerServerEvent('consta:jobArrive') end
                     elseif J.phase == 'return' then
-                        if inVeh and d < 12.0 and GetEntitySpeed(J.veh) < 2.0 then J.target = nil TriggerServerEvent('consta:jobArrive') end
+                        if inVeh and d < (j.truck and 18.0 or 12.0) and GetEntitySpeed(J.veh) < 2.0 then
+                            if j.truck and not trailerOk() then HelpText('Ai nevoie de remorca ca sa termini tura (e marcata pe harta)')
+                            else J.target = nil TriggerServerEvent('consta:jobArrive') end
+                        end
+                    elseif j.tow then
+                        if J.phase == 'stop' then
+                            if not J.tcar and d < 150.0 then spawnTowCar() end
+                            if J.tcar and DoesEntityExist(J.tcar) then
+                                local cc = GetEntityCoords(J.tcar)
+                                local dc = #(GetEntityCoords(ped) - cc)
+                                if dc < 40.0 then sleep = 0 DrawMarker(2, cc.x, cc.y, cc.z + 1.6, 0, 0, 0, 0, 180.0, 0, 0.5, 0.5, 0.5, 255, 194, 75, 200, true, true, 2, false, nil, nil, false) end
+                                if dc < 3.5 and not inVeh then
+                                    if not vehOk or #(GetEntityCoords(J.veh) - cc) > 12.0 then HelpText('Adu platforma langa masina (sub 12 m), cu spatele la ea')
+                                    else
+                                        HelpText('~INPUT_CONTEXT~ Urca masina pe platforma')
+                                        if IsControlJustReleased(0, 38) then J.busy = true CreateThread(towLoad) end
+                                    end
+                                elseif dc < 15.0 and inVeh then HelpText('Coboara langa masina stricata ca s-o prinzi de platforma')
+                                end
+                            end
+                        elseif J.phase == 'drop' then
+                            if inVeh and d < 10.0 then
+                                if not (J.tcar and DoesEntityExist(J.tcar) and IsEntityAttachedToEntity(J.tcar, J.veh)) then
+                                    HelpText('Masina a cazut de pe platforma. Intoarce-te dupa ea.')
+                                elseif GetEntitySpeed(J.veh) > 1.0 then HelpText('Opreste platforma in marcaj')
+                                else
+                                    HelpText('~INPUT_CONTEXT~ Lasa masina la depozit')
+                                    if IsControlJustReleased(0, 38) then J.busy = true CreateThread(towUnload) end
+                                end
+                            end
+                        end
+                    elseif j.truck then
+                        -- remorca desprinsa: o vezi pe harta
+                        if vehOk and J.trailer and DoesEntityExist(J.trailer) and not trailerOk() then
+                            if not J.tblip then
+                                J.tblip = AddBlipForEntity(J.trailer)
+                                SetBlipSprite(J.tblip, 479) SetBlipColour(J.tblip, 1)
+                                BeginTextCommandSetBlipName('STRING') AddTextComponentSubstringPlayerName('Remorca ta') EndTextCommandSetBlipName(J.tblip)
+                                ClientNotify('Ai pierdut remorca! Intoarce-te cu spatele la ea ca s-o prinzi.', 'error')
+                            end
+                        elseif J.tblip then RemoveBlip(J.tblip) J.tblip = nil end
+                        if J.trailer and not DoesEntityExist(J.trailer) then
+                            ClientNotify('Remorca a disparut.', 'error')
+                            TriggerServerEvent('consta:jobEnd', 'Ai pierdut remorca')
+                            stopJob(true)
+                        elseif inVeh and d < 18.0 then
+                            if not trailerOk() then HelpText('Ai nevoie de remorca ca sa livrezi marfa')
+                            elseif GetEntitySpeed(J.veh) > 1.0 then HelpText('Opreste camionul la magazin')
+                            else
+                                HelpText('~INPUT_CONTEXT~ Descarca marfa')
+                                if IsControlJustReleased(0, 38) then J.busy = true CreateThread(truckUnload) end
+                            end
+                        end
                     elseif j.bus then
                         if inVeh and d < 9.0 then
                             if GetEntitySpeed(J.veh) < 1.0 then J.busy = true CreateThread(function() busStop(j) end)
@@ -326,7 +483,7 @@ RegisterNUICallback('jobStart', function(d, cb) CloseFocus() TriggerServerEvent(
 RegisterNUICallback('jobStop', function(_, cb) CloseFocus() TriggerServerEvent('consta:jobEnd') cb('ok') end)
 
 RegisterCommand('joburi', function() TriggerServerEvent('consta:jobInfo') end, false)
-TriggerEvent('chat:addSuggestion', '/joburi', 'Centrul de joburi: taxi, paramedic, gunoier, autobuz, pilot')
+TriggerEvent('chat:addSuggestion', '/joburi', 'Centrul de joburi: taxi, paramedic, gunoier, autobuz, tractari, camionagiu, pilot')
 
 RegisterCommand('anuleazajob', function() if InJob then TriggerServerEvent('consta:jobEnd') end end, false)
 
@@ -334,5 +491,7 @@ AddEventHandler('onResourceStop', function(res)
     if res ~= GetCurrentResourceName() then return end
     deletePassenger()
     dropBag()
+    deleteTowCar()
     if J.veh then DeleteVeh(J.veh) end
+    if J.trailer then DeleteVeh(J.trailer) end
 end)

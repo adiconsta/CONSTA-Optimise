@@ -310,6 +310,7 @@ public static class ServerManager
         new("rpemotes-reborn", "v2.2.1", "https://github.com/alberttheprince/rpemotes-reborn/archive/refs/tags/v2.2.1.zip", "animațiile (rpemotes-reborn, GPL-3.0)"),
         new("screenshot-basic", "5e89d4a", "https://github.com/citizenfx/screenshot-basic/archive/5e89d4afb3e28b490344e84b5e2b5ac8cc5d9c75.zip", "capturile de ecran pentru staff (screenshot-basic, MIT)"),
         new("EasyAdmin", "8.0.0", "https://github.com/Blumlaut/EasyAdmin/releases/download/8.0.0/EasyAdmin-8.0.0.zip", "meniul de moderare (EasyAdmin, AGPL-3.0)"),
+        new("xsound", "1.5.1", "https://github.com/Xogy/xsound/archive/refs/tags/1.5.1.zip", "muzica în joc (xsound, MIT)"),
         new("consta_icons", "686660f", "https://github.com/SwisserDev/fivem-icons-photoreal/archive/686660f08e2ff290e955d5393f057e0105f6ed42.zip", "iconițele foto pentru iteme (SwisserDev, CC0, ~110 MB o singură dată)"),
     };
 
@@ -351,6 +352,7 @@ public static class ServerManager
                 if (m.Name == "consta_icons") PrepareIcons(dir);
                 if (!File.Exists(Path.Combine(dir, "fxmanifest.lua"))) throw new IOException("arhiva nu conține fxmanifest.lua");
                 if (m.Name == "rpemotes-reborn") PatchEmotes(dir);
+                if (m.Name == "xsound") PatchXsound(dir);
                 try { File.Delete(zip); } catch { }
                 Info.Mods[m.Name] = m.Version;
                 Save();
@@ -385,6 +387,22 @@ public static class ServerManager
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             e.ExtractToFile(target, true);
         }
+    }
+
+    /// <summary>xsound: mesajele în română (modul streamer oprește muzica doar pentru tine).</summary>
+    private static void PatchXsound(string dir)
+    {
+        try
+        {
+            var p = Path.Combine(dir, "config.lua");
+            if (!File.Exists(p)) return;
+            var s = File.ReadAllText(p);
+            s = s.Replace("Streamer mode is on. From now you will not hear any music/sound.", "Modul streamer e pornit: nu mai auzi muzica pusa de jucatori.")
+                 .Replace("Streamer mode is off. From now you will be able to listen to music that players might play.", "Modul streamer e oprit: auzi din nou muzica pusa de jucatori.")
+                 .Replace("You cant use this command, you dont have permissions for it!", "Nu ai acces la comanda asta.");
+            File.WriteAllText(p, s, new UTF8Encoding(false));
+        }
+        catch (Exception ex) { Log("xsound: " + ex.Message); }
     }
 
     /// <summary>rpemotes: limba română și meniul pe F1 (F4 e tasta de staff pentru invizibil).</summary>

@@ -64,6 +64,7 @@ local function build()
         add('job_' .. k .. '_spawn', 'Joburi', j.name .. ': unde apare vehiculul', 'one', true,
             function() return pt(j.spawn or Config.VehicleSpawn) end, function(v) j.spawn = vec(v, true) end, { path = ('Config.Jobs.%s.spawn'):format(k) })
         if j.depot then one('job_' .. k .. '_depot', 'Joburi', j.name .. ': depou', false, j, 'depot', ('Config.Jobs.%s.depot'):format(k)) end
+        if j.dropoff then one('job_' .. k .. '_dropoff', 'Joburi', j.name .. ': unde lasi masinile', false, j, 'dropoff', ('Config.Jobs.%s.dropoff'):format(k)) end
         if j.hospital then one('job_' .. k .. '_hospital', 'Joburi', j.name .. ': spital', false, j, 'hospital', ('Config.Jobs.%s.hospital'):format(k)) end
     end
 

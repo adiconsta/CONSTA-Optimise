@@ -95,6 +95,7 @@ RegisterNetEvent('consta:useItem', function(item)
     if def.use == 'plate' then return TriggerClientEvent('consta:plateAsk', src) end
     if def.use == 'chest' then return OpenChest(src, item) end
     if def.use == 'bag' then return EquipBag(src, item) end
+    if def.use == 'boombox' then return PlaceBoombox(src, item) end
     if def.use == 'none' then return Notify(src, def.label .. (def.desc and def.desc ~= '' and (': ' .. def.desc) or ' nu se foloseste.'), 'info') end
     if def.use == 'tpticket' then
         return Notify(src, 'Biletul se foloseste singur cand te teleportezi din meniul M.', 'info')

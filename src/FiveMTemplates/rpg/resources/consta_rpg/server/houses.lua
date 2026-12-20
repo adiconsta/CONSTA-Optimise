@@ -78,6 +78,7 @@ local function enter(src, owner, id)
     Inside[src] = { house = id, owner = owner }
     if Players[src] then Players[src].data.lastPos = { x = h.door.x, y = h.door.y, z = h.door.z, h = h.door.w } end
     SetPlayerRoutingBucket(src, bucketOf(owner))
+    if MusicHouseEnter then MusicHouseEnter(src, owner) end
     TriggerClientEvent('consta:houseEnter', src, { id = id, name = h.name, owner = owner, mine = owner == src, interior = h.interior,
         enter = { x = it.enter.x, y = it.enter.y, z = it.enter.z, w = it.enter.w }, ownerName = Players[owner] and Players[owner].name })
 end
@@ -94,6 +95,7 @@ local function leave(src, toDoor)
     if not st then return end
     Inside[src] = nil
     SetPlayerRoutingBucket(src, 0)
+    if MusicHouseLeave then MusicHouseLeave(src, st.owner) end
     local h = houseDef(st.house)
     if toDoor and h then TriggerClientEvent('consta:houseLeave', src, { x = h.door.x, y = h.door.y, z = h.door.z, w = h.door.w }) end
     -- proprietarul a iesit: musafirii ies si ei
@@ -103,6 +105,7 @@ local function leave(src, toDoor)
                 Notify(v, 'Proprietarul a plecat, iesi si tu.', 'info')
                 Inside[v] = nil
                 SetPlayerRoutingBucket(v, 0)
+                if MusicHouseLeave then MusicHouseLeave(v, src) end
                 if h then TriggerClientEvent('consta:houseLeave', v, { x = h.door.x, y = h.door.y, z = h.door.z, w = h.door.w }) end
             end
         end

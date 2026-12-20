@@ -97,3 +97,61 @@ Config.PoliceProps = {
 Config.PolicePropMax = 10
 -- salariu cat esti la duty: la fiecare 15 minute, pe grad
 Config.FactionPay = { every = 15 * 60, base = 900, perRank = 300 }
+
+-- ============================================================
+--  0.23.0: joburi de tractare + camionagiu (adaptate din Qbox-project/qbx_towjob si qbx_truckerjob, GPL-3.0)
+--  Locatiile (sediul, platforma, depozitul, masinile stricate, magazinele) sunt cele din proiectele Qbox.
+-- ============================================================
+-- tractarea: la fiecare oprire e o masina stricata; o pui pe platforma (E langa ea) si o duci la depozit
+Config.Jobs.tractare = {
+    name = 'Tractari auto', desc = 'Iei platforma de la sediu. Mergi la masinile stricate din oras, le urci pe platforma (E langa ele) si le duci la depozit. Platit pe fiecare masina (si pe km), plus bonus la final.',
+    vehicle = 'flatbed', minLevel = 3, route = true, tow = true, payBase = 600, payPerKm = 350, xp = 55, shiftBonus = 0.15, stopsPerShift = { 3, 5 },
+    depot = vector3(471.39, -1311.03, 29.21), spawn = vector4(489.65, -1331.82, 29.33, 306.5),
+    dropoff = vector3(491.0, -1314.69, 29.25),
+    models = { 'sultanrs', 'zion', 'oracle', 'chino', 'baller2', 'stanier', 'washington', 'buffalo', 'feltzer2', 'asea', 'fq2', 'jackal' },
+    stops = {
+        vector3(-2480.87, -211.96, 17.4), vector3(-2723.39, 13.21, 15.13), vector3(-3169.62, 976.18, 15.04), vector3(-3139.76, 1078.72, 20.19),
+        vector3(-1656.94, -246.16, 54.51), vector3(-1586.66, -647.56, 29.44), vector3(-1036.15, -491.06, 36.21), vector3(-1029.19, -475.53, 36.42),
+        vector3(75.21, 164.85, 104.69), vector3(-534.6, -756.72, 31.6), vector3(487.24, -30.83, 88.86), vector3(-772.2, -1281.81, 4.56),
+        vector3(-663.84, -1206.99, 10.17), vector3(719.12, -767.78, 24.89), vector3(-970.95, -2410.45, 13.34), vector3(-1067.52, -2571.41, 13.21),
+        vector3(-619.24, -2207.29, 5.57), vector3(1192.08, -1336.91, 35.11), vector3(-432.81, -2166.05, 9.89), vector3(-451.82, -2269.35, 7.17),
+        vector3(939.27, -2197.54, 30.55), vector3(-556.11, -1794.73, 22.04), vector3(591.74, -2628.22, 5.57), vector3(1654.52, -2535.83, 74.49),
+        vector3(1642.61, -2413.32, 93.14), vector3(1371.32, -2549.53, 47.58), vector3(383.84, -1652.87, 37.28), vector3(27.22, -1030.88, 29.41),
+        vector3(229.26, -365.91, 43.75), vector3(-85.81, -51.67, 61.11), vector3(-4.6, -670.27, 31.86), vector3(-111.9, 91.97, 71.08),
+        vector3(-314.26, -698.23, 32.55), vector3(-366.91, 115.54, 65.58), vector3(-592.07, 138.21, 60.07), vector3(-1613.86, 18.76, 61.8),
+        vector3(-1709.8, 55.11, 65.71), vector3(-521.89, -266.78, 34.94), vector3(-451.09, -333.52, 34.02), vector3(322.36, -1900.5, 25.77),
+    },
+}
+-- camionagiul: iei capul tractor + remorca din port, duci marfa la 2-4 magazine, te intorci cu remorca
+Config.Jobs.camionagiu = {
+    name = 'Camionagiu', desc = 'Iei camionul cu remorca din port. Duci marfa la magazinele de pe ruta (si in nordul hartii). Nu pierde remorca! Platit pe km, plus bonus cand aduci remorca inapoi.',
+    vehicle = 'phantom', trailer = 'trailers2', minLevel = 5, route = true, truck = true, payBase = 800, payPerKm = 450, xp = 70, shiftBonus = 0.20, stopsPerShift = { 2, 4 },
+    depot = vector3(153.0, -3211.68, 5.91), spawn = vector4(141.12, -3204.31, 5.85, 267.5),
+    stops = {
+        vector3(-41.07, -1747.91, 29.4), vector3(31.62, -1315.87, 29.52), vector3(-1226.48, -907.58, 12.32), vector3(-714.13, -909.13, 19.21),
+        vector3(-1469.78, -366.72, 40.2), vector3(-1829.15, 791.99, 138.26), vector3(-2959.92, 396.77, 15.02), vector3(-3047.58, 589.89, 7.78),
+        vector3(-3245.85, 1008.25, 12.83), vector3(1735.54, 6416.28, 35.03), vector3(1702.84, 4917.28, 42.22), vector3(1960.47, 3753.59, 32.26),
+        vector3(1169.27, 2707.7, 38.15), vector3(543.47, 2658.81, 42.17), vector3(2678.09, 3288.43, 55.24), vector3(2553.0, 399.32, 108.61),
+        vector3(1155.97, -319.76, 69.2), vector3(1119.78, -983.99, 46.29), vector3(382.13, 326.2, 103.56), vector3(89.33, -1745.44, 30.08),
+        vector3(2704.09, 3457.55, 55.53),
+    },
+}
+
+-- ============================================================
+--  0.23.0: muzica pe server (xsound de Xogy, MIT): radio in masina, boxa portabila, club, case
+-- ============================================================
+Config.Music = {
+    maxLen = 300,                 -- lungimea maxima a unui link
+    -- ce linkuri merg: YouTube sau fisiere audio directe (mp3, ogg, wav, m4a)
+    volume = 0.35,                -- volumul de start (0.0 - 1.0)
+    dist = { veh = 14.0, box = 22.0, club = 45.0, house = 30.0 },   -- de la cati metri se aude
+    clubRange = 35.0,             -- cat de aproape de club trebuie sa fii ca sa pui muzica
+    boxModel = 'prop_boombox_01',
+    maxBoxes = 1,                 -- cate boxe poate pune un jucator
+    -- radiouri gata facute, apar ca butoane in fereastra de muzica: { name = 'Nume', url = 'https://...' }
+    -- (pune doar fluxuri audio directe .mp3 / .aac sau linkuri YouTube care merg; le adaugi aici sau din Dev Studio)
+    presets = {
+    },
+}
+Config.Items.boxa = { label = 'Boxa portabila', desc = 'O pui jos si canta pentru toti din jur. Dublu-click o pune langa tine; langa ea apesi E (melodia) sau G (o iei).', icon = 'music', img = 'tech/portable_speaker', rar = 'Rar', price = 7500, use = 'boombox', weight = 1.5 }
+table.insert(Config.ItemShop, 'boxa')

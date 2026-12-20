@@ -6,6 +6,7 @@ pma-voice
 rpemotes-reborn
 screenshot-basic
 EasyAdmin
+xsound
 consta_loading
 consta_chat
 consta_icons

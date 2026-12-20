@@ -82,6 +82,7 @@ function OptionsFor(ent, kind)
         }
         if isPersonal(veh) then table.insert(opts, 1, { id = 'glove', label = 'Torpedou', icon = 'box' }) end
         if GetPedInVehicleSeat(veh, -1) == ped then opts[#opts + 1] = { id = 'lights', label = 'Lumini', icon = 'bulb' } end
+        opts[#opts + 1] = { id = 'radio', label = 'Radio (muzica)', icon = 'music' }
         if not isPersonal(veh) then hook('InVehicleOptions', veh, opts) end
         return { title = vehTitle(veh), sub = isPersonal(veh) and 'Masina ta (esti in ea)' or 'Vehiculul in care esti', items = opts }
     end
@@ -495,3 +496,6 @@ end)
 IxActions = ACTIONS
 function IxTarget() return target end
 function IsPersonalVehicle(v) return isPersonal(v) end
+
+-- 0.23.0: radioul din masina (muzica cu link YouTube / mp3, o aud si cei din jur)
+IxActions.radio = function() if OpenMusic then OpenMusic('veh') end end
