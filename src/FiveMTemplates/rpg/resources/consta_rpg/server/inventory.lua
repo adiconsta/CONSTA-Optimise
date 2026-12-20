@@ -84,6 +84,9 @@ RegisterNetEvent('consta:useItem', function(item)
         return
     end
     if def.use == 'ammo' then return UseAmmoItem(src, item) end
+    if def.use == 'wallet' then return OpenWallet(src) end
+    if def.use == 'pawn' then return Notify(src, def.label .. ': il vinzi la amanet (marcat pe harta).', 'info') end
+    if def.use == 'tool' then return Notify(src, 'Spercluul il folosesti cu Alt pe o masina incuiata.', 'info') end
     if def.use == 'material' then return Notify(src, def.label .. ' e material de crafting: il folosesti la un atelier (marcat pe harta).', 'info') end
     if def.use == 'plate' then return TriggerClientEvent('consta:plateAsk', src) end
     if def.use == 'chest' then return OpenChest(src, item) end

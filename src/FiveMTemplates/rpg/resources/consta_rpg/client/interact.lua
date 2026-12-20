@@ -68,6 +68,7 @@ function OptionsFor(ent, kind)
         }
         if isPersonal(veh) then table.insert(opts, 1, { id = 'glove', label = 'Torpedou', icon = 'box' }) end
         if GetPedInVehicleSeat(veh, -1) == ped then opts[#opts + 1] = { id = 'lights', label = 'Lumini', icon = 'bulb' } end
+        if InVehicleOptions and not isPersonal(veh) then InVehicleOptions(veh, opts) end
         return { title = vehTitle(veh), sub = isPersonal(veh) and 'Masina ta (esti in ea)' or 'Vehiculul in care esti', items = opts }
     end
     if kind == 'atm' then
@@ -437,3 +438,8 @@ RegisterNetEvent('consta:plateApplied', function(text)
     if PersonalVehicle and DoesEntityExist(PersonalVehicle) then SetVehicleNumberPlateText(PersonalVehicle, text) end
     PlaySoundFrontend(-1, 'PROPERTY_PURCHASE', 'HUD_AWARDS', true)
 end)
+
+-- folosite de client/street.lua (jaf, masinile NPC)
+IxActions = ACTIONS
+function IxTarget() return target end
+function IsPersonalVehicle(v) return isPersonal(v) end

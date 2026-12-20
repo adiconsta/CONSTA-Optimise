@@ -85,6 +85,7 @@ local function build()
     one('raid_start', 'Arena si raid', 'Raid: unde intra echipa', true, Config.Raid, 'start', 'Config.Raid.start')
 
     one('creator_room', 'Spawn si hub', 'Camera de creare a personajului', true, Config.Creator, 'room', 'Config.Creator.room')
+    one('pawn', 'Misiuni si evenimente', 'Amanetul', false, Config.Pawn, 'coords', 'Config.Pawn.coords')
     -- ateliere de crafting
     for i, b in ipairs(Config.CraftBenches) do
         one('craft_' .. i, 'Misiuni si evenimente', 'Atelier: ' .. b.name, false, b, 'coords', ('Config.CraftBenches[%d].coords'):format(i))

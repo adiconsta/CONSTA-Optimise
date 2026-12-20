@@ -507,3 +507,41 @@ Config.Clans = {
     points = { arenaWin = 30, arenaKill = 2, raid = 40, koth = 50, event = 25, job = 1 },
     colors = { '#3DD6F5', '#FFC24B', '#FF6B6B', '#5EE38E', '#B98CFF', '#FF8AD8', '#FFFFFF' },
 }
+
+-- ---------------- 0.10.0: strada (jaf la NPC-i, martori, masinile NPC, amanet) ----------------
+Config.Items.portofel     = { label = 'Portofel furat',   desc = 'Il deschizi si iei banii din el.',                         icon = 'box',    rar = 'Comun', price = 0, use = 'wallet',   weight = 0.2 }
+Config.Items.telefon_furat= { label = 'Telefon furat',    desc = 'Se vinde la amanet.',                                       icon = 'phone',  rar = 'Comun', price = 0, use = 'pawn',     weight = 0.3 }
+Config.Items.ceas_aur     = { label = 'Ceas de aur',      desc = 'Se vinde bine la amanet.',                                  icon = 'star',   rar = 'Rar',   price = 0, use = 'pawn',     weight = 0.2 }
+Config.Items.bijuterii    = { label = 'Bijuterii',        desc = 'Lanturi si inele. Amanetul le cumpara.',                    icon = 'spark',  rar = 'Rar',   price = 0, use = 'pawn',     weight = 0.3 }
+Config.Items.laptop       = { label = 'Laptop furat',     desc = 'Gasit prin masini. Valoreaza mult la amanet.',              icon = 'bolt',   rar = 'Epic',  price = 0, use = 'pawn',     weight = 2.0 }
+Config.Items.sperclu      = { label = 'Sperclu',          desc = 'Descuie masinile parcate (Alt pe masina). Se poate rupe.',  icon = 'key',    rar = 'Comun', price = 800, use = 'tool',   weight = 0.1 }
+table.insert(Config.ItemShop, 'sperclu')
+table.insert(Config.Recipes, { id = 'sperclu', label = 'Spercluri', level = 2, time = 4, needs = { fier = 1, componente = 1 }, out = { item = 'sperclu', count = 3 } })
+
+Config.Street = {
+    robPerHour = 25,          -- cate jafuri la NPC-i / masini pe ora, pe jucator
+    robTime = 4,              -- secunde cat tii NPC-ul la arma
+    resistChance = 0.12,      -- NPC-ul se apara
+    fleeChance = 0.10,        -- NPC-ul fuge
+    npcLoot = {
+        cash = { 20, 400 },
+        items = { { item = 'portofel', chance = 0.45 }, { item = 'telefon_furat', chance = 0.35 }, { item = 'ceas_aur', chance = 0.12 }, { item = 'bijuterii', chance = 0.10 } },
+    },
+    -- dupa clasa masinii (GTA): 0 compacte .. 7 super; restul = normal
+    vehLoot = {
+        normal = { cash = { 0, 150 }, items = { { item = 'telefon_furat', chance = 0.25 }, { item = 'fier', chance = 0.3, count = { 1, 3 } }, { item = 'componente', chance = 0.15 }, { item = 'burger', chance = 0.2 } } },
+        lux    = { cash = { 50, 600 }, items = { { item = 'laptop', chance = 0.25 }, { item = 'ceas_aur', chance = 0.25 }, { item = 'bijuterii', chance = 0.2 }, { item = 'electronice', chance = 0.15 } } },
+        work   = { cash = { 0, 80 }, items = { { item = 'fier', chance = 0.6, count = { 2, 5 } }, { item = 'componente', chance = 0.4, count = { 1, 3 } }, { item = 'kit_reparatii', chance = 0.15 }, { item = 'chimicale', chance = 0.2 } } },
+    },
+    -- martorii: secunde pana suna la politie (scade cu "caldura")
+    witnessDelay = 7, witnessRadius = 28.0,
+    heat = { rob = 2, smash = 2, lockpick = 1, carjack = 3, shoot = 3, kill = 5 },
+    heatDecay = 120,          -- secunde pentru -1 caldura
+}
+
+-- amanetul: cumpara obiectele furate (preturile se schimba din ora in ora)
+Config.Pawn = {
+    name = 'Amanetul din Strawberry',
+    coords = vector3(182.4, -1319.6, 29.3),
+    prices = { telefon_furat = 180, ceas_aur = 650, bijuterii = 420, laptop = 1400 },
+}
