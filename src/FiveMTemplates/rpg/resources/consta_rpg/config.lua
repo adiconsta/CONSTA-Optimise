@@ -440,3 +440,23 @@ Config.LiveEvents = {
         rewards = { { xp = 800, money = 20000, item = 'cufar_aur' }, { xp = 500, money = 10000, item = 'cufar_arme' }, { xp = 300, money = 5000, item = 'cufar_munitie' } },
     },
 }
+
+-- ---------------- 0.6.0: case si apartamente ----------------
+-- interioarele sunt instante: fiecare proprietar are casa lui (lume separata), ca in GTA Online
+-- coordonatele se pot corecta din joc cu /dev (grupul "Case")
+Config.Interiors = {
+    low  = { label = 'Garsoniera',  enter = vector4(266.10, -1006.90, -100.90, 0.0),  exit = vector3(266.10, -1007.60, -101.00), wardrobe = vector3(259.90, -1004.00, -99.00), bed = vector3(262.00, -1002.00, -99.00) },
+    mid  = { label = 'Apartament',  enter = vector4(346.50, -1011.90, -99.20, 0.0),   exit = vector3(346.50, -1012.90, -99.20),  wardrobe = vector3(350.90, -993.60, -99.20),  bed = vector3(349.50, -996.00, -99.20) },
+    high = { label = 'Penthouse',   enter = vector4(-31.30, -595.20, 80.03, 250.0),   exit = vector3(-30.60, -594.60, 80.03),    wardrobe = vector3(-37.80, -589.50, 78.83),   bed = vector3(-36.60, -582.50, 78.83) },
+}
+Config.Houses = {
+    { id = 'grove',     name = 'Casa din Grove Street',     area = 'Davis',            price = 25000,  interior = 'low',  storage = 60,  door = vector4(-14.20, -1441.50, 31.10, 180.0) },
+    { id = 'vespucci',  name = 'Garsoniera Vespucci',       area = 'Vespucci Beach',   price = 40000,  interior = 'low',  storage = 70,  door = vector4(-1150.70, -1520.80, 10.63, 35.0) },
+    { id = 'mirror',    name = 'Apartament Mirror Park',    area = 'Mirror Park',      price = 90000,  interior = 'mid',  storage = 100, door = vector4(1301.00, -574.00, 71.73, 160.0) },
+    { id = 'alta',      name = 'Alta Street Tower',         area = 'Pillbox Hill',     price = 150000, interior = 'mid',  storage = 120, door = vector4(-271.00, -957.00, 31.22, 205.0) },
+    { id = 'integrity', name = '4 Integrity Way',           area = 'Centru',           price = 300000, interior = 'high', storage = 160, door = vector4(-47.80, -585.90, 37.95, 70.0) },
+    { id = 'delperro',  name = 'Del Perro Heights',         area = 'Del Perro',        price = 350000, interior = 'high', storage = 180, door = vector4(-1447.00, -538.00, 34.74, 215.0) },
+    { id = 'vinewood',  name = 'Vila din Vinewood Hills',   area = 'Vinewood Hills',   price = 750000, interior = 'high', storage = 250, door = vector4(-174.40, 497.60, 137.67, 190.0) },
+}
+Config.HouseSellBack = 0.6     -- cat primesti inapoi daca vinzi (60%)
+Config.MaxHouses = 3

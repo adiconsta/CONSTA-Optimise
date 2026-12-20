@@ -8,8 +8,9 @@
 <link rel="stylesheet" href="dev.css">
 <link rel="stylesheet" href="radial.css">
 <link rel="stylesheet" href="live.css">
+<link rel="stylesheet" href="auth.css">
 </head>
-<body>
+<body class="preauth">
 <!-- ================= HUD ================= -->
 <div id="hud">
   <div class="glass brand">
@@ -231,6 +232,25 @@
   <div id="dvToast" class="dvtoast"></div>
 </div>
 
+<div id="auth" class="authwrap">
+  <div class="authpanel">
+    <div class="authbrand"><div class="alogo">C</div><div><b id="authServer">CONSTA RPG</b><span>Server RPG · FiveM</span></div></div>
+    <div class="authtabs"><button data-atab="login" class="on">Intra in cont</button><button data-atab="register">Cont nou</button></div>
+    <form id="authForm" autocomplete="off" onsubmit="return false">
+      <label>Nume de cont<input id="aUser" maxlength="16" spellcheck="false" placeholder="ex: adi_77"></label>
+      <label>Parola<input id="aPass" type="password" maxlength="64" placeholder="minim 6 caractere"></label>
+      <label id="aPass2Wrap" class="hide">Repeta parola<input id="aPass2" type="password" maxlength="64"></label>
+      <p id="authErr" class="autherr"></p>
+      <button id="authGo" class="authgo">Intra</button>
+      <p class="authhint" id="authHint">Contul tine progresul, masinile, casele si inventarul. Il poti folosi de pe orice calculator.</p>
+    </form>
+  </div>
+  <div class="authside"><span class="kicker">BINE AI VENIT</span><h1>Orasul te asteapta.</h1><p>Misiuni, joburi, arene PvP, raiduri, case si evenimente live. Totul cu progres salvat pe contul tau.</p></div>
+</div>
+<div id="spawnSel" class="spawnwrap">
+  <div class="spawnhead"><span class="kicker">ALEGE UNDE APARI</span><h1 id="spawnHello">Salut!</h1></div>
+  <div class="spawncards" id="spawnCards"></div>
+</div>
 <div id="deathScr" class="deathscr">
   <div class="dvig"></div>
   <div class="dcore">
@@ -249,6 +269,8 @@
 <div id="radial" class="radialwrap"></div>
 <div id="atmBox" class="modalwrap"></div>
 <div id="promptBox" class="modalwrap"></div>
+<div id="houseBox" class="modalwrap"></div>
+<div id="doorbell" class="doorbell"></div>
 
 <script src="app.js"></script>
 <script src="menus.js"></script>
@@ -256,5 +278,6 @@
 <script src="dev.js"></script>
 <script src="radial.js"></script>
 <script src="live.js"></script>
+<script src="auth.js"></script>
 </body>
 </html>

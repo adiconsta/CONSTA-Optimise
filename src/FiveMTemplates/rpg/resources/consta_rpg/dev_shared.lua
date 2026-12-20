@@ -84,6 +84,20 @@ local function build()
     one('raid_center', 'Arena si raid', 'Raid: centrul depozitului', false, Config.Raid, 'center', 'Config.Raid.center')
     one('raid_start', 'Arena si raid', 'Raid: unde intra echipa', true, Config.Raid, 'start', 'Config.Raid.start')
 
+    -- case
+    for i, h in ipairs(Config.Houses) do
+        one('house_' .. h.id, 'Case', h.name .. ': usa', true, h, 'door', ('Config.Houses[%d].door'):format(i))
+    end
+    for _, k in ipairs({ 'low', 'mid', 'high' }) do
+        local it = Config.Interiors[k]
+        if it then
+            one('int_' .. k .. '_enter', 'Case', it.label .. ': unde intri', true, it, 'enter', ('Config.Interiors.%s.enter'):format(k))
+            one('int_' .. k .. '_exit', 'Case', it.label .. ': usa de iesire', false, it, 'exit', ('Config.Interiors.%s.exit'):format(k))
+            one('int_' .. k .. '_wardrobe', 'Case', it.label .. ': dulap', false, it, 'wardrobe', ('Config.Interiors.%s.wardrobe'):format(k))
+            one('int_' .. k .. '_bed', 'Case', it.label .. ': pat', false, it, 'bed', ('Config.Interiors.%s.bed'):format(k))
+        end
+    end
+
     for id, s in pairs(DevSets) do Originals[id] = json.decode(json.encode(s.get())) end
 end
 build()

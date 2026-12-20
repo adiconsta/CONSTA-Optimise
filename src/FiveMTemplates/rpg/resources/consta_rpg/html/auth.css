@@ -1,0 +1,43 @@
+/* CONSTA RPG Fun 0.6.0 – login + spawn */
+body.preauth #hud{display:none}
+.authwrap{position:fixed;inset:0;display:none;align-items:center;gap:80px;padding:0 9vw;background:linear-gradient(90deg,rgba(5,8,14,.92) 0%,rgba(5,8,14,.6) 45%,rgba(5,8,14,.1) 100%)}
+.authwrap.show{display:flex;animation:ivIn .5s ease-out}
+.authpanel{width:440px;display:flex;flex-direction:column;gap:18px;padding:34px;border-radius:24px;background:rgba(12,18,28,.78);border:1px solid var(--rim);backdrop-filter:blur(18px);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.authpanel.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.authbrand{display:flex;gap:14px;align-items:center}
+.alogo{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#7CE7FF,#3DD6F5 50%,#1C9FC0);color:#061018;display:grid;place-items:center;font-weight:900;font-size:26px;box-shadow:0 10px 30px rgba(61,214,245,.35)}
+.authbrand b{display:block;font-size:22px;letter-spacing:.02em}
+.authbrand span{font-size:13px;color:var(--muted)}
+.authtabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:14px;background:rgba(0,0,0,.25)}
+.authtabs button{padding:11px;border-radius:10px;border:none;background:transparent;color:var(--muted);font:700 14px Inter,sans-serif;cursor:pointer}
+.authtabs button.on{background:rgba(61,214,245,.16);color:var(--text);box-shadow:0 0 0 1px rgba(61,214,245,.4) inset}
+#authForm{display:flex;flex-direction:column;gap:14px}
+#authForm label{display:flex;flex-direction:column;gap:6px;font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:600}
+#authForm label.hide{display:none}
+#authForm input{padding:14px 16px;border-radius:12px;border:1px solid var(--rim);background:rgba(0,0,0,.3);color:var(--text);font:600 16px Inter,sans-serif;outline:none;letter-spacing:normal;user-select:text}
+#authForm input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(61,214,245,.15)}
+.autherr{margin:0;min-height:18px;color:#FF9C85;font-size:13px}
+.authgo{padding:16px;border-radius:14px;border:none;background:linear-gradient(135deg,#7CE7FF,#3DD6F5);color:#061018;font:800 16px Inter,sans-serif;cursor:pointer;box-shadow:0 12px 30px rgba(61,214,245,.3);transition:transform .12s}
+.authgo:hover{transform:translateY(-1px)}
+.authgo.busy{opacity:.6;pointer-events:none}
+.authhint{margin:0;font-size:12px;color:var(--muted);line-height:1.5}
+.authside{max-width:480px}
+.authside h1{margin:8px 0 12px;font-size:58px;line-height:1;font-weight:900}
+.authside p{margin:0;font-size:17px;color:#C9D3E2;line-height:1.6}
+
+.spawnwrap{position:fixed;inset:0;display:none;flex-direction:column;justify-content:flex-end;align-items:center;gap:22px;padding-bottom:70px;background:linear-gradient(0deg,rgba(5,8,14,.85),transparent 55%)}
+.spawnwrap.show{display:flex;animation:ivIn .4s ease-out}
+.spawnhead{text-align:center}
+.spawnhead h1{margin:6px 0 0;font-size:44px;font-weight:900}
+.spawncards{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;max-width:1400px}
+.scard{width:300px;min-height:170px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:22px;border-radius:20px;border:1px solid var(--rim);background:rgba(12,18,28,.8);backdrop-filter:blur(14px);color:var(--text);cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s,opacity .2s;font-family:Inter,sans-serif}
+.scard .sic svg{width:30px;height:30px;color:var(--accent);margin-bottom:6px}
+.scard b{font-size:20px}
+.scard em{font-style:normal;font-size:13px;color:var(--muted)}
+.scard:hover{transform:translateY(-6px);border-color:var(--accent);box-shadow:0 18px 40px rgba(0,0,0,.4),0 0 0 1px rgba(61,214,245,.3) inset}
+.scard.main{border-color:rgba(61,214,245,.45)}
+.scard.off{opacity:.42;cursor:default;filter:grayscale(1)}
+.scard.off:hover{transform:none;box-shadow:none;border-color:var(--rim)}
+.scard.dim{opacity:.25}
+.scard.go{border-color:var(--ok);box-shadow:0 0 30px rgba(94,227,142,.35)}

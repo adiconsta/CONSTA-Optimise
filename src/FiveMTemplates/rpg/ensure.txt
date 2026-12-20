@@ -1,6 +1,7 @@
 # resursele cerute de template, in ordine (aplicatia le adauga in server.cfg daca lipsesc)
 # -nume = resursa veche dezactivata (comentata in server.cfg)
 -chat
+consta_loading
 consta_chat
 consta_rpg
 consta_staff

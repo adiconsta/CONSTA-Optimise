@@ -128,7 +128,7 @@ function renderInv() {
     for (let i = 0; i < Math.max(12, Math.ceil((ck.length + 1) / 3) * 3); i++) { const o = objOf(ck[i]); cg += o ? `<div class="ivt" data-key="${o.key}">${tileInner(o)}</div>` : '<div class="ivt empty"></div>'; }
     const cpct = Math.min(1, (c.weight || 0) / (c.maxWeight || 1));
     third = `<section class="ivcol gcol contcol" data-drop="cont">
-      <div class="ivhead">${icon('box')}<div><h3>${c.kind === 'glove' ? 'TORPEDOU' : 'PORTBAGAJ'}</h3><span>${esc(c.model)} · ramane salvat in masina</span></div>
+      <div class="ivhead">${icon('box')}<div><h3>${c.kind === 'house' ? 'DULAP' : c.kind === 'glove' ? 'TORPEDOU' : 'PORTBAGAJ'}</h3><span>${c.kind === 'house' ? 'ramane in casa ta' : esc(c.model) + ' · ramane salvat in masina'}</span></div>
         <div class="gauge small"><svg viewBox="0 0 120 70"><path class="gtrack" d="M10 62a50 50 0 0 1 100 0"/><path class="gfill" d="M10 62a50 50 0 0 1 100 0" style="stroke-dasharray:${157 * cpct} 200"/></svg>
           <b>${kg(c.weight || 0)}<small>/${kg(c.maxWeight)}</small></b><span>KG</span></div></div>
       <div class="ggrid cgrid">${cg}</div>
@@ -202,11 +202,11 @@ function ctxMenu(key, x, y) {
     opts.push(['equip', o.equipped ? 'Pune in rucsac' : 'Echipeaza']);
     const ammoItem = Object.keys(iv.items).find((k) => iv.items[k].use === 'ammo' && iv.items[k].ammoType === o.def.ammoType);
     if (o.equipped && ammoItem && (iv.data.inv || {})[ammoItem]) opts.push(['ammo', 'Incarca gloante']);
-    if (iv.container) opts.unshift(['cput', 'Pune in ' + (iv.container.kind === 'glove' ? 'torpedou' : 'portbagaj')]);
+    if (iv.container) opts.unshift(['cput', 'Pune in ' + (iv.container.kind === 'house' ? 'dulap' : iv.container.kind === 'glove' ? 'torpedou' : 'portbagaj')]);
     opts.push(['hot', 'Pune pe bara rapida'], ['drop', 'Arunca pe jos'], ['give', 'Da jucatorului de langa tine'], ['scrap', 'Topeste pentru bani']);
   } else {
     if (o.it.use !== 'tpticket') opts.push(['use', o.it.use === 'chest' ? 'Deschide cufarul' : o.it.use === 'box' ? 'Deschide cutia' : o.it.use === 'ammo' ? 'Incarca in arma' : 'Foloseste']);
-    if (iv.container) opts.unshift(['cput', `Pune ${Math.min(ivQty, o.count)} buc. in ` + (iv.container.kind === 'glove' ? 'torpedou' : 'portbagaj')]);
+    if (iv.container) opts.unshift(['cput', `Pune ${Math.min(ivQty, o.count)} buc. in ` + (iv.container.kind === 'house' ? 'dulap' : iv.container.kind === 'glove' ? 'torpedou' : 'portbagaj')]);
     opts.push(['hot', 'Pune pe bara rapida'], ['drop', `Arunca ${Math.min(ivQty, o.count)} buc.`], ['give', `Da ${Math.min(ivQty, o.count)} buc. jucatorului`]);
   }
   const m = $('ivCtx');

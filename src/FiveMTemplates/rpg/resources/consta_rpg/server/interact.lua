@@ -9,6 +9,11 @@ end
 
 --- verifica masina si intoarce (entitate, capacitate kg) sau nil
 local function checkVeh(src, kind, netId, model)
+    if kind == 'house' then
+        local cap = HouseStorageCheck and HouseStorageCheck(src, model)
+        if not cap then return nil end
+        return true, cap
+    end
     local p = Players[src]
     if not p or type(model) ~= 'string' or not owns(p, model) then return nil end
     if GetPlayerRoutingBucket(src) ~= 0 then return nil end
@@ -39,9 +44,9 @@ end
 RegisterNetEvent('consta:storageOpen', function(kind, netId, model)
     local src = source
     local p = Players[src]
-    if kind ~= 'trunk' and kind ~= 'glove' then return end
+    if kind ~= 'trunk' and kind ~= 'glove' and kind ~= 'house' then return end
     local veh, cap = checkVeh(src, kind, netId, model)
-    if not veh then return Notify(src, kind == 'glove' and 'Torpedoul il deschizi doar din masina ta.' or 'Stai langa masina ta personala ca sa deschizi portbagajul.', 'error') end
+    if not veh then return Notify(src, kind == 'house' and 'Dulapul il deschizi doar in casa ta.' or kind == 'glove' and 'Torpedoul il deschizi doar din masina ta.' or 'Stai langa masina ta personala ca sa deschizi portbagajul.', 'error') end
     if cap <= 0 then return Notify(src, 'Vehiculul asta nu are portbagaj.', 'error') end
     TriggerClientEvent('consta:storageOpened', src, payload(p, kind, model, cap, netId))
 end)
@@ -49,7 +54,7 @@ end)
 RegisterNetEvent('consta:storageMove', function(dir, kind, netId, model, objKind, key, count)
     local src = source
     local p = Players[src]
-    if not p or (kind ~= 'trunk' and kind ~= 'glove') then return end
+    if not p or (kind ~= 'trunk' and kind ~= 'glove' and kind ~= 'house') then return end
     local veh, cap = checkVeh(src, kind, netId, model)
     if not veh then return Notify(src, 'Esti prea departe de masina.', 'error') end
     local st = storageOf(p, kind, model)

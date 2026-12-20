@@ -1,0 +1,136 @@
+-- ============================================================
+--  0.6.0: ecranul de login / register + alegerea spawn-ului
+-- ============================================================
+LoggedIn = false
+local cam = nil
+local pending = nil      -- optiunile de spawn
+
+local CAM_SHOTS = {
+    { from = vector3(-180.0, -1150.0, 260.0), at = vector3(-75.0, -820.0, 200.0) },
+    { from = vector3(-1500.0, -1300.0, 120.0), at = vector3(-1300.0, -900.0, 40.0) },
+    { from = vector3(800.0, 1300.0, 420.0), at = vector3(700.0, 1200.0, 350.0) },
+}
+
+local function hidePlayer(on)
+    local ped = PlayerPedId()
+    FreezeEntityPosition(ped, on)
+    SetEntityVisible(ped, not on, false)
+    SetEntityInvincible(ped, on)
+    SetPlayerControl(PlayerId(), not on, 0)
+end
+
+local function startCam()
+    if cam then return end
+    cam = CreateCam('DEFAULT_SCRIPTED_CAMERA', true)
+    local s = CAM_SHOTS[math.random(#CAM_SHOTS)]
+    SetCamCoord(cam, s.from.x, s.from.y, s.from.z)
+    PointCamAtCoord(cam, s.at.x, s.at.y, s.at.z)
+    SetCamFov(cam, 50.0)
+    SetCamActive(cam, true)
+    RenderScriptCams(true, false, 0, true, false)
+    -- miscare lenta a camerei
+    CreateThread(function()
+        local t0 = GetGameTimer()
+        while cam do
+            local k = (GetGameTimer() - t0) / 1000.0
+            SetCamCoord(cam, s.from.x + math.sin(k * 0.05) * 60.0, s.from.y + k * 1.2 % 200, s.from.z)
+            Wait(0)
+        end
+    end)
+end
+
+local function focusCam(x, y, z)
+    if not cam then return end
+    SetFocusPosAndVel(x, y, z, 0.0, 0.0, 0.0)
+    local c2 = CreateCam('DEFAULT_SCRIPTED_CAMERA', true)
+    SetCamCoord(c2, x - 40.0, y - 40.0, z + 60.0)
+    PointCamAtCoord(c2, x, y, z)
+    SetCamFov(c2, 50.0)
+    SetCamActiveWithInterp(c2, cam, 1500, 1, 1)
+    local old = cam
+    cam = c2
+    SetTimeout(1600, function() if DoesCamExist(old) then DestroyCam(old, false) end end)
+end
+
+local function stopCam()
+    if cam then
+        RenderScriptCams(false, false, 0, true, false)
+        DestroyCam(cam, false)
+        cam = nil
+    end
+    ClearFocus()
+end
+
+RegisterNetEvent('consta:auth', function(info)
+    if LoggedIn then return end
+    hidePlayer(true)
+    startCam()
+    Nui('auth', info or {})
+    SetNuiFocus(true, true)
+    MenuOpen = true
+    pcall(function() ShutdownLoadingScreen() ShutdownLoadingScreenNui() end)
+    TriggerEvent('consta:loadingDone')
+end)
+
+RegisterNUICallback('authLogin', function(d, cb) TriggerServerEvent('consta:login', d.user, d.pass) cb('ok') end)
+RegisterNUICallback('authRegister', function(d, cb) TriggerServerEvent('consta:register', d.user, d.pass) cb('ok') end)
+
+RegisterNetEvent('consta:authResult', function(r)
+    if not r.ok then return Nui('authError', r.msg) end
+    LoggedIn = true
+    if r.needCreator then
+        -- jucator nou: direct la crearea personajului (camera ei), apoi in hub
+        Nui('authDone', nil)
+        stopCam()
+        SetNuiFocus(false, false)
+        MenuOpen = false
+        local s = Config.Hub.spawn
+        SetEntityCoords(PlayerPedId(), s.x, s.y, s.z, false, false, false, false)
+        hidePlayer(false)
+        TriggerServerEvent('consta:spawnDefault')
+        return
+    end
+    pending = r.spawn
+    Nui('spawnSelect', r.spawn)
+end)
+
+RegisterNUICallback('spawnHover', function(d, cb)
+    local at
+    if d.kind == 'hub' then at = Config.Hub.spawn
+    elseif d.kind == 'last' and pending and pending.last then at = pending.last
+    elseif d.kind == 'house' then for _, h in ipairs(Config.Houses) do if h.id == d.id then at = h.door end end end
+    if at then focusCam(at.x, at.y, at.z) end
+    cb('ok')
+end)
+
+RegisterNUICallback('spawnChoose', function(d, cb)
+    TriggerServerEvent('consta:spawnChoose', d.kind, d.id)
+    cb('ok')
+end)
+
+RegisterNetEvent('consta:spawnAt', function(c)
+    Nui('authDone', nil)
+    DoScreenFadeOut(400)
+    Wait(450)
+    stopCam()
+    local ped = PlayerPedId()
+    RequestCollisionAtCoord(c.x, c.y, c.z)
+    SetEntityCoords(ped, c.x, c.y, c.z, false, false, false, false)
+    SetEntityHeading(ped, c.w or 0.0)
+    local t = GetGameTimer()
+    while not HasCollisionLoadedAroundEntity(ped) and GetGameTimer() - t < 3000 do Wait(0) end
+    hidePlayer(false)
+    SetNuiFocus(false, false)
+    MenuOpen = false
+    pending = nil
+    DoScreenFadeIn(800)
+    PlaySoundFrontend(-1, 'CHARACTER_SELECT', 'HUD_FRONTEND_DEFAULT_SOUNDSET', true)
+end)
+
+-- HUD-ul apare doar dupa login
+CreateThread(function()
+    while not LoggedIn do
+        HideHudAndRadarThisFrame()
+        Wait(0)
+    end
+end)

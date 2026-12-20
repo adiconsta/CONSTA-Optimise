@@ -22,6 +22,10 @@ public sealed class ServerInfo
     /// <summary>Cheia Cfx.re criptată cu DPAPI (doar contul Windows curent o poate citi).</summary>
     public string KeyProtected { get; set; } = "";
     public long Created { get; set; }
+    /// <summary>Contul de owner din login-ul serverului (doar hash cu sare, parola nu e salvata). Se trimite la pornire, nu in server.cfg.</summary>
+    public string OwnerUser { get; set; } = "adiconsta";
+    public string OwnerSalt { get; set; } = "c4e71d65bb1f0be359e3a3360ecec4f1";
+    public string OwnerHash { get; set; } = "e7c94d1575992b2acf05fee1bf86bdedd8deb69df203a90d873991b4226bacb4";
 }
 
 /// <summary>
@@ -339,6 +343,7 @@ public static class ServerManager
         sb.AppendLine("set steam_webApiKey \"none\"");
         sb.AppendLine();
         sb.AppendLine("ensure mapmanager");
+        if (Info.Template == "rpg") sb.AppendLine("ensure consta_loading");
         sb.AppendLine(Info.Template == "rpg" ? "ensure consta_chat" : "ensure chat");
         sb.AppendLine("ensure spawnmanager");
         sb.AppendLine("ensure basic-gamemode");
@@ -349,7 +354,7 @@ public static class ServerManager
             sb.AppendLine("# CONSTA RPG Fun (resursele din resources/[consta], actualizate de aplicație)");
             sb.AppendLine("ensure consta_rpg");
             sb.AppendLine("ensure consta_staff");
-            sb.AppendLine("# drepturi de staff: primul jucător care intră devine owner. Alții: /setrank <id> admin|moderator|helper");
+            sb.AppendLine("# drepturi de staff: contul de owner îl setează aplicația; alții: /setrank <id> admin|moderator|helper");
             sb.AppendLine();
         }
         sb.AppendLine("# mod-urile tale: pune-le în resources/[mods] și adaugă câte un rând „ensure numele_resursei” aici");
@@ -469,6 +474,13 @@ public static class ServerManager
             StandardErrorEncoding = Encoding.UTF8,
         };
         psi.ArgumentList.Add("+set"); psi.ArgumentList.Add("sv_licenseKey"); psi.ArgumentList.Add(key);
+        if (Info.Template == "rpg" && !string.IsNullOrWhiteSpace(Info.OwnerUser) && !string.IsNullOrWhiteSpace(Info.OwnerHash))
+        {
+            // contul de owner pentru login-ul din joc (hash, nu parola)
+            psi.ArgumentList.Add("+set"); psi.ArgumentList.Add("consta_owner_user"); psi.ArgumentList.Add(Info.OwnerUser);
+            psi.ArgumentList.Add("+set"); psi.ArgumentList.Add("consta_owner_salt"); psi.ArgumentList.Add(Info.OwnerSalt);
+            psi.ArgumentList.Add("+set"); psi.ArgumentList.Add("consta_owner_hash"); psi.ArgumentList.Add(Info.OwnerHash);
+        }
         psi.ArgumentList.Add("+exec"); psi.ArgumentList.Add("server.cfg");
         var p = new Process { StartInfo = psi, EnableRaisingEvents = true };
         p.OutputDataReceived += (_, e) => { if (e.Data != null) Emit(e.Data); };

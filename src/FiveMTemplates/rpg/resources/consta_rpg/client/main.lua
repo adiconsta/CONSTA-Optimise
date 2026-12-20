@@ -39,6 +39,7 @@ end
 
 AddEventHandler('playerSpawned', function()
     if Creating or InArena or InRaid then return end
+    if not LoggedIn then return sendReady() end   -- ecranul de login (client/auth.lua)
     -- spawnmanager pune modelul hartii: punem inapoi personajul tau
     if Data and Data.look then ApplyLook(Data.look) end
     local s = Config.Hub.spawn

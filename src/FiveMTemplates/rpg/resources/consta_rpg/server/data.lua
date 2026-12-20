@@ -6,10 +6,17 @@ Players = {}            -- [src] = { lic, name, data }
 local Ranks = {}        -- [licenta] = 'owner' | 'admin' | 'moderator' | 'helper'
 local RankOrder = { helper = 1, moderator = 2, admin = 3, owner = 4 }
 
-local function licenseOf(src)
+function RockstarLicense(src)
     for _, id in ipairs(GetPlayerIdentifiers(src)) do
         if id:sub(1, 8) == 'license:' then return id end
     end
+    return nil
+end
+
+--- 0.6.0: datele sunt pe cont (login), nu pe licenta; fara login nu se incarca nimic
+local function licenseOf(src)
+    local acc = Player(src).state.csAccount
+    if acc then return 'acc:' .. acc end
     return nil
 end
 
@@ -17,7 +24,9 @@ local function defaultData()
     return {
         level = 1, xp = 0, money = Config.StartMoney, bank = 0,
         storage = {},
-        plates = {},              -- [model] = textul de pe numar             -- portbagaj / torpedou: ['trunk:model'] = { inv = {}, weapons = {} }
+        plates = {},
+        houses = {},              -- [id] = true
+        spawnHouse = false,       -- apari la usa casei tale              -- [model] = textul de pe numar             -- portbagaj / torpedou: ['trunk:model'] = { inv = {}, weapons = {} }
         vehicles = { 'blista' },
         daily = { last = '', streak = 0 },
         stats = { missions = 0, races = 0, drops = 0 },
@@ -102,6 +111,15 @@ function LoadPlayer(src)
     local lic = licenseOf(src)
     if not lic then return nil end
     local raw = GetResourceKvpString('p:' .. lic)
+    -- progresul de dinainte de conturi (pe licenta) trece pe primul cont facut de pe licenta asta
+    if not raw then
+        local rl = RockstarLicense(src)
+        local old = rl and GetResourceKvpString('p:' .. rl)
+        if old and not GetResourceKvpString('migrated:' .. rl) then
+            raw = old
+            SetResourceKvp('migrated:' .. rl, lic)
+        end
+    end
     local ok, d = pcall(json.decode, raw or '')
     if not ok or type(d) ~= 'table' then d = defaultData() end
     local fresh = d.created == nil
@@ -115,8 +133,17 @@ function LoadPlayer(src)
     end
     Players[src] = { lic = lic, name = GetPlayerName(src) or ('#' .. src), data = d }
 
-    -- primul jucator care intra pe server devine owner
-    if not hasOwner() then
+    -- contul de owner din server.cfg (consta_owner_user) are mereu owner
+    local ownerUser = GetConvar('consta_owner_user', '')
+    if ownerUser ~= '' and lic == 'acc:' .. ownerUser:lower() and Ranks[lic] ~= 'owner' then
+        Ranks[lic] = 'owner'
+        saveRanks()
+    end
+    -- rangul de pe licenta (dinainte de conturi) trece pe cont
+    local rl = RockstarLicense(src)
+    if rl and Ranks[rl] and not Ranks[lic] then Ranks[lic] = Ranks[rl] saveRanks() end
+    -- fara cont de owner setat: primul jucator care intra pe server devine owner
+    if ownerUser == '' and not hasOwner() then
         Ranks[lic] = 'owner'
         saveRanks()
         print(('[CONSTA] %s este owner-ul serverului (primul jucator intrat).'):format(Players[src].name))
@@ -146,7 +173,7 @@ function PublicData(src)
         boost = math.max(0, (d.boostUntil or 0) - os.time()),
         bp = { xp = d.bp.xp, tier = BpTier(d.bp.xp), claimed = claimed },
         streak = d.daily.streak, dailyReady = d.daily.last ~= os.date('%Y-%m-%d'),
-        weapons = d.weapons, equipped = d.equipped, jobStats = d.jobStats, hotbar = d.hotbar or {}, plates = d.plates or {},
+        weapons = d.weapons, equipped = d.equipped, jobStats = d.jobStats, hotbar = d.hotbar or {}, plates = d.plates or {}, houses = d.houses or {}, spawnHouse = d.spawnHouse or false,
     }
 end
 
@@ -230,21 +257,37 @@ exports('ResetPlayer', ResetPlayer)
 exports('PublicData', PublicData)
 
 -- ---------------- evenimente ----------------
-RegisterNetEvent('consta:ready', function()
-    local src = source
+--- dupa login (server/auth.lua) sau la reconectarea resursei
+function PlayerLoggedIn(src)
     if not Players[src] then LoadPlayer(src) end
-    if not Players[src] then return end
+    if not Players[src] then return false end
     EnsureStarterWeapon(src)
     SendData(src)
     TriggerEvent('consta:playerReady', src)
-    -- recompensa zilnica disponibila?
     if Players[src].data.daily.last ~= os.date('%Y-%m-%d') then
-        SetTimeout(6000, function() Notify(src, 'Recompensa zilnica e gata: scrie /zilnic', 'gold') end)
+        SetTimeout(9000, function() Notify(src, 'Recompensa zilnica e gata: scrie /zilnic', 'gold') end)
     end
+    return true
+end
+
+RegisterNetEvent('consta:ready', function()
+    local src = source
+    -- fara cont logat: ecranul de login
+    if not Player(src).state.csAccount then return TriggerClientEvent('consta:auth', src, AuthInfo and AuthInfo(src) or {}) end
+    if Players[src] then return SendData(src) end
+    PlayerLoggedIn(src)
 end)
 
 AddEventHandler('playerDropped', function()
     local src = source
+    local p = Players[src]
+    if p and GetPlayerRoutingBucket(src) == 0 then
+        local ped = GetPlayerPed(src)
+        if ped ~= 0 and GetEntityHealth(ped) > 0 then
+            local c = GetEntityCoords(ped)
+            p.data.lastPos = { x = c.x, y = c.y, z = c.z, h = GetEntityHeading(ped) }
+        end
+    end
     SavePlayer(src)
     Players[src] = nil
 end)
@@ -252,7 +295,7 @@ end)
 -- resursa repornita cu jucatori pe server
 AddEventHandler('onResourceStart', function(res)
     if res ~= GetCurrentResourceName() then return end
-    for _, id in ipairs(GetPlayers()) do LoadPlayer(tonumber(id)) end
+    for _, id in ipairs(GetPlayers()) do if Player(tonumber(id)).state.csAccount then LoadPlayer(tonumber(id)) end end
 end)
 
 AddEventHandler('onResourceStop', function(res)

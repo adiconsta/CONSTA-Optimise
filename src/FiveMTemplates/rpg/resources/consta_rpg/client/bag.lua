@@ -60,7 +60,7 @@ function OpenInventory(container)
             Wait(800)
             if invOpen and MenuOpen then
                 -- te-ai departat de masina: se inchide portbagajul
-                if Container then
+                if Container and Container.kind ~= 'house' then
                     local veh = NetToVeh(Container.netId)
                     local ped = PlayerPedId()
                     local far = not DoesEntityExist(veh) or (Container.kind == 'glove' and GetVehiclePedIsIn(ped, false) ~= veh)

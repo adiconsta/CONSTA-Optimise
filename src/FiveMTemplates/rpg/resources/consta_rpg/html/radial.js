@@ -81,6 +81,24 @@ function renderAtm() {
     <button class="ghost" data-modalclose>Inchide · ESC</button></div>`;
 }
 
+// ---------------- casa (la usa) ----------------
+let house = null, sellArmed = false;
+function renderHouse() {
+  const h = house;
+  const can = h.money + h.bank >= h.price;
+  $('houseBox').innerHTML = `<div class="atmcard housecard"><span class="kicker">${h.owned ? 'CASA TA' : 'DE VANZARE'} · ${esc(h.kind || '')}</span><h2>${esc(h.name)}</h2>
+    <p class="atmmsg">${esc(h.area)}</p>
+    <div class="atmbal"><div><span>${h.owned ? 'VALOARE' : 'PRET'}</span><b class="gold">${fmt(h.price)}$</b></div><div><span>DULAP</span><b>${h.storage} kg</b></div></div>
+    ${h.owned ? `<div class="atmbtn"><button class="btn primary" data-hact="enter">Intra in casa</button></div>
+        <p class="atmmsg">${h.spawn ? 'Apari aici cand intri pe server (o poti alege la spawn).' : 'Din pat (inauntru) o setezi ca loc de spawn.'}</p>
+        <button class="ghost" data-hact="sell">${sellArmed ? 'Sigur? Primesti ' + fmt(h.sell) + '$ · apasa iar' : 'Vinde casa (' + fmt(h.sell) + '$)'}</button>`
+      : `<div class="atmbtn"><button class="btn primary" data-hact="buy" ${can ? '' : 'disabled'}>${can ? 'Cumpara cu ' + fmt(h.price) + '$' : 'Nu ai destui bani'}</button></div>
+        <p class="atmmsg">Ai ${fmt(h.money)}$ la tine si ${fmt(h.bank)}$ in banca. Se plateste din cash, apoi din banca.</p>`}
+    ${h.owners && h.owners.length && !h.owned ? `<span class="kicker" style="margin-top:4px">SUNA LA USA</span><div class="atmq">${h.owners.map((o) => `<button data-hring="${o.id}">${esc(o.name)}</button>`).join('')}</div>` : ''}
+    ${h.owned && h.owners && h.owners.filter((o) => o.name !== (data && data.name)).length ? `<span class="kicker">VECINI ONLINE</span><div class="atmq">${h.owners.filter((o) => o.name !== (data && data.name)).map((o) => `<button data-hring="${o.id}">Suna la ${esc(o.name)}</button>`).join('')}</div>` : ''}
+    <button class="ghost" data-modalclose>Inchide · ESC</button></div>`;
+}
+
 // ---------------- fereastra de suma / text ----------------
 let prompt = null;
 function renderPrompt() {
@@ -94,7 +112,7 @@ function renderPrompt() {
 }
 
 function closeModals(send) {
-  $('atmBox').classList.remove('show'); $('promptBox').classList.remove('show'); atm = null; prompt = null;
+  $('atmBox').classList.remove('show'); $('promptBox').classList.remove('show'); $('houseBox').classList.remove('show'); atm = null; prompt = null; house = null; sellArmed = false;
   if (send) post('modalClose');
 }
 
@@ -108,6 +126,13 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (e.target.closest('[data-modalclose]')) return closeModals(true);
+  const ha = e.target.closest('[data-hact]');
+  if (ha && house && !ha.disabled) {
+    if (ha.dataset.hact === 'sell' && !sellArmed) { sellArmed = true; return renderHouse(); }
+    const id = house.id; closeModals(false); return post('houseAct', { act: ha.dataset.hact, id });
+  }
+  const hr = e.target.closest('[data-hring]');
+  if (hr && house) { const id = house.id; closeModals(false); return post('houseAct', { act: 'ring', id, owner: Number(hr.dataset.hring) }); }
   const q = e.target.closest('[data-atmq]');
   if (q && atm) { const v = q.dataset.atmq; $('atmAmt').value = v === 'all' ? Math.max(atm.cash, atm.bank) : v; return; }
   const b = e.target.closest('[data-atm]');
@@ -135,7 +160,7 @@ document.addEventListener('keyup', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Alt') e.preventDefault();
   if (rad && e.key === 'Escape') { closeRadialUI(); post('radialClose'); }
-  if ((atm || prompt) && e.key === 'Escape') closeModals(true);
+  if ((atm || prompt || house) && e.key === 'Escape') closeModals(true);
   if (prompt && e.key === 'Enter') submitPrompt();
 });
 
@@ -146,6 +171,14 @@ window.addEventListener('message', (ev) => {
     case 'atm': atm = d; $('atmBox').classList.add('show'); renderAtm(); break;
     case 'atmData': if (atm) { atm.cash = d.cash; atm.bank = d.bank; atm.amt = $('atmAmt').value; renderAtm(); } break;
     case 'atmDone': if (atm) { atm.msg = (d.action === 'deposit' ? 'Ai depus ' : 'Ai retras ') + fmt(d.amount) + '$.'; renderAtm(); } break;
+    case 'houseCard': house = d; sellArmed = false; $('houseBox').classList.add('show'); renderHouse(); break;
+    case 'doorbell': {
+      const el = $('doorbell');
+      if (!d) { el.classList.remove('show'); break; }
+      el.innerHTML = `<span class="kicker gold">SONERIE</span><b>${esc(d.name)} suna la usa</b><div><kbd>Y</kbd> deschide <kbd>N</kbd> nu</div>`;
+      el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), d.seconds * 1000);
+      break;
+    }
     case 'prompt': prompt = d; $('promptBox').classList.add('show'); renderPrompt(); break;
     case 'close': closeRadialUI(); closeModals(false); break;
   }
