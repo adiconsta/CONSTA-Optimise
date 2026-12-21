@@ -1,6 +1,7 @@
 // CONSTA Shaders: add-on ReShade. Legatura dintre joc si meniu; tot desenul e in core/.
 #include "../core/menu.h"
 #include "layer.h"
+#include "tweaks.h"
 #include "license.h"
 #include <shlobj.h>
 #include <wincodec.h>
@@ -60,7 +61,7 @@ static void onPresent(effect_runtime *rt) {
         app = new consta::App(); owner = rt; HWND w = (HWND)rt->get_hwnd();
         app->clipboardGet = [w] { return clipGet(w); }; app->clipboardSet = [w](const std::string &s) { clipSet(w, s); };
         app->saveShot = saveShot;
-        layer::attach(*app, folder());
+        layer::attach(*app, folder()); tweaks::attach(*app, folder());
         if (!app->init(reinterpret_cast<ID3D11Device *>(dev->get_native()), folder() / L"consta-shaders.ini")) { log("nu a pornit: " + app->render.error, reshade::log::level::error); failed = true; stop(); return; }
         log("pornit, " + std::to_string(d.Width) + "x" + std::to_string(d.Height) + ", format " + std::to_string((int)d.Format)); QueryPerformanceCounter(&lastT);
     }
@@ -73,14 +74,14 @@ static void onPresent(effect_runtime *rt) {
     static const int mb[5] = { 1, 2, 4, 5, 6 }; for (int i = 0; i < 5; i++) { in.down[mb[i]] = rt->is_mouse_button_down(i); in.pressed[mb[i]] = rt->is_mouse_button_pressed(i); }
     uint32_t x = 0, y = 0; int16_t wheel = 0; rt->get_mouse_cursor_position(&x, &y, &wheel); in.mx = (float)(int32_t)x; in.my = (float)(int32_t)y; in.wheel = wheel;
     if (app->frame(bb, in)) rt->block_input_next_frame();
-    if (app->locked.empty()) layer::frame(*app); else for (auto &f : app->fx) f.available = false;
+    if (app->locked.empty()) { layer::frame(*app); tweaks::frame(*app); } else for (auto &f : app->fx) f.available = false;
 }
 static void onDestroy(effect_runtime *rt) { if (rt == owner) stop(); }
 
 BOOL APIENTRY DllMain(HMODULE m, DWORD reason, LPVOID) {
     if (reason == DLL_PROCESS_ATTACH) {
         self = m; QueryPerformanceFrequency(&freq); if (!reshade::register_addon(m)) return FALSE;
-        layer::registerEvents(); reshade::register_event<reshade::addon_event::reshade_present>(onPresent); reshade::register_event<reshade::addon_event::destroy_effect_runtime>(onDestroy);
+        layer::registerEvents(); tweaks::registerEvents(); reshade::register_event<reshade::addon_event::reshade_present>(onPresent); reshade::register_event<reshade::addon_event::destroy_effect_runtime>(onDestroy);
     } else if (reason == DLL_PROCESS_DETACH) reshade::unregister_addon(m);
     return TRUE;
 }

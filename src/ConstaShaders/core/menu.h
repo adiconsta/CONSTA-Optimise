@@ -40,7 +40,7 @@ public:
     std::function<std::string()> clipboardGet; std::function<void(const std::string &)> clipboardSet;
     /// Captura curata: intoarce folderul unde a fost salvata (gol = eroare).
     std::function<std::string(std::vector<unsigned char> &&rgba, unsigned w, unsigned h)> saveShot;
-    std::function<void(App &)> devPanel; // doar in versiunea de dezvoltare
+    std::function<void(App &)> devPanel, devValues; // doar in versiunea de dezvoltare
     const char *version = "0.2";
     std::string locked; // daca nu e gol: licenta nu permite; meniul arata doar mesajul
 
@@ -64,10 +64,13 @@ public:
     void note(const char *icon, const char *text, unsigned color);
     void gap(float px);
     float S = 1, innerW = 0;
-
-private:
     enum Fmt { F_Signed, F_Percent, F_Px, F_Px1 };
     bool slider(const char *id, const char *label, float *v, float lo, float hi, float def, Fmt f = F_Signed, bool enabled = true);
+    ImFont *font() const { return fText; }
+    ImFont *titleFont() const { return fTitle; }
+    void toastMsg(const std::string &t, const std::string &sub = "") { toast(t, sub); }
+
+private:
     void keyRow(int b, const char *label, const char *sub);
     int segmented(const char *id, const char *const *items, const char *const *icons, int n, int cur, float h);
     bool swatches(const char *id, const unsigned *cols, int n, int *cur);

@@ -70,12 +70,13 @@ void onReset(command_list *c) { if (Slot *s = slot(c, false)) s->idx = 0; }
 // ---------------- cautarea efectelor: doar in versiunea de dezvoltare si doar cu serverul local pornit ----------------
 std::filesystem::path mapFile; std::vector<int> cand; int half = 0; bool hunting = false; bool mapLoaded = false;
 
-bool localServer() { // FXServer trebuie sa ruleze pe acest PC; pe serverele altora cautarea nu porneste
+bool localServerImpl() { // FXServer trebuie sa ruleze pe acest PC; pe serverele altora cautarea nu porneste
     static ULONGLONG next = 0; static bool ok = false; ULONGLONG now = GetTickCount64(); if (now < next) return ok; next = now + 2000; ok = false;
     HANDLE h = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0); if (h == INVALID_HANDLE_VALUE) return false;
     PROCESSENTRY32W pe = { sizeof pe }; for (BOOL b = Process32FirstW(h, &pe); b; b = Process32NextW(h, &pe)) if (!_wcsicmp(pe.szExeFile, L"FXServer.exe")) { ok = true; break; }
     CloseHandle(h); return ok;
 }
+bool localServer() { return localServerImpl(); }
 void loadMap() { // serverul local poate porni si dupa joc: citim ce s-a gasit deja inainte sa salvam ceva nou
     if (mapLoaded) return; mapLoaded = true;
     std::ifstream f(mapFile); std::string cat, hex; std::unique_lock<std::shared_mutex> l(mtx);
@@ -108,6 +109,12 @@ void panel(App &a) {
 }
 #endif
 } // namespace
+
+#ifdef CONSTA_DEV
+bool layer::localServer() { return localServerImpl(); }
+#else
+bool layer::localServer() { return false; }
+#endif
 
 void layer::registerEvents() {
     for (const FxEntry &e : kMap) if (e.hash) known[e.hash] = e.cat;

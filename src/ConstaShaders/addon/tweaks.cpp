@@ -1,0 +1,204 @@
+#include "tweaks.h"
+#include "layer.h"
+#include "reflect.h"
+#include "../core/menu.h"
+#include "../core/fonts_icons.h"
+#include <reshade.hpp>
+#include <imgui.h>
+#include <algorithm>
+#include <fstream>
+#include <mutex>
+#include <unordered_map>
+
+using namespace reshade::api;
+
+namespace {
+#ifdef CONSTA_DEV
+struct CB { std::string name; uint32_t size = 0; std::vector<reflect::Var> vars; std::vector<float> last; uint32_t writes = 0; bool useful = false; };
+struct Bind { int stage; uint32_t slot; int cb; };
+struct Ov { int cb; uint32_t offset; float mult; };
+
+std::mutex mtx;
+std::vector<CB> cbs; std::unordered_map<std::string, int> cbByKey;
+std::unordered_map<uint64_t, std::vector<Bind>> byPipeline;
+std::unordered_map<uint64_t, int> bufToCb;
+std::unordered_map<uint64_t, uint8_t *> mapped;
+std::vector<Ov> ovs; std::unordered_map<std::string, float> saved; // „buffer|marime|variabila|componenta” -> multiplicator
+std::filesystem::path file; bool applying = false;
+
+struct Cur { command_list *c = nullptr; uint64_t pipe[2] = {}; uint64_t buf[2][16] = {}; } cur[4]; int nextCur = 0;
+Cur &state(command_list *c) { for (Cur &s : cur) if (s.c == c) return s; Cur &s = cur[nextCur++ & 3]; s = {}; s.c = c; return s; }
+
+const char *kUseful[] = { "fog", "sky", "sun", "moon", "star", "cloud", "light", "haze", "expos", "bloom", "ambient", "dir", "height", "dens", "atmos", "scatter", "horizon", "zenith", "weather", "rain", "snow", "lamp", "glow", "tone", "color", "colour" };
+bool usefulName(std::string s) { std::transform(s.begin(), s.end(), s.begin(), ::tolower); for (const char *k : kUseful) if (s.find(k) != std::string::npos) return true; return false; }
+std::string key(const CB &c, const std::string &var, int comp) { return c.name + "|" + std::to_string(c.size) + "|" + var + "|" + std::to_string(comp); }
+
+void rebuild() { // lista de modificari activa, din cele salvate (sub mtx)
+    ovs.clear();
+    for (int i = 0; i < (int)cbs.size(); i++) for (const auto &v : cbs[i].vars) for (int k = 0; k < 4 && k * 4u < v.size; k++) { auto it = saved.find(key(cbs[i], v.name, k)); if (it != saved.end() && std::fabs(it->second - 1) > 0.001f) ovs.push_back({ i, v.offset + k * 4, it->second }); }
+}
+void load() { std::ifstream f(file); std::string line; while (std::getline(f, line)) { size_t e = line.rfind('='); if (e != std::string::npos) saved[line.substr(0, e)] = (float)atof(line.c_str() + e + 1); } }
+void save() { std::ofstream f(file, std::ios::trunc); for (auto &s : saved) if (std::fabs(s.second - 1) > 0.001f) f << s.first << "=" << s.second << "\n"; }
+
+int stageIndex(uint32_t st, bool pipeline) {
+    if (pipeline) return (st & (uint32_t)pipeline_stage::pixel_shader) ? 1 : (st & (uint32_t)pipeline_stage::vertex_shader) ? 0 : -1;
+    return (st & (uint32_t)shader_stage::pixel) ? 1 : (st & (uint32_t)shader_stage::vertex) ? 0 : -1;
+}
+void link(Cur &s, int st) { // leaga bufferele legate acum de numele constantelor din shaderul curent
+    auto it = byPipeline.find(s.pipe[st]); if (it == byPipeline.end()) return;
+    for (const Bind &b : it->second) if (b.stage == st && b.slot < 16 && s.buf[st][b.slot]) bufToCb[s.buf[st][b.slot]] = b.cb;
+}
+
+void onInit(device *dev, pipeline_layout, uint32_t n, const pipeline_subobject *sub, pipeline p) {
+    if (dev->get_api() != device_api::d3d11) return;
+    std::vector<Bind> binds;
+    std::lock_guard<std::mutex> l(mtx);
+    for (uint32_t i = 0; i < n; i++) {
+        int st = sub[i].type == pipeline_subobject_type::pixel_shader ? 1 : sub[i].type == pipeline_subobject_type::vertex_shader ? 0 : -1;
+        if (st < 0 || !sub[i].data) continue;
+        const shader_desc &sd = *(const shader_desc *)sub[i].data;
+        for (auto &b : reflect::parse(sd.code, sd.code_size)) {
+            std::string k = b.name + "#" + std::to_string(b.size); auto it = cbByKey.find(k); int idx;
+            if (it != cbByKey.end()) idx = it->second;
+            else {
+                if (b.size == 0 || b.size > 65536 || cbs.size() > 4000) continue;
+                CB c; c.name = b.name; c.size = b.size; c.vars = b.vars; c.last.assign(b.size / 4, 0.0f);
+                c.useful = usefulName(c.name); for (auto &v : c.vars) c.useful |= usefulName(v.name);
+                idx = (int)cbs.size(); cbs.push_back(std::move(c)); cbByKey[k] = idx; rebuild();
+            }
+            binds.push_back({ st, b.slot, idx });
+        }
+    }
+    if (!binds.empty()) byPipeline[p.handle] = std::move(binds);
+}
+void onDestroy(device *, pipeline p) { std::lock_guard<std::mutex> l(mtx); byPipeline.erase(p.handle); }
+
+void onBind(command_list *c, pipeline_stage st, pipeline p) {
+    int s = stageIndex((uint32_t)st, true); if (s < 0) return;
+    std::lock_guard<std::mutex> l(mtx); Cur &cs = state(c); cs.pipe[s] = p.handle;
+    if (((uint32_t)st & (uint32_t)pipeline_stage::vertex_shader) && s == 1) { cs.pipe[0] = p.handle; link(cs, 0); }
+    link(cs, s);
+}
+void onPush(command_list *c, shader_stage st, pipeline_layout, uint32_t, const descriptor_table_update &u) {
+    if (u.type != descriptor_type::constant_buffer || !u.descriptors) return;
+    const auto *r = (const buffer_range *)u.descriptors; std::lock_guard<std::mutex> l(mtx); Cur &cs = state(c);
+    for (int s = 0; s < 2; s++) {
+        if (!(((uint32_t)st) & (s ? (uint32_t)shader_stage::pixel : (uint32_t)shader_stage::vertex))) continue;
+        for (uint32_t i = 0; i < u.count && u.binding + i < 16; i++) cs.buf[s][u.binding + i] = r[i].buffer.handle;
+        link(cs, s);
+    }
+}
+
+void patch(int cb, uint8_t *data, uint64_t offset, uint64_t size) { // sub mtx
+    CB &c = cbs[cb]; c.writes++;
+    for (const Ov &o : ovs) if (o.cb == cb && o.offset >= offset && o.offset + 4 <= offset + size) { float *f = (float *)(data + (o.offset - offset)); *f *= o.mult; }
+    if (offset == 0) memcpy(c.last.data(), data, std::min<size_t>(size, c.last.size() * 4)); // dupa modificare: vezi ce primeste jocul
+}
+void onMap(device *, resource r, uint64_t, uint64_t, map_access a, void **data) {
+    if (!data || !*data || a == map_access::read_only) return;
+    std::lock_guard<std::mutex> l(mtx); if (bufToCb.count(r.handle)) mapped[r.handle] = (uint8_t *)*data;
+}
+void onUnmap(device *, resource r) {
+    std::lock_guard<std::mutex> l(mtx); auto m = mapped.find(r.handle); if (m == mapped.end()) return;
+    auto it = bufToCb.find(r.handle); if (it != bufToCb.end() && applying) patch(it->second, m->second, 0, cbs[it->second].size); else if (it != bufToCb.end()) { CB &c = cbs[it->second]; c.writes++; memcpy(c.last.data(), m->second, c.last.size() * 4); }
+    mapped.erase(m);
+}
+thread_local bool inUpdate = false;
+bool onUpdate(device *dev, const void *data, resource r, uint64_t offset, uint64_t size) {
+    if (inUpdate || !data) return false;
+    std::unique_lock<std::mutex> l(mtx); auto it = bufToCb.find(r.handle); if (it == bufToCb.end()) return false;
+    CB &c = cbs[it->second]; if (size == UINT64_MAX) size = c.size; if (offset + size > c.size) return false;
+    std::vector<uint8_t> copy((const uint8_t *)data, (const uint8_t *)data + size); bool any = false;
+    if (applying) for (const Ov &o : ovs) any |= o.cb == it->second && o.offset >= offset && o.offset + 4 <= offset + size;
+    patch(it->second, copy.data(), offset, size);
+    if (!applying) { // fara modificari: doar am citit valorile; le punem la loc pe cele originale
+        if (offset == 0) memcpy(c.last.data(), data, std::min<size_t>(size, c.last.size() * 4));
+        return false;
+    }
+    if (!any) return false;
+    l.unlock(); inUpdate = true; dev->update_buffer_region(copy.data(), r, offset, size); inUpdate = false; return true;
+}
+
+// ---------------- panoul ----------------
+int open = -1; std::string selVar; bool onlyUseful = true;
+void panel(consta::App &a) {
+    char b[160];
+    std::vector<int> list; size_t total = 0;
+    { std::lock_guard<std::mutex> l(mtx); for (int i = 0; i < (int)cbs.size(); i++) if (cbs[i].writes && (!onlyUseful || cbs[i].useful)) list.push_back(i); total = cbs.size();
+      std::sort(list.begin(), list.end(), [](int x, int y) { return cbs[x].name < cbs[y].name; }); }
+    snprintf(b, sizeof b, a.T("%d folosite acum, %d în total", "%d in use now, %d total"), (int)list.size(), (int)total); a.caption(a.T("VALORILE JOCULUI", "GAME VALUES"), b);
+    if (!layer::localServer()) { a.note(ICON_SHIELD, a.T("Pornește serverul local de test (FXServer) pe acest PC. Valorile nu se pot schimba pe serverele altora.", "Start the local test server (FXServer) on this PC. Values can't be changed on other servers."), 0xFF3CBEFF); return; }
+    if (!total) { a.note(ICON_SEARCH, a.T("Jocul nu a trimis încă nicio valoare cu nume. Intră în lume și așteaptă câteva secunde. Dacă rămâne gol, GTA a scos numele din shadere și trebuie altă metodă.", "The game hasn't sent any named values yet. Enter the world and wait a few seconds. If it stays empty, GTA stripped the names and another method is needed."), 0xFFFFAF64); return; }
+    a.note(ICON_LIGHT, a.T("Deschide un grup, alege o valoare și mută glisorul: 100% e valoarea jocului, 0% o oprește. Schimbările se salvează și le poți copia ca să mi le trimiți.", "Open a group, pick a value and move the slider: 100% is the game's value, 0% turns it off. Changes are saved and you can copy them to send to me."), 0xFFFFAF64); a.gap(8);
+    a.toggleRow("useful", ICON_SEARCH, a.T("Doar nume utile", "Useful names only"), a.T("ceață, cer, soare, lumini, nori, expunere…", "fog, sky, sun, lights, clouds, exposure…"), &onlyUseful);
+    float bw = (a.innerW - 10 * a.S) / 2; ImVec2 p = ImGui::GetCursorScreenPos();
+    if (a.button("tcopy", ICON_COPY, a.T("Copiază ce am schimbat", "Copy my changes"), bw)) {
+        std::string t = "CONSTA tweaks\n"; { std::lock_guard<std::mutex> l(mtx); for (auto &s : saved) if (std::fabs(s.second - 1) > 0.001f) { char x[32]; snprintf(x, sizeof x, "=%.3f\n", s.second); t += s.first + x; } }
+        if (a.clipboardSet) a.clipboardSet(t); a.toastMsg(a.T("Copiat", "Copied"), a.T("Trimite-mi textul pe chat", "Send me the text in chat"));
+    }
+    ImGui::SetCursorScreenPos({ p.x + bw + 10 * a.S, p.y });
+    if (a.button("treset", ICON_RESET, a.T("Resetează tot", "Reset all"), bw)) { std::lock_guard<std::mutex> l(mtx); saved.clear(); rebuild(); save(); }
+    a.gap(12);
+    ImDrawList *d = ImGui::GetWindowDrawList(); float S = a.S;
+    for (int i : list) {
+        CB c; { std::lock_guard<std::mutex> l(mtx); c = cbs[i]; }
+        ImGui::PushID(i); ImVec2 q = ImGui::GetCursorScreenPos(); bool click = ImGui::InvisibleButton("cb", { a.innerW, 40 * S }); bool hov = ImGui::IsItemHovered();
+        d->AddRectFilled(q, { q.x + a.innerW, q.y + 40 * S }, IM_COL32(255, 255, 255, open == i ? 34 : hov ? 24 : 14), 12 * S);
+        snprintf(b, sizeof b, "%s", c.name.c_str()); d->AddText(a.titleFont(), 13.5f * S, { q.x + 14 * S, q.y + 11 * S }, IM_COL32(245, 245, 247, 255), b);
+        snprintf(b, sizeof b, "%d %s · %u B", (int)c.vars.size(), a.T("valori", "values"), c.size); ImVec2 m = a.font()->CalcTextSizeA(12 * S, FLT_MAX, 0, b); d->AddText(a.font(), 12 * S, { q.x + a.innerW - m.x - 14 * S, q.y + 12 * S }, IM_COL32(146, 149, 164, 255), b);
+        if (click) { open = open == i ? -1 : i; selVar.clear(); }
+        a.gap(6);
+        if (open == i) {
+            for (auto &v : c.vars) {
+                if (onlyUseful && !usefulName(c.name) && !usefulName(v.name)) continue;
+                ImGui::PushID(v.name.c_str()); ImVec2 r = ImGui::GetCursorScreenPos(); bool vc = ImGui::InvisibleButton("v", { a.innerW, 30 * S }); bool sel = selVar == v.name;
+                if (vc) selVar = sel ? "" : v.name;
+                d->AddRectFilled(r, { r.x + a.innerW, r.y + 30 * S }, IM_COL32(10, 132, 255, sel ? 50 : ImGui::IsItemHovered() ? 22 : 0), 8 * S);
+                d->AddText(a.font(), 12.5f * S, { r.x + 14 * S, r.y + 7 * S }, IM_COL32(200, 202, 214, 255), v.name.c_str());
+                std::string vals; for (uint32_t k = 0; k < 4 && v.offset / 4 + k < c.last.size() && k * 4 < v.size; k++) { char x[24]; snprintf(x, sizeof x, "%s%.3g", k ? "  " : "", c.last[v.offset / 4 + k]); vals += x; }
+                if (v.size > 16) vals += a.T("  (matrice)", "  (matrix)");
+                ImVec2 vm = a.font()->CalcTextSizeA(12 * S, FLT_MAX, 0, vals.c_str()); d->AddText(a.font(), 12 * S, { r.x + a.innerW - vm.x - 12 * S, r.y + 8 * S }, IM_COL32(146, 149, 164, 255), vals.c_str());
+                if (sel && v.size <= 16) {
+                    const char *axis[4] = { "x", "y", "z", "w" };
+                    for (uint32_t k = 0; k < 4 && k * 4 < v.size; k++) {
+                        std::string kk = key(c, v.name, (int)k); float mult; { std::lock_guard<std::mutex> l(mtx); auto it = saved.find(kk); mult = it == saved.end() ? 1.0f : it->second; }
+                        snprintf(b, sizeof b, "%s.%s  (%.3g)", v.name.c_str(), axis[k], v.offset / 4 + k < c.last.size() ? c.last[v.offset / 4 + k] : 0.0f);
+                        if (a.slider(kk.c_str(), b, &mult, 0, 3, 1, consta::App::F_Percent)) { std::lock_guard<std::mutex> l(mtx); saved[kk] = mult; rebuild(); save(); }
+                    }
+                    a.gap(6);
+                }
+                ImGui::PopID();
+            }
+            a.gap(10);
+        }
+        ImGui::PopID();
+    }
+}
+#endif
+} // namespace
+
+void tweaks::registerEvents() {
+#ifdef CONSTA_DEV
+    reshade::register_event<reshade::addon_event::init_pipeline>(onInit); reshade::register_event<reshade::addon_event::destroy_pipeline>(onDestroy);
+    reshade::register_event<reshade::addon_event::bind_pipeline>(onBind); reshade::register_event<reshade::addon_event::push_descriptors>(onPush);
+    reshade::register_event<reshade::addon_event::map_buffer_region>(onMap); reshade::register_event<reshade::addon_event::unmap_buffer_region>(onUnmap);
+    reshade::register_event<reshade::addon_event::update_buffer_region>(onUpdate);
+#endif
+}
+
+void tweaks::attach(consta::App &app, const std::filesystem::path &folder) {
+#ifdef CONSTA_DEV
+    file = folder / L"consta-tweaks.txt"; load(); app.devValues = panel;
+#else
+    (void)app; (void)folder;
+#endif
+}
+
+void tweaks::frame(consta::App &app) {
+#ifdef CONSTA_DEV
+    bool on = app.set.on && layer::localServer(); // modificarile merg doar cu serverul local pornit
+    std::lock_guard<std::mutex> l(mtx); applying = on && !ovs.empty();
+#else
+    (void)app;
+#endif
+}
