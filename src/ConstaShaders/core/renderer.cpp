@@ -122,25 +122,25 @@ void Renderer::runChain(Chain &c, ID3D11ShaderResourceView *s, UINT, UINT, float
     pass(psUp, c.up[2], c.down[3].srv); pass(psUp, c.up[1], c.up[2].srv); pass(psUp, c.up[0], c.up[1].srv);
 }
 
-void Renderer::drawGrade(const Params &p, float split, float time, UINT w, UINT h, float night) {
+void Renderer::drawGrade(const Params &p, float split, float time, UINT w, UINT h, float night, float dehaze) {
     D3D11_MAPPED_SUBRESOURCE m;
     if (FAILED(ctx->Map(cb, 0, D3D11_MAP_WRITE_DISCARD, 0, &m))) return;
     Consts c = {}; for (int i = 0; i < P_COUNT; i++) c.p[i] = p[i];
-    c.p[15] = split; c.px[0] = 1.0f / w; c.px[1] = 1.0f / h; c.px[2] = (float)w; c.px[3] = (float)h; c.misc[0] = time; c.misc[2] = night;
+    c.p[15] = split; c.px[0] = 1.0f / w; c.px[1] = 1.0f / h; c.px[2] = (float)w; c.px[3] = (float)h; c.misc[0] = time; c.misc[2] = night; c.misc[3] = dehaze;
     memcpy(m.pData, &c, sizeof c); ctx->Unmap(cb, 0);
     ctx->PSSetShader(psGrade, nullptr, 0);
     ctx->Draw(3, 0);
 }
 
-void Renderer::grade(const Params &p, float split, float time, bool active, float night) {
-    if (!active && night <= 0) { ctx->CopyResource(out.tex, src.tex); return; }
-    if ((std::fabs(p[P_Clarity]) > 0.001f || night > 0) && !softReady) { runChain(soft, src.srv, W, H, 0); softReady = true; }
+void Renderer::grade(const Params &p, float split, float time, bool active, float night, float dehaze) {
+    if (!active && night <= 0 && dehaze <= 0) { ctx->CopyResource(out.tex, src.tex); return; }
+    if ((std::fabs(p[P_Clarity]) > 0.001f || night > 0 || dehaze > 0) && !softReady) { runChain(soft, src.srv, W, H, 0); softReady = true; }
     if (p[P_Bloom] > 0.0f && !glowReady) { runChain(glow, src.srv, W, H, 0.62f); glowReady = true; }
     ID3D11ShaderResourceView *none[3] = {}; ctx->PSSetShaderResources(0, 3, none);
     ctx->OMSetRenderTargets(1, &out.rtv.p, nullptr);
     ID3D11ShaderResourceView *v[3] = { src.srv, soft.up[1].srv, glow.up[0].srv }; ctx->PSSetShaderResources(0, 3, v);
     viewport(ctx, 0, 0, (float)W, (float)H);
-    drawGrade(p, split, time, W, H, night);
+    drawGrade(p, split, time, W, H, night, dehaze);
 }
 
 void Renderer::prepareThumbs(const Params *all, int n) {

@@ -88,7 +88,7 @@ private:
     std::filesystem::path file; Input in;
     bool open = false; float openA = 0, time = 0, saveIn = -1, fps = 0;
     int capture = -1; float toastA = 0, toastT = 0; std::string toastText, toastSub;
-    Params shown; bool shownInit = false; float shownNight = 0; int confirmSlot = -1; float confirmT = 0;
+    Params shown; bool shownInit = false; float shownNight = 0, shownHaze = 0; int confirmSlot = -1; float confirmT = 0;
     float dts[512] = {}; int dtN = 0; float low1 = 0, lowT = 0;
     float benchT = 0; std::vector<float> benchDt; float benchSum[2] = {}, benchLow[2] = {};
     bool shotPending = false; float cardY0 = 0;

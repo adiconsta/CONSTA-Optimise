@@ -8,7 +8,7 @@ cbuffer C : register(b0)
     float4 p2; // vibranta, tonuri de film, claritate, contururi
     float4 p3; // stralucire, vigneta, granulatie, linia inainte/dupa (0..1; <0 = oprita)
     float4 px; // 1/latime, 1/inaltime, latime, inaltime
-    float4 misc; // timp, prag stralucire, nopti luminoase (0..1), 0
+    float4 misc; // timp, prag stralucire, nopti luminoase (0..1), anti-ceata (0..1)
 };
 Texture2D tSrc : register(t0);
 Texture2D tBlur : register(t1);
@@ -90,6 +90,18 @@ float4 PSGrade(V i) : SV_Target
         float mid = 1.0 - pow(abs(lc * 2.0 - 1.0), 2.0);
         float d = clamp(lc - lb, -0.25, 0.25);
         c += d * p2.z * 0.75 * (0.25 + 0.75 * mid);
+    }
+    // anti-ceata: estimeaza cat din fiecare zona e „voal” de ceata (canalul intunecat, ca la Dehaze din Lightroom) si il scoate
+    if (misc.w > 0.0)
+    {
+        float3 A = 0.0; // culoarea cetii: cea mai luminoasa zona din jumatatea de sus (cer / orizont)
+        [unroll] for (int y = 0; y < 2; y++) [unroll] for (int x = 0; x < 4; x++) A = max(A, tBlur.SampleLevel(sLin, float2((x + 0.5) / 4.0, 0.08 + y * 0.18), 0).rgb);
+        A = clamp(A, 0.30, 0.98);
+        float3 b = tBlur.Sample(sLin, i.uv).rgb;
+        float dark = min(min(b.r / A.r, b.g / A.g), b.b / A.b);
+        float t = max(1.0 - misc.w * 0.9 * saturate(dark), 0.30);
+        float3 d = (c - A) / t + A;
+        c = lerp(c, d, smoothstep(0.0, 0.15, 1.0 - t)); // unde nu e ceata, imaginea ramane neatinsa
     }
     c = saturate(c);
 
