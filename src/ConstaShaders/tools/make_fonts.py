@@ -4,10 +4,12 @@ import sys, json, io
 from fontTools import subset
 from fontTools.ttLib import TTFont
 med, bold, luc, cps, out = sys.argv[1:]
-TEXT = list(range(0x20, 0x7F)) + list(range(0xA0, 0x180)) + [0x218, 0x219, 0x21A, 0x21B, 0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x201E, 0x2022, 0x2026, 0x2192, 0x2212]
+TEXT = list(range(0x20, 0x7F)) + list(range(0xA0, 0x180)) + [0x218, 0x219, 0x21A, 0x21B, 0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x201E, 0x2022, 0x2026, 0x2192, 0x2212, 0x203A]
 ICONS = dict(LOOKS='palette', IMAGE='sliders-horizontal', EFFECTS='cloud-lightning', SETTINGS='settings', POWER='power', CLOUD='cloud', RAIN='cloud-rain',
   SMOKE='cloud-fog', BOLT='zap', BLOOD='droplet', RESET='rotate-ccw', COPY='copy', PASTE='clipboard-paste', SAVE='save', CHECK='check', COMPARE='columns-2',
-  SHIELD='shield-check', KEY='keyboard', CLOSE='x', WARN='triangle-alert', TRASH='trash-2', BOOK='bookmark', LEFT='chevron-left', RIGHT='chevron-right', EYE='eye', GLOBE='globe', SEARCH='search')
+  SHIELD='shield-check', KEY='keyboard', CLOSE='x', WARN='triangle-alert', TRASH='trash-2', BOOK='bookmark', LEFT='chevron-left', RIGHT='chevron-right', EYE='eye', GLOBE='globe', SEARCH='search',
+  HOME='house', WORLD='cloud-sun', LIGHT='lightbulb', CROSS='crosshair', CAMERA='camera', GAUGE='gauge', MOON='moon', SUN='sun', RAYS='sun-dim', PUDDLE='waves',
+  HEAT='thermometer-sun', HALO='circle-dot', GLOW='sparkles', STAR='star', LOCK='lock', PLAY='play', FOLDER='folder-open', WIND='wind', LAYERS='layers', MONITOR='monitor', TIMER='timer')
 cp = json.load(open(cps))
 def sub(path, uni):
     f = TTFont(path)

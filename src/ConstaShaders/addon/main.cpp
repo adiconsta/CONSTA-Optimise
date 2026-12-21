@@ -1,6 +1,10 @@
 // CONSTA Shaders: add-on ReShade. Legatura dintre joc si meniu; tot desenul e in core/.
 #include "../core/menu.h"
 #include "layer.h"
+#include "license.h"
+#include <shlobj.h>
+#include <wincodec.h>
+#include <thread>
 #include <reshade.hpp>
 
 using namespace reshade::api;
@@ -25,6 +29,26 @@ static void clipSet(HWND w, const std::string &s) {
     if (h) GlobalFree(h);
 }
 
+// captura curata: PNG prin WIC, pe un fir separat, ca jocul sa nu se opreasca
+static bool writePng(const std::wstring &path, const std::vector<unsigned char> &px, unsigned w, unsigned h) {
+    bool ok = false; HRESULT ci = CoInitializeEx(nullptr, COINIT_MULTITHREADED); IWICImagingFactory *f = nullptr; IWICStream *st = nullptr; IWICBitmapEncoder *enc = nullptr; IWICBitmapFrameEncode *fr = nullptr;
+    if (SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&f))) && SUCCEEDED(f->CreateStream(&st)) && SUCCEEDED(st->InitializeFromFilename(path.c_str(), GENERIC_WRITE))
+        && SUCCEEDED(f->CreateEncoder(GUID_ContainerFormatPng, nullptr, &enc)) && SUCCEEDED(enc->Initialize(st, WICBitmapEncoderNoCache)) && SUCCEEDED(enc->CreateNewFrame(&fr, nullptr)) && SUCCEEDED(fr->Initialize(nullptr))) {
+        WICPixelFormatGUID pf = GUID_WICPixelFormat32bppRGBA; fr->SetSize(w, h);
+        ok = SUCCEEDED(fr->SetPixelFormat(&pf)) && IsEqualGUID(pf, GUID_WICPixelFormat32bppRGBA) && SUCCEEDED(fr->WritePixels(h, w * 4, (UINT)px.size(), (BYTE *)px.data())) && SUCCEEDED(fr->Commit()) && SUCCEEDED(enc->Commit());
+    }
+    if (fr) fr->Release(); if (enc) enc->Release(); if (st) st->Release(); if (f) f->Release(); if (SUCCEEDED(ci)) CoUninitialize();
+    return ok;
+}
+static std::string saveShot(std::vector<unsigned char> &&px, unsigned w, unsigned h) {
+    PWSTR pics = nullptr; if (FAILED(SHGetKnownFolderPath(FOLDERID_Pictures, 0, nullptr, &pics))) return "";
+    std::filesystem::path dir = std::filesystem::path(pics) / L"CONSTA Shaders"; CoTaskMemFree(pics); std::error_code ec; std::filesystem::create_directories(dir, ec);
+    SYSTEMTIME t; GetLocalTime(&t); wchar_t n[64]; swprintf(n, 64, L"CONSTA_%04d-%02d-%02d_%02d-%02d-%02d.png", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+    std::wstring path = (dir / n).wstring();
+    std::thread([path, px = std::move(px), w, h] { if (!writePng(path, px, w, h)) log("captura nu a putut fi salvata", reshade::log::level::warning); }).detach();
+    return "Imagini › CONSTA Shaders";
+}
+
 static void stop() { if (app) { app->shutdown(); delete app; app = nullptr; } owner = nullptr; }
 
 static void onPresent(effect_runtime *rt) {
@@ -35,10 +59,13 @@ static void onPresent(effect_runtime *rt) {
         D3D11_TEXTURE2D_DESC d; bb->GetDesc(&d); if (d.Width < 640 || d.Height < 360) return; // ferestrele mici (lansator, splash) nu ne intereseaza
         app = new consta::App(); owner = rt; HWND w = (HWND)rt->get_hwnd();
         app->clipboardGet = [w] { return clipGet(w); }; app->clipboardSet = [w](const std::string &s) { clipSet(w, s); };
+        app->saveShot = saveShot;
         layer::attach(*app, folder());
         if (!app->init(reinterpret_cast<ID3D11Device *>(dev->get_native()), folder() / L"consta-shaders.ini")) { log("nu a pornit: " + app->render.error, reshade::log::level::error); failed = true; stop(); return; }
         log("pornit, " + std::to_string(d.Width) + "x" + std::to_string(d.Height) + ", format " + std::to_string((int)d.Format)); QueryPerformanceCounter(&lastT);
     }
+    static ULONGLONG nextCheck = 0; // licenta: la pornire si apoi o data pe minut (aplicatia o reinnoieste)
+    if (GetTickCount64() >= nextCheck) { nextCheck = GetTickCount64() + 60000; app->locked = license::check(folder() / L"consta-shaders.key", app->set.english); }
     consta::Input in; LARGE_INTEGER t; QueryPerformanceCounter(&t); in.dt = (float)((double)(t.QuadPart - lastT.QuadPart) / (double)freq.QuadPart); lastT = t;
     auto key = [&](int k) { in.down[k] = rt->is_key_down(k); in.pressed[k] = rt->is_key_pressed(k); };
     for (int k : { 0x10, 0x11, 0x12 }) in.down[k] = rt->is_key_down(k);
@@ -46,7 +73,7 @@ static void onPresent(effect_runtime *rt) {
     static const int mb[5] = { 1, 2, 4, 5, 6 }; for (int i = 0; i < 5; i++) { in.down[mb[i]] = rt->is_mouse_button_down(i); in.pressed[mb[i]] = rt->is_mouse_button_pressed(i); }
     uint32_t x = 0, y = 0; int16_t wheel = 0; rt->get_mouse_cursor_position(&x, &y, &wheel); in.mx = (float)(int32_t)x; in.my = (float)(int32_t)y; in.wheel = wheel;
     if (app->frame(bb, in)) rt->block_input_next_frame();
-    layer::frame(*app);
+    if (app->locked.empty()) layer::frame(*app); else for (auto &f : app->fx) f.available = false;
 }
 static void onDestroy(effect_runtime *rt) { if (rt == owner) stop(); }
 

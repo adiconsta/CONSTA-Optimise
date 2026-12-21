@@ -9,6 +9,7 @@
 #include <cmath>
 #include <fstream>
 #include <vector>
+#include "../core/menu.h"
 static const char *SH = R"(Texture2D t:register(t0);SamplerState s:register(s0);struct V{float4 p:SV_Position;float2 u:TEXCOORD0;};
 V VS(uint i:SV_VertexID){V o;o.u=float2((i<<1)&2,i&2);o.p=float4(o.u*float2(2,-2)+float2(-1,1),0,1);return o;}
 float4 PSScene(V i):SV_Target{return float4(t.Sample(s,i.u).rgb,1);}
@@ -20,7 +21,7 @@ static void check(bool ok, const char *what) { printf("%s %s\n", ok ? "OK   " : 
 static HRESULT(STDMETHODCALLTYPE *realDesc)(IDXGIAdapter *, DXGI_ADAPTER_DESC *);
 static HRESULT STDMETHODCALLTYPE testDesc(IDXGIAdapter *a, DXGI_ADAPTER_DESC *d) { HRESULT h = realDesc(a, d); if (SUCCEEDED(h) && d->DeviceId == 0x8C) { d->VendorId = 0x10DE; d->DeviceId = 1; } return h; }
 int main(int argc, char **argv) {
-    setvbuf(stdout, nullptr, _IONBF, 0); bool dev = argc > 2 && !strcmp(argv[2], "dev");
+    setvbuf(stdout, nullptr, _IONBF, 0); bool dev = argc > 2 && !strcmp(argv[2], "dev"), lockedRun = argc > 2 && !strcmp(argv[2], "locked");
     FILE *f = fopen(argv[1], "rb"); unsigned W = 0, H = 0; if (!f || fscanf(f, "P6 %u %u 255", &W, &H) != 2) return 2; fgetc(f); std::vector<unsigned char> rgb((size_t)W * H * 3), px((size_t)W * H * 4, 255); fread(rgb.data(), 1, rgb.size(), f); fclose(f);
     for (size_t i = 0; i < (size_t)W * H; i++) memcpy(&px[i * 4], &rgb[i * 3], 3);
     WNDCLASSW wc = {}; wc.lpfnWndProc = proc; wc.hInstance = GetModuleHandleW(nullptr); wc.lpszClassName = L"grcWindow"; RegisterClassW(&wc);
@@ -51,12 +52,20 @@ int main(int argc, char **argv) {
     auto click = [&](int x, int y) { move(x, y); PostMessageW(w, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(x, y)); frames(4); PostMessageW(w, WM_LBUTTONUP, 0, MAKELPARAM(x, y)); frames(4); };
     auto diff = [&](const std::vector<unsigned char> &a, const std::vector<unsigned char> &z, UINT x0, UINT x1, UINT y0, UINT y1) { double s = 0; size_t n = 0; for (UINT y = y0; y < y1; y++) for (UINT x = x0; x < x1; x++) for (int k = 0; k < 3; k++) { size_t i = ((size_t)y * lw + x) * 3 + k; s += std::abs((int)a[i] - z[i]); n++; } return n ? s / n : 0; };
     frames(260); auto base = grab("r0-inainte.ppm"); check(GetModuleHandleW(L"consta-shaders.addon64") != nullptr, "add-on-ul e incarcat de ReShade"); check(diff(base, rgb, 0, lw / 3, lh / 2, lh) < 1.5, "fara look, imaginea jocului e neschimbata");
+    consta::Layout L = consta::layout((float)lw, (float)lh, 1, false); float S = L.S, top = L.bodyY + 72 * S;
+    auto nav = [&](int t) { click((int)L.navCenterX(), (int)(L.navItemY(t) + 31 * S)); frames(30); };
     key(VK_INSERT); frames(70); auto m1 = grab("r1-meniu.ppm"); check(diff(m1, base, lw * 80 / 100, lw * 97 / 100, lh / 10, lh * 9 / 10) > 15, "tasta Insert deschide meniul");
-    float S = lh / 1080.0f; click((int)(lw - (24 + 20 + 412 - 100) * S), (int)((40 + 20 + 161 + 155 + 70) * S)); frames(70); auto m2 = grab("r2-cinematic.ppm"); check(diff(m2, base, 0, lw / 3, lh / 2, lh) > 3, "click pe Cinematic schimba imaginea");
-    if (dev) { click((int)(lw - (24 + 20 + 412 - 257) * S), (int)(150 * S)); frames(60); auto a = grab("r3-efecte.ppm"); click((int)(lw - 300 * S), (int)((40 + 20 + 161 + 30) * S)); frames(60); auto z = grab("r4-fara-nori.ppm"); check(diff(a, z, lw * 30 / 100, lw * 40 / 100, lh * 15 / 100, lh * 25 / 100) > 15, "Fara nori opreste doar stratul de nori"); check(diff(a, z, 0, lw / 3, lh * 7 / 10, lh) < 3, "restul scenei ramane la fel"); }
-    key(VK_INSERT); frames(60); auto g = grab("r5-joc.ppm"); check(diff(g, m2, lw * 80 / 100, lw * 97 / 100, lh / 10, lh * 9 / 10) > 15, "Insert inchide meniul"); check(diff(g, base, 0, lw / 3, lh / 2, lh) > 3, "look-ul ramane pornit cu meniul inchis");
+    if (lockedRun) {
+        check(diff(m1, base, 0, lw / 3, lh / 2, lh) < 1.5, "fara licenta, look-ul salvat nu se aplica");
+        key(VK_INSERT); frames(60); auto z = grab("r2-inchis.ppm"); check(diff(z, base, 0, lw, 0, lh) < 1.5, "fara licenta, jocul ramane neatins");
+        rt->Release(); bb->Release(); c->ClearState(); c->Flush(); sc->Release(); printf("esecuri: %d\n", fails); return fails ? 1 : 0;
+    }
+    nav(consta::T_Looks); float g = 10 * S, cw = (L.innerW - g) / 2, ch = cw * 9 / 16 + 32 * S, gy = top + 24 * S;
+    click((int)(L.innerX + cw + g + cw / 2), (int)(gy + 2 * (ch + g) + ch / 2)); frames(70); auto m2 = grab("r2-cinematic.ppm"); check(diff(m2, base, 0, lw / 3, lh / 2, lh) > 3, "click pe Cinematic schimba imaginea");
+    if (dev) { nav(consta::T_World); auto a = grab("r3-lume.ppm"); click((int)(L.innerX + L.innerW / 2), (int)(top + 24 * S + 29 * S)); frames(60); auto z = grab("r4-fara-nori.ppm"); check(diff(a, z, lw * 30 / 100, lw * 40 / 100, lh * 15 / 100, lh * 25 / 100) > 15, "Fara nori opreste doar stratul de nori"); check(diff(a, z, 0, lw / 3, lh * 7 / 10, lh) < 3, "restul scenei ramane la fel"); }
+    key(VK_INSERT); frames(60); auto g5 = grab("r5-joc.ppm"); check(diff(g5, m2, lw * 80 / 100, lw * 97 / 100, lh / 10, lh * 9 / 10) > 15, "Insert inchide meniul"); check(diff(g5, base, 0, lw / 3, lh / 2, lh) > 3, "look-ul ramane pornit cu meniul inchis");
     // jocul isi schimba rezolutia: add-on-ul nu are voie sa tina referinte la vechea imagine
     rt->Release(); bb->Release(); c->ClearState(); c->Flush(); HRESULT hr = sc->ResizeBuffers(0, 1280, 720, DXGI_FORMAT_UNKNOWN, 0); check(SUCCEEDED(hr), "ResizeBuffers merge (schimbare de rezolutie)"); target(); frames(30); auto q0 = grab(nullptr); key(VK_INSERT); frames(60); auto q1 = grab("r6-720p.ppm"); check(lw == 1280 && diff(q0, q1, lw * 80 / 100, lw * 97 / 100, lh / 10, lh * 9 / 10) > 15, "meniul merge si la 720p");
-    frames(60); std::ifstream ini("consta-shaders.ini"); std::string all((std::istreambuf_iterator<char>(ini)), {}); check(all.find("look=2") != std::string::npos, "setarile sunt salvate");
+    frames(60); std::ifstream ini("consta-shaders.ini"); std::string all((std::istreambuf_iterator<char>(ini)), {}); check(all.find("look=5") != std::string::npos, "setarile sunt salvate");
     rt->Release(); bb->Release(); c->ClearState(); c->Flush(); sc->Release(); frames(0); printf("esecuri: %d\n", fails); return fails ? 1 : 0;
 }

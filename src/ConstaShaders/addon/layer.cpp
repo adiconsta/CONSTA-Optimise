@@ -85,23 +85,25 @@ void saveMap() { std::ofstream f(mapFile, std::ios::trunc); std::shared_lock<std
 void start() { cand.clear(); int n = count; for (int i = 1; i < n; i++) if (entries[i].last && entries[i].cat < 0) cand.push_back(i); half = (int)(cand.size() + 1) / 2; hunting = !cand.empty(); }
 
 void panel(App &a) {
-    a.caption(a.T("Căutare efecte", "Effect finder"), a.T("Doar pentru dezvoltare", "Development only"));
+    a.caption(a.T("CĂUTARE EFECTE", "EFFECT FINDER"), a.T("Doar pentru dezvoltare", "Development only"));
     if (!localServer()) { hunting = false; a.note(ICON_SHIELD, a.T("Pornește serverul local de test (FXServer) pe acest PC. Căutarea nu merge pe serverele altora.", "Start the local test server (FXServer) on this PC. The finder does not run on other servers."), 0xFF3CBEFF); return; }
     loadMap(); char b[256];
     if (!hunting) {
         a.note(ICON_SEARCH, a.T("Uită-te la efectul pe care îl cauți (nori, ploaie, fum), apoi pornește. La fiecare pas ascund jumătate din ce se desenează, iar tu spui dacă a dispărut.", "Look at the effect you want, then start. Each step hides half of what is drawn; say whether it disappeared."), 0xFFFFAF64); a.gap(10);
-        if (a.button("hs", ICON_SEARCH, a.T("Începe căutarea", "Start"), 412 * a.S, true)) start();
+        if (a.button("hs", ICON_SEARCH, a.T("Începe căutarea", "Start"), a.innerW, true)) start();
     } else if (cand.size() > 1) {
         int steps = 0; for (size_t n = cand.size(); n > 1; n = (n + 1) / 2) steps++;
         snprintf(b, sizeof b, a.T("A dispărut efectul de pe ecran? Au rămas %d posibilități, cam %d pași.", "Did the effect disappear? %d candidates left, about %d steps."), (int)cand.size(), steps); a.note(ICON_EYE, b, 0xFFFFAF64); a.gap(10);
-        if (a.button("hy", ICON_CHECK, a.T("Da, a dispărut", "Yes, it is gone"), 412 * a.S, true)) { cand.resize(half); half = (int)(cand.size() + 1) / 2; } a.gap(8);
-        if (a.button("hn", ICON_CLOSE, a.T("Nu, se vede încă", "No, still visible"), 412 * a.S)) { cand.erase(cand.begin(), cand.begin() + half); half = (int)(cand.size() + 1) / 2; } a.gap(8);
-        if (a.button("hc", ICON_RESET, a.T("Renunță", "Cancel"), 412 * a.S)) hunting = false;
+        if (a.button("hy", ICON_CHECK, a.T("Da, a dispărut", "Yes, it is gone"), a.innerW, true)) { cand.resize(half); half = (int)(cand.size() + 1) / 2; } a.gap(8);
+        if (a.button("hn", ICON_CLOSE, a.T("Nu, se vede încă", "No, still visible"), a.innerW)) { cand.erase(cand.begin(), cand.begin() + half); half = (int)(cand.size() + 1) / 2; } a.gap(8);
+        if (a.button("hc", ICON_RESET, a.T("Renunță", "Cancel"), a.innerW)) hunting = false;
     } else {
         Entry &e = entries[cand[0]]; snprintf(b, sizeof b, a.T("Găsit: %016llx. Ce este?", "Found: %016llx. What is it?"), (unsigned long long)e.hash); a.note(ICON_CHECK, b, 0xFF58D130); a.gap(10);
-        const char *ro[] = { "Nori", "Ploaie / zăpadă", "Fum", "Fulgere", "Sânge" }, *en[] = { "Clouds", "Rain / snow", "Smoke", "Lightning", "Blood" }; const char *ic[] = { ICON_CLOUD, ICON_RAIN, ICON_SMOKE, ICON_BOLT, ICON_BLOOD };
-        for (int i = 0; i < FX_COUNT; i++) { if (a.button(kFxKeys[i], ic[i], a.T(ro[i], en[i]), 412 * a.S)) { { std::unique_lock<std::shared_mutex> l(mtx); known[e.hash] = i; e.cat = (int8_t)i; } saveMap(); hunting = false; } a.gap(8); }
-        if (a.button("hx", ICON_CLOSE, a.T("Altceva, ignoră", "Something else, ignore"), 412 * a.S)) hunting = false;
+        static const char *ro[FX_COUNT] = { "Nori", "Ploaie / zăpadă", "Fum", "Fulgere", "Sânge", "Ceață", "Raze de lumină", "Bălți", "Aer tremurat", "Halouri", "Strălucirea luminilor" };
+        static const char *en[FX_COUNT] = { "Clouds", "Rain / snow", "Smoke", "Lightning", "Blood", "Fog", "Light rays", "Puddles", "Heat haze", "Halos", "Light glow" };
+        static const char *ic[FX_COUNT] = { ICON_CLOUD, ICON_RAIN, ICON_WIND, ICON_BOLT, ICON_BLOOD, ICON_SMOKE, ICON_RAYS, ICON_PUDDLE, ICON_HEAT, ICON_HALO, ICON_GLOW };
+        for (int i = 0; i < FX_COUNT; i++) { if (a.button(kFxKeys[i], ic[i], a.T(ro[i], en[i]), a.innerW)) { { std::unique_lock<std::shared_mutex> l(mtx); known[e.hash] = i; e.cat = (int8_t)i; } saveMap(); hunting = false; } a.gap(8); }
+        if (a.button("hx", ICON_CLOSE, a.T("Altceva, ignoră", "Something else, ignore"), a.innerW)) hunting = false;
     }
 }
 #endif

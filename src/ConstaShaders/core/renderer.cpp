@@ -51,7 +51,7 @@ bool Renderer::init(ID3D11Device *device) {
 void Renderer::shutdown() {
     for (auto &t : timers) { t.dis.reset(); t.a.reset(); t.b.reset(); t.used = false; }
     for (Chain *c : { &soft, &glow }) { for (auto &t : c->down) t.reset(); for (auto &t : c->up) t.reset(); }
-    src.reset(); out.reset(); thumbs.reset(); W = H = 0; fmt = DXGI_FORMAT_UNKNOWN; bb = nullptr;
+    src.reset(); out.reset(); thumbs.reset(); staging.reset(); W = H = 0; fmt = DXGI_FORMAT_UNKNOWN; bb = nullptr;
     vs.reset(); psDown.reset(); psUp.reset(); psGrade.reset(); cb.reset(); smp.reset(); rs.reset(); ds.reset();
     ours.reset(); theirs.reset(); ctx1.reset(); ctx.reset(); dev1.reset(); dev = nullptr;
 }
@@ -122,25 +122,25 @@ void Renderer::runChain(Chain &c, ID3D11ShaderResourceView *s, UINT, UINT, float
     pass(psUp, c.up[2], c.down[3].srv); pass(psUp, c.up[1], c.up[2].srv); pass(psUp, c.up[0], c.up[1].srv);
 }
 
-void Renderer::drawGrade(const Params &p, float split, float time, UINT w, UINT h) {
+void Renderer::drawGrade(const Params &p, float split, float time, UINT w, UINT h, float night) {
     D3D11_MAPPED_SUBRESOURCE m;
     if (FAILED(ctx->Map(cb, 0, D3D11_MAP_WRITE_DISCARD, 0, &m))) return;
     Consts c = {}; for (int i = 0; i < P_COUNT; i++) c.p[i] = p[i];
-    c.p[15] = split; c.px[0] = 1.0f / w; c.px[1] = 1.0f / h; c.px[2] = (float)w; c.px[3] = (float)h; c.misc[0] = time;
+    c.p[15] = split; c.px[0] = 1.0f / w; c.px[1] = 1.0f / h; c.px[2] = (float)w; c.px[3] = (float)h; c.misc[0] = time; c.misc[2] = night;
     memcpy(m.pData, &c, sizeof c); ctx->Unmap(cb, 0);
     ctx->PSSetShader(psGrade, nullptr, 0);
     ctx->Draw(3, 0);
 }
 
-void Renderer::grade(const Params &p, float split, float time, bool active) {
-    if (!active) { ctx->CopyResource(out.tex, src.tex); return; }
-    if (std::fabs(p[P_Clarity]) > 0.001f && !softReady) { runChain(soft, src.srv, W, H, 0); softReady = true; }
+void Renderer::grade(const Params &p, float split, float time, bool active, float night) {
+    if (!active && night <= 0) { ctx->CopyResource(out.tex, src.tex); return; }
+    if ((std::fabs(p[P_Clarity]) > 0.001f || night > 0) && !softReady) { runChain(soft, src.srv, W, H, 0); softReady = true; }
     if (p[P_Bloom] > 0.0f && !glowReady) { runChain(glow, src.srv, W, H, 0.62f); glowReady = true; }
     ID3D11ShaderResourceView *none[3] = {}; ctx->PSSetShaderResources(0, 3, none);
     ctx->OMSetRenderTargets(1, &out.rtv.p, nullptr);
     ID3D11ShaderResourceView *v[3] = { src.srv, soft.up[1].srv, glow.up[0].srv }; ctx->PSSetShaderResources(0, 3, v);
     viewport(ctx, 0, 0, (float)W, (float)H);
-    drawGrade(p, split, time, W, H);
+    drawGrade(p, split, time, W, H, night);
 }
 
 void Renderer::prepareThumbs(const Params *all, int n) {
@@ -156,6 +156,26 @@ void Renderer::prepareThumbs(const Params *all, int n) {
 void Renderer::thumbnail(int i, const Params &p) {
     viewport(ctx, (float)(i % kThumbCols * kThumbW), (float)(i / kThumbCols * kThumbH), (float)kThumbW, (float)kThumbH);
     drawGrade(p, -1, 0, kThumbW, kThumbH);
+}
+
+bool Renderer::capture(std::vector<unsigned char> &rgba, UINT &w, UINT &h) {
+    D3D11_TEXTURE2D_DESC d; out.tex->GetDesc(&d);
+    D3D11_TEXTURE2D_DESC sd = d; sd.Usage = D3D11_USAGE_STAGING; sd.BindFlags = 0; sd.MiscFlags = 0; sd.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    if (staging) { D3D11_TEXTURE2D_DESC o; staging->GetDesc(&o); if (o.Width != d.Width || o.Height != d.Height || o.Format != d.Format) staging.reset(); }
+    if (!staging && FAILED(dev->CreateTexture2D(&sd, nullptr, staging.put()))) return false;
+    ctx->CopyResource(staging, out.tex);
+    D3D11_MAPPED_SUBRESOURCE m; if (FAILED(ctx->Map(staging, 0, D3D11_MAP_READ, 0, &m))) return false;
+    w = d.Width; h = d.Height; rgba.resize((size_t)w * h * 4);
+    for (UINT y = 0; y < h; y++) {
+        const unsigned char *s = (const unsigned char *)m.pData + (size_t)y * m.RowPitch; unsigned char *o = &rgba[(size_t)y * w * 4];
+        for (UINT x = 0; x < w; x++, s += 4, o += 4) {
+            if (fmt == DXGI_FORMAT_B8G8R8A8_UNORM) { o[0] = s[2]; o[1] = s[1]; o[2] = s[0]; }
+            else if (fmt == DXGI_FORMAT_R10G10B10A2_UNORM) { unsigned v; memcpy(&v, s, 4); o[0] = (unsigned char)((v & 1023) >> 2); o[1] = (unsigned char)(((v >> 10) & 1023) >> 2); o[2] = (unsigned char)(((v >> 20) & 1023) >> 2); }
+            else { o[0] = s[0]; o[1] = s[1]; o[2] = s[2]; }
+            o[3] = 255;
+        }
+    }
+    ctx->Unmap(staging, 0); return true;
 }
 
 void Renderer::glass() { runChain(soft, out.srv, W, H, 0); softReady = false; }

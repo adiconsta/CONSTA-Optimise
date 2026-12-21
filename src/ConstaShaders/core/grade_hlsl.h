@@ -8,7 +8,7 @@ cbuffer C : register(b0)
     float4 p2; // vibranta, tonuri de film, claritate, contururi
     float4 p3; // stralucire, vigneta, granulatie, linia inainte/dupa (0..1; <0 = oprita)
     float4 px; // 1/latime, 1/inaltime, latime, inaltime
-    float4 misc; // timp, prag stralucire, 0, 0
+    float4 misc; // timp, prag stralucire, nopti luminoase (0..1), 0
 };
 Texture2D tSrc : register(t0);
 Texture2D tBlur : register(t1);
@@ -97,6 +97,13 @@ float4 PSGrade(V i) : SV_Target
     float3 l = pow(c, 2.2);
     if (p3.x > 0.0) l += pow(saturate(tBloom.Sample(sLin, i.uv).rgb), 2.2) * p3.x * 0.85;
     l *= exp2(p0.x * 1.6);
+    if (misc.z > 0.0) // nopti mai luminoase: doar cand scena e intunecata, ziua nu schimba nimic
+    {
+        float avg = 0.0;
+        [unroll] for (int y = 0; y < 4; y++) [unroll] for (int x = 0; x < 4; x++) avg += luma(tBlur.SampleLevel(sLin, float2((x + 0.5) / 4.0, (y + 0.5) / 4.0), 0).rgb);
+        float k = misc.z * saturate((0.30 - avg / 16.0) / 0.22);
+        l = l * exp2(k * 1.7) + k * 0.010;
+    }
     float3 wb = float3(1.0 + p1.y * 0.26 + p1.z * 0.07, 1.0 + p1.y * 0.03 - p1.z * 0.14, 1.0 - p1.y * 0.30 + p1.z * 0.10);
     l *= wb / luma(wb);
     // umar lin la alb: zonele luminoase nu se ard brusc
