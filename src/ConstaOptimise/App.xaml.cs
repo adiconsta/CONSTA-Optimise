@@ -156,6 +156,7 @@ public partial class App : Application
         {
             _servicesStarted = true;
             HardwareMonitorService.Instance.Start();
+            ShadersService.Start();
             if (ProfileService.CheckWindowsUpdate()) _ = OnWindowsUpdatedAsync();
             _timer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
             _timer.Tick += async (_, _) => { await BackgroundRefreshAsync(); await UpdateService.CheckAsync(); };

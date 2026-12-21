@@ -10,7 +10,7 @@
     <RootNamespace>ConstaOptimise</RootNamespace>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>2.10.3</Version>
+    <Version>2.11.2</Version>
     <Product>CONSTA Optimise</Product>
     <Company>CONSTA</Company>
     <Description>CONSTA Optimise</Description>
@@ -38,6 +38,7 @@
   <ItemGroup>
     <Resource Include="Assets\icon.ico" />
     <Resource Include="Assets\logo.png" />
+    <Resource Include="Assets\shaders-preview.jpg" />
     <EmbeddedResource Include="Assets\overlay.html" LogicalName="overlay.html" />
   </ItemGroup>
 

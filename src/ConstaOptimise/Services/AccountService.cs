@@ -22,6 +22,9 @@ public sealed class TokenInfo
     /// <summary>Acces la Cloth Studio: administratorii mereu, ceilalți doar dacă l-a dat adminul (claim „cs”).</summary>
     public bool HasCloth { get; init; }
     public bool CanCloth => IsAdmin || HasCloth;
+    /// <summary>Acces la CONSTA Shaders: administratorii mereu, ceilalți doar dacă l-a dat adminul (claim „sh”).</summary>
+    public bool HasShaders { get; init; }
+    public bool CanShaders => IsAdmin || HasShaders;
     public string DisplayName => string.IsNullOrWhiteSpace(Name) ? (Email ?? "").Split('@')[0] : Name;
     public string LicenseLabel => IsAdmin && LicenseId == "ADMIN" ? Loc.T("lic.admin")
         : IsTrial ? Loc.F("lic.trial", DateTimeOffset.FromUnixTimeMilliseconds(LicenseExpires).LocalDateTime.ToString("dd.MM.yyyy"))
@@ -50,6 +53,8 @@ public static class AccountService
 
     public static TokenInfo Current { get; private set; }
     public static string RefreshToken => _s?.Refresh;
+    /// <summary>Tokenul semnat curent (îl citește și add-on-ul CONSTA Shaders, ca să verifice accesul).</summary>
+    public static string Token => _s?.Token;
     public static bool HasSession => !string.IsNullOrEmpty(_s?.Refresh);
     public static event Action Changed;
 
@@ -76,7 +81,7 @@ public static class AccountService
             var t = new TokenInfo
             {
                 Uid = S("uid"), Email = S("email"), Name = S("name"), Role = S("role"), LicenseId = S("lid"),
-                LicenseExpires = L("lexp"), MachineId = S("mid"), IssuedAt = L("iat"), Expires = L("exp"), IsTrial = L("tr") == 1, HasCloth = L("cs") == 1,
+                LicenseExpires = L("lexp"), MachineId = S("mid"), IssuedAt = L("iat"), Expires = L("exp"), IsTrial = L("tr") == 1, HasCloth = L("cs") == 1, HasShaders = L("sh") == 1,
             };
             if (t.MachineId != MachineId.Current) return null;
             if (checkExpiry)
