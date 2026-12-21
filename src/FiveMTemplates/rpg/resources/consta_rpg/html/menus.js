@@ -197,7 +197,8 @@ function openGarage(p) {
   gar = p; tuner = null;
   if (gSel >= p.list.length || (p.list[0] && p.list[0].current)) gSel = 0;
   // pozele facute cu /pozemasini (mod-uri): le cerem pentru masinile din garaj
-  const need = p.list.map((c) => c.model).filter((m) => !(m in carPics));
+  // cerem din nou si pe cele fara poza (poate s-au facut intre timp cu /pozemasini)
+  const need = p.list.map((c) => c.model).filter((m) => !carPics[m]);
   if (need.length) post('carPics', { models: need });
   $('garage').classList.add('show');
   renderGarage();

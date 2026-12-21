@@ -7,7 +7,8 @@ body.nokeys #keys{display:none!important}
 body.nocompass .loc{display:none!important}
 
 /* ---------- fereastra pe tot ecranul ---------- */
-#big,#garage{background:radial-gradient(1400px 900px at 70% 0%,rgba(28,60,90,.55),rgba(5,8,14,.86) 60%);backdrop-filter:blur(14px)}
+/* fara backdrop-filter: blur-ul pe tot ecranul (4K) facea lag mare cat era meniul deschis */
+#big,#garage{background:radial-gradient(1400px 900px at 70% 0%,rgba(28,60,90,.6),rgba(5,8,14,.93) 60%)}
 #big.show,#garage.show{animation:hubIn .35s cubic-bezier(.2,.8,.2,1)}
 @keyframes hubIn{from{opacity:0;transform:scale(1.02)}to{opacity:1;transform:none}}
 #big .bigwin,#garage .bigwin{width:100%;height:100%;max-width:none;max-height:none;border-radius:0;border:none;background:transparent;backdrop-filter:none}
@@ -112,7 +113,7 @@ body.nocompass .loc{display:none!important}
 #garage .gcar:hover{transform:translateY(-4px);border-color:rgba(61,214,245,.4)}
 #garage .gcar.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset,0 18px 40px rgba(61,214,245,.15)}
 .gimg{position:relative;height:120px;border-radius:14px;background:radial-gradient(ellipse at 50% 85%,rgba(61,214,245,.18),transparent 60%),rgba(255,255,255,.02);display:grid;place-items:center;overflow:hidden}
-.gimg img{max-width:94%;max-height:110px;object-fit:contain;filter:drop-shadow(0 10px 14px rgba(0,0,0,.5));position:relative;z-index:2}
+.gimg img{max-width:94%;max-height:110px;object-fit:contain;position:relative;z-index:2}
 .gimg svg{position:absolute;width:62%;height:auto;color:rgba(255,255,255,.22);stroke-width:1.5}
 .gcar .top{display:flex;justify-content:space-between;align-items:center}
 .gcar .top b{font-size:17px}

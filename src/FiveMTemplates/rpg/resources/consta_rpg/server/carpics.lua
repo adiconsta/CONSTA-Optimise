@@ -48,4 +48,6 @@ RegisterNetEvent('consta:carPicSave', function(model, data)
     if data:sub(1, 23) ~= 'data:image/jpeg;base64,' or #data > 400000 then return end
     SaveResourceFile(RES, 'carpic_' .. model .. '.txt', data, -1)
     cache[model] = data
+    -- apare imediat in garajul tuturor (fara reconectare)
+    TriggerLatentClientEvent('consta:carPics', -1, 200000, { [model] = data })
 end)

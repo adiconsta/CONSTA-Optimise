@@ -2,7 +2,8 @@
 --  0.27.1: /pozemasini (admin): fotografiaza fiecare masina din mod-uri in showroom
 --  (screenshot-basic), taie poza pe masina si o trimite pe server. Garajul o arata.
 -- ============================================================
-local SR = Config.Showroom
+-- 0.27.4: pozele se fac pe pista aeroportului LSIA (loc liber, fara pereti), la pranz, cu soare
+local SPOT = Config.CarPicSpot or vector4(-1336.0, -3044.0, 13.94, 60.0)
 
 RegisterNetEvent('consta:carPics', function(map) Nui('carPics', map) end)
 RegisterNUICallback('carPics', function(d, cb)
@@ -22,9 +23,14 @@ end
 RegisterNetEvent('consta:carPicsShoot', function(list)
     if MenuOpen then CloseFocus() Wait(200) end
     local ped = PlayerPedId()
-    local s = SR.spot
+    local back, backH = GetEntityCoords(ped), GetEntityHeading(ped)
+    CarPicShooting = true
+    local s = SPOT
     ClientNotify(('Fac poze la %d masini. Nu misca nimic pana termin.'):format(#list), 'info')
     DoScreenFadeOut(300) Wait(320)
+    -- jucatorul sta ascuns langa pista ca harta sa se incarce complet acolo
+    SetEntityCoords(ped, s.x + 40.0, s.y + 40.0, s.z + 1.0, false, false, false, false)
+    SetEntityVisible(ped, false, false)
     FreezeEntityPosition(ped, true)
     SetEntityInvincible(ped, true)
     SetFocusPosAndVel(s.x, s.y, s.z, 0.0, 0.0, 0.0)
@@ -33,9 +39,20 @@ RegisterNetEvent('consta:carPicsShoot', function(list)
     RenderScriptCams(true, false, 0, true, true)
     Nui('capture', true)                       -- ascunde HUD-ul paginii
     local stop = false
-    CreateThread(function() while not stop do HideHudAndRadarThisFrame() Wait(0) end end)
-    local t = GetGameTimer() + 2000
+    CreateThread(function()
+        while not stop do
+            HideHudAndRadarThisFrame()
+            NetworkOverrideClockTime(13, 0, 0)          -- doar la tine: lumina de zi pentru poze
+            SetOverrideWeather('EXTRASUNNY')
+            SetWeatherTypeNowPersist('EXTRASUNNY')
+            Wait(0)
+        end
+    end)
+    local t = GetGameTimer() + 2500
     while GetGameTimer() < t do RequestCollisionAtCoord(s.x, s.y, s.z) Wait(50) end
+    local okZ, gz = GetGroundZFor_3dCoord(s.x, s.y, s.z + 5.0, false)
+    if okZ then s = vector4(s.x, s.y, gz, s.w) end
+    ClearAreaOfVehicles(s.x, s.y, s.z, 25.0, false, false, false, false, false)
     DoScreenFadeIn(300)
     local done = 0
     for i, model in ipairs(list) do
@@ -84,6 +101,13 @@ RegisterNetEvent('consta:carPicsShoot', function(list)
     RenderScriptCams(false, false, 0, true, true)
     DestroyCam(cam, false)
     ClearFocus()
+    CarPicShooting = false
+    NetworkClearClockTimeOverride()
+    ClearWeatherTypePersist()
+    ClearOverrideWeather()
+    SetEntityCoords(ped, back.x, back.y, back.z - 1.0, false, false, false, false)
+    SetEntityHeading(ped, backH)
+    SetEntityVisible(ped, true, false)
     FreezeEntityPosition(ped, false)
     SetEntityInvincible(ped, false)
     DoScreenFadeIn(300)

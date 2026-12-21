@@ -154,12 +154,13 @@ end)
 CreateThread(function()
     while true do
         local w = GlobalState.cs_weather
+        if CarPicShooting then w = nil end   -- la /pozemasini tinem soare si pranz
         if w and w ~= '' then
             SetWeatherTypeNowPersist(w)
             SetOverrideWeather(w)
         end
         local h = GlobalState.cs_hour
-        if h and h >= 0 then NetworkOverrideClockTime(h, 0, 0) end
+        if h and h >= 0 and not CarPicShooting then NetworkOverrideClockTime(h, 0, 0) end
         Wait(5000)
     end
 end)
