@@ -96,6 +96,7 @@ public sealed partial class FiveMServerViewModel : ObservableObject, IPageActiva
         ServerManager.Output += OnOutput;
         ServerManager.StateChanged += OnState;
         ServerManager.ProgressChanged += OnProgress;
+        HookPlayit();
         RunChecks();
         Refresh();
     }
@@ -105,6 +106,7 @@ public sealed partial class FiveMServerViewModel : ObservableObject, IPageActiva
         ServerManager.Output -= OnOutput;
         ServerManager.StateChanged -= OnState;
         ServerManager.ProgressChanged -= OnProgress;
+        UnhookPlayit();
     }
 
     public void OnActivated() { Refresh(); LoadTab(); }

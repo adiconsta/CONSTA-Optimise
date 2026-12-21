@@ -170,6 +170,31 @@
                     </StackPanel>
                 </c:GlassCard>
 
+                <!-- joaca cu prietenii: tunel playit.gg -->
+                <c:GlassCard Margin="0,0,0,16">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,6">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{Binding TPlaySite}" Command="{Binding PlayitSiteCommand}"/>
+                            <TextBlock Text="{Binding TPlayTitle}" Style="{StaticResource H2}"/>
+                        </DockPanel>
+                        <TextBlock Text="{Binding PlayitStatus}" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                        <Border CornerRadius="12" Padding="16,12" Margin="0,0,0,12" Background="#1A3DD6F5" BorderBrush="#663DD6F5" BorderThickness="1"
+                                Visibility="{Binding PlayitHasAddress, Converter={StaticResource BoolToVis}}">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Content="{Binding TPlayCopy}" Command="{Binding PlayitCopyCommand}" Margin="12,0,0,0"/>
+                                <TextBlock Text="{Binding PlayitAddress}" FontSize="20" FontWeight="Bold" Foreground="#3DD6F5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                        </Border>
+                        <WrapPanel>
+                            <Button Style="{StaticResource PrimaryButton}" Content="{Binding TPlayStart}" Command="{Binding PlayitStartCommand}" Margin="0,0,10,10"/>
+                            <Button Style="{StaticResource AccentButton}" Content="{Binding TPlayClaim}" Command="{Binding PlayitClaimCommand}" Margin="0,0,10,10"
+                                    Visibility="{Binding PlayitHasClaim, Converter={StaticResource BoolToVis}}"/>
+                            <Button Style="{StaticResource DangerButton}" Content="{Binding TPlayStop}" Command="{Binding PlayitStopCommand}" Margin="0,0,10,10"/>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding TPlayHow}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </c:GlassCard>
+
                 </StackPanel>
 
                 <!-- mod-uri -->
