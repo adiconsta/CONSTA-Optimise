@@ -34,6 +34,8 @@ struct Settings {
     bool night = false; float nightStrength = 0.6f; // nopti mai luminoase (oprite de limita fair-play)
     float dehaze = 0; // filtrul anti-ceata (limita fair-play il tine la jumatate)
     float fog = 0; // ceata ramasa cand „Fara ceata” e pornit (0 = deloc, 1 = ca in joc)
+    // cerul jocului (valorile din sky_system): 1 = ca in joc
+    float skyBright = 1, skyTintStrength = 0.35f, sunGlow = 1, sunDisc = 1, moon = 1, stars = 1; int skyTint = -1;
     Crosshair cross;
     bool fps = false; int fpsPos = 1; float fpsOpacity = 0.55f; // 0 stanga sus, 1 dreapta sus, 2 stanga jos, 3 dreapta jos
     int benchSeconds = 30;
@@ -43,6 +45,8 @@ inline int lookTotal() { return kLookCount + kSlotCount; }
 inline const Params &lookParams(const Settings &s, int i) { return i < kLookCount ? kLooks[i].p : s.slots[i - kLookCount]; }
 inline bool lookValid(const Settings &s, int i) { return i >= 0 && i < lookTotal() && (i < kLookCount || s.slotUsed[i - kLookCount]); }
 inline Params finalParams(const Settings &s) { return compose(lookParams(s, s.state.look), s.state.intensity, s.state.adjust, s.fair); }
+inline const unsigned kSkyTints[5] = { 0xFF5AD2FF, 0xFFC88CFF, 0xFFFF8CD2, 0xFFFFE65A, 0xFFFF9B4A }; // ABGR: galben, roz, violet, cyan, albastru
+inline bool skyChanged(const Settings &s) { return std::fabs(s.skyBright - 1) > 0.01f || s.skyTint >= 0 || std::fabs(s.sunGlow - 1) > 0.01f || std::fabs(s.sunDisc - 1) > 0.01f || std::fabs(s.moon - 1) > 0.01f || std::fabs(s.stars - 1) > 0.01f; }
 inline float fogLeft(const Settings &s) { return std::clamp(s.fog, s.fair ? 0.5f : 0.0f, 1.0f); }
 inline float dehazeAmount(const Settings &s) { return std::clamp(s.dehaze, 0.0f, s.fair ? 0.5f : 1.0f); }
 inline float nightLift(const Settings &s) { return s.night && !s.fair ? std::clamp(s.nightStrength, 0.0f, 1.0f) : 0.0f; }
@@ -62,7 +66,7 @@ inline bool save(const Settings &s, const std::filesystem::path &file) {
         const Crosshair &c = s.cross;
         f << "[consta-shaders]\non=" << s.on << "\nenglish=" << s.english << "\nfair=" << s.fair << "\nleft=" << s.left << "\nwelcome=" << s.welcome << "\nscale=" << pct(s.scale) << "\nopacity=" << pct(s.panelOpacity)
           << "\nlook=" << s.state.look << "\nlookname=" << (s.state.look < kLookCount ? kLooks[s.state.look].name : "") << "\nintensity=" << pct(s.state.intensity) << "\nadjust=" << fmtParams(s.state.adjust)
-          << "\ndehaze=" << pct(s.dehaze) << "\nfogleft=" << pct(s.fog) << "\nnight=" << s.night << "\nnightstrength=" << pct(s.nightStrength)
+          << "\ndehaze=" << pct(s.dehaze) << "\nfogleft=" << pct(s.fog) << "\nsky=" << pct(s.skyBright) << "," << s.skyTint << "," << pct(s.skyTintStrength) << "," << pct(s.sunGlow) << "," << pct(s.sunDisc) << "," << pct(s.moon) << "," << pct(s.stars) << "\nnight=" << s.night << "\nnightstrength=" << pct(s.nightStrength)
           << "\ncross=" << c.on << "," << c.style << "," << pct(c.size) << "," << pct(c.thick) << "," << pct(c.gap) << "," << pct(c.opacity) << "," << c.outline << "," << c.color
           << "\nfps=" << s.fps << "\nfpspos=" << s.fpsPos << "\nfpsopacity=" << pct(s.fpsOpacity) << "\nbench=" << s.benchSeconds << "\n";
         for (int i = 0; i < B_COUNT; i++) f << "bind" << i << "=" << s.binds[i].vk << "," << s.binds[i].ctrl << "," << s.binds[i].shift << "," << s.binds[i].alt << "\n";
@@ -87,6 +91,11 @@ inline void load(Settings &s, const std::filesystem::path &file) {
     s.state.intensity = std::clamp(num("intensity", 100), 0, 100) / 100.0f;
     if (kv.count("adjust")) s.state.adjust = parseParams(kv["adjust"]);
     s.dehaze = std::clamp(num("dehaze", 0), 0, 100) / 100.0f; s.fog = std::clamp(num("fogleft", 0), 0, 100) / 100.0f;
+    if (auto it = kv.find("sky"); it != kv.end()) {
+        int v[7] = { 100, -1, 35, 100, 100, 100, 100 }; std::sscanf(it->second.c_str(), "%d,%d,%d,%d,%d,%d,%d", v, v + 1, v + 2, v + 3, v + 4, v + 5, v + 6);
+        s.skyBright = std::clamp(v[0], 0, 200) / 100.0f; s.skyTint = std::clamp(v[1], -1, 4); s.skyTintStrength = std::clamp(v[2], 0, 100) / 100.0f;
+        s.sunGlow = std::clamp(v[3], 0, 300) / 100.0f; s.sunDisc = std::clamp(v[4], 0, 300) / 100.0f; s.moon = std::clamp(v[5], 0, 300) / 100.0f; s.stars = std::clamp(v[6], 0, 400) / 100.0f;
+    }
     s.night = num("night", 0); s.nightStrength = std::clamp(num("nightstrength", 60), 0, 100) / 100.0f;
     if (auto it = kv.find("cross"); it != kv.end()) {
         int v[8] = { 0, 1, 800, 200, 300, 100, 1, 0 }; std::sscanf(it->second.c_str(), "%d,%d,%d,%d,%d,%d,%d,%d", v, v + 1, v + 2, v + 3, v + 4, v + 5, v + 6, v + 7);
