@@ -15,8 +15,8 @@ struct KeyBind { // vk = cod Windows; 4, 5 si 6 sunt butoanele mouse-ului
 enum Bind { B_Menu, B_Power, B_Next, B_Hold, B_Shot, B_Cross, B_COUNT };
 
 // Efectele jocului pe care le putem opri. Cheile sunt salvate: se adauga doar la final.
-enum Fx { FX_Clouds, FX_Rain, FX_Smoke, FX_Lightning, FX_Blood, FX_Fog, FX_Rays, FX_Puddles, FX_HeatHaze, FX_Halos, FX_Glow, FX_COUNT };
-inline const char *const kFxKeys[FX_COUNT] = { "clouds", "rain", "smoke", "lightning", "blood", "fog", "rays", "puddles", "heat", "halos", "glow" };
+enum Fx { FX_Clouds, FX_Rain, FX_Smoke, FX_Lightning, FX_Blood, FX_Fog, FX_Rays, FX_Puddles, FX_HeatHaze, FX_Halos, FX_Glow, FX_Cones, FX_COUNT };
+inline const char *const kFxKeys[FX_COUNT] = { "clouds", "rain", "smoke", "lightning", "blood", "fog", "rays", "puddles", "heat", "halos", "glow", "cones" };
 
 struct Crosshair {
     bool on = false, outline = true; int style = 1; // 0 punct, 1 cruce, 2 cerc, 3 cruce cu punct
