@@ -63,7 +63,7 @@ jobs:
         run: |
           ./src/ConstaShaders/build.ps1 *>&1 | Tee-Object -FilePath build.log -Append
           New-Item -ItemType Directory -Force publish/app/shaders | Out-Null
-          Copy-Item src/ConstaShaders/out/consta-shaders.addon64, src/ConstaShaders/out/consta-shaders-dev.addon64 publish/app/shaders/
+          Copy-Item src/ConstaShaders/out/consta-shaders.addon64, src/ConstaShaders/out/consta-shaders-dev.addon64 , src/ConstaShaders/out/consta-shaders.map, src/ConstaShaders/out/consta-shaders-dev.map publish/app/shaders/
           Copy-Item src/ConstaShaders/installer/licente publish/app/shaders/licente -Recurse
           if (-not (Test-Path publish/app/shaders/consta-shaders.addon64)) { throw "add-on-ul CONSTA Shaders lipseste" }
 

@@ -7,6 +7,7 @@
 #include <imgui.h>
 #include <algorithm>
 #include <fstream>
+#include <atomic>
 #include <mutex>
 #include <unordered_map>
 
@@ -29,9 +30,6 @@ struct Rule { const char *cb, *var; float mult; };
 Rule rules[] = { { "misc_globals", "gGlobalFogIntensity", 1 }, { "rmptfx_litsprite_locals", "gHeatHaze", 1 } };
 enum { R_Fog, R_Heat };
 
-struct Cur { command_list *c = nullptr; uint64_t pipe[2] = {}; uint64_t buf[2][16] = {}; } cur[4]; int nextCur = 0;
-Cur &state(command_list *c) { for (Cur &s : cur) if (s.c == c) return s; Cur &s = cur[nextCur++ & 3]; s = {}; s.c = c; return s; }
-
 const char *kUseful[] = { "fog", "sky", "sun", "moon", "star", "cloud", "light", "haze", "expos", "bloom", "ambient", "dir", "height", "dens", "atmos", "scatter", "horizon", "zenith", "weather", "rain", "snow", "lamp", "glow", "tone", "color", "colour" };
 bool usefulName(std::string s) { std::transform(s.begin(), s.end(), s.begin(), ::tolower); for (const char *k : kUseful) if (s.find(k) != std::string::npos) return true; return false; }
 std::string key(const CB &c, const std::string &var, int comp) { return c.name + "|" + std::to_string(c.size) + "|" + var + "|" + std::to_string(comp); }
@@ -52,9 +50,38 @@ int stageIndex(uint32_t st, bool pipeline) {
     if (pipeline) return (st & (uint32_t)pipeline_stage::pixel_shader) ? 1 : (st & (uint32_t)pipeline_stage::vertex_shader) ? 0 : -1;
     return (st & (uint32_t)shader_stage::pixel) ? 1 : (st & (uint32_t)shader_stage::vertex) ? 0 : -1;
 }
-void link(Cur &s, int st) { // leaga bufferele legate acum de numele constantelor din shaderul curent
+
+// Siguranta: urmarim bufferele doar cand e nevoie (o reglare pornita sau panoul de dezvoltare), le legam de un nume doar daca
+// marimea bufferului real e exact cea din shader si nu e legat cu decalaj, iar la orice acces gresit oprim tot, fara sa dam jocul peste cap.
+std::atomic<bool> tracking{ false }, broken{ false };
+std::unordered_map<uint64_t, uint64_t> bufSize;
+
+#ifdef _MSC_VER
+bool safeCopy(void *d, const void *s, size_t n) { __try { memcpy(d, s, n); return true; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; } }
+bool safeScale(float *f, float m) { __try { *f *= m; return true; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; } }
+#else
+bool safeCopy(void *d, const void *s, size_t n) { memcpy(d, s, n); return true; }
+bool safeScale(float *f, float m) { *f *= m; return true; }
+#endif
+void fail(const char *where) {
+    if (broken.exchange(true)) return; tracking = false; bufToCb.clear(); mapped.clear();
+    reshade::log::message(reshade::log::level::error, (std::string("CONSTA Shaders: reglajele jocului oprite dupa o eroare in ") + where).c_str());
+}
+
+uint64_t sizeOf(device *dev, uint64_t buf) {
+    auto it = bufSize.find(buf); if (it != bufSize.end()) return it->second;
+    resource_desc d = dev->get_resource_desc(resource{ buf }); uint64_t n = d.type == resource_type::buffer ? d.buffer.size : 0;
+    bufSize[buf] = n; return n;
+}
+struct Cur { command_list *c = nullptr; uint64_t pipe[2] = {}; uint64_t buf[2][16] = {}; bool whole[2][16] = {}; } cur[4]; int nextCur = 0;
+Cur &state(command_list *c) { for (Cur &s : cur) if (s.c == c) return s; Cur &s = cur[nextCur++ & 3]; s = {}; s.c = c; return s; }
+void link(device *dev, Cur &s, int st) { // leaga bufferele legate acum de numele constantelor din shaderul curent
     auto it = byPipeline.find(s.pipe[st]); if (it == byPipeline.end()) return;
-    for (const Bind &b : it->second) if (b.stage == st && b.slot < 16 && s.buf[st][b.slot]) bufToCb[s.buf[st][b.slot]] = b.cb;
+    for (const Bind &b : it->second) {
+        if (b.stage != st || b.slot >= 16 || !s.buf[st][b.slot] || !s.whole[st][b.slot]) continue;
+        uint64_t buf = s.buf[st][b.slot];
+        if (sizeOf(dev, buf) == cbs[b.cb].size) bufToCb[buf] = b.cb; else bufToCb.erase(buf);
+    }
 }
 
 void onInit(device *dev, pipeline_layout, uint32_t n, const pipeline_subobject *sub, pipeline p) {
@@ -80,49 +107,52 @@ void onInit(device *dev, pipeline_layout, uint32_t n, const pipeline_subobject *
     if (!binds.empty()) byPipeline[p.handle] = std::move(binds);
 }
 void onDestroy(device *, pipeline p) { std::lock_guard<std::mutex> l(mtx); byPipeline.erase(p.handle); }
+void onDestroyResource(device *, resource r) { // adresa unui buffer sters poate fi refolosita de joc pentru altceva
+    std::lock_guard<std::mutex> l(mtx); bufToCb.erase(r.handle); bufSize.erase(r.handle); mapped.erase(r.handle);
+}
 
 void onBind(command_list *c, pipeline_stage st, pipeline p) {
+    if (!tracking.load(std::memory_order_relaxed)) return;
     int s = stageIndex((uint32_t)st, true); if (s < 0) return;
     std::lock_guard<std::mutex> l(mtx); Cur &cs = state(c); cs.pipe[s] = p.handle;
-    if (((uint32_t)st & (uint32_t)pipeline_stage::vertex_shader) && s == 1) { cs.pipe[0] = p.handle; link(cs, 0); }
-    link(cs, s);
+    if (((uint32_t)st & (uint32_t)pipeline_stage::vertex_shader) && s == 1) { cs.pipe[0] = p.handle; link(c->get_device(), cs, 0); }
+    link(c->get_device(), cs, s);
 }
 void onPush(command_list *c, shader_stage st, pipeline_layout, uint32_t, const descriptor_table_update &u) {
-    if (u.type != descriptor_type::constant_buffer || !u.descriptors) return;
+    if (!tracking.load(std::memory_order_relaxed) || u.type != descriptor_type::constant_buffer || !u.descriptors) return;
     const auto *r = (const buffer_range *)u.descriptors; std::lock_guard<std::mutex> l(mtx); Cur &cs = state(c);
     for (int s = 0; s < 2; s++) {
         if (!(((uint32_t)st) & (s ? (uint32_t)shader_stage::pixel : (uint32_t)shader_stage::vertex))) continue;
-        for (uint32_t i = 0; i < u.count && u.binding + i < 16; i++) cs.buf[s][u.binding + i] = r[i].buffer.handle;
-        link(cs, s);
+        for (uint32_t i = 0; i < u.count && u.binding + i < 16; i++) { cs.buf[s][u.binding + i] = r[i].buffer.handle; cs.whole[s][u.binding + i] = r[i].offset == 0; }
+        link(c->get_device(), cs, s);
     }
 }
 
-void patch(int cb, uint8_t *data, uint64_t offset, uint64_t size) { // sub mtx
+bool patch(int cb, uint8_t *data, uint64_t offset, uint64_t size, bool scale) { // sub mtx; size = cat e valid in data
     CB &c = cbs[cb]; c.writes++;
-    for (const Ov &o : ovs) if (o.cb == cb && o.offset >= offset && o.offset + 4 <= offset + size) { float *f = (float *)(data + (o.offset - offset)); *f *= o.mult; }
-    if (offset == 0) memcpy(c.last.data(), data, std::min<size_t>(size, c.last.size() * 4)); // dupa modificare: vezi ce primeste jocul
+    if (scale) for (const Ov &o : ovs) if (o.cb == cb && o.offset >= offset && o.offset + 4 <= offset + size && !safeScale((float *)(data + (o.offset - offset)), o.mult)) return false;
+    if (offset == 0 && !safeCopy(c.last.data(), data, std::min<size_t>(size, c.last.size() * 4))) return false; // ce primeste jocul
+    return true;
 }
 void onMap(device *, resource r, uint64_t, uint64_t, map_access a, void **data) {
-    if (!data || !*data || a == map_access::read_only) return;
+    if (!tracking.load(std::memory_order_relaxed) || !data || !*data || a == map_access::read_only) return;
     std::lock_guard<std::mutex> l(mtx); if (bufToCb.count(r.handle)) mapped[r.handle] = (uint8_t *)*data;
 }
 void onUnmap(device *, resource r) {
+    if (!tracking.load(std::memory_order_relaxed)) return;
     std::lock_guard<std::mutex> l(mtx); auto m = mapped.find(r.handle); if (m == mapped.end()) return;
-    auto it = bufToCb.find(r.handle); if (it != bufToCb.end() && applying) patch(it->second, m->second, 0, cbs[it->second].size); else if (it != bufToCb.end()) { CB &c = cbs[it->second]; c.writes++; memcpy(c.last.data(), m->second, c.last.size() * 4); }
-    mapped.erase(m);
+    uint8_t *p = m->second; mapped.erase(m);
+    auto it = bufToCb.find(r.handle); if (it == bufToCb.end()) return;
+    if (!patch(it->second, p, 0, cbs[it->second].size, applying)) fail("unmap"); // marimea bufferului = marimea din shader (verificat la legare)
 }
 thread_local bool inUpdate = false;
 bool onUpdate(device *dev, const void *data, resource r, uint64_t offset, uint64_t size) {
-    if (inUpdate || !data) return false;
+    if (inUpdate || !data || !tracking.load(std::memory_order_relaxed)) return false;
     std::unique_lock<std::mutex> l(mtx); auto it = bufToCb.find(r.handle); if (it == bufToCb.end()) return false;
-    CB &c = cbs[it->second]; if (size == UINT64_MAX) size = c.size; if (offset + size > c.size) return false;
-    std::vector<uint8_t> copy((const uint8_t *)data, (const uint8_t *)data + size); bool any = false;
-    if (applying) for (const Ov &o : ovs) any |= o.cb == it->second && o.offset >= offset && o.offset + 4 <= offset + size;
-    patch(it->second, copy.data(), offset, size);
-    if (!applying) { // fara modificari: doar am citit valorile; le punem la loc pe cele originale
-        if (offset == 0) memcpy(c.last.data(), data, std::min<size_t>(size, c.last.size() * 4));
-        return false;
-    }
+    CB &c = cbs[it->second]; if (size == UINT64_MAX) size = c.size - std::min<uint64_t>(offset, c.size); if (size == 0 || offset + size > c.size) return false;
+    std::vector<uint8_t> copy(size); if (!safeCopy(copy.data(), data, size)) { fail("update"); return false; }
+    bool any = false; if (applying) for (const Ov &o : ovs) any |= o.cb == it->second && o.offset >= offset && o.offset + 4 <= offset + size;
+    if (!patch(it->second, copy.data(), offset, size, applying)) { fail("update"); return false; }
     if (!any) return false;
     l.unlock(); inUpdate = true; dev->update_buffer_region(copy.data(), r, offset, size); inUpdate = false; return true;
 }
@@ -191,6 +221,7 @@ void tweaks::registerEvents() {
     reshade::register_event<reshade::addon_event::bind_pipeline>(onBind); reshade::register_event<reshade::addon_event::push_descriptors>(onPush);
     reshade::register_event<reshade::addon_event::map_buffer_region>(onMap); reshade::register_event<reshade::addon_event::unmap_buffer_region>(onUnmap);
     reshade::register_event<reshade::addon_event::update_buffer_region>(onUpdate);
+    reshade::register_event<reshade::addon_event::destroy_resource>(onDestroyResource);
 }
 
 void tweaks::attach(consta::App &app, const std::filesystem::path &folder) {
@@ -209,7 +240,13 @@ void tweaks::frame(consta::App &app) {
 #else
     bool dev = false;
 #endif
+    bool need = !broken && (dev || fog != 1.0f || heat != 1.0f); // fara nicio reglare nu ne atingem deloc de buffere
+#ifdef CONSTA_DEV
+    need = need || (!broken && layer::localServer()); // panoul „Valorile jocului” arata valorile si fara modificari
+#endif
     std::lock_guard<std::mutex> l(mtx);
+    if (!need && tracking) { mapped.clear(); bufToCb.clear(); }
+    tracking = need;
     if (rules[R_Fog].mult != fog || rules[R_Heat].mult != heat || devActive != dev) { rules[R_Fog].mult = fog; rules[R_Heat].mult = heat; devActive = dev; rebuild(); }
     applying = !ovs.empty();
 }

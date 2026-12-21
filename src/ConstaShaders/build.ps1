@@ -15,8 +15,8 @@ function Build($what, $cl) {
     Set-Content $bat "@call `"$vc`" >nul`r`n@cd /d `"$obj`"`r`n@cl $cl" -Encoding Default; cmd /c $bat; if ($LASTEXITCODE) { throw "Compilarea a esuat: $what" }
 }
 $addon = "`"$root\addon\main.cpp`" `"$root\addon\layer.cpp`" `"$root\addon\tweaks.cpp`""
-Build "client" "$common /LD $addon $core /Fe`"$out\consta-shaders.addon64`" /link /LTCG $libs"
-Build "dev" "$common /DCONSTA_DEV /LD $addon $core /Fe`"$out\consta-shaders-dev.addon64`" /link /LTCG $libs"
+Build "client" "$common /LD $addon $core /Fe`"$out\consta-shaders.addon64`" /link /LTCG /MAP:`"$out\consta-shaders.map`" $libs"
+Build "dev" "$common /DCONSTA_DEV /LD $addon $core /Fe`"$out\consta-shaders-dev.addon64`" /link /LTCG /MAP:`"$out\consta-shaders-dev.map`" $libs"
 if ($TestKey) { # aceleasi add-on-uri, dar cu cheia publica de test (pentru licenta semnata in CI)
     Build "client-test" "$common /FI`"$TestKey`" /LD $addon $core /Fe`"$out\consta-shaders-test.addon64`" /link /LTCG $libs"
     Build "dev-test" "$common /FI`"$TestKey`" /DCONSTA_DEV /LD $addon $core /Fe`"$out\consta-shaders-dev-test.addon64`" /link /LTCG $libs"

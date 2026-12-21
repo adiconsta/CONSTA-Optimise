@@ -24,7 +24,7 @@ jobs:
         run: |
           curl.exe -sSL --fail -A "Mozilla/5.0" https://reshade.me/downloads/ReShade_Setup_6.9.1_Addon.exe -o rs.exe
           $sha = (Get-FileHash rs.exe).Hash; Write-Host "SHA-256 ReShade: $sha"; (Get-Item rs.exe).VersionInfo | Format-List ProductName, ProductVersion
-          New-Item -ItemType Directory pkg | Out-Null; Copy-Item src/ConstaShaders/installer/* pkg -Recurse; Copy-Item src/ConstaShaders/out/*.addon64 pkg
+          New-Item -ItemType Directory pkg | Out-Null; Copy-Item src/ConstaShaders/installer/* pkg -Recurse; Copy-Item src/ConstaShaders/out/*.addon64, src/ConstaShaders/out/*.map pkg
           if (Select-String -Path pkg/instaleaza.ps1 -Pattern "@@SHA@@") { Write-Warning "Semnatura ReShade nu e fixata in instaleaza.ps1" }
       - name: Test motor si meniu
         shell: pwsh
