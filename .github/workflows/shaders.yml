@@ -1,0 +1,74 @@
+name: CONSTA Shaders (compilare + test cu ReShade)
+on:
+  push:
+    branches: [consta-shaders, main]
+    paths: ["src/ConstaShaders/**", ".github/workflows/shaders.yml"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Licenta de test
+        shell: pwsh
+        run: |
+          python -m pip install -q cryptography pillow
+          python src/ConstaShaders/tools/test_license.py "$env:RUNNER_TEMP"
+      - name: Compileaza
+        shell: pwsh
+        run: ./src/ConstaShaders/build.ps1 -Tests -TestKey "$env:RUNNER_TEMP/testkey.h"
+      - name: Pachet
+        shell: pwsh
+        run: |
+          curl.exe -sSL --fail -A "Mozilla/5.0" https://reshade.me/downloads/ReShade_Setup_6.9.1_Addon.exe -o rs.exe
+          $sha = (Get-FileHash rs.exe).Hash; Write-Host "SHA-256 ReShade: $sha"; (Get-Item rs.exe).VersionInfo | Format-List ProductName, ProductVersion
+          New-Item -ItemType Directory pkg | Out-Null; Copy-Item src/ConstaShaders/installer/* pkg -Recurse; Copy-Item src/ConstaShaders/out/*.addon64 pkg
+          if (Select-String -Path pkg/instaleaza.ps1 -Pattern "@@SHA@@") { Write-Warning "Semnatura ReShade nu e fixata in instaleaza.ps1" }
+      - name: Test motor si meniu
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory t | Out-Null; python -c "from PIL import Image; Image.open('src/ConstaShaders/test/scene.jpg').convert('RGB').save('t/scene.ppm')"
+          cd t; ../src/ConstaShaders/out/preview.exe scene.ppm warp; if ($LASTEXITCODE) { exit 1 }
+      - name: Test instalare (FiveM simulat)
+        shell: powershell
+        run: |
+          $f = "$PWD\f\FiveM.app"; New-Item -ItemType Directory "$f\logs", "$f\plugins" | Out-Null; Set-Content "$f\CitizenFX.ini" "[Game]`r`nIVPath=C:\GTA"; Set-Content "$f\plugins\dxgi.dll" "vechi"
+          $run = { param($a) & powershell -NoProfile -ExecutionPolicy Bypass -File pkg\instaleaza.ps1 -FiveMApp $f -Yes @a; if ($LASTEXITCODE) { throw "instaleaza: $LASTEXITCODE" } }
+          & $run @(); if ((Get-Content "$f\CitizenFX.ini" -Raw) -match "ReShade5") { throw "a scris acordul fara jurnal" }
+          Set-Content "$f\logs\CitizenFX_log_2026.log" "[1] script:reshade ReShade5=ID:3f8303b0 acknowledged that ReShade 5.x has a bug that will lead to game crashes"
+          & $run @(); & $run @(); $c = Get-Content "$f\CitizenFX.ini" -Raw; Write-Host $c; if (([regex]::Matches($c, "ReShade5=")).Count -ne 1 -or $c -notmatch "IVPath") { throw "CitizenFX.ini gresit" }
+          Get-ChildItem "$f\plugins" | Select-Object Name, Length; if ((Get-Item "$f\plugins\dxgi.dll").Length -lt 1MB) { throw "fara ReShade" }
+          Copy-Item "$f\plugins" g -Recurse
+          & $run @("-Uninstall"); if ((Get-Content "$f\plugins\dxgi.dll" -Raw).Trim() -ne "vechi" -or (Test-Path "$f\plugins\consta-shaders.addon64") -or (Test-Path "$f\plugins\ReShade.ini")) { throw "dezinstalarea nu a pus la loc" }
+      - name: Test cu ReShade adevarat
+        shell: pwsh
+        run: |
+          $out = "$PWD/src/ConstaShaders/out"; $bad = 0
+          foreach ($m in "client", "dev", "locked") {
+            Copy-Item g "g-$m" -Recurse; Copy-Item t/scene.ppm, "$out/game.exe" "g-$m"; Push-Location "g-$m"
+            Copy-Item $(if ($m -eq "dev") { "$out/consta-shaders-dev-test.addon64" } else { "$out/consta-shaders-test.addon64" }) consta-shaders.addon64 -Force
+            if ($m -eq "locked") { Set-Content consta-shaders.ini "look=5`r`nlookname=Cinematic`r`nwelcome=0" } else { Copy-Item "$env:RUNNER_TEMP/consta-shaders.key" . }
+            if ($m -eq "dev") { Copy-Item "$env:WINDIR/System32/ping.exe" FXServer.exe; Start-Process ./FXServer.exe "-n 600 127.0.0.1" -WindowStyle Hidden }
+            Write-Host "== $m"; & ./game.exe scene.ppm $m; if ($LASTEXITCODE) { $bad++ }
+            Get-Content ReShade.log -ErrorAction SilentlyContinue | Where-Object { $_ -match "CONSTA Sh|ERROR|WARN" } | Select-Object -First 20; Pop-Location
+          }
+          Get-Process FXServer -ErrorAction SilentlyContinue | Stop-Process
+          if ($bad) { exit 1 }
+      - name: Capturi
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          python -c "import glob; from PIL import Image; [Image.open(f).save('shots/' + f.replace('\\','-').replace('/','-')[:-4] + '.png') for f in glob.glob('t/[0-9]*.ppm') + glob.glob('g-*/r*.ppm')]"
+      - name: Pune rezultatul pe ramura consta-shaders-build
+        if: always()
+        shell: pwsh
+        run: |
+          $d = "$env:RUNNER_TEMP/res"; New-Item -ItemType Directory $d | Out-Null; Copy-Item shots "$d/capturi" -Recurse; if (Test-Path pkg) { Copy-Item pkg "$d/pachet" -Recurse }
+          cd $d; git init -q -b consta-shaders-build; git config user.name "consta-ci"; git config user.email "ci@consta.local"; git config core.autocrlf false; git add -A; git commit -q -m "rezultat $env:GITHUB_SHA"
+          $h = "AUTHORIZATION: basic " + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:GH_TOKEN"))
+          git -c "http.extraheader=$h" push -q -f "https://github.com/$env:GITHUB_REPOSITORY" consta-shaders-build
+        env:
+          GH_TOKEN: ${{ github.token }}

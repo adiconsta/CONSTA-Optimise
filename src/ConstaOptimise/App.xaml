@@ -39,6 +39,7 @@
             <DataTemplate DataType="{x:Type vm:HistoryViewModel}"><v:HistoryView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:LibraryViewModel}"><v:LibraryView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:FiveMViewModel}"><v:FiveMView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ShadersViewModel}"><v:ShadersView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:GameCheckViewModel}"><v:GameCheckView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:GameSettingsViewModel}"><v:GameSettingsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:MemoryViewModel}"><v:MemoryView/></DataTemplate>

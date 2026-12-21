@@ -1,0 +1,124 @@
+<UserControl x:Class="ConstaOptimise.Views.ShadersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:ConstaOptimise.Controls"
+             xmlns:l="clr-namespace:ConstaOptimise.Core">
+    <UserControl.Resources>
+        <Style x:Key="Feat" TargetType="TextBlock" BasedOn="{StaticResource Body}">
+            <Setter Property="Margin" Value="0,0,0,8"/><Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="StepDot" TargetType="Border">
+            <Setter Property="Width" Value="30"/><Setter Property="Height" Value="30"/><Setter Property="CornerRadius" Value="15"/>
+            <Setter Property="Background" Value="#1FFFFFFF"/><Setter Property="Margin" Value="0,0,12,0"/><Setter Property="VerticalAlignment" Value="Top"/>
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer Style="{StaticResource Page}">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,22">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom" Visibility="{Binding Ready, Converter={StaticResource BoolToVis}}">
+                    <Button Style="{StaticResource GlassButton}" Content="{l:T sh.shots}" Command="{Binding ShotsCommand}" Margin="0,0,8,0"/>
+                    <Button Style="{StaticResource PrimaryButton}" Content="{l:T fm.launch}" Command="{Binding LaunchCommand}"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="CONSTA Shaders" Style="{StaticResource Title}"/>
+                    <TextBlock Text="{l:T sh.sub}" Style="{StaticResource Subtitle}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- fără acces: prezentare + cerere -->
+            <c:GlassCard Padding="24" Margin="0,0,0,16" Tint="{DynamicResource AccentSoftBrush}" Visibility="{Binding NoAccess, Converter={StaticResource BoolToVis}}">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Border CornerRadius="16" ClipToBounds="True" VerticalAlignment="Top">
+                        <Border.OpacityMask><VisualBrush><VisualBrush.Visual><Border Background="Black" CornerRadius="16" Width="400" Height="225"/></VisualBrush.Visual></VisualBrush></Border.OpacityMask>
+                        <Image Source="/Assets/shaders-preview.jpg" Stretch="UniformToFill"/>
+                    </Border>
+                    <StackPanel Grid.Column="2">
+                        <DockPanel Margin="0,0,0,10">
+                            <Border Style="{StaticResource Pill}" DockPanel.Dock="Left" Padding="10,3" Background="#33FF9F0A"><TextBlock Text="{l:T sh.locked.pill}" FontSize="12" FontWeight="SemiBold" Foreground="#FFD08A"/></Border>
+                            <Border/>
+                        </DockPanel>
+                        <TextBlock Text="{l:T sh.locked.title}" Style="{StaticResource H2}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{l:T sh.locked.body}" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,6,0,14"/>
+                        <TextBlock Text="{l:T sh.f.looks}" Style="{StaticResource Feat}"/>
+                        <TextBlock Text="{l:T sh.f.image}" Style="{StaticResource Feat}"/>
+                        <TextBlock Text="{l:T sh.f.tools}" Style="{StaticResource Feat}"/>
+                        <TextBlock Text="{l:T sh.f.cross}" Style="{StaticResource Feat}"/>
+                        <Button Style="{StaticResource PrimaryButton}" Content="{l:T sh.request}" Command="{Binding RequestCommand}" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+                        <TextBlock Text="{l:T sh.request.note}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </c:GlassCard>
+
+            <!-- cu acces: instalare -->
+            <StackPanel Visibility="{Binding HasAccess, Converter={StaticResource BoolToVis}}">
+                <c:GlassCard Padding="24" Margin="0,0,0,16" Tint="{DynamicResource AccentSoftBrush}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding StatusTitle}" Style="{StaticResource H2}"/>
+                        <TextBlock Text="{Binding StatusBody}" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,4,0,18"/>
+
+                        <DockPanel Margin="0,0,0,14">
+                            <Border Style="{StaticResource StepDot}" DockPanel.Dock="Left"><TextBlock Text="{Binding Step1}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                            <StackPanel>
+                                <TextBlock Text="{l:T sh.step1}" Style="{StaticResource H3}"/>
+                                <TextBlock Text="{l:T sh.step1.d}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,18">
+                            <Border Style="{StaticResource StepDot}" DockPanel.Dock="Left"><TextBlock Text="{Binding Step2}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                            <StackPanel>
+                                <TextBlock Text="{l:T sh.step2}" Style="{StaticResource H3}"/>
+                                <TextBlock Text="{l:T sh.step2.d}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <WrapPanel>
+                            <Button Style="{StaticResource PrimaryButton}" Content="{Binding InstallText}" Command="{Binding InstallCommand}" Margin="0,0,10,8" IsEnabled="{Binding FiveMFound}"/>
+                            <Button Style="{StaticResource PrimaryButton}" Content="{l:T sh.accept}" Command="{Binding AcceptCommand}" Margin="0,0,10,8" Visibility="{Binding NeedsConsent, Converter={StaticResource BoolToVis}}"/>
+                            <Button Style="{StaticResource GlassButton}" Content="{l:T fm.launch}" Command="{Binding LaunchCommand}" Margin="0,0,10,8" Visibility="{Binding NeedsFirstRun, Converter={StaticResource BoolToVis}}"/>
+                            <Button Style="{StaticResource LinkButton}" Content="{l:T sh.uninstall}" Command="{Binding UninstallCommand}" VerticalAlignment="Center" Margin="6,0,0,8" Visibility="{Binding Installed, Converter={StaticResource BoolToVis}}"/>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding Progress}" Style="{StaticResource Caption}" Margin="0,4,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
+                        <TextBlock Text="{l:T sh.replaced}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="{Binding ReplacedOther, Converter={StaticResource BoolToVis}}"/>
+                        <DockPanel Margin="0,14,0,0" Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVis}}">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding DevMode}" VerticalAlignment="Center"/>
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Text="{l:T sh.dev}" FontWeight="SemiBold"/>
+                                <TextBlock Text="{l:T sh.dev.d}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </c:GlassCard>
+
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <c:GlassCard>
+                        <StackPanel>
+                            <TextBlock Text="{l:T sh.keys}" Style="{StaticResource H2}" Margin="0,0,0,12"/>
+                            <DockPanel Margin="0,0,0,10"><Border Style="{StaticResource Pill}" DockPanel.Dock="Right" Padding="10,3"><TextBlock Text="Insert" FontWeight="SemiBold"/></Border><TextBlock Text="{l:T sh.key.menu}" Style="{StaticResource Body}"/></DockPanel>
+                            <DockPanel Margin="0,0,0,10"><Border Style="{StaticResource Pill}" DockPanel.Dock="Right" Padding="10,3"><TextBlock Text="Ctrl + Insert" FontWeight="SemiBold"/></Border><TextBlock Text="{l:T sh.key.power}" Style="{StaticResource Body}"/></DockPanel>
+                            <TextBlock Text="{l:T sh.key.note}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </c:GlassCard>
+                    <c:GlassCard Grid.Column="2">
+                        <StackPanel>
+                            <TextBlock Text="{l:T sh.rules}" Style="{StaticResource H2}" Margin="0,0,0,12"/>
+                            <TextBlock Text="{l:T sh.rules.1}" Style="{StaticResource Feat}"/>
+                            <TextBlock Text="{l:T sh.rules.2}" Style="{StaticResource Feat}"/>
+                            <TextBlock Text="{l:T sh.rules.3}" Style="{StaticResource Feat}"/>
+                        </StackPanel>
+                    </c:GlassCard>
+                </Grid>
+
+                <c:GlassCard Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="{l:T sh.preview}" Style="{StaticResource H2}" Margin="0,0,0,12"/>
+                        <Border CornerRadius="14" ClipToBounds="True" HorizontalAlignment="Left" MaxWidth="900">
+                            <Image Source="/Assets/shaders-preview.jpg" Stretch="Uniform"/>
+                        </Border>
+                    </StackPanel>
+                </c:GlassCard>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

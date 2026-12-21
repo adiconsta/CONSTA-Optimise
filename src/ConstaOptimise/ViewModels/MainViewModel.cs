@@ -31,6 +31,7 @@ public sealed class MainViewModel : ObservableObject
             ["history"] = () => new HistoryViewModel(),
             ["library"] = () => new LibraryViewModel(),
             ["fivem"] = () => new FiveMViewModel(),
+            ["shaders"] = () => new ShadersViewModel(),
             ["gamecheck"] = () => new GameCheckViewModel(Navigate),
             ["gamesettings"] = () => new GameSettingsViewModel(Navigate),
             ["stability"] = () => new StabilityViewModel(),
@@ -72,7 +73,7 @@ public sealed class MainViewModel : ObservableObject
     public static readonly (string group, string[] pages)[] Groups =
     {
         ("home", new[] { "dashboard" }),
-        ("games", new[] { "library", "gamesettings", "gamecheck", "fivem" }),
+        ("games", new[] { "library", "gamesettings", "gamecheck", "fivem", "shaders" }),
         ("optimize", new[] { "boost", "optimize", "startup", "cleaner", "apps" }),
         ("bench", new[] { "bench" }),
         ("monitor", new[] { "sensors", "memory", "specs", "network" }),
