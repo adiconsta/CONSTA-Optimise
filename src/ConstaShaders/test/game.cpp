@@ -12,7 +12,8 @@
 #include "../core/menu.h"
 static const char *SH = R"(Texture2D t:register(t0);SamplerState s:register(s0);struct V{float4 p:SV_Position;float2 u:TEXCOORD0;};
 V VS(uint i:SV_VertexID){V o;o.u=float2((i<<1)&2,i&2);o.p=float4(o.u*float2(2,-2)+float2(-1,1),0,1);return o;}
-float4 PSScene(V i):SV_Target{return float4(t.Sample(s,i.u).rgb,1);}
+cbuffer fog_globals:register(b1){float4 gFogTint;};
+float4 PSScene(V i):SV_Target{return float4(t.Sample(s,i.u).rgb*gFogTint.rgb,1);}
 float4 PSCloud(V i):SV_Target{float a=saturate(1-length((i.u-float2(.35,.2))*float2(2.2,6)));return float4(1,1,1,a*.9);})";
 static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM b) { return DefWindowProcW(w, m, a, b); }
 static int fails = 0;
@@ -21,7 +22,7 @@ static void check(bool ok, const char *what) { printf("%s %s\n", ok ? "OK   " : 
 static HRESULT(STDMETHODCALLTYPE *realDesc)(IDXGIAdapter *, DXGI_ADAPTER_DESC *);
 static HRESULT STDMETHODCALLTYPE testDesc(IDXGIAdapter *a, DXGI_ADAPTER_DESC *d) { HRESULT h = realDesc(a, d); if (SUCCEEDED(h) && d->DeviceId == 0x8C) { d->VendorId = 0x10DE; d->DeviceId = 1; } return h; }
 int main(int argc, char **argv) {
-    setvbuf(stdout, nullptr, _IONBF, 0); bool dev = argc > 2 && !strcmp(argv[2], "dev"), lockedRun = argc > 2 && !strcmp(argv[2], "locked");
+    setvbuf(stdout, nullptr, _IONBF, 0); bool dev = argc > 2 && !strcmp(argv[2], "dev"), lockedRun = argc > 2 && !strcmp(argv[2], "locked"), valuesRun = argc > 2 && !strcmp(argv[2], "values");
     FILE *f = fopen(argv[1], "rb"); unsigned W = 0, H = 0; if (!f || fscanf(f, "P6 %u %u 255", &W, &H) != 2) return 2; fgetc(f); std::vector<unsigned char> rgb((size_t)W * H * 3), px((size_t)W * H * 4, 255); fread(rgb.data(), 1, rgb.size(), f); fclose(f);
     for (size_t i = 0; i < (size_t)W * H; i++) memcpy(&px[i * 4], &rgb[i * 3], 3);
     WNDCLASSW wc = {}; wc.lpfnWndProc = proc; wc.hInstance = GetModuleHandleW(nullptr); wc.lpszClassName = L"grcWindow"; RegisterClassW(&wc);
@@ -39,6 +40,8 @@ int main(int argc, char **argv) {
     D3D11_TEXTURE2D_DESC td = {}; td.Width = W; td.Height = H; td.MipLevels = td.ArraySize = 1; td.Format = DXGI_FORMAT_R8G8B8A8_UNORM; td.SampleDesc.Count = 1; td.BindFlags = D3D11_BIND_SHADER_RESOURCE; D3D11_SUBRESOURCE_DATA in = { px.data(), W * 4, 0 }; ID3D11Texture2D *tx; d->CreateTexture2D(&td, &in, &tx); ID3D11ShaderResourceView *sv; d->CreateShaderResourceView(tx, nullptr, &sv);
     D3D11_SAMPLER_DESC ss = {}; ss.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR; ss.AddressU = ss.AddressV = ss.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP; ss.ComparisonFunc = D3D11_COMPARISON_NEVER; ID3D11SamplerState *sm; d->CreateSamplerState(&ss, &sm);
     D3D11_BLEND_DESC bd = {}; bd.RenderTarget[0] = { TRUE, D3D11_BLEND_SRC_ALPHA, D3D11_BLEND_INV_SRC_ALPHA, D3D11_BLEND_OP_ADD, D3D11_BLEND_ONE, D3D11_BLEND_ZERO, D3D11_BLEND_OP_ADD, 15 }; ID3D11BlendState *bs; d->CreateBlendState(&bd, &bs);
+    // un buffer de constante cu nume, ca in GTA: add-on-ul trebuie sa-l recunoasca dupa nume si sa-i poata schimba valoarea
+    D3D11_BUFFER_DESC cbd = {}; cbd.ByteWidth = 16; cbd.BindFlags = D3D11_BIND_CONSTANT_BUFFER; ID3D11Buffer *fogCb; d->CreateBuffer(&cbd, nullptr, &fogCb); const float one[4] = { 1, 1, 1, 1 };
     ID3D11Texture2D *bb = nullptr; ID3D11RenderTargetView *rt = nullptr; auto target = [&] { sc->GetBuffer(0, IID_PPV_ARGS(&bb)); d->CreateRenderTargetView(bb, nullptr, &rt); }; target();
     std::vector<unsigned char> last; UINT lw = 0, lh = 0;
     auto grab = [&](const char *name) { D3D11_TEXTURE2D_DESC s; bb->GetDesc(&s); s.Usage = D3D11_USAGE_STAGING; s.BindFlags = 0; s.MiscFlags = 0; s.CPUAccessFlags = D3D11_CPU_ACCESS_READ; ID3D11Texture2D *r; d->CreateTexture2D(&s, nullptr, &r); c->CopyResource(r, bb); D3D11_MAPPED_SUBRESOURCE m; c->Map(r, 0, D3D11_MAP_READ, 0, &m);
@@ -46,12 +49,19 @@ int main(int argc, char **argv) {
         if (name) { FILE *o = fopen(name, "wb"); fprintf(o, "P6\n%u %u\n255\n", lw, lh); fwrite(last.data(), 1, last.size(), o); fclose(o); } return last; };
     auto frames = [&](int n) { for (int i = 0; i < n; i++) { MSG m; while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&m); DispatchMessageW(&m); }
         D3D11_TEXTURE2D_DESC s; bb->GetDesc(&s); D3D11_VIEWPORT v = { 0, 0, (float)s.Width, (float)s.Height, 0, 1 }; c->RSSetViewports(1, &v); c->OMSetRenderTargets(1, &rt, nullptr); c->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST); c->VSSetShader(vs, nullptr, 0); c->PSSetShaderResources(0, 1, &sv); c->PSSetSamplers(0, 1, &sm);
-        c->OMSetBlendState(nullptr, nullptr, ~0u); c->PSSetShader(ps, nullptr, 0); c->Draw(3, 0); c->OMSetBlendState(bs, nullptr, ~0u); c->PSSetShader(pc, nullptr, 0); c->Draw(3, 0); sc->Present(0, 0); Sleep(15); } };
+        c->UpdateSubresource(fogCb, 0, nullptr, one, 0, 0); c->PSSetConstantBuffers(1, 1, &fogCb); c->OMSetBlendState(nullptr, nullptr, ~0u); c->PSSetShader(ps, nullptr, 0); c->Draw(3, 0); c->OMSetBlendState(bs, nullptr, ~0u); c->PSSetShader(pc, nullptr, 0); c->Draw(3, 0); sc->Present(0, 0); Sleep(15); } };
     auto key = [&](WORD k) { PostMessageW(w, WM_KEYDOWN, k, 1 | (MapVirtualKeyW(k, 0) << 16)); frames(3); PostMessageW(w, WM_KEYUP, k, 0xC0000001 | (MapVirtualKeyW(k, 0) << 16)); frames(3); };
     auto move = [&](int x, int y) { SetCursorPos(x, y); PostMessageW(w, WM_MOUSEMOVE, 0, MAKELPARAM(x, y)); frames(3); };
     auto click = [&](int x, int y) { move(x, y); PostMessageW(w, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(x, y)); frames(4); PostMessageW(w, WM_LBUTTONUP, 0, MAKELPARAM(x, y)); frames(4); };
     auto diff = [&](const std::vector<unsigned char> &a, const std::vector<unsigned char> &z, UINT x0, UINT x1, UINT y0, UINT y1) { double s = 0; size_t n = 0; for (UINT y = y0; y < y1; y++) for (UINT x = x0; x < x1; x++) for (int k = 0; k < 3; k++) { size_t i = ((size_t)y * lw + x) * 3 + k; s += std::abs((int)a[i] - z[i]); n++; } return n ? s / n : 0; };
-    frames(260); auto base = grab("r0-inainte.ppm"); check(GetModuleHandleW(L"consta-shaders.addon64") != nullptr, "add-on-ul e incarcat de ReShade"); check(diff(base, rgb, 0, lw / 3, lh / 2, lh) < 1.5, "fara look, imaginea jocului e neschimbata");
+    auto chan = [&](const std::vector<unsigned char> &a, int k) { double t = 0; size_t n = 0; for (UINT y = lh / 2; y < lh; y++) for (UINT x = 0; x < lw / 3; x++) { t += a[((size_t)y * lw + x) * 3 + k]; n++; } return t / n; };
+    frames(260); auto base = grab("r0-inainte.ppm");
+    if (valuesRun) { // consta-tweaks.txt pune fog_globals.gFogTint.x pe 0: rosul dispare doar cat shaderele sunt pornite
+        check(chan(base, 0) < chan(rgb, 0) * 0.15 && chan(base, 1) > chan(rgb, 1) * 0.85, "valoarea schimbata ajunge in joc (fog_globals.gFogTint.x = 0)");
+        PostMessageW(w, WM_KEYDOWN, VK_CONTROL, 1); frames(2); key(VK_INSERT); PostMessageW(w, WM_KEYUP, VK_CONTROL, 0xC0000001); frames(40);
+        auto off = grab("r1-valori-oprite.ppm"); check(chan(off, 0) > chan(rgb, 0) * 0.9, "cu shaderele oprite, jocul primeste valoarea lui");
+        rt->Release(); bb->Release(); c->ClearState(); c->Flush(); sc->Release(); printf("esecuri: %d\n", fails); return fails ? 1 : 0;
+    } check(GetModuleHandleW(L"consta-shaders.addon64") != nullptr, "add-on-ul e incarcat de ReShade"); check(diff(base, rgb, 0, lw / 3, lh / 2, lh) < 1.5, "fara look, imaginea jocului e neschimbata");
     consta::Layout L = consta::layout((float)lw, (float)lh, 1, false); float S = L.S, top = L.bodyY + 72 * S;
     auto nav = [&](int t) { click((int)L.navCenterX(), (int)(L.navItemY(t) + 31 * S)); frames(30); };
     key(VK_INSERT); frames(70); auto m1 = grab("r1-meniu.ppm"); check(diff(m1, base, lw * 72 / 100, lw * 97 / 100, lh * (lockedRun ? 44 : 10) / 100, lh * (lockedRun ? 56 : 90) / 100) > 15, "tasta Insert deschide meniul");

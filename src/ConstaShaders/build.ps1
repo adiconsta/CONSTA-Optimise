@@ -14,7 +14,7 @@ function Build($what, $cl) {
     $obj = Join-Path $out "obj-$what"; New-Item -ItemType Directory -Force $obj | Out-Null; $bat = Join-Path $obj "b.cmd"
     Set-Content $bat "@call `"$vc`" >nul`r`n@cd /d `"$obj`"`r`n@cl $cl" -Encoding Default; cmd /c $bat; if ($LASTEXITCODE) { throw "Compilarea a esuat: $what" }
 }
-$addon = "`"$root\addon\main.cpp`" `"$root\addon\layer.cpp`""
+$addon = "`"$root\addon\main.cpp`" `"$root\addon\layer.cpp`" `"$root\addon\tweaks.cpp`""
 Build "client" "$common /LD $addon $core /Fe`"$out\consta-shaders.addon64`" /link /LTCG $libs"
 Build "dev" "$common /DCONSTA_DEV /LD $addon $core /Fe`"$out\consta-shaders-dev.addon64`" /link /LTCG $libs"
 if ($TestKey) { # aceleasi add-on-uri, dar cu cheia publica de test (pentru licenta semnata in CI)

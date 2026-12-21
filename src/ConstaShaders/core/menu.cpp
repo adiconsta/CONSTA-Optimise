@@ -430,6 +430,7 @@ void App::tabWorld() {
         gap(10);
     }
     if (devPanel) { gap(6); devPanel(*this); }
+    if (devValues) { gap(16); devValues(*this); }
 }
 
 void App::tabCross() {

@@ -10,4 +10,5 @@ namespace layer {
 void registerEvents();   // la incarcare
 void frame(consta::App &app); // o data pe cadru, dupa prezentare
 void attach(consta::App &app, const std::filesystem::path &folder);
+bool localServer(); // FXServer ruleaza pe acest PC (doar versiunea de dezvoltare)
 }
