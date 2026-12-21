@@ -82,12 +82,16 @@ public static class UpdateService
                 ClothAccessChanged?.Invoke();
             }
             string av = a.Ok ? a.Str("version") : null;
-            if (av != null && System.Version.TryParse(av, out var adminVer) && adminVer > AppConfig.Version && (remote == null || adminVer > remote))
+            // funcțiile de admin sunt legate de cont, nu de numărul versiunii:
+            // cine are acces trece pe build-ul de admin (chiar dacă are număr mai mic) și nu mai primește versiunile publice
+            bool adminVerOk = System.Version.TryParse(av ?? "", out var adminVer);
+            if (adminVerOk && ((ClothAccess && !IsClothBuild && adminVer != AppConfig.Version) || adminVer > AppConfig.Version))
             {
                 Available = new UpdateInfo { Version = av, Notes = a.Str("notes") ?? "", Size = a.Num("size"), Admin = true, Title = a.Str("title") };
                 Found?.Invoke(Available);
                 return Available;
             }
+            if (a.Ok && ClothAccess && adminVerOk) return null; // pe canalul de admin: versiunile publice nu înlocuiesc build-ul cu funcțiile contului
             // accesul a fost scos: build-ul cu Cloth Studio se înlocuiește cu versiunea publică (chiar dacă are număr mai mic)
             if (a.Ok && !ClothAccess && IsClothBuild && remote != null && remote != AppConfig.Version)
             {
