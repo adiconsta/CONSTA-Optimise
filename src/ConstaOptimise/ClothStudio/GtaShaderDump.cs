@@ -23,6 +23,9 @@ public static class GtaShaderDump
         false;
 #endif
 
+    // pentru aceste shadere salvăm și codul, ca să vedem ce face fiecare valoare (culoarea luminilor, formula ceții)
+    private static readonly string[] CodeFor = { "point.fxc", "spot.fxc", "postfx.fxc", "deferred_lighting.fxc", "sky_system.fxc", "im.fxc" };
+
     public static Task<string> RunAsync(IProgress<string> progress) => Task.Run(() => Run(progress));
 
     private static string Run(IProgress<string> progress)
@@ -45,7 +48,8 @@ public static class GtaShaderDump
                 {
                     var data = fe.File.ExtractFile(fe); if (data == null) continue;
                     var fx = new FxcFile(); fx.Load(data, fe);
-                    object Sh(FxcShader s, int i) => s == null ? null : new { i, name = s.Name, sig = Sig(s.ByteCode), rdef = HasRdef(s.ByteCode), bytes = s.ByteCode?.Length ?? 0, buffers = s.Buffers?.Select(b => b == null ? null : b.Name + "@" + b.Slot).ToArray(), vars = s.Variables };
+                    bool withCode = CodeFor.Any(c => e.NameLower == c) && e.Path.Contains("win32_40_final", StringComparison.OrdinalIgnoreCase);
+                    object Sh(FxcShader s, int i) => s == null ? null : new { i, name = s.Name, sig = Sig(s.ByteCode), rdef = HasRdef(s.ByteCode), bytes = s.ByteCode?.Length ?? 0, buffers = s.Buffers?.Select(b => b == null ? null : b.Name + "@" + b.Slot).ToArray(), vars = s.Variables, code = withCode && s.ByteCode != null ? Convert.ToBase64String(s.ByteCode) : null };
                     files.Add(new
                     {
                         path = e.Path,
