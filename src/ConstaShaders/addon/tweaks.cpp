@@ -13,7 +13,6 @@
 using namespace reshade::api;
 
 namespace {
-#ifdef CONSTA_DEV
 struct CB { std::string name; uint32_t size = 0; std::vector<reflect::Var> vars; std::vector<float> last; uint32_t writes = 0; bool useful = false; };
 struct Bind { int stage; uint32_t slot; int cb; };
 struct Ov { int cb; uint32_t offset; float mult; };
@@ -23,8 +22,12 @@ std::vector<CB> cbs; std::unordered_map<std::string, int> cbByKey;
 std::unordered_map<uint64_t, std::vector<Bind>> byPipeline;
 std::unordered_map<uint64_t, int> bufToCb;
 std::unordered_map<uint64_t, uint8_t *> mapped;
-std::vector<Ov> ovs; std::unordered_map<std::string, float> saved; // „buffer|marime|variabila|componenta” -> multiplicator
-std::filesystem::path file; bool applying = false;
+std::vector<Ov> ovs; std::unordered_map<std::string, float> saved; // „buffer|marime|variabila|componenta” -> multiplicator (doar dezvoltare)
+std::filesystem::path file; bool applying = false, devActive = false;
+// Reglajele pentru jucatori: valori ale jocului gasite in analiza shaderelor GTA (nume de buffer + variabila), cu multiplicatorul dat de meniu.
+struct Rule { const char *cb, *var; float mult; };
+Rule rules[] = { { "misc_globals", "gGlobalFogIntensity", 1 }, { "rmptfx_litsprite_locals", "gHeatHaze", 1 } };
+enum { R_Fog, R_Heat };
 
 struct Cur { command_list *c = nullptr; uint64_t pipe[2] = {}; uint64_t buf[2][16] = {}; } cur[4]; int nextCur = 0;
 Cur &state(command_list *c) { for (Cur &s : cur) if (s.c == c) return s; Cur &s = cur[nextCur++ & 3]; s = {}; s.c = c; return s; }
@@ -33,9 +36,14 @@ const char *kUseful[] = { "fog", "sky", "sun", "moon", "star", "cloud", "light",
 bool usefulName(std::string s) { std::transform(s.begin(), s.end(), s.begin(), ::tolower); for (const char *k : kUseful) if (s.find(k) != std::string::npos) return true; return false; }
 std::string key(const CB &c, const std::string &var, int comp) { return c.name + "|" + std::to_string(c.size) + "|" + var + "|" + std::to_string(comp); }
 
-void rebuild() { // lista de modificari activa, din cele salvate (sub mtx)
+void rebuild() { // lista de modificari activa: reglajele din meniu + cele din dezvoltare (sub mtx)
     ovs.clear();
-    for (int i = 0; i < (int)cbs.size(); i++) for (const auto &v : cbs[i].vars) for (int k = 0; k < 4 && k * 4u < v.size; k++) { auto it = saved.find(key(cbs[i], v.name, k)); if (it != saved.end() && std::fabs(it->second - 1) > 0.001f) ovs.push_back({ i, v.offset + k * 4, it->second }); }
+    for (int i = 0; i < (int)cbs.size(); i++) for (const auto &v : cbs[i].vars) for (int k = 0; k < 4 && k * 4u < v.size; k++) {
+        float m = 1;
+        for (const Rule &ru : rules) if (std::fabs(ru.mult - 1) > 0.001f && cbs[i].name == ru.cb && v.name == ru.var) m *= ru.mult;
+        if (devActive) { auto it = saved.find(key(cbs[i], v.name, k)); if (it != saved.end()) m *= it->second; }
+        if (std::fabs(m - 1) > 0.001f) ovs.push_back({ i, v.offset + k * 4, m });
+    }
 }
 void load() { std::ifstream f(file); std::string line; while (std::getline(f, line)) { size_t e = line.rfind('='); if (e != std::string::npos) saved[line.substr(0, e)] = (float)atof(line.c_str() + e + 1); } }
 void save() { std::ofstream f(file, std::ios::trunc); for (auto &s : saved) if (std::fabs(s.second - 1) > 0.001f) f << s.first << "=" << s.second << "\n"; }
@@ -120,6 +128,7 @@ bool onUpdate(device *dev, const void *data, resource r, uint64_t offset, uint64
 }
 
 // ---------------- panoul ----------------
+#ifdef CONSTA_DEV
 int open = -1; std::string selVar; bool onlyUseful = true;
 void panel(consta::App &a) {
     char b[160];
@@ -178,12 +187,10 @@ void panel(consta::App &a) {
 } // namespace
 
 void tweaks::registerEvents() {
-#ifdef CONSTA_DEV
     reshade::register_event<reshade::addon_event::init_pipeline>(onInit); reshade::register_event<reshade::addon_event::destroy_pipeline>(onDestroy);
     reshade::register_event<reshade::addon_event::bind_pipeline>(onBind); reshade::register_event<reshade::addon_event::push_descriptors>(onPush);
     reshade::register_event<reshade::addon_event::map_buffer_region>(onMap); reshade::register_event<reshade::addon_event::unmap_buffer_region>(onUnmap);
     reshade::register_event<reshade::addon_event::update_buffer_region>(onUpdate);
-#endif
 }
 
 void tweaks::attach(consta::App &app, const std::filesystem::path &folder) {
@@ -195,10 +202,14 @@ void tweaks::attach(consta::App &app, const std::filesystem::path &folder) {
 }
 
 void tweaks::frame(consta::App &app) {
+    const consta::Settings &s = app.set;
+    float fog = s.on && s.fx[consta::FX_Fog] ? consta::fogLeft(s) : 1.0f, heat = s.on && s.fx[consta::FX_HeatHaze] ? 0.0f : 1.0f;
 #ifdef CONSTA_DEV
-    bool on = app.set.on && layer::localServer(); // modificarile merg doar cu serverul local pornit
-    std::lock_guard<std::mutex> l(mtx); applying = on && !ovs.empty();
+    bool dev = s.on && layer::localServer(); // modificarile din „Valorile jocului” merg doar cu serverul local pornit
 #else
-    (void)app;
+    bool dev = false;
 #endif
+    std::lock_guard<std::mutex> l(mtx);
+    if (rules[R_Fog].mult != fog || rules[R_Heat].mult != heat || devActive != dev) { rules[R_Fog].mult = fog; rules[R_Heat].mult = heat; devActive = dev; rebuild(); }
+    applying = !ovs.empty();
 }
