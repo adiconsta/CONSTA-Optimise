@@ -483,8 +483,9 @@ end)
 RegisterNetEvent('consta:plateAsk', function()
     local ped = PlayerPedId()
     local veh = GetVehiclePedIsIn(ped, false)
-    if veh == 0 or not isPersonal(veh) or GetPedInVehicleSeat(veh, -1) ~= ped then
-        return ClientNotify('Placuta o pui stand la volan in masina ta personala (scoasa din garaj, K).', 'error')
+    if veh == 0 or GetPedInVehicleSeat(veh, -1) ~= ped or not (isPersonal(veh) or AdoptOwnVehicle(veh)) then
+        if MenuOpen then Nui('close', nil) CloseFocus() end
+        return ClientNotify('Placuta o pui stand la volan intr-o masina de-a ta (din garaj).', 'error')
     end
     -- folosita din inventar: inchidem inventarul ca sa scrii linistit
     if MenuOpen then CloseFocus() Wait(150) end

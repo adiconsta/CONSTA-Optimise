@@ -28,7 +28,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .stat{display:flex;align-items:center;gap:10px;padding:10px 16px}
 .stat .lbl{font-size:12px;color:var(--muted);letter-spacing:.08em}
 .stat b{font-size:20px}
-#notes{position:absolute;left:28px;top:96px;width:320px;display:flex;flex-direction:column;gap:10px}
+#notes{position:fixed;z-index:3000;pointer-events:none;left:28px;top:96px;width:320px;display:flex;flex-direction:column;gap:10px}
 .note{display:flex;gap:10px;align-items:center;padding:12px 14px;font-size:14px;line-height:1.35;animation:rise .35s ease-out}
 .note i{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
 .note.success i{background:var(--ok)} .note.error i{background:var(--bad)} .note.gold i{background:var(--gold)}

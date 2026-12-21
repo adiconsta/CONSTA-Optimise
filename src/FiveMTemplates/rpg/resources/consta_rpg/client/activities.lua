@@ -34,6 +34,28 @@ function SpawnVehicle(model, at, warp)
     return veh
 end
 
+--- masina in care esti e una de-a ta (model din garaj)? atunci devine masina ta personala
+--- (ex: scoasa de admin, din showroom sau dupa un restart al resursei)
+function AdoptOwnVehicle(veh)
+    if not veh or veh == 0 or not DoesEntityExist(veh) then return false end
+    if PersonalVehicle and veh == PersonalVehicle then return true end
+    local h = GetEntityModel(veh)
+    for _, m in ipairs(Data and Data.vehicles or {}) do
+        if GetHashKey(m) == h then
+            local mine = Data.plates and Data.plates[m]
+            local plate = (GetVehicleNumberPlateText(veh) or ''):gsub('^%s+', ''):gsub('%s+$', '')
+            local free = not (PersonalVehicle and DoesEntityExist(PersonalVehicle))
+            if free or plate == 'CONSTA' or (mine and plate == mine) or NetworkGetEntityOwner(veh) == PlayerId() then
+                if PersonalVehicle and PersonalVehicle ~= veh and DoesEntityExist(PersonalVehicle) and PersonalModel == m then DeleteVeh(PersonalVehicle) end
+                PersonalVehicle, PersonalModel = veh, m
+                SetEntityAsMissionEntity(veh, true, true)
+                return true
+            end
+        end
+    end
+    return false
+end
+
 function DeleteVeh(veh)
     if veh and DoesEntityExist(veh) then
         SetEntityAsMissionEntity(veh, true, true)

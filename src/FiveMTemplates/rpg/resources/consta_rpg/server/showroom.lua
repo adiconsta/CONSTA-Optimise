@@ -7,7 +7,16 @@ do
     local ok, t = pcall(json.decode, GetResourceKvpString('carprices') or '{}')
     if ok and type(t) == 'table' then Prices = t end
 end
-local function savePrices() SetResourceKvp('carprices', json.encode(Prices)) end
+-- de unde vine fiecare pret: manual (pus de admin) | real (tabelul carprices.lua) | auto (clasa x viteza)
+local PriceSrc = {}
+do
+    local ok, t = pcall(json.decode, GetResourceKvpString('carprices_src') or '{}')
+    if ok and type(t) == 'table' then PriceSrc = t end
+end
+local function savePrices()
+    SetResourceKvp('carprices', json.encode(Prices))
+    SetResourceKvp('carprices_src', json.encode(PriceSrc))
+end
 
 local function brandOf(c)
     local t = tostring(c.title or c.res or '')
@@ -17,14 +26,21 @@ end
 
 -- masinile de vanzare: doar din mod-uri, fara cele stricate, cu pret
 local function catalog()
-    local list, seen = {}, {}
+    local list, seen, dirty = {}, {}, false
     for _, c in ipairs(ModCarsGood and ModCarsGood() or {}) do
         local m = tostring(c.model):lower()
         if not seen[m] then
             seen[m] = true
-            list[#list + 1] = { model = m, brand = brandOf(c), pack = c.res, price = Prices[m] }
+            local brand = brandOf(c)
+            -- pret realist (Koenigsegg, Lambo, Rolls...), doar daca adminul nu a pus el unul
+            if PriceSrc[m] ~= 'manual' and RealCarPrice then
+                local real = RealCarPrice(m, c.title, c.res, brand)
+                if real and (Prices[m] ~= real or PriceSrc[m] ~= 'real') then Prices[m], PriceSrc[m], dirty = real, 'real', true end
+            end
+            list[#list + 1] = { model = m, brand = brand, pack = c.res, price = Prices[m], src = PriceSrc[m] }
         end
     end
+    if dirty then savePrices() end
     return list
 end
 local function inCatalog(model)
@@ -90,6 +106,7 @@ RegisterNetEvent('consta:srSetPrice', function(model, price)
     price = math.floor(tonumber(price) or -1)
     if price < 0 or price > 100000000 then return end
     Prices[model] = price
+    PriceSrc[model] = 'manual'
     savePrices()
     Notify(src, ('Pret salvat: %s = %s$.'):format(model, FormatMoney(price)), 'success')
 end)
@@ -100,9 +117,15 @@ RegisterNetEvent('consta:srAutoPrices', function(map)
     if not HasRank(src, 'admin') or type(map) ~= 'table' then return end
     local n = 0
     for model, price in pairs(map) do
+        if model == '_real' then goto skip end
         model = tostring(model):lower()
         price = math.floor(tonumber(price) or 0)
-        if Prices[model] == nil and price > 0 and price <= 100000000 and inCatalog(model) then Prices[model] = price n = n + 1 end
+        local from = PriceSrc[model]
+        if from ~= 'manual' and from ~= 'real' and price > 0 and price <= 100000000 and Prices[model] ~= price and inCatalog(model) then
+            Prices[model], PriceSrc[model] = price, (type(map._real) == 'table' and map._real[model]) and 'real' or 'auto'
+            n = n + 1
+        end
+        ::skip::
     end
     if n > 0 then savePrices() print(('[consta_rpg] showroom: %d preturi noi calculate automat'):format(n)) end
 end)

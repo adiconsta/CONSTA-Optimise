@@ -120,7 +120,16 @@ local function payload()
                 local cls = GetVehicleClassFromName(h)
                 local st = statsOf(h)
                 local price = c.price
-                if price == nil and sr.admin then price = autoPrice(cls, st.speed) auto[c.model] = price end
+                if sr.admin and c.src ~= 'manual' and c.src ~= 'real' then
+                    -- marca si numele din joc (ex: KOENIGSEGG / Jesko) -> pret realist; altfel clasa x viteza
+                    local real = RealCarPrice and RealCarPrice(c.model, GetLabelText(GetMakeNameFromVehicleModel(h)), GetLabelText(GetDisplayNameFromVehicleModel(h)), GetDisplayNameFromVehicleModel(h), c.brand)
+                    local want = real or (price == nil and autoPrice(cls, st.speed)) or nil
+                    if want and want ~= price then
+                        price = want
+                        auto[c.model] = want
+                        if real then auto._real = auto._real or {} auto._real[c.model] = true end
+                    end
+                end
                 if sr.admin or (price and price > 0) then
                     list[#list + 1] = { model = c.model, name = nameOf(c.model), cls = cls, clsName = CLASS[cls] or 'Altele', brand = c.brand, price = price,
                         stats = st, owned = ownedSet[c.model] == true }

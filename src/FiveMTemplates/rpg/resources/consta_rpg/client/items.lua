@@ -61,8 +61,9 @@ function ItemCheck(id)
         if IsPedInAnyVehicle(ped, false) then return false, 'Coboara din masina ca sa aprinzi artificiile.' end
         if GetInteriorFromEntity(ped) ~= 0 then return false, 'Iesi afara: artificiile nu merg in interior.' end
     elseif u == 'plate' then
-        local v = driverVehicle()
-        if not v or v ~= PersonalVehicle then return false, 'Urca la volanul masinii tale (scoasa din garaj) ca sa schimbi placuta.' end
+        local v, why = driverVehicle()
+        if not v then return false, why == 'passenger' and 'Placuta o schimba doar soferul: treci la volan.' or 'Urca la volanul masinii tale ca sa schimbi placuta.' end
+        if not (AdoptOwnVehicle and AdoptOwnVehicle(v)) then return false, 'Masina asta nu e a ta: placuta o pui doar pe o masina din garajul tau.' end
         return true, nil, true
     elseif u == 'boombox' then
         if IsPedInAnyVehicle(ped, false) then return false, 'Coboara din masina ca sa pui boxa jos.' end
@@ -88,6 +89,8 @@ function UseItemChecked(id)
     local ok, msg, close = ItemCheck(id)
     if not ok then
         PlaySoundFrontend(-1, 'ERROR', 'HUD_FRONTEND_DEFAULT_SOUNDSET', true)
+        -- inchidem inventarul ca sa vezi clar de ce nu merge
+        if MenuOpen then Nui('close', nil) CloseFocus() end
         return ClientNotify(msg, 'error')
     end
     if close and MenuOpen then
