@@ -188,7 +188,7 @@ void tweaks::registerEvents() {
 
 void tweaks::attach(consta::App &app, const std::filesystem::path &folder) {
 #ifdef CONSTA_DEV
-    file = folder / L"consta-tweaks.txt"; load(); app.devValues = panel;
+    file = folder / L"consta-tweaks.txt"; { std::lock_guard<std::mutex> l(mtx); load(); rebuild(); } app.devValues = panel; // shaderele jocului exista deja: refacem lista
 #else
     (void)app; (void)folder;
 #endif
