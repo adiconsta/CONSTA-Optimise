@@ -13,6 +13,7 @@ cbuffer C : register(b0)
 Texture2D tSrc : register(t0);
 Texture2D tBlur : register(t1);
 Texture2D tBloom : register(t2);
+Texture2D tHalf : register(t3);
 SamplerState sLin : register(s0);
 
 struct V { float4 pos : SV_Position; float2 uv : TEXCOORD0; };
@@ -91,17 +92,21 @@ float4 PSGrade(V i) : SV_Target
         float d = clamp(lc - lb, -0.25, 0.25);
         c += d * p2.z * 0.75 * (0.25 + 0.75 * mid);
     }
-    // anti-ceata: estimeaza cat din fiecare zona e „voal” de ceata (canalul intunecat, ca la Dehaze din Lightroom) si il scoate
+    // anti-ceata: estimeaza cat din fiecare pixel e „voal” de ceata (canalul intunecat, ca la Dehaze din Lightroom) si il scoate.
+    // Estimarea se face la jumatate de rezolutie, ca marginile copacilor si cladirilor sa nu ramana cu un halou de ceata.
     if (misc.w > 0.0)
     {
-        float3 A = 0.0; // culoarea cetii: cea mai luminoasa zona din jumatatea de sus (cer / orizont)
-        [unroll] for (int y = 0; y < 2; y++) [unroll] for (int x = 0; x < 4; x++) A = max(A, tBlur.SampleLevel(sLin, float2((x + 0.5) / 4.0, 0.08 + y * 0.18), 0).rgb);
-        A = clamp(A, 0.30, 0.98);
-        float3 b = tBlur.Sample(sLin, i.uv).rgb;
-        float dark = min(min(b.r / A.r, b.g / A.g), b.b / A.b);
-        float t = max(1.0 - misc.w * 0.9 * saturate(dark), 0.30);
-        float3 d = (c - A) / t + A;
-        c = lerp(c, d, smoothstep(0.0, 0.15, 1.0 - t)); // unde nu e ceata, imaginea ramane neatinsa
+        float3 A = 0.0; // culoarea cetii: media zonei de sus a imaginii (cer / orizont)
+        [unroll] for (int y = 0; y < 2; y++) [unroll] for (int x = 0; x < 4; x++) A += tBlur.SampleLevel(sLin, float2((x + 0.5) / 4.0, 0.10 + y * 0.15), 0).rgb;
+        A = clamp(A / 8.0, 0.12, 0.95);
+        float3 h = tHalf.Sample(sLin, i.uv).rgb;
+        float dark = saturate(min(min(h.r / A.r, h.g / A.g), h.b / A.b));
+        float t = max(1.0 - misc.w * 0.95 * dark, 0.30);
+        float3 J = (c - A) / t + A;
+        float Jl = luma(J);
+        J = Jl + (J - Jl) * lerp(0.55, 1.0, t); // fara cer albastru „ars”: culoarea creste mai putin decat contrastul
+        J = J < 0.85 ? J : 0.85 + 0.15 * (1.0 - exp(-(J - 0.85) / 0.15)); // zapada si luminile nu se ard
+        c = J;
     }
     c = saturate(c);
 

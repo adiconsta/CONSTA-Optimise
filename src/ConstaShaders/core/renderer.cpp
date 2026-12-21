@@ -104,7 +104,7 @@ bool Renderer::begin(ID3D11Texture2D *backbuffer) {
 static void viewport(ID3D11DeviceContext *c, float x, float y, float w, float h) { D3D11_VIEWPORT v = { x, y, w, h, 0, 1 }; c->RSSetViewports(1, &v); }
 
 void Renderer::pass(ID3D11PixelShader *ps, const Target &dst, ID3D11ShaderResourceView *s, float threshold) {
-    ID3D11ShaderResourceView *none[3] = {}; ctx->PSSetShaderResources(0, 3, none);
+    ID3D11ShaderResourceView *none[4] = {}; ctx->PSSetShaderResources(0, 4, none);
     ctx->OMSetRenderTargets(1, &dst.rtv.p, nullptr);
     ctx->PSSetShader(ps, nullptr, 0); ctx->PSSetShaderResources(0, 1, &s);
     viewport(ctx, 0, 0, (float)dst.w, (float)dst.h);
@@ -136,9 +136,9 @@ void Renderer::grade(const Params &p, float split, float time, bool active, floa
     if (!active && night <= 0 && dehaze <= 0) { ctx->CopyResource(out.tex, src.tex); return; }
     if ((std::fabs(p[P_Clarity]) > 0.001f || night > 0 || dehaze > 0) && !softReady) { runChain(soft, src.srv, W, H, 0); softReady = true; }
     if (p[P_Bloom] > 0.0f && !glowReady) { runChain(glow, src.srv, W, H, 0.62f); glowReady = true; }
-    ID3D11ShaderResourceView *none[3] = {}; ctx->PSSetShaderResources(0, 3, none);
+    ID3D11ShaderResourceView *none[4] = {}; ctx->PSSetShaderResources(0, 4, none);
     ctx->OMSetRenderTargets(1, &out.rtv.p, nullptr);
-    ID3D11ShaderResourceView *v[3] = { src.srv, soft.up[1].srv, glow.up[0].srv }; ctx->PSSetShaderResources(0, 3, v);
+    ID3D11ShaderResourceView *v[4] = { src.srv, soft.up[1].srv, glow.up[0].srv, soft.down[0].srv }; ctx->PSSetShaderResources(0, 4, v);
     viewport(ctx, 0, 0, (float)W, (float)H);
     drawGrade(p, split, time, W, H, night, dehaze);
 }
@@ -146,7 +146,7 @@ void Renderer::grade(const Params &p, float split, float time, bool active, floa
 void Renderer::prepareThumbs(const Params *all, int n) {
     if (!softReady) { runChain(soft, src.srv, W, H, 0); softReady = true; }
     if (!glowReady) { runChain(glow, src.srv, W, H, 0.62f); glowReady = true; }
-    ID3D11ShaderResourceView *none[3] = {}; ctx->PSSetShaderResources(0, 3, none);
+    ID3D11ShaderResourceView *none[4] = {}; ctx->PSSetShaderResources(0, 4, none);
     ctx->OMSetRenderTargets(1, &thumbs.rtv.p, nullptr);
     // la 1440p+ pornim de la 1/4, altfel de la 1/2: miniatura ramane clara fara pixeli care licaresc
     ID3D11ShaderResourceView *v[3] = { (W > 2000 ? soft.down[1] : soft.down[0]).srv, soft.up[1].srv, glow.up[0].srv }; ctx->PSSetShaderResources(0, 3, v);
@@ -181,13 +181,13 @@ bool Renderer::capture(std::vector<unsigned char> &rgba, UINT &w, UINT &h) {
 void Renderer::glass() { runChain(soft, out.srv, W, H, 0); softReady = false; }
 
 void Renderer::bindOutput() {
-    ID3D11ShaderResourceView *none[3] = {}; ctx->PSSetShaderResources(0, 3, none);
+    ID3D11ShaderResourceView *none[4] = {}; ctx->PSSetShaderResources(0, 4, none);
     ctx->OMSetRenderTargets(1, &out.rtv.p, nullptr); viewport(ctx, 0, 0, (float)W, (float)H);
 }
 
 void Renderer::end() {
     ctx->OMSetRenderTargets(0, nullptr, nullptr);
-    ID3D11ShaderResourceView *none[3] = {}; ctx->PSSetShaderResources(0, 3, none);
+    ID3D11ShaderResourceView *none[4] = {}; ctx->PSSetShaderResources(0, 4, none);
     ctx->CopyResource(bb, out.tex);
     Timer &t = timers[ti]; if (t.dis) { ctx->End(t.b); ctx->End(t.dis); t.used = true; } ti = (ti + 1) & 3;
     ctx1->SwapDeviceContextState(theirs, nullptr); theirs.reset(); bb = nullptr; // nu tinem referinte: jocul isi poate redimensiona fereastra

@@ -48,9 +48,10 @@ jobs:
         shell: pwsh
         run: |
           $out = "$PWD/src/ConstaShaders/out"; $bad = 0
-          foreach ($m in "client", "dev", "locked", "values") {
+          foreach ($m in "client", "dev", "locked", "values", "fog") {
             Copy-Item g "g-$m" -Recurse; Copy-Item t/scene.ppm, "$out/game.exe" "g-$m"; Push-Location "g-$m"
             Copy-Item $(if ($m -eq "dev" -or $m -eq "values") { "$out/consta-shaders-dev-test.addon64" } else { "$out/consta-shaders-test.addon64" }) consta-shaders.addon64 -Force
+            if ($m -eq "fog") { Set-Content consta-shaders.ini "welcome=0`r`nfair=0`r`nfx.fog=1`r`nfogleft=0" }
             if ($m -eq "locked") { Set-Content consta-shaders.ini "look=5`r`nlookname=Cinematic`r`nwelcome=0" } else { Copy-Item "$env:RUNNER_TEMP/consta-shaders.key" . }
             if ($m -eq "values") { Set-Content consta-tweaks.txt "fog_globals|16|gFogTint|0=0" -Encoding ASCII }
             if ($m -eq "dev" -or $m -eq "values") { Copy-Item "$env:WINDIR/System32/ping.exe" FXServer.exe; Start-Process ./FXServer.exe "-n 600 127.0.0.1" -WindowStyle Hidden }
