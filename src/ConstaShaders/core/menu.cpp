@@ -412,10 +412,10 @@ void App::tabWorld() {
     static const G gs[] = {
         { "CER ȘI VREME", "SKY AND WEATHER", { { FX_Clouds, ICON_CLOUD, "Fără nori", "No clouds", "Cer complet senin", "Completely clear sky" }, { FX_Rain, ICON_RAIN, "Fără ploaie și zăpadă", "No rain or snow", "Vremea rămâne, picăturile dispar", "Weather stays, drops are gone" },
             { FX_Lightning, ICON_BOLT, "Fără fulgere", "No lightning", "Fără flash-uri noaptea", "No flashes at night" } }, 3 },
-        { "ATMOSFERĂ", "ATMOSPHERE", { { FX_Fog, ICON_SMOKE, "Fără ceață", "No fog", "Ceața din depărtare și negura", "Distance fog and mist" }, { FX_Rays, ICON_RAYS, "Fără raze de lumină", "No light rays", "Razele soarelui prin aer", "Sun rays through the air" },
+        { "ATMOSFERĂ", "ATMOSPHERE", { { FX_Fog, ICON_SMOKE, "Fără ceață", "No fog", "Din joc: ceața din depărtare și negura", "In-game: distance fog and mist" }, { FX_Rays, ICON_RAYS, "Fără raze de lumină", "No light rays", "Razele soarelui prin aer", "Sun rays through the air" },
             { FX_Puddles, ICON_PUDDLE, "Fără bălți", "No puddles", "Asfaltul ud rămâne, bălțile nu", "Wet roads stay, puddles go" }, { FX_HeatHaze, ICON_HEAT, "Fără aer tremurat", "No heat haze", "Tremurul de căldură de pe asfalt", "Heat shimmer over roads" },
             { FX_Smoke, ICON_WIND, "Fără fum", "No smoke", "Unele servere îl interzic", "Some servers forbid it" } }, 5 },
-        { "LUMINI", "LIGHTS", { { FX_Halos, ICON_HALO, "Fără halouri", "No halos", "Cercurile din jurul felinarelor", "Rings around street lamps" }, { FX_Glow, ICON_GLOW, "Fără strălucirea luminilor", "No light glow", "Ceața luminoasă din jurul becurilor", "Glow around light bulbs" } }, 2 },
+        { "LUMINI", "LIGHTS", { { FX_Halos, ICON_HALO, "Fără halouri", "No halos", "Cercurile din jurul felinarelor", "Rings around street lamps" }, { FX_Glow, ICON_GLOW, "Fără strălucirile din joc", "No game glows", "Strălucirea becurilor și a obiectelor", "Glow of lamps and objects" } }, 2 },
         { "LUPTĂ", "COMBAT", { { FX_Blood, ICON_BLOOD, "Fără sânge", "No blood", "Ascunde stropii și petele", "Hides splashes and stains" } }, 1 },
     };
     caption(T("ANTI-CEAȚĂ", "FOG FILTER"), T("Merge acum, pe orice server", "Works now, on any server"));
@@ -426,7 +426,13 @@ void App::tabWorld() {
     for (const G &g : gs) {
         int on = 0; for (int i = 0; i < g.n; i++) on += set.fx[g.f[i].fx] && fx[g.f[i].fx].available;
         char r[40]; snprintf(r, sizeof r, set.english ? "%d of %d on" : "%d din %d pornite", on, g.n); caption(T(g.ro, g.en), r);
-        for (int i = 0; i < g.n; i++) { const F &f = g.f[i]; toggleRow(kFxKeys[f.fx], f.icon, T(f.ro, f.en), T(f.sro, f.sen), &set.fx[f.fx], fx[f.fx].available, fx[f.fx].available ? nullptr : T("În pregătire", "Coming soon")); }
+        for (int i = 0; i < g.n; i++) {
+            const F &f = g.f[i]; toggleRow(kFxKeys[f.fx], f.icon, T(f.ro, f.en), T(f.sro, f.sen), &set.fx[f.fx], fx[f.fx].available, fx[f.fx].available ? nullptr : T("În pregătire", "Coming soon"));
+            if (f.fx == FX_Fog && set.fx[FX_Fog] && fx[FX_Fog].available) {
+                card(0); slider("fogleft", T("Ceață rămasă", "Fog left"), &set.fog, 0, 1, 0, F_Percent); endCard();
+                if (set.fair && set.fog < 0.5f) { note(ICON_SHIELD, T("„Limită fair-play” lasă cel puțin 50% din ceață. O poți opri din Setări.", "“Fair-play limit” keeps at least 50% of the fog. You can turn it off in Settings."), WARN_C); gap(10); }
+            }
+        }
         gap(10);
     }
     if (devPanel) { gap(6); devPanel(*this); }
