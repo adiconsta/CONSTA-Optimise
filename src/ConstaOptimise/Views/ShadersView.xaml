@@ -80,6 +80,13 @@
                         </WrapPanel>
                         <TextBlock Text="{Binding Progress}" Style="{StaticResource Caption}" Margin="0,4,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
                         <TextBlock Text="{l:T sh.replaced}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="{Binding ReplacedOther, Converter={StaticResource BoolToVis}}"/>
+                        <DockPanel Margin="0,14,0,0" Visibility="{Binding CanDump, Converter={StaticResource BoolToVis}}">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Content="Analizează shaderele GTA" Command="{Binding DumpCommand}" VerticalAlignment="Center"/>
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Text="Analiza shaderelor (admin)" FontWeight="SemiBold"/>
+                                <TextBlock Text="Citește din GTA V numele efectelor și ale valorilor (ceață, raze, bălți…), ca să fie legate în CONSTA Shaders fără căutare în joc. Durează 1–2 minute." Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </DockPanel>
                         <DockPanel Margin="0,14,0,0" Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVis}}">
                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding DevMode}" VerticalAlignment="Center"/>
                             <StackPanel Margin="0,0,12,0">

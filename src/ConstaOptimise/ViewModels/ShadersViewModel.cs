@@ -15,6 +15,7 @@ public sealed class ShadersViewModel : ObservableObject, IPageActivated, IDispos
         RequestCommand = new RelayCommand(() => AppConfig.OpenUrl(AppConfig.ApiBase + "/#contact"));
         ShotsCommand = new RelayCommand(() => { Directory.CreateDirectory(ShadersService.ShotsDir); AppConfig.OpenUrl(ShadersService.ShotsDir); });
         LaunchCommand = new RelayCommand(() => { var g = GameLibraryService.All().FirstOrDefault(x => x.Id == "fivem"); if (g != null) GameLibraryService.Launch(g); });
+        DumpCommand = new AsyncRelayCommand(DumpAsync, () => !IsBusy);
         AccountService.Changed += OnAccount;
         Refresh();
     }
@@ -25,6 +26,21 @@ public sealed class ShadersViewModel : ObservableObject, IPageActivated, IDispos
     public RelayCommand RequestCommand { get; }
     public RelayCommand ShotsCommand { get; }
     public RelayCommand LaunchCommand { get; }
+    public AsyncRelayCommand DumpCommand { get; }
+    public bool CanDump => AccountService.Current?.IsAdmin == true && ConstaOptimise.ClothStudio.GtaShaderDump.Available;
+
+    private async Task DumpAsync()
+    {
+        IsBusy = true;
+        try
+        {
+            var err = await ConstaOptimise.ClothStudio.GtaShaderDump.RunAsync(new Progress<string>(s => Progress = s));
+            if (err != null) Toast.Show(err, ToastKind.Error);
+            else { Toast.Show("Analiza e gata: CONSTA-Analiza\\gta-shaders.json.gz", ToastKind.Success); AppConfig.OpenUrl(ConstaOptimise.ClothStudio.GtaShaderDump.OutDir); }
+        }
+        catch (Exception ex) { Toast.Show(ex.Message, ToastKind.Error); }
+        finally { Progress = null; IsBusy = false; }
+    }
 
     private bool _busy; public bool IsBusy { get => _busy; set { Set(ref _busy, value); System.Windows.Input.CommandManager.InvalidateRequerySuggested(); } }
     private string _progress; public string Progress { get => _progress; set => Set(ref _progress, value); }
