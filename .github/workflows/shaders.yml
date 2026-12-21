@@ -31,6 +31,8 @@ jobs:
         run: |
           New-Item -ItemType Directory t | Out-Null; python -c "from PIL import Image; Image.open('src/ConstaShaders/test/scene.jpg').convert('RGB').save('t/scene.ppm')"
           cd t; ../src/ConstaShaders/out/preview.exe scene.ppm warp; if ($LASTEXITCODE) { exit 1 }
+          python -c "import numpy as np; from PIL import Image; im=np.asarray(Image.open('scene.ppm')).astype('f4')/255; y=np.linspace(0,1,im.shape[0])[:,None,None]; t=0.30+0.55*y**1.3; f=im*t+np.array([0.80,0.82,0.85],'f4')*(1-t); Image.fromarray((np.clip(f,0,1)*255+0.5).astype('u1')).save('fog.ppm')"
+          ../src/ConstaShaders/out/preview.exe fog.ppm warp haze; if ($LASTEXITCODE) { exit 1 }
       - name: Test instalare (FiveM simulat)
         shell: powershell
         run: |
@@ -61,7 +63,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force shots | Out-Null
-          python -c "import glob; from PIL import Image; [Image.open(f).save('shots/' + f.replace('\\','-').replace('/','-')[:-4] + '.png') for f in glob.glob('t/[0-9]*.ppm') + glob.glob('g-*/r*.ppm')]"
+          python -c "import glob; from PIL import Image; [Image.open(f).save('shots/' + f.replace('\\','-').replace('/','-')[:-4] + '.png') for f in glob.glob('t/[0-9]*.ppm') + glob.glob('t/haze*.ppm') + glob.glob('g-*/r*.ppm')]"
       - name: Pune rezultatul pe ramura consta-shaders-build
         if: always()
         shell: pwsh

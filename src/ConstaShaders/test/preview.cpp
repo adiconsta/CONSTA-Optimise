@@ -40,6 +40,13 @@ int main(int argc, char **argv) {
     auto shot = [&](const char *n) { return grab(dev, ctx, bb, n); };
     auto click = [&](float x, float y) { mx = x; my = y; run(2); btn = true; run(2); btn = false; run(14); };
     auto diff = [&](const std::vector<unsigned char> &p, UINT x0, UINT x1, UINT y0, UINT y1) { double s = 0; size_t n = 0; for (UINT y = y0; y < y1; y++) for (UINT x = x0; x < x1; x++) for (int k = 0; k < 3; k++) { size_t i = ((size_t)y * W + x) * 3 + k; s += std::abs((int)p[i] - rgb[i]); n++; } return s / n; };
+    if (argc > 2 && !strcmp(argv[argc - 1], "haze")) { // filtrul anti-ceata pe o scena cu ceata: contrastul din departare trebuie sa creasca
+        auto stdev = [&](const std::vector<unsigned char> &p) { double m = 0, q = 0; size_t n = 0; for (UINT y = H / 5; y < H / 2; y++) for (UINT x = W / 4; x < W * 3 / 4; x++) { double l = p[((size_t)y * W + x) * 3 + 1]; m += l; q += l * l; n++; } m /= n; return std::sqrt(q / n - m * m); };
+        app.set.welcome = false; app.set.fair = false; run(20); auto a0 = shot("haze-0.ppm"); app.set.dehaze = 1; run(40); auto a1 = shot("haze-1.ppm"); app.set.fair = true; run(40); auto a2 = shot("haze-fair.ppm");
+        double s0 = stdev(a0), s1 = stdev(a1), s2 = stdev(a2); printf("contrast departare: fara %.1f, anti-ceata %.1f, fair-play %.1f\n", s0, s1, s2);
+        CHECK(s1 > s0 * 1.4); CHECK(s2 > s0 && s2 < s1);
+        app.shutdown(); return fails ? 1 : 0;
+    }
     Layout L = layout((float)W, (float)H, 1, false); float S = L.S, top = L.bodyY + 72 * S;
     auto nav = [&](int tab) { click(L.navCenterX(), L.navItemY(tab) + 31 * S); };
 

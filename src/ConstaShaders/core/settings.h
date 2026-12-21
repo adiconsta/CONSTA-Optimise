@@ -32,6 +32,7 @@ struct Settings {
     bool fx[FX_COUNT] = {};
     Params slots[kSlotCount]; bool slotUsed[kSlotCount] = {};
     bool night = false; float nightStrength = 0.6f; // nopti mai luminoase (oprite de limita fair-play)
+    float dehaze = 0; // filtrul anti-ceata (limita fair-play il tine la jumatate)
     Crosshair cross;
     bool fps = false; int fpsPos = 1; float fpsOpacity = 0.55f; // 0 stanga sus, 1 dreapta sus, 2 stanga jos, 3 dreapta jos
     int benchSeconds = 30;
@@ -41,6 +42,7 @@ inline int lookTotal() { return kLookCount + kSlotCount; }
 inline const Params &lookParams(const Settings &s, int i) { return i < kLookCount ? kLooks[i].p : s.slots[i - kLookCount]; }
 inline bool lookValid(const Settings &s, int i) { return i >= 0 && i < lookTotal() && (i < kLookCount || s.slotUsed[i - kLookCount]); }
 inline Params finalParams(const Settings &s) { return compose(lookParams(s, s.state.look), s.state.intensity, s.state.adjust, s.fair); }
+inline float dehazeAmount(const Settings &s) { return std::clamp(s.dehaze, 0.0f, s.fair ? 0.5f : 1.0f); }
 inline float nightLift(const Settings &s) { return s.night && !s.fair ? std::clamp(s.nightStrength, 0.0f, 1.0f) : 0.0f; }
 
 inline std::string fmtParams(const Params &p) { std::string r; for (int i = 0; i < P_COUNT; i++) r += (i ? "," : "") + std::to_string((int)std::lround(p[i] * 100)); return r; }
@@ -58,7 +60,7 @@ inline bool save(const Settings &s, const std::filesystem::path &file) {
         const Crosshair &c = s.cross;
         f << "[consta-shaders]\non=" << s.on << "\nenglish=" << s.english << "\nfair=" << s.fair << "\nleft=" << s.left << "\nwelcome=" << s.welcome << "\nscale=" << pct(s.scale) << "\nopacity=" << pct(s.panelOpacity)
           << "\nlook=" << s.state.look << "\nlookname=" << (s.state.look < kLookCount ? kLooks[s.state.look].name : "") << "\nintensity=" << pct(s.state.intensity) << "\nadjust=" << fmtParams(s.state.adjust)
-          << "\nnight=" << s.night << "\nnightstrength=" << pct(s.nightStrength)
+          << "\ndehaze=" << pct(s.dehaze) << "\nnight=" << s.night << "\nnightstrength=" << pct(s.nightStrength)
           << "\ncross=" << c.on << "," << c.style << "," << pct(c.size) << "," << pct(c.thick) << "," << pct(c.gap) << "," << pct(c.opacity) << "," << c.outline << "," << c.color
           << "\nfps=" << s.fps << "\nfpspos=" << s.fpsPos << "\nfpsopacity=" << pct(s.fpsOpacity) << "\nbench=" << s.benchSeconds << "\n";
         for (int i = 0; i < B_COUNT; i++) f << "bind" << i << "=" << s.binds[i].vk << "," << s.binds[i].ctrl << "," << s.binds[i].shift << "," << s.binds[i].alt << "\n";
@@ -82,6 +84,7 @@ inline void load(Settings &s, const std::filesystem::path &file) {
     if (!lookValid(s, s.state.look)) s.state.look = 0;
     s.state.intensity = std::clamp(num("intensity", 100), 0, 100) / 100.0f;
     if (kv.count("adjust")) s.state.adjust = parseParams(kv["adjust"]);
+    s.dehaze = std::clamp(num("dehaze", 0), 0, 100) / 100.0f;
     s.night = num("night", 0); s.nightStrength = std::clamp(num("nightstrength", 60), 0, 100) / 100.0f;
     if (auto it = kv.find("cross"); it != kv.end()) {
         int v[8] = { 0, 1, 800, 200, 300, 100, 1, 0 }; std::sscanf(it->second.c_str(), "%d,%d,%d,%d,%d,%d,%d,%d", v, v + 1, v + 2, v + 3, v + 4, v + 5, v + 6, v + 7);

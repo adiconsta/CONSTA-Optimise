@@ -418,6 +418,9 @@ void App::tabWorld() {
         { "LUMINI", "LIGHTS", { { FX_Halos, ICON_HALO, "Fără halouri", "No halos", "Cercurile din jurul felinarelor", "Rings around street lamps" }, { FX_Glow, ICON_GLOW, "Fără strălucirea luminilor", "No light glow", "Ceața luminoasă din jurul becurilor", "Glow around light bulbs" } }, 2 },
         { "LUPTĂ", "COMBAT", { { FX_Blood, ICON_BLOOD, "Fără sânge", "No blood", "Ascunde stropii și petele", "Hides splashes and stains" } }, 1 },
     };
+    caption(T("ANTI-CEAȚĂ", "FOG FILTER"), T("Merge acum, pe orice server", "Works now, on any server"));
+    card(0); slider("haze", T("Scoate ceața și voalul", "Remove fog and haze"), &set.dehaze, 0, 1, 0, F_Percent); endCard();
+    if (set.fair && set.dehaze > 0.5f) { note(ICON_SHIELD, T("„Limită fair-play” îl ține la 50%. O poți opri din Setări.", "“Fair-play limit” holds it at 50%. You can turn it off in Settings."), WARN_C); gap(14); }
     int av = 0; for (auto &f : fx) av += f.available;
     if (!av) { note(ICON_SEARCH, T("Aceste opțiuni se activează pe rând, după ce fiecare efect e găsit și testat în GTA. Până atunci apar „În pregătire”.", "These unlock one by one, once each effect is found and tested in GTA. Until then they show “Coming soon”."), ACC); gap(14); }
     for (const G &g : gs) {
@@ -579,15 +582,16 @@ bool App::frame(ID3D11Texture2D *backbuffer, const Input &input) {
     if (saveIn >= 0 && (saveIn -= dt) < 0) { save(set, file); saveIn = -1; }
     stepBench();
 
-    bool show = set.on && !held(set.binds[B_Hold]) && benchPhase != 2; Params want = show ? finalParams(set) : Params{}; float wantNight = show ? nightLift(set) : 0;
-    if (!shownInit) { shown = want; shownNight = wantNight; shownInit = true; }
+    bool show = set.on && !held(set.binds[B_Hold]) && benchPhase != 2; Params want = show ? finalParams(set) : Params{}; float wantNight = show ? nightLift(set) : 0, wantHaze = show ? dehazeAmount(set) : 0;
+    if (!shownInit) { shown = want; shownNight = wantNight; shownHaze = wantHaze; shownInit = true; }
     float kf = benchPhase ? 1.0f : 1 - std::exp(-13 * dt); // in benchmark trecem instant
     for (int i = 0; i < P_COUNT; i++) { shown[i] += (want[i] - shown[i]) * kf; if (std::fabs(want[i] - shown[i]) < 0.002f) shown[i] = want[i]; }
     shownNight += (wantNight - shownNight) * kf; if (std::fabs(wantNight - shownNight) < 0.002f) shownNight = wantNight;
-    bool active = !shown.neutral() || shownNight > 0, overlays = set.cross.on || set.fps || benchPhase, ui = openA > 0 || toastA > 0 || overlays;
+    shownHaze += (wantHaze - shownHaze) * kf; if (std::fabs(wantHaze - shownHaze) < 0.002f) shownHaze = wantHaze;
+    bool active = !shown.neutral() || shownNight > 0 || shownHaze > 0, overlays = set.cross.on || set.fps || benchPhase, ui = openA > 0 || toastA > 0 || overlays;
     if (!active && !ui && !shotPending) return false; // nimic de desenat = cost zero
     if (!render.begin(backbuffer)) { if (open) setOpen(false); shotPending = false; return false; }
-    render.grade(shown, compare && open ? splitX : -1.0f, time, active, shownNight);
+    render.grade(shown, compare && open ? splitX : -1.0f, time, active, shownNight, shownHaze);
     if (shotPending) {
         shotPending = false; std::vector<unsigned char> px; UINT w = 0, h = 0;
         if (saveShot && render.capture(px, w, h)) { std::string where = saveShot(std::move(px), w, h); toast(where.empty() ? T("Captura nu s-a salvat", "Screenshot not saved") : T("Captură salvată", "Screenshot saved"), where); }
