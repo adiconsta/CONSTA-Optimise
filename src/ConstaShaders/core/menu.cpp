@@ -301,7 +301,7 @@ void App::drawMenu(float a) {
 
 void App::drawLocked(float a) {
     ImGuiIO &io = ImGui::GetIO(); Layout L = layout(io.DisplaySize.x, io.DisplaySize.y, set.scale, set.left); S = L.S; innerW = L.w - 48 * S;
-    float e = 1 - std::pow(1 - a, 3.0f), h = 250 * S, y = (io.DisplaySize.y - h) / 2;
+    float e = 1 - std::pow(1 - a, 3.0f), h = 206 * S, y = (io.DisplaySize.y - h) / 2;
     ImGui::SetNextWindowPos({ L.x, y }); ImGui::SetNextWindowSize({ L.w, h }); ImGui::PushStyleVar(ImGuiStyleVar_Alpha, e);
     ImGui::Begin("##locked", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground);
     glassRect(L.x, y, L.x + L.w, y + h, 22 * S, e); ImDrawList *d = ImGui::GetWindowDrawList();

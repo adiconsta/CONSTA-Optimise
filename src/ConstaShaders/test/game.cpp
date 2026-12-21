@@ -54,7 +54,7 @@ int main(int argc, char **argv) {
     frames(260); auto base = grab("r0-inainte.ppm"); check(GetModuleHandleW(L"consta-shaders.addon64") != nullptr, "add-on-ul e incarcat de ReShade"); check(diff(base, rgb, 0, lw / 3, lh / 2, lh) < 1.5, "fara look, imaginea jocului e neschimbata");
     consta::Layout L = consta::layout((float)lw, (float)lh, 1, false); float S = L.S, top = L.bodyY + 72 * S;
     auto nav = [&](int t) { click((int)L.navCenterX(), (int)(L.navItemY(t) + 31 * S)); frames(30); };
-    key(VK_INSERT); frames(70); auto m1 = grab("r1-meniu.ppm"); check(diff(m1, base, lw * 80 / 100, lw * 97 / 100, lh / 10, lh * 9 / 10) > 15, "tasta Insert deschide meniul");
+    key(VK_INSERT); frames(70); auto m1 = grab("r1-meniu.ppm"); check(diff(m1, base, lw * 72 / 100, lw * 97 / 100, lh * (lockedRun ? 44 : 10) / 100, lh * (lockedRun ? 56 : 90) / 100) > 15, "tasta Insert deschide meniul");
     if (lockedRun) {
         check(diff(m1, base, 0, lw / 3, lh / 2, lh) < 1.5, "fara licenta, look-ul salvat nu se aplica");
         key(VK_INSERT); frames(60); auto z = grab("r2-inchis.ppm"); check(diff(z, base, 0, lw, 0, lh) < 1.5, "fara licenta, jocul ramane neatins");
