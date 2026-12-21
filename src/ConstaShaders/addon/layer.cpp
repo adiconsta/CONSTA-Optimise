@@ -100,9 +100,9 @@ void panel(App &a) {
         if (a.button("hc", ICON_RESET, a.T("Renunță", "Cancel"), a.innerW)) hunting = false;
     } else {
         Entry &e = entries[cand[0]]; snprintf(b, sizeof b, a.T("Găsit: %016llx. Ce este?", "Found: %016llx. What is it?"), (unsigned long long)e.hash); a.note(ICON_CHECK, b, 0xFF58D130); a.gap(10);
-        static const char *ro[FX_COUNT] = { "Nori", "Ploaie / zăpadă", "Fum", "Fulgere", "Sânge", "Ceață", "Raze de lumină", "Bălți", "Aer tremurat", "Halouri", "Strălucirea luminilor" };
-        static const char *en[FX_COUNT] = { "Clouds", "Rain / snow", "Smoke", "Lightning", "Blood", "Fog", "Light rays", "Puddles", "Heat haze", "Halos", "Light glow" };
-        static const char *ic[FX_COUNT] = { ICON_CLOUD, ICON_RAIN, ICON_WIND, ICON_BOLT, ICON_BLOOD, ICON_SMOKE, ICON_RAYS, ICON_PUDDLE, ICON_HEAT, ICON_HALO, ICON_GLOW };
+        static const char *ro[FX_COUNT] = { "Nori", "Ploaie / zăpadă", "Fum", "Fulgere", "Sânge", "Ceață", "Raze de lumină", "Bălți", "Aer tremurat", "Halouri", "Strălucirea luminilor", "Conuri de lumină" };
+        static const char *en[FX_COUNT] = { "Clouds", "Rain / snow", "Smoke", "Lightning", "Blood", "Fog", "Light rays", "Puddles", "Heat haze", "Halos", "Light glow", "Light cones" };
+        static const char *ic[FX_COUNT] = { ICON_CLOUD, ICON_RAIN, ICON_WIND, ICON_BOLT, ICON_BLOOD, ICON_SMOKE, ICON_RAYS, ICON_PUDDLE, ICON_HEAT, ICON_HALO, ICON_GLOW, ICON_RAYS };
         for (int i = 0; i < FX_COUNT; i++) { if (a.button(kFxKeys[i], ic[i], a.T(ro[i], en[i]), a.innerW)) { { std::unique_lock<std::shared_mutex> l(mtx); known[e.hash] = i; e.cat = (int8_t)i; } saveMap(); hunting = false; } a.gap(8); }
         if (a.button("hx", ICON_CLOSE, a.T("Altceva, ignoră", "Something else, ignore"), a.innerW)) hunting = false;
     }

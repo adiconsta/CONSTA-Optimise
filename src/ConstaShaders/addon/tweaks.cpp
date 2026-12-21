@@ -26,9 +26,16 @@ std::unordered_map<uint64_t, uint8_t *> mapped;
 std::vector<Ov> ovs; std::unordered_map<std::string, float> saved; // „buffer|marime|variabila|componenta” -> multiplicator (doar dezvoltare)
 std::filesystem::path file; bool applying = false, devActive = false;
 // Reglajele pentru jucatori: valori ale jocului gasite in analiza shaderelor GTA (nume de buffer + variabila), cu multiplicatorul dat de meniu.
-struct Rule { const char *cb, *var; float mult; };
-Rule rules[] = { { "misc_globals", "gGlobalFogIntensity", 1 }, { "rmptfx_litsprite_locals", "gHeatHaze", 1 } };
-enum { R_Fog, R_Heat };
+struct Rule { const char *cb, *var; float m[4]; };
+Rule rules[] = {
+    { "misc_globals", "gGlobalFogIntensity", { 1, 1, 1, 1 } }, { "rmptfx_litsprite_locals", "gHeatHaze", { 1, 1, 1, 1 } },
+    { "sky_system_locals", "zenithColor", { 1, 1, 1, 1 } }, { "sky_system_locals", "zenithTransitionColor", { 1, 1, 1, 1 } },
+    { "sky_system_locals", "azimuthEastColor", { 1, 1, 1, 1 } }, { "sky_system_locals", "azimuthWestColor", { 1, 1, 1, 1 } }, { "sky_system_locals", "azimuthTransitionColor", { 1, 1, 1, 1 } },
+    { "sky_system_locals", "sunColorHdr", { 1, 1, 1, 1 } }, { "sky_system_locals", "sunDiscColorHdr", { 1, 1, 1, 1 } },
+    { "sky_system_locals", "moonIntensity", { 1, 1, 1, 1 } }, { "sky_system_locals", "starfieldIntensity", { 1, 1, 1, 1 } },
+};
+enum { R_Fog, R_Heat, R_Sky0, R_Sky4 = R_Sky0 + 4, R_Sun, R_Disc, R_Moon, R_Stars, R_COUNT };
+bool setRule(int i, float a, float b, float c, float d) { float n[4] = { a, b, c, d }; bool ch = false; for (int k = 0; k < 4; k++) { ch |= rules[i].m[k] != n[k]; rules[i].m[k] = n[k]; } return ch; }
 
 const char *kUseful[] = { "fog", "sky", "sun", "moon", "star", "cloud", "light", "haze", "expos", "bloom", "ambient", "dir", "height", "dens", "atmos", "scatter", "horizon", "zenith", "weather", "rain", "snow", "lamp", "glow", "tone", "color", "colour" };
 bool usefulName(std::string s) { std::transform(s.begin(), s.end(), s.begin(), ::tolower); for (const char *k : kUseful) if (s.find(k) != std::string::npos) return true; return false; }
@@ -38,7 +45,7 @@ void rebuild() { // lista de modificari activa: reglajele din meniu + cele din d
     ovs.clear();
     for (int i = 0; i < (int)cbs.size(); i++) for (const auto &v : cbs[i].vars) for (int k = 0; k < 4 && k * 4u < v.size; k++) {
         float m = 1;
-        for (const Rule &ru : rules) if (std::fabs(ru.mult - 1) > 0.001f && cbs[i].name == ru.cb && v.name == ru.var) m *= ru.mult;
+        for (const Rule &ru : rules) if (std::fabs(ru.m[k] - 1) > 0.001f && cbs[i].name == ru.cb && v.name == ru.var) m *= ru.m[k];
         if (devActive) { auto it = saved.find(key(cbs[i], v.name, k)); if (it != saved.end()) m *= it->second; }
         if (std::fabs(m - 1) > 0.001f) ovs.push_back({ i, v.offset + k * 4, m });
     }
@@ -240,13 +247,22 @@ void tweaks::frame(consta::App &app) {
 #else
     bool dev = false;
 #endif
-    bool need = !broken && (dev || fog != 1.0f || heat != 1.0f); // fara nicio reglare nu ne atingem deloc de buffere
+    bool sky = s.on && consta::skyChanged(s);
+    float sr = 1, sg = 1, sb = 1;
+    if (sky && s.skyTint >= 0) { unsigned c = consta::kSkyTints[s.skyTint]; float r = (c & 255) / 255.0f, g = ((c >> 8) & 255) / 255.0f, b = ((c >> 16) & 255) / 255.0f, mx = std::max(r, std::max(g, b)), k = s.skyTintStrength;
+        sr = 1 + (r / mx - 1) * k; sg = 1 + (g / mx - 1) * k; sb = 1 + (b / mx - 1) * k; }
+    float br = sky ? s.skyBright : 1;
+    bool need = !broken && (dev || fog != 1.0f || heat != 1.0f || sky); // fara nicio reglare nu ne atingem deloc de buffere
 #ifdef CONSTA_DEV
     need = need || (!broken && layer::localServer()); // panoul „Valorile jocului” arata valorile si fara modificari
 #endif
     std::lock_guard<std::mutex> l(mtx);
     if (!need && tracking) { mapped.clear(); bufToCb.clear(); }
     tracking = need;
-    if (rules[R_Fog].mult != fog || rules[R_Heat].mult != heat || devActive != dev) { rules[R_Fog].mult = fog; rules[R_Heat].mult = heat; devActive = dev; rebuild(); }
+    bool ch = setRule(R_Fog, fog, 1, 1, 1) | setRule(R_Heat, heat, 1, 1, 1);
+    for (int i = R_Sky0; i <= R_Sky4; i++) ch |= setRule(i, br * sr, br * sg, br * sb, 1);
+    float g = sky ? s.sunGlow : 1, dsc = sky ? s.sunDisc : 1;
+    ch |= setRule(R_Sun, g, g, g, 1) | setRule(R_Disc, dsc, dsc, dsc, 1) | setRule(R_Moon, sky ? s.moon : 1, 1, 1, 1) | setRule(R_Stars, sky ? s.stars : 1, 1, 1, 1);
+    if (ch || devActive != dev) { devActive = dev; rebuild(); }
     applying = !ovs.empty();
 }
