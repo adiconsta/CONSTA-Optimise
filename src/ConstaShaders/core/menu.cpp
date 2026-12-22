@@ -410,7 +410,7 @@ void App::tabWorld() {
     struct F { int fx; const char *icon, *ro, *en, *sro, *sen; };
     struct G { const char *ro, *en; F f[5]; int n; };
     static const G gs[] = {
-        { "CER ȘI VREME", "SKY AND WEATHER", { { FX_Clouds, ICON_CLOUD, "Fără nori", "No clouds", "Cer complet senin", "Completely clear sky" }, { FX_Rain, ICON_RAIN, "Fără ploaie și zăpadă", "No rain or snow", "Vremea rămâne, picăturile dispar", "Weather stays, drops are gone" },
+        { "CER ȘI VREME", "SKY AND WEATHER", { { FX_Clouds, ICON_CLOUD, "Fără nori", "No clouds", "Cer complet senin", "Completely clear sky" }, { FX_Rain, ICON_RAIN, "Fără ploaie", "No rain", "Vremea rămâne, picăturile dispar", "Weather stays, drops are gone" },
             { FX_Lightning, ICON_BOLT, "Fără fulgere", "No lightning", "Fără flash-uri noaptea", "No flashes at night" } }, 3 },
         { "ATMOSFERĂ", "ATMOSPHERE", { { FX_Fog, ICON_SMOKE, "Fără ceață", "No fog", "Din joc: ceața din depărtare și negura", "In-game: distance fog and mist" }, { FX_Rays, ICON_RAYS, "Fără raze de lumină", "No light rays", "Razele soarelui prin aer", "Sun rays through the air" },
             { FX_Puddles, ICON_PUDDLE, "Fără bălți", "No puddles", "Asfaltul ud rămâne, bălțile nu", "Wet roads stay, puddles go" }, { FX_HeatHaze, ICON_HEAT, "Fără aer tremurat", "No heat haze", "Tremurul de căldură de pe asfalt", "Heat shimmer over roads" },
@@ -449,6 +449,13 @@ void App::tabWorld() {
     card(0); slider("shlift", T("Umbre mai deschise", "Lighter shadows"), &set.shadowLift, 0, 1, 0, F_Percent, !set.fair); endCard();
     if (set.fair && set.shadowLift > 0) { note(ICON_SHIELD, T("„Limită fair-play” oprește umbrele mai deschise. O poți opri din Setări.", "“Fair-play limit” blocks lighter shadows. You can turn it off in Settings."), WARN_C); gap(10); }
     if (lightsChanged(set) && button("lampr", ICON_RESET, T("Luminile ca în joc", "Reset the lights"), innerW)) { set.lampBright = set.emergency = 1; set.lampTint = -1; set.lampScope = 0; dirty(); }
+    gap(16);
+    caption(T("DRUMURI ȘI IMAGINE", "ROADS AND IMAGE"), T("Valorile jocului", "The game's own values"));
+    card(0);
+    slider("wet", T("Drumuri ude", "Wet roads"), &set.wetRoads, 0, 2, 1, F_Percent);
+    slider("ao", T("Umbre de contact (AO)", "Contact shadows (AO)"), &set.ao, 0, 2, 1, F_Percent);
+    endCard();
+    toggleRow("adapt", ICON_SUN, T("Fără adaptarea ochiului", "No eye adaptation"), T("Lumina nu se mai schimbă la ieșirea din tunel", "Brightness stops shifting when leaving tunnels"), &set.adaptLock);
     gap(16);
     caption(T("CERUL", "SKY"), T("Valorile cerului din joc", "The game's own sky values"));
     card(0);

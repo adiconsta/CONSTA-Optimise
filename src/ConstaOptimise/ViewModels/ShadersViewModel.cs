@@ -35,6 +35,7 @@ public sealed class ShadersViewModel : ObservableObject, IPageActivated, IDispos
 
     public bool FiveMFound { get; private set; }
     public bool Installed { get; private set; }
+    public bool NotInstalled => !Installed;
     public bool AckDone { get; private set; }
     public string AckLine { get; private set; }
     public bool NeedsFirstRun => Installed && !AckDone && AckLine == null;
@@ -69,6 +70,7 @@ public sealed class ShadersViewModel : ObservableObject, IPageActivated, IDispos
             if (err != null) { Toast.Show(err, ToastKind.Error); return; }
             Refresh();
             Toast.Show(Loc.T(AckDone ? "sh.ok.ready" : "sh.ok.installed"), ToastKind.Success);
+            if (NeedsConsent) Accept(); // confirmarea FiveM pentru ReShade se face tot din „Reinstalează”
         }
         finally { Progress = null; IsBusy = false; }
     }
