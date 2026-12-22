@@ -16,6 +16,8 @@ public sealed class ShadersViewModel : ObservableObject, IPageActivated, IDispos
         ShotsCommand = new RelayCommand(() => { Directory.CreateDirectory(ShadersService.ShotsDir); AppConfig.OpenUrl(ShadersService.ShotsDir); });
         LaunchCommand = new RelayCommand(() => { var g = GameLibraryService.All().FirstOrDefault(x => x.Id == "fivem"); if (g != null) GameLibraryService.Launch(g); });
         DumpCommand = new AsyncRelayCommand(DumpAsync, () => !IsBusy);
+        FogFilesCommand = new AsyncRelayCommand(FogFilesAsync, () => !IsBusy);
+        FogRestoreCommand = new RelayCommand(() => { var e = ConstaOptimise.ClothStudio.TimecycleFog.Remove(); if (e != null) Toast.Show(e, ToastKind.Error); else Toast.Show("Ceața jocului e pusă la loc. Repornește FiveM.", ToastKind.Success); OnPropertyChanged(nameof(FogFilesActive)); OnPropertyChanged(nameof(FogFilesText)); }, () => !IsBusy);
         AccountService.Changed += OnAccount;
         Refresh();
     }
@@ -27,6 +29,22 @@ public sealed class ShadersViewModel : ObservableObject, IPageActivated, IDispos
     public RelayCommand ShotsCommand { get; }
     public RelayCommand LaunchCommand { get; }
     public AsyncRelayCommand DumpCommand { get; }
+    public AsyncRelayCommand FogFilesCommand { get; }
+    public RelayCommand FogRestoreCommand { get; }
+    public bool FogFilesActive => ConstaOptimise.ClothStudio.TimecycleFog.Active;
+    public string FogFilesText => FogFilesActive ? "Activ: ceața e scoasă din fișierele de vreme. Repornește FiveM după fiecare schimbare." : "Pune densitatea ceții pe zero direct în fișierele de vreme ale jocului (ca pachetele „No Fog”). Cere repornirea FiveM.";
+
+    private async Task FogFilesAsync()
+    {
+        IsBusy = true;
+        try
+        {
+            var err = await ConstaOptimise.ClothStudio.TimecycleFog.ApplyAsync(0f, new Progress<string>(s => Progress = s));
+            if (err != null) Toast.Show(err, ToastKind.Error); else Toast.Show("Ceața e scoasă din fișierele jocului. Pornește FiveM din nou.", ToastKind.Success);
+        }
+        catch (Exception ex) { Toast.Show(ex.Message, ToastKind.Error); }
+        finally { Progress = null; IsBusy = false; OnPropertyChanged(nameof(FogFilesActive)); OnPropertyChanged(nameof(FogFilesText)); }
+    }
     public bool CanDump => AccountService.Current?.IsAdmin == true && ConstaOptimise.ClothStudio.GtaShaderDump.Available;
 
     private async Task DumpAsync()

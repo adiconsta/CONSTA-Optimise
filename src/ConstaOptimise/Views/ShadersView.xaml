@@ -81,6 +81,16 @@
                         <TextBlock Text="{Binding Progress}" Style="{StaticResource Caption}" Margin="0,4,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
                         <TextBlock Text="{l:T sh.replaced}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="{Binding ReplacedOther, Converter={StaticResource BoolToVis}}"/>
                         <DockPanel Margin="0,14,0,0" Visibility="{Binding CanDump, Converter={StaticResource BoolToVis}}">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Style="{StaticResource GlassButton}" Content="Pune ceața înapoi" Command="{Binding FogRestoreCommand}" Margin="0,0,8,0" Visibility="{Binding FogFilesActive, Converter={StaticResource BoolToVis}}"/>
+                                <Button Style="{StaticResource PrimaryButton}" Content="Scoate ceața din joc" Command="{Binding FogFilesCommand}"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Text="Fără ceață din fișierele de vreme (admin)" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding FogFilesText}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Margin="0,14,0,0" Visibility="{Binding CanDump, Converter={StaticResource BoolToVis}}">
                             <Button DockPanel.Dock="Right" Style="{StaticResource GlassButton}" Content="Analizează shaderele GTA" Command="{Binding DumpCommand}" VerticalAlignment="Center"/>
                             <StackPanel Margin="0,0,12,0">
                                 <TextBlock Text="Analiza shaderelor (admin)" FontWeight="SemiBold"/>
