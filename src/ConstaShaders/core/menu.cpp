@@ -436,6 +436,20 @@ void App::tabWorld() {
         }
         gap(10);
     }
+    caption(T("LUMINILE STRĂZII", "STREET LIGHTS"), T("Valorile fiecărei lumini din joc", "Each game light's own values"));
+    card(0);
+    slider("lampb", T("Puterea felinarelor", "Street lamp strength"), &set.lampBright, 0, 2, 1, F_Percent);
+    { ImVec2 p = ImGui::GetCursorScreenPos(); text(ImGui::GetWindowDrawList(), fText, 14 * S, p + ImVec2(12 * S, 11 * S), TXT, T("Culoarea felinarelor", "Street lamp colour"));
+      unsigned cols[7] = { kLampTints[0], kLampTints[1], kLampTints[2], kLampTints[3], kLampTints[4], kLampTints[5], 0xFF2A8CFF }; int cur = set.lampTint < 0 ? 6 : set.lampTint;
+      if (swatches("lampt", cols, 7, &cur)) set.lampTint = cur == 6 ? -1 : cur; }
+    if (set.lampTint >= 0) slider("lampts", T("Cât de puternică", "Colour strength"), &set.lampTintStrength, 0, 1, 0.8f, F_Percent);
+    slider("emerg", T("Girofaruri (poliție, ambulanță)", "Emergency lights"), &set.emergency, 0, 3, 1, F_Percent);
+    endCard();
+    { bool all = set.lampScope == 1; if (toggleRow("lampall", ICON_LIGHT, T("Toate luminile", "All lights"), T("Puterea și culoarea se aplică și la mașini și clădiri", "Strength and colour also apply to cars and buildings"), &all)) set.lampScope = all ? 1 : 0; }
+    card(0); slider("shlift", T("Umbre mai deschise", "Lighter shadows"), &set.shadowLift, 0, 1, 0, F_Percent, !set.fair); endCard();
+    if (set.fair && set.shadowLift > 0) { note(ICON_SHIELD, T("„Limită fair-play” oprește umbrele mai deschise. O poți opri din Setări.", "“Fair-play limit” blocks lighter shadows. You can turn it off in Settings."), WARN_C); gap(10); }
+    if (lightsChanged(set) && button("lampr", ICON_RESET, T("Luminile ca în joc", "Reset the lights"), innerW)) { set.lampBright = set.emergency = 1; set.lampTint = -1; set.lampScope = 0; dirty(); }
+    gap(16);
     caption(T("CERUL", "SKY"), T("Valorile cerului din joc", "The game's own sky values"));
     card(0);
     slider("skyb", T("Luminozitatea cerului", "Sky brightness"), &set.skyBright, 0, 2, 1, F_Percent);
