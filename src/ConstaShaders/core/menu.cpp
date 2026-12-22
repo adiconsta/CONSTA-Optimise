@@ -415,7 +415,8 @@ void App::tabWorld() {
         { "ATMOSFERĂ", "ATMOSPHERE", { { FX_Fog, ICON_SMOKE, "Fără ceață", "No fog", "Din joc: ceața din depărtare și negura", "In-game: distance fog and mist" }, { FX_Rays, ICON_RAYS, "Fără raze de lumină", "No light rays", "Razele soarelui prin aer", "Sun rays through the air" },
             { FX_Puddles, ICON_PUDDLE, "Fără bălți", "No puddles", "Asfaltul ud rămâne, bălțile nu", "Wet roads stay, puddles go" }, { FX_HeatHaze, ICON_HEAT, "Fără aer tremurat", "No heat haze", "Tremurul de căldură de pe asfalt", "Heat shimmer over roads" },
             { FX_Smoke, ICON_WIND, "Fără fum", "No smoke", "Unele servere îl interzic", "Some servers forbid it" } }, 5 },
-        { "LUMINI", "LIGHTS", { { FX_Halos, ICON_HALO, "Fără halouri", "No halos", "Cercurile din jurul felinarelor", "Rings around street lamps" }, { FX_Glow, ICON_GLOW, "Fără strălucirile din joc", "No game glows", "Strălucirea becurilor și a obiectelor", "Glow of lamps and objects" } }, 2 },
+        { "LUMINI", "LIGHTS", { { FX_Halos, ICON_HALO, "Fără halouri", "No halos", "Cercurile din jurul felinarelor", "Rings around street lamps" }, { FX_Glow, ICON_GLOW, "Fără strălucirile din joc", "No game glows", "Strălucirea becurilor și a obiectelor", "Glow of lamps and objects" },
+            { FX_Cones, ICON_RAYS, "Fără conuri de lumină", "No light cones", "Conurile felinarelor și ale farurilor prin aer", "Lamp and headlight beams in the air" } }, 3 },
         { "LUPTĂ", "COMBAT", { { FX_Blood, ICON_BLOOD, "Fără sânge", "No blood", "Ascunde stropii și petele", "Hides splashes and stains" } }, 1 },
     };
     caption(T("ANTI-CEAȚĂ", "FOG FILTER"), T("Merge acum, pe orice server", "Works now, on any server"));
@@ -435,6 +436,33 @@ void App::tabWorld() {
         }
         gap(10);
     }
+    caption(T("LUMINILE STRĂZII", "STREET LIGHTS"), T("Valorile fiecărei lumini din joc", "Each game light's own values"));
+    card(0);
+    slider("lampb", T("Puterea felinarelor", "Street lamp strength"), &set.lampBright, 0, 2, 1, F_Percent);
+    { ImVec2 p = ImGui::GetCursorScreenPos(); text(ImGui::GetWindowDrawList(), fText, 14 * S, p + ImVec2(12 * S, 11 * S), TXT, T("Culoarea felinarelor", "Street lamp colour"));
+      unsigned cols[7] = { kLampTints[0], kLampTints[1], kLampTints[2], kLampTints[3], kLampTints[4], kLampTints[5], 0xFF2A8CFF }; int cur = set.lampTint < 0 ? 6 : set.lampTint;
+      if (swatches("lampt", cols, 7, &cur)) set.lampTint = cur == 6 ? -1 : cur; }
+    if (set.lampTint >= 0) slider("lampts", T("Cât de puternică", "Colour strength"), &set.lampTintStrength, 0, 1, 0.8f, F_Percent);
+    slider("emerg", T("Girofaruri (poliție, ambulanță)", "Emergency lights"), &set.emergency, 0, 3, 1, F_Percent);
+    endCard();
+    { bool all = set.lampScope == 1; if (toggleRow("lampall", ICON_LIGHT, T("Toate luminile", "All lights"), T("Puterea și culoarea se aplică și la mașini și clădiri", "Strength and colour also apply to cars and buildings"), &all)) set.lampScope = all ? 1 : 0; }
+    card(0); slider("shlift", T("Umbre mai deschise", "Lighter shadows"), &set.shadowLift, 0, 1, 0, F_Percent, !set.fair); endCard();
+    if (set.fair && set.shadowLift > 0) { note(ICON_SHIELD, T("„Limită fair-play” oprește umbrele mai deschise. O poți opri din Setări.", "“Fair-play limit” blocks lighter shadows. You can turn it off in Settings."), WARN_C); gap(10); }
+    if (lightsChanged(set) && button("lampr", ICON_RESET, T("Luminile ca în joc", "Reset the lights"), innerW)) { set.lampBright = set.emergency = 1; set.lampTint = -1; set.lampScope = 0; dirty(); }
+    gap(16);
+    caption(T("CERUL", "SKY"), T("Valorile cerului din joc", "The game's own sky values"));
+    card(0);
+    slider("skyb", T("Luminozitatea cerului", "Sky brightness"), &set.skyBright, 0, 2, 1, F_Percent);
+    { ImVec2 p = ImGui::GetCursorScreenPos(); text(ImGui::GetWindowDrawList(), fText, 14 * S, p + ImVec2(12 * S, 11 * S), TXT, T("Nuanța cerului", "Sky tint"));
+      unsigned cols[6] = { kSkyTints[0], kSkyTints[1], kSkyTints[2], kSkyTints[3], kSkyTints[4], 0xFF808080 }; int cur = set.skyTint < 0 ? 5 : set.skyTint;
+      if (swatches("skyt", cols, 6, &cur)) set.skyTint = cur == 5 ? -1 : cur; }
+    if (set.skyTint >= 0) slider("skyts", T("Cât de puternică", "Tint strength"), &set.skyTintStrength, 0, 1, 0.35f, F_Percent);
+    slider("sung", T("Strălucirea soarelui", "Sun glow"), &set.sunGlow, 0, 3, 1, F_Percent);
+    slider("sund", T("Discul soarelui", "Sun disc"), &set.sunDisc, 0, 3, 1, F_Percent);
+    slider("moon", T("Luna", "Moon"), &set.moon, 0, 3, 1, F_Percent);
+    slider("stars", T("Stelele", "Stars"), &set.stars, 0, 4, 1, F_Percent);
+    endCard();
+    if (skyChanged(set) && button("skyr", ICON_RESET, T("Cerul ca în joc", "Reset the sky"), innerW)) { set.skyBright = set.sunGlow = set.sunDisc = set.moon = set.stars = 1; set.skyTint = -1; dirty(); }
     if (devPanel) { gap(6); devPanel(*this); }
     if (devValues) { gap(16); devValues(*this); }
 }

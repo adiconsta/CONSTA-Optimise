@@ -26,9 +26,25 @@ std::unordered_map<uint64_t, uint8_t *> mapped;
 std::vector<Ov> ovs; std::unordered_map<std::string, float> saved; // „buffer|marime|variabila|componenta” -> multiplicator (doar dezvoltare)
 std::filesystem::path file; bool applying = false, devActive = false;
 // Reglajele pentru jucatori: valori ale jocului gasite in analiza shaderelor GTA (nume de buffer + variabila), cu multiplicatorul dat de meniu.
-struct Rule { const char *cb, *var; float mult; };
-Rule rules[] = { { "misc_globals", "gGlobalFogIntensity", 1 }, { "rmptfx_litsprite_locals", "gHeatHaze", 1 } };
-enum { R_Fog, R_Heat };
+struct Rule { const char *cb, *var; float m[4]; };
+Rule rules[] = {
+    { "misc_globals", "gGlobalFogIntensity", { 1, 1, 1, 1 } }, { "rmptfx_litsprite_locals", "gHeatHaze", { 1, 1, 1, 1 } },
+    { "sky_system_locals", "zenithColor", { 1, 1, 1, 1 } }, { "sky_system_locals", "zenithTransitionColor", { 1, 1, 1, 1 } },
+    { "sky_system_locals", "azimuthEastColor", { 1, 1, 1, 1 } }, { "sky_system_locals", "azimuthWestColor", { 1, 1, 1, 1 } }, { "sky_system_locals", "azimuthTransitionColor", { 1, 1, 1, 1 } },
+    { "sky_system_locals", "sunColorHdr", { 1, 1, 1, 1 } }, { "sky_system_locals", "sunDiscColorHdr", { 1, 1, 1, 1 } },
+    { "sky_system_locals", "moonIntensity", { 1, 1, 1, 1 } }, { "sky_system_locals", "starfieldIntensity", { 1, 1, 1, 1 } },
+};
+// Valori fara nume, gasite dupa pozitia in buffer (bufferul e recunoscut dupa nume + marime din shaderele GTA):
+// lighting_globals (960 B): 0x334 si 0x344 = densitatea cetii din departare; 0x2B0..0x310 = 7 culori de lumina ambientala (umbrele).
+struct ORule { const char *cb; uint32_t size, off; float m; };
+ORule orules[] = { { "lighting_globals", 960, 0x334, 1 }, { "lighting_globals", 960, 0x344, 1 } };
+enum { O_Fog0, O_Fog1 };
+const uint32_t kAmbient[] = { 0x2B0, 0x2C0, 0x2D0, 0x2E0, 0x2F0, 0x300, 0x310 };
+float ambMult = 1; // umbre mai deschise
+// Luminile (lighting_locals, 336 B, cate unul pe lumina): 0x30 culoare RGB, 0x3C puterea, 0xE0 puterea conului prin aer.
+struct LightSet { bool on = false; float bright = 1, emergency = 1, strength = 0; int scope = 0; float tr = 1, tg = 1, tb = 1; } lights;
+enum { R_Fog, R_Heat, R_Sky0, R_Sky4 = R_Sky0 + 4, R_Sun, R_Disc, R_Moon, R_Stars, R_COUNT };
+bool setRule(int i, float a, float b, float c, float d) { float n[4] = { a, b, c, d }; bool ch = false; for (int k = 0; k < 4; k++) { ch |= rules[i].m[k] != n[k]; rules[i].m[k] = n[k]; } return ch; }
 
 const char *kUseful[] = { "fog", "sky", "sun", "moon", "star", "cloud", "light", "haze", "expos", "bloom", "ambient", "dir", "height", "dens", "atmos", "scatter", "horizon", "zenith", "weather", "rain", "snow", "lamp", "glow", "tone", "color", "colour" };
 bool usefulName(std::string s) { std::transform(s.begin(), s.end(), s.begin(), ::tolower); for (const char *k : kUseful) if (s.find(k) != std::string::npos) return true; return false; }
@@ -38,9 +54,13 @@ void rebuild() { // lista de modificari activa: reglajele din meniu + cele din d
     ovs.clear();
     for (int i = 0; i < (int)cbs.size(); i++) for (const auto &v : cbs[i].vars) for (int k = 0; k < 4 && k * 4u < v.size; k++) {
         float m = 1;
-        for (const Rule &ru : rules) if (std::fabs(ru.mult - 1) > 0.001f && cbs[i].name == ru.cb && v.name == ru.var) m *= ru.mult;
+        for (const Rule &ru : rules) if (std::fabs(ru.m[k] - 1) > 0.001f && cbs[i].name == ru.cb && v.name == ru.var) m *= ru.m[k];
         if (devActive) { auto it = saved.find(key(cbs[i], v.name, k)); if (it != saved.end()) m *= it->second; }
         if (std::fabs(m - 1) > 0.001f) ovs.push_back({ i, v.offset + k * 4, m });
+    }
+    for (int i = 0; i < (int)cbs.size(); i++) {
+        for (const ORule &o : orules) if (std::fabs(o.m - 1) > 0.001f && cbs[i].size == o.size && cbs[i].name == o.cb) ovs.push_back({ i, o.off, o.m });
+        if (std::fabs(ambMult - 1) > 0.001f && cbs[i].size == 960 && cbs[i].name == "lighting_globals") for (uint32_t a : kAmbient) for (int k = 0; k < 3; k++) ovs.push_back({ i, a + k * 4, ambMult });
     }
 }
 void load() { std::ifstream f(file); std::string line; while (std::getline(f, line)) { size_t e = line.rfind('='); if (e != std::string::npos) saved[line.substr(0, e)] = (float)atof(line.c_str() + e + 1); } }
@@ -128,8 +148,28 @@ void onPush(command_list *c, shader_stage st, pipeline_layout, uint32_t, const d
     }
 }
 
+bool finite(float f) { return std::isfinite(f); }
+bool orangeLamp(float r, float g, float b) { return r > 0 && finite(r) && r >= g && g >= b && g >= r * 0.45f && b <= r * 0.8f && r - b >= r * 0.12f; }
+void editLight(float *L) { // L = inceputul bufferului lighting_locals
+    float r = L[12], g = L[13], b = L[14]; if (!finite(r) || !finite(g) || !finite(b)) return;
+    bool red = r > 0 && g <= r * 0.3f && b <= r * 0.3f, blue = b > 0 && r <= b * 0.3f && g <= b * 0.6f;
+    if ((red || blue) && std::fabs(lights.emergency - 1) > 0.001f) { L[15] *= lights.emergency; L[56] *= lights.emergency; return; } // girofaruri
+    bool lamp = orangeLamp(r, g, b);
+    if (!lamp && lights.scope == 0) return;
+    if (lights.strength > 0) {
+        float mx = std::max(r, std::max(g, b)), tm = std::max(lights.tr, std::max(lights.tg, lights.tb));
+        if (mx > 0 && tm > 0) { float k = mx / tm, t = lights.strength; L[12] = r + (lights.tr * k - r) * t; L[13] = g + (lights.tg * k - g) * t; L[14] = b + (lights.tb * k - b) * t; }
+    }
+    if (std::fabs(lights.bright - 1) > 0.001f) { L[15] *= lights.bright; L[56] *= lights.bright; }
+}
+#ifdef _MSC_VER
+bool safeLight(uint8_t *d) { __try { editLight((float *)d); return true; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; } }
+#else
+bool safeLight(uint8_t *d) { editLight((float *)d); return true; }
+#endif
 bool patch(int cb, uint8_t *data, uint64_t offset, uint64_t size, bool scale) { // sub mtx; size = cat e valid in data
     CB &c = cbs[cb]; c.writes++;
+    if (scale && lights.on && offset == 0 && size >= 0xE4 && c.size == 336 && c.name == "lighting_locals" && !safeLight(data)) return false;
     if (scale) for (const Ov &o : ovs) if (o.cb == cb && o.offset >= offset && o.offset + 4 <= offset + size && !safeScale((float *)(data + (o.offset - offset)), o.mult)) return false;
     if (offset == 0 && !safeCopy(c.last.data(), data, std::min<size_t>(size, c.last.size() * 4))) return false; // ce primeste jocul
     return true;
@@ -152,6 +192,7 @@ bool onUpdate(device *dev, const void *data, resource r, uint64_t offset, uint64
     CB &c = cbs[it->second]; if (size == UINT64_MAX) size = c.size - std::min<uint64_t>(offset, c.size); if (size == 0 || offset + size > c.size) return false;
     std::vector<uint8_t> copy(size); if (!safeCopy(copy.data(), data, size)) { fail("update"); return false; }
     bool any = false; if (applying) for (const Ov &o : ovs) any |= o.cb == it->second && o.offset >= offset && o.offset + 4 <= offset + size;
+    if (applying && lights.on && offset == 0 && size >= 0xE4 && c.size == 336 && c.name == "lighting_locals") any = true;
     if (!patch(it->second, copy.data(), offset, size, applying)) { fail("update"); return false; }
     if (!any) return false;
     l.unlock(); inUpdate = true; dev->update_buffer_region(copy.data(), r, offset, size); inUpdate = false; return true;
@@ -240,13 +281,28 @@ void tweaks::frame(consta::App &app) {
 #else
     bool dev = false;
 #endif
-    bool need = !broken && (dev || fog != 1.0f || heat != 1.0f); // fara nicio reglare nu ne atingem deloc de buffere
+    bool sky = s.on && consta::skyChanged(s);
+    float sr = 1, sg = 1, sb = 1;
+    if (sky && s.skyTint >= 0) { unsigned c = consta::kSkyTints[s.skyTint]; float r = (c & 255) / 255.0f, g = ((c >> 8) & 255) / 255.0f, b = ((c >> 16) & 255) / 255.0f, mx = std::max(r, std::max(g, b)), k = s.skyTintStrength;
+        sr = 1 + (r / mx - 1) * k; sg = 1 + (g / mx - 1) * k; sb = 1 + (b / mx - 1) * k; }
+    float br = sky ? s.skyBright : 1;
+    LightSet ls; ls.on = s.on && consta::lightsChanged(s);
+    if (ls.on) { ls.bright = s.lampBright; ls.emergency = s.emergency; ls.scope = s.lampScope; ls.strength = s.lampTint >= 0 ? s.lampTintStrength : 0;
+        if (s.lampTint >= 0) { unsigned c = consta::kLampTints[s.lampTint]; ls.tr = (c & 255) / 255.0f; ls.tg = ((c >> 8) & 255) / 255.0f; ls.tb = ((c >> 16) & 255) / 255.0f; } }
+    float amb = s.on ? 1 + 2 * consta::shadowLiftAmount(s) : 1;
+    bool need = !broken && (dev || fog != 1.0f || heat != 1.0f || sky || ls.on || amb != 1.0f); // fara nicio reglare nu ne atingem deloc de buffere
 #ifdef CONSTA_DEV
     need = need || (!broken && layer::localServer()); // panoul „Valorile jocului” arata valorile si fara modificari
 #endif
     std::lock_guard<std::mutex> l(mtx);
     if (!need && tracking) { mapped.clear(); bufToCb.clear(); }
     tracking = need;
-    if (rules[R_Fog].mult != fog || rules[R_Heat].mult != heat || devActive != dev) { rules[R_Fog].mult = fog; rules[R_Heat].mult = heat; devActive = dev; rebuild(); }
-    applying = !ovs.empty();
+    bool ch = setRule(R_Fog, fog, 1, 1, 1) | setRule(R_Heat, heat, 1, 1, 1);
+    for (int i = R_Sky0; i <= R_Sky4; i++) ch |= setRule(i, br * sr, br * sg, br * sb, 1);
+    float g = sky ? s.sunGlow : 1, dsc = sky ? s.sunDisc : 1;
+    ch |= setRule(R_Sun, g, g, g, 1) | setRule(R_Disc, dsc, dsc, dsc, 1) | setRule(R_Moon, sky ? s.moon : 1, 1, 1, 1) | setRule(R_Stars, sky ? s.stars : 1, 1, 1, 1);
+    lights = ls;
+    if (orules[O_Fog0].m != fog || ambMult != amb) { orules[O_Fog0].m = orules[O_Fog1].m = fog; ambMult = amb; ch = true; }
+    if (ch || devActive != dev) { devActive = dev; rebuild(); }
+    applying = !ovs.empty() || lights.on;
 }
