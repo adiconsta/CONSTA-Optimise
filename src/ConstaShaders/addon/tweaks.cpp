@@ -16,7 +16,7 @@ using namespace reshade::api;
 namespace {
 struct CB { std::string name; uint32_t size = 0; std::vector<reflect::Var> vars; std::vector<float> last; uint32_t writes = 0; bool useful = false; };
 struct Bind { int stage; uint32_t slot; int cb; };
-struct Ov { int cb; uint32_t offset; float mult; };
+struct Ov { int cb; uint32_t offset; float mult; bool set = false; }; // set: valoarea devine mult
 
 std::mutex mtx;
 std::vector<CB> cbs; std::unordered_map<std::string, int> cbByKey;
@@ -36,9 +36,13 @@ Rule rules[] = {
 };
 // Valori fara nume, gasite dupa pozitia in buffer (bufferul e recunoscut dupa nume + marime din shaderele GTA):
 // lighting_globals (960 B): 0x334 si 0x344 = densitatea cetii din departare; 0x2B0..0x310 = 7 culori de lumina ambientala (umbrele).
-struct ORule { const char *cb; uint32_t size, off; float m; };
-ORule orules[] = { { "lighting_globals", 960, 0x334, 1 }, { "lighting_globals", 960, 0x344, 1 } };
-enum { O_Fog0, O_Fog1 };
+// more_stuff (128 B) 0x38 = cat de ude sunt drumurile; ssao_locals (352 B) 0x40 = umbrele de contact (AO);
+// postfx_cbuffer (1488 B): 0x210 / 0x214 = tremurul aerului, 0x4D0 = adaptarea ochiului; puddle_locals (48 B) 0x10 = 1 -> fara balti.
+struct ORule { const char *cb; uint32_t size, off; float m; bool set = false; bool on = false; };
+ORule orules[] = { { "lighting_globals", 960, 0x334, 1 }, { "lighting_globals", 960, 0x344, 1 }, { "more_stuff", 128, 0x38, 1 }, { "ssao_locals", 352, 0x40, 1 },
+                   { "postfx_cbuffer", 1488, 0x210, 0 }, { "postfx_cbuffer", 1488, 0x214, 0 }, { "postfx_cbuffer", 1488, 0x4D0, 0 }, { "puddle_locals", 48, 0x10, 1, true } };
+enum { O_Fog0, O_Fog1, O_Wet, O_Ao, O_Heat0, O_Heat1, O_Adapt, O_Puddle, O_COUNT };
+bool oActive(const ORule &o) { return o.on; } // pornita doar de frame()
 const uint32_t kAmbient[] = { 0x2B0, 0x2C0, 0x2D0, 0x2E0, 0x2F0, 0x300, 0x310 };
 float ambMult = 1; // umbre mai deschise
 // Luminile (lighting_locals, 336 B, cate unul pe lumina): 0x30 culoare RGB, 0x3C puterea, 0xE0 puterea conului prin aer.
@@ -59,7 +63,7 @@ void rebuild() { // lista de modificari activa: reglajele din meniu + cele din d
         if (std::fabs(m - 1) > 0.001f) ovs.push_back({ i, v.offset + k * 4, m });
     }
     for (int i = 0; i < (int)cbs.size(); i++) {
-        for (const ORule &o : orules) if (std::fabs(o.m - 1) > 0.001f && cbs[i].size == o.size && cbs[i].name == o.cb) ovs.push_back({ i, o.off, o.m });
+        for (const ORule &o : orules) if (oActive(o) && cbs[i].size == o.size && cbs[i].name == o.cb) ovs.push_back({ i, o.off, o.m, o.set });
         if (std::fabs(ambMult - 1) > 0.001f && cbs[i].size == 960 && cbs[i].name == "lighting_globals") for (uint32_t a : kAmbient) for (int k = 0; k < 3; k++) ovs.push_back({ i, a + k * 4, ambMult });
     }
 }
@@ -78,10 +82,10 @@ std::unordered_map<uint64_t, uint64_t> bufSize;
 
 #ifdef _MSC_VER
 bool safeCopy(void *d, const void *s, size_t n) { __try { memcpy(d, s, n); return true; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; } }
-bool safeScale(float *f, float m) { __try { *f *= m; return true; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; } }
+bool safeScale(float *f, float m, bool set) { __try { if (set) *f = m; else *f *= m; return true; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; } }
 #else
 bool safeCopy(void *d, const void *s, size_t n) { memcpy(d, s, n); return true; }
-bool safeScale(float *f, float m) { *f *= m; return true; }
+bool safeScale(float *f, float m, bool set) { if (set) *f = m; else *f *= m; return true; }
 #endif
 void fail(const char *where) {
     if (broken.exchange(true)) return; tracking = false; bufToCb.clear(); mapped.clear();
@@ -170,7 +174,7 @@ bool safeLight(uint8_t *d) { editLight((float *)d); return true; }
 bool patch(int cb, uint8_t *data, uint64_t offset, uint64_t size, bool scale) { // sub mtx; size = cat e valid in data
     CB &c = cbs[cb]; c.writes++;
     if (scale && lights.on && offset == 0 && size >= 0xE4 && c.size == 336 && c.name == "lighting_locals" && !safeLight(data)) return false;
-    if (scale) for (const Ov &o : ovs) if (o.cb == cb && o.offset >= offset && o.offset + 4 <= offset + size && !safeScale((float *)(data + (o.offset - offset)), o.mult)) return false;
+    if (scale) for (const Ov &o : ovs) if (o.cb == cb && o.offset >= offset && o.offset + 4 <= offset + size && !safeScale((float *)(data + (o.offset - offset)), o.mult, o.set)) return false;
     if (offset == 0 && !safeCopy(c.last.data(), data, std::min<size_t>(size, c.last.size() * 4))) return false; // ce primeste jocul
     return true;
 }
@@ -290,7 +294,7 @@ void tweaks::frame(consta::App &app) {
     if (ls.on) { ls.bright = s.lampBright; ls.emergency = s.emergency; ls.scope = s.lampScope; ls.strength = s.lampTint >= 0 ? s.lampTintStrength : 0;
         if (s.lampTint >= 0) { unsigned c = consta::kLampTints[s.lampTint]; ls.tr = (c & 255) / 255.0f; ls.tg = ((c >> 8) & 255) / 255.0f; ls.tb = ((c >> 16) & 255) / 255.0f; } }
     float amb = s.on ? 1 + 2 * consta::shadowLiftAmount(s) : 1;
-    bool need = !broken && (dev || fog != 1.0f || heat != 1.0f || sky || ls.on || amb != 1.0f); // fara nicio reglare nu ne atingem deloc de buffere
+    bool need = !broken && (dev || fog != 1.0f || heat != 1.0f || sky || ls.on || amb != 1.0f || (s.on && (std::fabs(s.wetRoads - 1) > 0.001f || std::fabs(s.ao - 1) > 0.001f || s.adaptLock || s.fx[consta::FX_Puddles]))); // fara nicio reglare nu ne atingem deloc de buffere
 #ifdef CONSTA_DEV
     need = need || (!broken && layer::localServer()); // panoul „Valorile jocului” arata valorile si fara modificari
 #endif
@@ -302,7 +306,14 @@ void tweaks::frame(consta::App &app) {
     float g = sky ? s.sunGlow : 1, dsc = sky ? s.sunDisc : 1;
     ch |= setRule(R_Sun, g, g, g, 1) | setRule(R_Disc, dsc, dsc, dsc, 1) | setRule(R_Moon, sky ? s.moon : 1, 1, 1, 1) | setRule(R_Stars, sky ? s.stars : 1, 1, 1, 1);
     lights = ls;
-    if (orules[O_Fog0].m != fog || ambMult != amb) { orules[O_Fog0].m = orules[O_Fog1].m = fog; ambMult = amb; ch = true; }
+    if (ambMult != amb) { ambMult = amb; ch = true; }
+    auto setO = [&](int i, float m, bool on) { if (orules[i].m != m || orules[i].on != on) { orules[i].m = m; orules[i].on = on; ch = true; } };
+    setO(O_Fog0, fog, fog != 1.0f); setO(O_Fog1, fog, fog != 1.0f);
+    setO(O_Wet, s.on ? s.wetRoads : 1, s.on && std::fabs(s.wetRoads - 1) > 0.001f);
+    setO(O_Ao, s.on ? s.ao : 1, s.on && std::fabs(s.ao - 1) > 0.001f);
+    bool heatOff = s.on && s.fx[consta::FX_HeatHaze]; setO(O_Heat0, 0, heatOff); setO(O_Heat1, 0, heatOff);
+    setO(O_Adapt, 0, s.on && s.adaptLock);
+    setO(O_Puddle, 1, s.on && s.fx[consta::FX_Puddles]);
     if (ch || devActive != dev) { devActive = dev; rebuild(); }
     applying = !ovs.empty() || lights.on;
 }

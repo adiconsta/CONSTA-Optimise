@@ -35,6 +35,7 @@ struct Settings {
     float dehaze = 0; // filtrul anti-ceata (limita fair-play il tine la jumatate)
     float fog = 0; // ceata ramasa cand „Fara ceata” e pornit (0 = deloc, 1 = ca in joc)
     // luminile jocului (valorile fiecarei lumini, ca la Barrio): 1 = ca in joc
+    float wetRoads = 1, ao = 1; bool adaptLock = false; // drumuri ude, umbre de contact, fara adaptarea ochiului
     float lampBright = 1, lampTintStrength = 0.8f, emergency = 1, shadowLift = 0; int lampTint = -1, lampScope = 0; // scope: 0 = felinarele portocalii, 1 = toate luminile
     // cerul jocului (valorile din sky_system): 1 = ca in joc
     float skyBright = 1, skyTintStrength = 0.35f, sunGlow = 1, sunDisc = 1, moon = 1, stars = 1; int skyTint = -1;
@@ -71,7 +72,7 @@ inline bool save(const Settings &s, const std::filesystem::path &file) {
         const Crosshair &c = s.cross;
         f << "[consta-shaders]\non=" << s.on << "\nenglish=" << s.english << "\nfair=" << s.fair << "\nleft=" << s.left << "\nwelcome=" << s.welcome << "\nscale=" << pct(s.scale) << "\nopacity=" << pct(s.panelOpacity)
           << "\nlook=" << s.state.look << "\nlookname=" << (s.state.look < kLookCount ? kLooks[s.state.look].name : "") << "\nintensity=" << pct(s.state.intensity) << "\nadjust=" << fmtParams(s.state.adjust)
-          << "\ndehaze=" << pct(s.dehaze) << "\nfogleft=" << pct(s.fog) << "\nlights=" << pct(s.lampBright) << "," << s.lampTint << "," << pct(s.lampTintStrength) << "," << s.lampScope << "," << pct(s.emergency) << "," << pct(s.shadowLift) << "\nsky=" << pct(s.skyBright) << "," << s.skyTint << "," << pct(s.skyTintStrength) << "," << pct(s.sunGlow) << "," << pct(s.sunDisc) << "," << pct(s.moon) << "," << pct(s.stars) << "\nnight=" << s.night << "\nnightstrength=" << pct(s.nightStrength)
+          << "\ndehaze=" << pct(s.dehaze) << "\nfogleft=" << pct(s.fog) << "\nroads=" << pct(s.wetRoads) << "," << pct(s.ao) << "," << (s.adaptLock ? 1 : 0) << "\nlights=" << pct(s.lampBright) << "," << s.lampTint << "," << pct(s.lampTintStrength) << "," << s.lampScope << "," << pct(s.emergency) << "," << pct(s.shadowLift) << "\nsky=" << pct(s.skyBright) << "," << s.skyTint << "," << pct(s.skyTintStrength) << "," << pct(s.sunGlow) << "," << pct(s.sunDisc) << "," << pct(s.moon) << "," << pct(s.stars) << "\nnight=" << s.night << "\nnightstrength=" << pct(s.nightStrength)
           << "\ncross=" << c.on << "," << c.style << "," << pct(c.size) << "," << pct(c.thick) << "," << pct(c.gap) << "," << pct(c.opacity) << "," << c.outline << "," << c.color
           << "\nfps=" << s.fps << "\nfpspos=" << s.fpsPos << "\nfpsopacity=" << pct(s.fpsOpacity) << "\nbench=" << s.benchSeconds << "\n";
         for (int i = 0; i < B_COUNT; i++) f << "bind" << i << "=" << s.binds[i].vk << "," << s.binds[i].ctrl << "," << s.binds[i].shift << "," << s.binds[i].alt << "\n";
@@ -96,6 +97,10 @@ inline void load(Settings &s, const std::filesystem::path &file) {
     s.state.intensity = std::clamp(num("intensity", 100), 0, 100) / 100.0f;
     if (kv.count("adjust")) s.state.adjust = parseParams(kv["adjust"]);
     s.dehaze = std::clamp(num("dehaze", 0), 0, 100) / 100.0f; s.fog = std::clamp(num("fogleft", 0), 0, 100) / 100.0f;
+    if (auto it = kv.find("roads"); it != kv.end()) {
+        int v[3] = { 100, 100, 0 }; std::sscanf(it->second.c_str(), "%d,%d,%d", v, v + 1, v + 2);
+        s.wetRoads = std::clamp(v[0], 0, 200) / 100.0f; s.ao = std::clamp(v[1], 0, 200) / 100.0f; s.adaptLock = v[2] != 0;
+    }
     if (auto it = kv.find("lights"); it != kv.end()) {
         int v[6] = { 100, -1, 80, 0, 100, 0 }; std::sscanf(it->second.c_str(), "%d,%d,%d,%d,%d,%d", v, v + 1, v + 2, v + 3, v + 4, v + 5);
         s.lampBright = std::clamp(v[0], 0, 200) / 100.0f; s.lampTint = std::clamp(v[1], -1, 5); s.lampTintStrength = std::clamp(v[2], 0, 100) / 100.0f;
