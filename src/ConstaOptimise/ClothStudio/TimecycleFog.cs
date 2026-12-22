@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using ConstaOptimise.Core;
 using ConstaOptimise.Services;
 #if CLOTH_GTA
 using CodeWalker.GameFiles;
