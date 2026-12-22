@@ -1,0 +1,48 @@
+  Determining projects to restore...
+  Restored D:\a\CONSTA-Optimise\CONSTA-Optimise\src\ConstaOptimise\ConstaOptimise.csproj (in 13.58 sec).
+  ConstaOptimise -> D:\a\CONSTA-Optimise\CONSTA-Optimise\src\ConstaOptimise\bin\Release\net8.0-windows\win-x64\CONSTA-Optimise.dll
+  ConstaOptimise -> D:\a\CONSTA-Optimise\CONSTA-Optimise\publish\app\
+  Determining projects to restore...
+  Restored D:\a\CONSTA-Optimise\CONSTA-Optimise\src\ConstaBench\ConstaBench.csproj (in 830 ms).
+D:\a\CONSTA-Optimise\CONSTA-Optimise\src\ConstaBench\BistroBench.cs(133,28): warning CS0169: The field 'BistroBench._lastFrame' is never used [D:\a\CONSTA-Optimise\CONSTA-Optimise\src\ConstaBench\ConstaBench.csproj]
+  ConstaBench -> D:\a\CONSTA-Optimise\CONSTA-Optimise\src\ConstaBench\bin\Release\net8.0-windows\win-x64\ConstaBench.dll
+  ConstaBench -> D:\a\CONSTA-Optimise\CONSTA-Optimise\publish\app\
+main.cpp
+layer.cpp
+tweaks.cpp
+menu.cpp
+renderer.cpp
+imgui.cpp
+imgui_draw.cpp
+imgui_tables.cpp
+imgui_widgets.cpp
+imgui_impl_dx11.cpp
+   Creating library D:\a\CONSTA-Optimise\CONSTA-Optimise\src\ConstaShaders\out\consta-shaders.lib and object D:\a\CONSTA-Optimise\CONSTA-Optimise\src\ConstaShaders\out\consta-shaders.exp
+Generating code
+Finished generating code
+main.cpp
+layer.cpp
+tweaks.cpp
+menu.cpp
+renderer.cpp
+imgui.cpp
+imgui_draw.cpp
+imgui_tables.cpp
+imgui_widgets.cpp
+imgui_impl_dx11.cpp
+   Creating library D:\a\CONSTA-Optimise\CONSTA-Optimise\src\ConstaShaders\out\consta-shaders-dev.lib and object D:\a\CONSTA-Optimise\CONSTA-Optimise\src\ConstaShaders\out\consta-shaders-dev.exp
+Generating code
+Finished generating code
+
+Name                        Length
+----                        ------
+consta-shaders-dev.addon64 1313280
+consta-shaders-dev.exp         883
+consta-shaders-dev.lib        2074
+consta-shaders-dev.map     1313988
+consta-shaders.addon64     1275392
+consta-shaders.exp             878
+consta-shaders.lib            2018
+consta-shaders.map         1253614
+
+site: {"ok":true,"published":"2.11.6"}
