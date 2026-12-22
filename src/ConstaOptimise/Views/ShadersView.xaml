@@ -15,10 +15,6 @@
     <ScrollViewer Style="{StaticResource Page}">
         <StackPanel>
             <DockPanel Margin="0,0,0,22">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom" Visibility="{Binding Ready, Converter={StaticResource BoolToVis}}">
-                    <Button Style="{StaticResource GlassButton}" Content="{l:T sh.shots}" Command="{Binding ShotsCommand}" Margin="0,0,8,0"/>
-                    <Button Style="{StaticResource PrimaryButton}" Content="{l:T fm.launch}" Command="{Binding LaunchCommand}"/>
-                </StackPanel>
                 <StackPanel>
                     <TextBlock Text="CONSTA Shaders" Style="{StaticResource Title}"/>
                     <TextBlock Text="{l:T sh.sub}" Style="{StaticResource Subtitle}" TextWrapping="Wrap"/>
@@ -57,26 +53,11 @@
                         <TextBlock Text="{Binding StatusTitle}" Style="{StaticResource H2}"/>
                         <TextBlock Text="{Binding StatusBody}" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,4,0,18"/>
 
-                        <DockPanel Margin="0,0,0,14">
-                            <Border Style="{StaticResource StepDot}" DockPanel.Dock="Left"><TextBlock Text="{Binding Step1}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                            <StackPanel>
-                                <TextBlock Text="{l:T sh.step1}" Style="{StaticResource H3}"/>
-                                <TextBlock Text="{l:T sh.step1.d}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                            </StackPanel>
-                        </DockPanel>
-                        <DockPanel Margin="0,0,0,18">
-                            <Border Style="{StaticResource StepDot}" DockPanel.Dock="Left"><TextBlock Text="{Binding Step2}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                            <StackPanel>
-                                <TextBlock Text="{l:T sh.step2}" Style="{StaticResource H3}"/>
-                                <TextBlock Text="{l:T sh.step2.d}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                            </StackPanel>
-                        </DockPanel>
 
                         <WrapPanel>
-                            <Button Style="{StaticResource PrimaryButton}" Content="{Binding InstallText}" Command="{Binding InstallCommand}" Margin="0,0,10,8" IsEnabled="{Binding FiveMFound}"/>
-                            <Button Style="{StaticResource PrimaryButton}" Content="{l:T sh.accept}" Command="{Binding AcceptCommand}" Margin="0,0,10,8" Visibility="{Binding NeedsConsent, Converter={StaticResource BoolToVis}}"/>
-                            <Button Style="{StaticResource GlassButton}" Content="{l:T fm.launch}" Command="{Binding LaunchCommand}" Margin="0,0,10,8" Visibility="{Binding NeedsFirstRun, Converter={StaticResource BoolToVis}}"/>
-                            <Button Style="{StaticResource LinkButton}" Content="{l:T sh.uninstall}" Command="{Binding UninstallCommand}" VerticalAlignment="Center" Margin="6,0,0,8" Visibility="{Binding Installed, Converter={StaticResource BoolToVis}}"/>
+                            <Button Style="{StaticResource PrimaryButton}" Content="{l:T sh.install}" Command="{Binding InstallCommand}" Margin="0,0,10,8" IsEnabled="{Binding FiveMFound}" Visibility="{Binding NotInstalled, Converter={StaticResource BoolToVis}}"/>
+                            <Button Style="{StaticResource PrimaryButton}" Content="{l:T sh.update}" Command="{Binding InstallCommand}" Margin="0,0,10,8" IsEnabled="{Binding FiveMFound}" Visibility="{Binding Installed, Converter={StaticResource BoolToVis}}"/>
+                            <Button Style="{StaticResource GlassButton}" Content="{l:T sh.uninstall}" Command="{Binding UninstallCommand}" Margin="0,0,10,8" Visibility="{Binding Installed, Converter={StaticResource BoolToVis}}"/>
                         </WrapPanel>
                         <TextBlock Text="{Binding Progress}" Style="{StaticResource Caption}" Margin="0,4,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
                         <TextBlock Text="{l:T sh.replaced}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="{Binding ReplacedOther, Converter={StaticResource BoolToVis}}"/>
